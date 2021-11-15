@@ -5,6 +5,13 @@
  * @format
  */
 
+const path = require('path');
+
+const extraNodeModules = {
+  common: path.resolve(__dirname + '/../components'),
+};
+const watchFolders = [path.resolve(__dirname + '/../components')];
+
 module.exports = {
   transformer: {
     getTransformOptions: async () => ({
@@ -14,4 +21,9 @@ module.exports = {
       },
     }),
   },
+
+  resolver: {
+    extraNodeModules,
+  },
+  watchFolders,
 };
