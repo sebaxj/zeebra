@@ -1,11 +1,11 @@
 import React from 'react';
 import {View, Text, StyleSheet} from 'react-native';
-//import Hello from 'components/hello';
+import Hello from 'components/hello';
 
 const App = () => {
   return (
     <View style={styles.centerContainer}>
-      <Text style={styles.text}>Hello, World!</Text>
+      <Hello />
     </View>
   );
 };

@@ -1,0 +1,38 @@
+{
+	"name": "api",
+	"version": "1.0.0",
+	"main": "start.ts",
+	"scripts": {
+		"dev": "tsc start.ts && nodemon start.js",
+		"lint": "eslint --fix './**/*.{js,jsx,ts,tsx}'",
+		"prettier": "prettier --write './**/*.{js,jsx,ts,tsx,css,scss,md}'",
+		"test": "jest",
+		"test:watch": "jest --watch"
+	},
+	"jest": {
+		"testEnvironment": "node"
+	},
+	"events": {
+		"crash": "rm start.js",
+		"exit": "rm start.js"
+	},
+	"private": "true",
+	"license": "ISC",
+	"devDependencies": {
+		"@types/jest": "^27.4.0",
+		"@types/node": "^17.0.11",
+		"@typescript-eslint/eslint-plugin": "^5.10.1",
+		"@typescript-eslint/parser": "^5.10.1",
+		"eslint": "^8.7.0",
+		"jest": "^27.4.7",
+		"nodemon": "^2.0.15",
+		"prettier": "^2.5.1",
+		"supertest": "^6.2.2",
+		"typescript": "^4.5.5"
+	},
+	"dependencies": {
+		"dotenv": "^14.3.0",
+		"express": "^4.17.2",
+		"mongoose": "^6.1.8"
+	}
+}

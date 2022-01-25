@@ -1,6 +1,7 @@
 import React from "react";
+import { Text } from "react-native";
 
 const Hello = () => {
-  return <div>Hello, World!</div>;
+  return <Text>Hello, World!</Text>;
 };
 export default Hello;
