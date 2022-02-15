@@ -27,7 +27,7 @@ mongoose
 
 // send fetch requests to the router
 app.use('/', indexRoutes);
-app.use('/users', userRoutes);
+app.use('/user', userRoutes);
 
 // make exportable so that it can be seen by other files
 module.exports = app;

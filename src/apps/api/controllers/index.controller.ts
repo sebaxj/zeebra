@@ -4,5 +4,5 @@
  * to each CRUD request.
  */
 exports.endpoint = (req, res) => {
-	res.status(200).json({ message: 'Index Endpoint' });
+    res.status(200).json({ message: 'Index Endpoint' });
 };

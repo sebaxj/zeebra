@@ -4,5 +4,5 @@
  * to each CRUD request.
  */
 exports.endpoint = (req, res) => {
-	res.status(200).json({ message: 'You are in the Users Endpoint.' });
+    res.status(200).json({ message: 'You are in the Users Endpoint.' });
 };
