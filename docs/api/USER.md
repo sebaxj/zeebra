@@ -2,6 +2,10 @@
 
 ## `/user`
 
+### `GET /`
+
+return **"You are in the Users Endpoint."**.
+
 ### `POST /`
 
 if unique `email` and `username`  

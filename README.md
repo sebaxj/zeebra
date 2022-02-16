@@ -2,8 +2,9 @@
 
 ## TODO:
 
-1. Get ./server ./map_proj_client and ./map_proj_mobile talking to each other
-2. Complete a simple route for all three
-3. Turborepo
-
-Friend Book?
+1. Expand API docs  
+   i. Add `req` and `res` fields to the API docs
+2. Expand `index` and `user` routes and controllers  
+   i. Write CRUD functions for each controller function
+3. Add `user` and `index` test suites
+4. Expand Design docs
