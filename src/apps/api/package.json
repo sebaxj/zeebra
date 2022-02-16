@@ -4,7 +4,8 @@
 	"main": "start.ts",
 	"scripts": {
 		"dev": "tsc start.ts && nodemon start.js",
-		"lint": "eslint --fix './**/*.{js,jsx,ts,tsx}'",
+		"lint": "eslint './**/*.{js,jsx,ts,tsx}'",
+		"lint-fix": "eslint --fix './**/*.{js,jsx,ts,tsx}'",
 		"prettier": "prettier --write './**/*.{js,jsx,ts,tsx,css,scss,md}'",
 		"test": "jest",
 		"test:watch": "jest --watch"

@@ -11,6 +11,8 @@ const indexRoutes = require('./routes/index.routes.ts');
 const userRoutes = require('./routes/user.routes.ts');
 
 // connect server to database
+// COMMENTED OUT FOR NOW TO TEST OFFLINE
+/*
 mongoose
 	.connect(process.env.MONGO_CONN_URL, {
 		useNewUrlParser: true,
@@ -24,6 +26,7 @@ mongoose
 		console.log('Cannot connect to the database!', err);
 		process.exit();
 	});
+	*/
 
 // send fetch requests to the router
 app.use('/', indexRoutes);
