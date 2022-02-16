@@ -8,3 +8,4 @@
    i. Write CRUD functions for each controller function
 3. Add `user` and `index` test suites
 4. Expand Design docs
+5. Reconfigure `ESLINT`, `prettier`, and `tsconfig`
