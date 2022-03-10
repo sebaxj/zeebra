@@ -6,7 +6,7 @@ const indexController = require('../controllers/index.controller.ts');
 // routes
 
 //--------
-// GET '/all'
+// GET '/'
 //--------
 router.get('/', indexController.endpoint);
 

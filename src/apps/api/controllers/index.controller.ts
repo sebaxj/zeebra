@@ -5,11 +5,11 @@
  */
 
 //--------
-// GET '/all'
+// GET '/'
 //--------
 exports.endpoint = (req, res) => {
-    res.status(200).json({
-        message: 'Index Endpoint',
-        loggedIn: 'yes ? display homescreen : display login/signup screen',
-    });
+	res.status(200).json({
+		message: 'Index Endpoint',
+		loggedIn: 'yes ? display homescreen : display login/signup screen',
+	});
 };

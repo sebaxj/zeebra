@@ -2,9 +2,14 @@
 require('dotenv').config();
 const express = require('express');
 const mongoose = require('mongoose');
+const bodyParser = require('body-parser');
+const cors = require('cors');
 
 // Express instance: 'app'
 const app = express();
+
+app.use(bodyParser.urlencoded({ extended: true }));
+app.use(cors());
 
 // import routes
 const indexRoutes = require('./routes/index.routes.ts');
@@ -12,7 +17,6 @@ const userRoutes = require('./routes/user.routes.ts');
 
 // connect server to database
 // COMMENTED OUT FOR NOW TO TEST OFFLINE
-/*
 mongoose
 	.connect(process.env.MONGO_CONN_URL, {
 		useNewUrlParser: true,
@@ -26,7 +30,6 @@ mongoose
 		console.log('Cannot connect to the database!', err);
 		process.exit();
 	});
-	*/
 
 // send fetch requests to the router
 app.use('/', indexRoutes);
