@@ -8,6 +8,7 @@ const cors = require('cors');
 // Express instance: 'app'
 const app = express();
 
+// body parser to parse requests and responses
 app.use(bodyParser.urlencoded({ extended: true }));
 app.use(cors());
 
