@@ -26,18 +26,16 @@ let firstUser;
 let secondUser;
 it("Creating 2 users..." , async () => {
 	// create logged-in user
-	firstUser = await request.post("/user").send({
-		username: "indexTestUserLoggedIn"
+	firstUser = await request.post("/user/").send({
+		username: "indexTestUserLoggedIn",
 	})
-
-	console.log(firstUser.body.username)
 
 	expect(firstUser.status).toBe(200);
 	expect(firstUser.body.username).toBe("indexTestUserLoggedIn");
 	
 	// create regualr user
-	secondUser = await request.post("/user").send({
-		username: "indexTestUserNormal"
+	secondUser = await request.post("/user/").send({
+		username: "indexTestUserNormal",
 	})
 
 	expect(secondUser.status).toBe(200);
