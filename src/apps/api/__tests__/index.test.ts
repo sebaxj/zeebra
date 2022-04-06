@@ -7,7 +7,7 @@ const app = require('../app.ts');
 const request = supertest(app);
 
 // Connect to Mongoose
-beforeAll(async () => {
+beforeEach(async () => {
 	await mongoose.connect(process.env.MONGO_CONN_URL, {
 		useNewUrlParser: true,
 		useUnifiedTopology: true,
@@ -58,6 +58,6 @@ it('Deleting 2 tester users...', async () => {
 
 // Disconnect Mongoose - allows Jest to exit successfully.
 // Because it is "awaiting" the mongoose.connect() call still
-afterAll(async () => {
+afterEach(async () => {
 	await mongoose.connection.close();
 });
