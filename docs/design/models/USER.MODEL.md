@@ -2,8 +2,9 @@
 
 ```typescript
 {
+id: MongoDB ID (unique),
 username: string (unique),
-password: string (unique),
+password: string,
 	=> needs to be encrypted with bcrypt,
 email: string (unique),
 	=> send confimation email on sign up,
@@ -11,7 +12,9 @@ firstName: string,
 lastName: string,
 DOB: string,
 location: string (default is null),
-gender: string (default is null),
-sexualOrientation: string (default is null),
+following: array of strings of usernames,
+followers: array of strings of usernames,
+personal_posts: array of post ID's,
+liked_posts: array of post ID's,
 }
 ```
