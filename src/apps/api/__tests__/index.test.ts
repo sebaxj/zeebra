@@ -32,13 +32,15 @@ it('Creating 2 users...', async () => {
 	firstUser = await request.post('/user/').send({ username: 'indexTestUserLoggedIn' });
 
 	expect(firstUser.status).toBe(200);
-	//	expect(firstUser.body.username).toBe('indexTestUserLoggedIn');
+	expect(firstUser.body.status).toBe('success');
+	expect(firstUser.body.username).toBe('indexTestUserLoggedIn');
 
 	// create regualr user
 	secondUser = await request.post('/user/').send({ username: 'indexTestUserNormal' });
 
 	expect(secondUser.status).toBe(200);
-	//	expect(secondUser.body.username).toBe('indexTestUserNormal');
+	expect(secondUser.body.status).toBe('success');
+	expect(secondUser.body.username).toBe('indexTestUserNormal');
 });
 
 // GET '/'
@@ -46,10 +48,24 @@ it("[INDEX] Test 1: GET '/': Homepage", async () => {
 	let response = await request.get('/');
 
 	expect(response.status).toBe(200);
+	expect(response.body.renderLoggedOut).toStrictEqual(['Sign In', 'Log In']);
+	expect(response.body.renderLoggedIn).toStrictEqual([
+		'map',
+		'personal posts',
+		'friends posts',
+		'saved posts',
+		'recommended posts',
+		'location',
+	]);
 });
 
-// GET '/[loggedInUsername]'
-// GET '/[username]'
+// GET '/filters/[options]'
+it("[INDEX] Test 2: GET '/f/[options]': Filtered Homepage", async () => {
+	let response = await request.get('/f/');
+
+	expect(response.status).toBe(200);
+	expect(response.body.filters).toStrictEqual(['options']);
+});
 
 // Delete tester users in database
 it('Deleting 2 tester users...', async () => {

@@ -23,6 +23,7 @@ app.use(cors(corsOptions));
 // import routes
 const indexRoutes = require('./routes/index.routes.ts');
 const userRoutes = require('./routes/user.routes.ts');
+const postRoutes = require('./routes/posts.routes.ts');
 
 // connect server to database
 // COMMENTED OUT FOR NOW TO TEST OFFLINE
@@ -42,7 +43,9 @@ mongoose
 
 // send fetch requests to the router
 app.use('/', indexRoutes);
+app.use('/f', indexRoutes);
 app.use('/user', userRoutes);
+app.use('/p', postRoutes);
 
 // make exportable so that it can be seen by other files
 module.exports = app;

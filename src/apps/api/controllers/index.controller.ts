@@ -7,9 +7,20 @@
 //--------
 // GET '/'
 //--------
-exports.endpoint = (req, res) => {
+exports.base = (req, res) => {
 	res.status(200).json({
-		message: 'Index Endpoint',
-		loggedIn: 'yes ? display homescreen : display login/signup screen',
+		status: 'success',
+		renderLoggedOut: ['Sign In', 'Log In'],
+		renderLoggedIn: ['map', 'personal posts', 'friends posts', 'saved posts', 'recommended posts', 'location'],
+	});
+};
+
+//--------
+// GET '/f/[options]'
+//--------
+exports.filters = (req, res) => {
+	res.status(200).json({
+		status: 'success',
+		filters: ['options'],
 	});
 };
