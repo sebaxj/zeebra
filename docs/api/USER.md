@@ -4,14 +4,21 @@
 
 ### `GET /`
 
-return **"You are in the Users Endpoint."**.
+return **"No Page Found."**.
 
 ### `POST /`
 
-if unique `email` and `username`  
+if unique `email` and `username`, and all other fields are filled sufficiently
 |- create a new user and send confirmation email.  
 |  
-|- else, return **"account with this email/username already exists"**.
+|- else, return **"account with this email/username already exists"** or **"please fill out all fields"**.
+
+### `DELETE /username`
+
+if logged in AND if logged in user `username === user`.  
+|- delete a user with `id#`.  
+|  
+|- else, return **"access denied"**.
 
 ### `PUT /`
 
@@ -20,36 +27,21 @@ if logged in
 |  
 |- else, return **"access denied"**.
 
-### `GET /id#`
+### `GET /username`
 
 if logged in  
-|- return information for user with `id#`.  
-| -- `first name`  
-| -- `last name`  
-| -- `DOB`  
-| -- `location`  
-| -- `gender`  
-| -- `sexuality`  
+|- return all information.  
 |  
 |- else, return **"access denied"**.
 
-### `DELETE /id#`
+---
 
-if logged in AND if logged in user `id# === user`.  
-|- delete a user with `id#`.  
-|  
-|- else, return **"access denied"**.
+[DEV ONLY]
 
 ### `GET /all`
 
 if logged in AND if `user` has admin level access.  
 |- return all users.  
-| -- `first name`  
-| -- `last name`  
-| -- `DOB`  
-| -- `location`  
-| -- `gender`  
-| -- `sexuality`  
 |  
 |- else, return **"access denied"**.
 

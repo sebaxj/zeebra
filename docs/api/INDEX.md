@@ -2,8 +2,16 @@
 
 ## `/`
 
-`GET /`  
+### `GET /`
+
 if logged in  
 |- display homescreen.  
 |  
 |- else, display login/signup screen.
+
+### `GET /f/OPTIONS`
+
+if logged in  
+|- display homescreen with filters.  
+|  
+|- else, **"access denied"**
