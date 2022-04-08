@@ -28,7 +28,6 @@ exports.postUser = async (req, res) => {
 			res.status(200).json({
 				status: 'success',
 				username: req.body.username,
-				render: ['map', 'personal posts', 'friends posts', 'saved posts', 'recommended posts', 'location'],
 			});
 		})
 		.catch((err) => {
