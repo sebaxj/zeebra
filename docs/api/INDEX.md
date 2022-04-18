@@ -9,7 +9,7 @@ if logged in
 |  
 |- else, display login/signup screen.
 
-### `GET /f/OPTIONS`
+### `GET /f/:filter`
 
 if logged in  
 |- display homescreen with filters.  

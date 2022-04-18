@@ -29,50 +29,75 @@ let firstUser;
 let secondUser;
 it('Creating 2 users...', async () => {
 	// create logged-in user
-	firstUser = await request.post('/user/').send({ username: 'indexTestUserLoggedIn' });
-
-	expect(firstUser.status).toBe(200);
-	expect(firstUser.body.status).toBe('success');
-	expect(firstUser.body.username).toBe('indexTestUserLoggedIn');
+	firstUser = await request
+		.post('/user/')
+		.send({ username: 'indexTestUserLoggedIn' })
+		.expect(200)
+		.then((response) => {
+			expect(response.body.status).toBe('success');
+			expect(response.body.username).toBe('indexTestUserLoggedIn');
+		});
 
 	// create regualr user
-	secondUser = await request.post('/user/').send({ username: 'indexTestUserNormal' });
-
-	expect(secondUser.status).toBe(200);
-	expect(secondUser.body.status).toBe('success');
-	expect(secondUser.body.username).toBe('indexTestUserNormal');
+	secondUser = await request
+		.post('/user/')
+		.send({ username: 'indexTestUserNormal' })
+		.expect(200)
+		.then((response) => {
+			expect(response.body.status).toBe('success');
+			expect(response.body.username).toBe('indexTestUserNormal');
+		});
 });
 
 // GET '/'
 it("[INDEX] Test 1: GET '/': Homepage", async () => {
-	let response = await request.get('/');
-
-	expect(response.status).toBe(200);
-	expect(response.body.renderLoggedOut).toStrictEqual(['Sign In', 'Log In']);
-	expect(response.body.renderLoggedIn).toStrictEqual([
-		'map',
-		'personal posts',
-		'friends posts',
-		'saved posts',
-		'recommended posts',
-		'location',
-	]);
+	let getHomepage = await request
+		.get('/')
+		.expect(200)
+		.then((response) => {
+			expect(response.body.renderLoggedOut).toStrictEqual(['Sign In', 'Log In']);
+			expect(response.body.renderLoggedIn).toStrictEqual([
+				'map',
+				'personal posts',
+				'friends posts',
+				'saved posts',
+				'recommended posts',
+				'location',
+			]);
+		});
 });
 
-// GET '/filters/[options]'
-it("[INDEX] Test 2: GET '/f/[options]': Filtered Homepage", async () => {
-	let response = await request.get('/f/');
+// GET '/filters/[QUERY_STRING]'
+it("[INDEX] Test 2: GET '/f/[QUERY_STRING]': Filtered Homepage", async () => {
+	// filters to test:
+	const filter1 = 'music';
+	let getHomepageWithFilters = await request
+		.get('/f/?filter=' + filter1)
+		.expect(200)
+		.then((response) => {
+			expect(response.body.filters).toBe(filter1);
+		});
 
-	expect(response.status).toBe(200);
-	expect(response.body.filters).toStrictEqual(['options']);
+	const filter2 = 'cafe';
+	getHomepageWithFilters = await request
+		.get('/f/?filter=' + filter2)
+		.expect(200)
+		.then((response) => {
+			expect(response.body.filters).toBe(filter2);
+		});
+
+	getHomepageWithFilters = await request
+		.get('/f/?filter=' + filter1 + '&' + 'filter=' + filter2)
+		.expect(200)
+		.then((response) => {
+			expect(response.body.filters).toStrictEqual(['music', 'cafe']);
+		});
 });
 
 // Delete tester users in database
 it('Deleting 2 tester users...', async () => {
 	// TODO: Change this to only delete user by id
-	let response = await request.delete('/user/all');
-
-	expect(response.status).toBe(200);
+	let deleteAllUsers = await request.delete('/user/all').expect(200);
 });
 
 // Disconnect Mongoose - allows Jest to exit successfully.

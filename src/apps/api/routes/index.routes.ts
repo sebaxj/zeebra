@@ -11,7 +11,7 @@ const indexController = require('../controllers/index.controller.ts');
 router.get('/', indexController.base);
 
 //--------
-// GET '/f/[options]'
+// GET '/f/:filter'
 //--------
 router.get('/f/', indexController.filters);
 

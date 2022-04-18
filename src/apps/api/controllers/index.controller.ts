@@ -16,11 +16,11 @@ exports.base = (req, res) => {
 };
 
 //--------
-// GET '/f/[options]'
+// GET '/f/[QUERY_STRING]'
 //--------
 exports.filters = (req, res) => {
 	res.status(200).json({
 		status: 'success',
-		filters: ['options'],
+		filters: req.query.filter,
 	});
 };
