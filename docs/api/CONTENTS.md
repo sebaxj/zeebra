@@ -7,11 +7,12 @@ III. Posts Endpoints
 ## Index Endpoints
 
 [`/`](INDEX.md)
+[`/f/`](INDEX.md)
 
 ## User Endpoints
 
-[`/user`](USER.md)
+[`/user/`](USER.md)
 
 ## Post Endpoints
 
-[`/posts`](POSTS.md)
+[`/p/`](POSTS.md)

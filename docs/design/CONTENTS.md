@@ -15,3 +15,4 @@ III. Models
 ## Models
 
 [`user`](./models/USER.MODEL.md)
+[`post`](./models/POST.MODEL.md)

@@ -25,7 +25,10 @@ exports.postUser = async (req, res) => {
 	newUser
 		.save()
 		.then(() => {
-			res.status(200).json({ success: req.body.username });
+			res.status(200).json({
+				status: 'success',
+				username: req.body.username,
+			});
 		})
 		.catch((err) => {
 			res.status(404).json({ FAIL: err });
