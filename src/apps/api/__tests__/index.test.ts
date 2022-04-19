@@ -67,12 +67,12 @@ it("[INDEX] Test 1: GET '/': Homepage", async () => {
 		});
 });
 
-// GET '/filters/[QUERY_STRING]'
-it("[INDEX] Test 2: GET '/f/[QUERY_STRING]': Filtered Homepage", async () => {
+// GET '/filter/[QUERY_STRING]'
+it("[INDEX] Test 2: GET '/filter/[QUERY_STRING]': Filtered Homepage", async () => {
 	// filters to test:
 	const filter1 = 'music';
 	let getHomepageWithFilters = await request
-		.get('/f/?filter=' + filter1)
+		.get('/filter/?f=' + filter1)
 		.expect(200)
 		.then((response) => {
 			expect(response.body.filters).toBe(filter1);
@@ -80,14 +80,14 @@ it("[INDEX] Test 2: GET '/f/[QUERY_STRING]': Filtered Homepage", async () => {
 
 	const filter2 = 'cafe';
 	getHomepageWithFilters = await request
-		.get('/f/?filter=' + filter2)
+		.get('/filter/?f=' + filter2)
 		.expect(200)
 		.then((response) => {
 			expect(response.body.filters).toBe(filter2);
 		});
 
 	getHomepageWithFilters = await request
-		.get('/f/?filter=' + filter1 + '&' + 'filter=' + filter2)
+		.get('/filter/?f=' + filter1 + '&' + 'f=' + filter2)
 		.expect(200)
 		.then((response) => {
 			expect(response.body.filters).toStrictEqual(['music', 'cafe']);

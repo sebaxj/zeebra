@@ -43,7 +43,7 @@ mongoose
 
 // send fetch requests to the router
 app.use('/', indexRoutes);
-app.use('/f', indexRoutes);
+app.use('/filter', indexRoutes);
 app.use('/user', userRoutes);
 app.use('/p', postRoutes);
 

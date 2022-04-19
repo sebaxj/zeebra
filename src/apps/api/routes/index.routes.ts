@@ -11,9 +11,9 @@ const indexController = require('../controllers/index.controller.ts');
 router.get('/', indexController.base);
 
 //--------
-// GET '/f/:filter'
+// GET '/filter/[QUERY_STRING]'
 //--------
-router.get('/f/', indexController.filters);
+router.get('/filter/', indexController.filters);
 
 // export to make importable by 'app.ts'
 module.exports = router;

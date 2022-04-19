@@ -9,7 +9,7 @@ if logged in
 |  
 |- else, display login/signup screen.
 
-### `GET /f/:filter`
+### `GET /filter/[QUERY_STRING]`
 
 if logged in  
 |- display homescreen with filters.  
