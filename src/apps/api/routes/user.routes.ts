@@ -16,19 +16,19 @@ router.get('/', userController.base);
 router.post('/', userController.postUser);
 
 //--------
-// PUT '/'
+// PUT '/:username'
 //--------
-router.put('/', userController.putUser);
+router.put('/:username/', userController.putUser);
 
 //--------
-// GET '/id#'
+// GET '/:username'
 //--------
-router.get('/id', userController.getUser);
+router.get('/:username', userController.getUser);
 
 //--------
-// DELETE '/id#'
+// DELETE '/:username'
 //--------
-router.delete('/id', userController.deleteUser);
+router.delete('/:username', userController.deleteUser);
 
 //--------
 // GET '/all'

@@ -29,10 +29,13 @@ if logged in
 
 ### `GET /:username`
 
-if logged in  
-|- return all information.  
-|  
-|- else, return **"access denied"**.
+if getting restricted info
+|- if logged in  
+|-- return all information.  
+|-- else, return **"access denied"**.
+|- else, if user exists
+|-- return info
+|- else, return **"user doesn't exist"**
 
 ---
 

@@ -44,17 +44,17 @@ exports.putUser = (req, res) => {
 };
 
 //--------
-// GET '/id#'
+// GET '/:username'
 //--------
 exports.getUser = (req, res) => {
-	res.status(200).json({ message: "GET '/id#'" });
+	res.status(200).json({ message: "GET '/:username'" });
 };
 
 //--------
-// DELETE '/id#'
+// DELETE '/:username'
 //--------
 exports.deleteUser = (req, res) => {
-	res.status(200).json({ message: "DELETE '/id#'" });
+	res.status(200).json({ message: "DELETE '/:username'" });
 };
 
 //--------

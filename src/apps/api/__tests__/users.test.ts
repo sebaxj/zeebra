@@ -30,14 +30,16 @@ it("[USER] Test 1: GET '/': No Page Found", async () => {
 });
 
 // Create two users in the database
-let firstUser;
+let firstUser_loggedIn;
+const firstUser_username: string = 'validUsername1';
+let firstUser_email: string = 'firstUser@empire.com';
 let secondUser;
+const secondUser_username: string = 'validUsername1';
+const secondUser_email: string = 'secondUser@empire.com';
 // POST '/'
 it("[USER] Test 1: POST '/': Create a new user", async () => {
 	// create first valid user
-	const firstUser_username: string = 'validUsername1';
-	const firstUser_email: string = 'firstUser@empire.com';
-	firstUser = await request
+	firstUser_loggedIn = await request
 		.post('/user/')
 		.send({ username: firstUser_username, email: firstUser_email })
 		.expect(200)
@@ -47,8 +49,6 @@ it("[USER] Test 1: POST '/': Create a new user", async () => {
 		});
 
 	// create second valid user
-	const secondUser_username: string = 'validUsername1';
-	const secondUser_email: string = 'secondUser@empire.com';
 	secondUser = await request
 		.post('/user/')
 		.send({ username: secondUser_username, email: secondUser_email })
@@ -91,13 +91,94 @@ it("[USER] Test 1: POST '/': Create a new user", async () => {
 });
 
 // GET '/:username'
-it("[USER] Test 2: GET '/:username': Get a user", async () => {});
+it("[USER] Test 2: GET '/:username': Get a user", async () => {
+	// get first user
+	let get_firstUser_loggedIn = await request
+		.get('/user/' + firstUser_username)
+		.expect(200)
+		.then((response) => {
+			expect(response.body.status).toBe('success');
+		});
+
+	// get second user
+	let get_secondUser = await request
+		.get('/user/' + secondUser_username)
+		.expect(200)
+		.then((response) => {
+			expect(response.body.status).toBe('success');
+		});
+
+	// get a user which DOESN'T EXIST
+	const invalidUser_username: string = 'invalidUser';
+	let get_invalidUser = await request
+		.get('/user/' + invalidUser_username)
+		.expect(400)
+		.then((response) => {
+			expect(response.body.status).toBe('Error: ' + invalidUser_username + " doesn't exist!");
+		});
+});
 
 // PUT '/:username?[QUERY_STRING]'
-it("[USER] Test 3: PUT '/:username?[QUERY_STRING]': Update a user", async () => {});
+it("[USER] Test 3: PUT '/:username?[QUERY_STRING]': Update a user", async () => {
+	// put first user (logged in, but same email: invalid)
+	firstUser_loggedIn = await request
+		.put('/user/' + firstUser_username)
+		.send({ email: firstUser_email })
+		.expect(200)
+		.then((response) => {
+			expect(response.body.status).toBe('Error: new email must be different than your old email!');
+		});
+
+	// put first user (logged in: valid)
+	firstUser_email = 'firstUserNewEmail@empire.com';
+	firstUser_loggedIn = await request
+		.put('/user/' + firstUser_username)
+		.send({ email: firstUser_email })
+		.expect(200)
+		.then((response) => {
+			expect(response.body.status).toBe('success');
+		});
+
+	// put second user (not logged in: invalid) TODO: should the HTTP response be 403 or 401?
+	const secondUser_invalid_newEmail: string = 'secondUserNewEmail@empire.com';
+	let secondUser_invalidPUT = await request
+		.put('/user/' + secondUser_username)
+		.send({ email: secondUser_invalid_newEmail })
+		.expect(401)
+		.then((response) => {
+			expect(response.body.status).toBe(
+				'Error: ' + secondUser_username + ' not authorized. You must log in to make changes!',
+			);
+		});
+});
 
 // GET '/:username'
-it("[USER] Test 4: GET '/:username': Get an updated user", async () => {});
+it("[USER] Test 4: GET '/:username': Get an updated user", async () => {
+	// get first user
+	let get_firstUser_loggedIn = await request
+		.get('/user/' + firstUser_username)
+		.expect(200)
+		.then((response) => {
+			expect(response.body.status).toBe('success');
+		});
+
+	// get second user
+	let get_secondUser = await request
+		.get('/user/' + secondUser_username)
+		.expect(200)
+		.then((response) => {
+			expect(response.body.status).toBe('success');
+		});
+
+	// get a user which DOESN'T EXIST
+	const invalidUser_username: string = 'invalidUser';
+	let get_invalidUser = await request
+		.get('/user/' + invalidUser_username)
+		.expect(400)
+		.then((response) => {
+			expect(response.body.status).toBe('Error: ' + invalidUser_username + " doesn't exist!");
+		});
+});
 
 // DELETE '/:username'
 it("[USER] Test 5: DELETE '/:username': Delete a user", async () => {});
