@@ -13,21 +13,21 @@ if unique `email` and `username`, and all other fields are filled sufficiently
 |  
 |- else, return **"account with this email/username already exists"** or **"please fill out all fields"**.
 
-### `DELETE /username`
+### `DELETE /:username`
 
 if logged in AND if logged in user `username === user`.  
 |- delete a user with `id#`.  
 |  
 |- else, return **"access denied"**.
 
-### `PUT /`
+### `PUT /:username?[QUERY_STRING]`
 
 if logged in  
 |- update user information with any body of request which is different than the user information in the databse.  
 |  
 |- else, return **"access denied"**.
 
-### `GET /username`
+### `GET /:username`
 
 if logged in  
 |- return all information.  

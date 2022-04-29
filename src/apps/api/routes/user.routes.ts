@@ -8,7 +8,7 @@ const userController = require('../controllers/user.controller.ts');
 //--------
 // GET '/'
 //--------
-router.get('/', userController.endpoint);
+router.get('/', userController.base);
 
 //--------
 // POST '/'

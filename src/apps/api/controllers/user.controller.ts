@@ -8,8 +8,8 @@
 const User = require('../models/user.model.ts');
 const { response } = require('express');
 
-exports.endpoint = (req, res) => {
-	res.status(200).json({ message: 'You are in the Users Endpoint.' });
+exports.base = (req, res) => {
+	res.status(404).json({ message: 'No Page Found' });
 };
 
 //--------
