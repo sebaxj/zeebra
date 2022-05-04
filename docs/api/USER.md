@@ -20,7 +20,7 @@ if logged in AND if logged in user `username === user`.
 |  
 |- else, return **"access denied"**.
 
-### `PUT /:username?[QUERY_STRING]`
+### `PUT /:username`
 
 if logged in  
 |- update user information with any body of request which is different than the user information in the databse.  

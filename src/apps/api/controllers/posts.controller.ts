@@ -1,6 +1,6 @@
 /*
- * This file contains the functions for the 'index' endpoint.
- * These are used in 'index.router.ts' for the corresponsing functions
+ * This file contains the functions for the 'post' endpoint.
+ * These are used in 'post.router.ts' for the corresponsing functions
  * to each CRUD request.
  */
 

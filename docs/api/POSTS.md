@@ -1,4 +1,4 @@
-# Posts Endpoints
+e Posts Endpoints
 
 ## `/posts`
 
@@ -13,23 +13,23 @@ if all are filled sufficiently
 |  
 |- else, return **"error"**.
 
-### `DELETE /id`
+### `DELETE /:id`
 
 if logged in AND authoiized.  
 |- delete a post with `id`.  
 |  
 |- else, return **"access denied"**.
 
-### `PUT /id`
+### `PUT /:id`
 
 if logged in  
 |- update post information with any body of request which is different than the user information in the databse except media.  
 |  
 |- else, return **"access denied"**.
 
-### `GET /id`
+### `GET /:id`
 
 if logged in  
 |- return all information.  
 |  
-|- else, return **"access denied"**.
+|- else, return content of post.

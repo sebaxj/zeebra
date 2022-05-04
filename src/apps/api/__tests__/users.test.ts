@@ -29,13 +29,15 @@ it("[USER] Test 1: GET '/': No Page Found", async () => {
 		});
 });
 
-// Create two users in the database
+// variables to store user constants
 let firstUser_loggedIn;
 const firstUser_username: string = 'validUsername1';
 let firstUser_email: string = 'firstUser@empire.com';
 let secondUser;
 const secondUser_username: string = 'validUsername1';
 const secondUser_email: string = 'secondUser@empire.com';
+
+// Create two users in the database
 // POST '/'
 it("[USER] Test 1: POST '/': Create a new user", async () => {
 	// create first valid user
@@ -118,8 +120,8 @@ it("[USER] Test 2: GET '/:username': Get a user", async () => {
 		});
 });
 
-// PUT '/:username?[QUERY_STRING]'
-it("[USER] Test 3: PUT '/:username?[QUERY_STRING]': Update a user", async () => {
+// PUT '/:username'
+it("[USER] Test 3: PUT '/:username': Update a user", async () => {
 	// put first user (logged in, but same email: invalid)
 	firstUser_loggedIn = await request
 		.put('/user/' + firstUser_username)
@@ -181,7 +183,34 @@ it("[USER] Test 4: GET '/:username': Get an updated user", async () => {
 });
 
 // DELETE '/:username'
-it("[USER] Test 5: DELETE '/:username': Delete a user", async () => {});
+it("[USER] Test 5: DELETE '/:username': Delete a user", async () => {
+	// delete a  user who is logged in
+	let delete_firstUser = await request
+		.delete('/user/' + firstUser_username)
+		.expect(200)
+		.then((response) => {
+			expect(response.body.status).toBe('success');
+		});
+
+	// delete a user who ISN'T logged in
+	let delete_secondUser = await request
+		.delete('/user/' + secondUser_username)
+		.expect(401)
+		.then((response) => {
+			expect(response.body.status).toBe('Error: access denied!');
+		});
+
+	// delete a user which DOESN'T EXIST
+	const invalidUser_username: string = 'invalidUser';
+	let delete_invalidUser = await request
+		.delete('/user/' + invalidUser_username)
+		.expect(400)
+		.then((response) => {
+			expect(response.body.status).toBe('Error: ' + invalidUser_username + " doesn't exist!");
+		});
+
+	// TODO: log into second user and delete second user
+});
 
 // Disconnect Mongoose - allows Jest to exit successfully.
 // Because it is "awaiting" the mongoose.connect() call still
