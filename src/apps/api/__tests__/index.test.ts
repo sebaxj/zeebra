@@ -1,10 +1,10 @@
 // import packages
-const supertest = require('supertest');
-const mongoose = require('mongoose');
+const supertest: any = require('supertest');
+const mongoose: any = require('mongoose');
 
 // instance of expresss app
-const app = require('../app.ts');
-const request = supertest(app);
+const app: any = require('../app.ts');
+const request: any = supertest(app);
 
 // set timeout
 jest.setTimeout(10000);
@@ -25,8 +25,8 @@ it('Testing to see if Jest works', () => {
 });
 
 // Create two users in the database to use as test cases
-let firstUser;
-let secondUser;
+let firstUser: any;
+let secondUser: any;
 it('Creating 2 users...', async () => {
 	// create logged-in user
 	const firstUser_username: string = 'indexTestUserLoggedIn';
@@ -35,7 +35,7 @@ it('Creating 2 users...', async () => {
 		.post('/user/')
 		.send({ username: firstUser_username, email: firstUser_email })
 		.expect(200)
-		.then((response) => {
+		.then((response: any) => {
 			expect(response.body.status).toBe('success');
 			expect(response.body.username).toBe(firstUser_username);
 		});
@@ -47,7 +47,7 @@ it('Creating 2 users...', async () => {
 		.post('/user/')
 		.send({ username: secondUser_username, email: secondUser_email })
 		.expect(200)
-		.then((response) => {
+		.then((response: any) => {
 			expect(response.body.status).toBe('success');
 			expect(response.body.username).toBe(secondUser_username);
 		});
@@ -55,10 +55,10 @@ it('Creating 2 users...', async () => {
 
 // GET '/'
 it("[INDEX] Test 1: GET '/': Homepage", async () => {
-	let getHomepage = await request
+	let getHomepage: any = await request
 		.get('/')
 		.expect(200)
-		.then((response) => {
+		.then((response: any) => {
 			expect(response.body.renderLoggedOut).toStrictEqual(['Sign In', 'Log In']);
 			expect(response.body.renderLoggedIn).toStrictEqual([
 				'map',
@@ -75,10 +75,10 @@ it("[INDEX] Test 1: GET '/': Homepage", async () => {
 it("[INDEX] Test 2: GET '/filter/[QUERY_STRING]': Filtered Homepage", async () => {
 	// filters to test:
 	const filter1: string = 'music';
-	let getHomepageWithFilters = await request
+	let getHomepageWithFilters: any = await request
 		.get('/filter/?f=' + filter1)
 		.expect(200)
-		.then((response) => {
+		.then((response: any) => {
 			expect(response.body.filters).toBe(filter1);
 		});
 
@@ -86,14 +86,14 @@ it("[INDEX] Test 2: GET '/filter/[QUERY_STRING]': Filtered Homepage", async () =
 	getHomepageWithFilters = await request
 		.get('/filter/?f=' + filter2)
 		.expect(200)
-		.then((response) => {
+		.then((response: any) => {
 			expect(response.body.filters).toBe(filter2);
 		});
 
 	getHomepageWithFilters = await request
 		.get('/filter/?f=' + filter1 + '&' + 'f=' + filter2)
 		.expect(200)
-		.then((response) => {
+		.then((response: any) => {
 			expect(response.body.filters).toStrictEqual(['music', 'cafe']);
 		});
 });
@@ -101,7 +101,7 @@ it("[INDEX] Test 2: GET '/filter/[QUERY_STRING]': Filtered Homepage", async () =
 // Delete tester users in database
 it('Deleting 2 tester users...', async () => {
 	// TODO: Change this to only delete user by id
-	let deleteAllUsers = await request.delete('/user/all').expect(200);
+	let deleteAllUsers: any = await request.delete('/user/all').expect(200);
 });
 
 // Disconnect Mongoose - allows Jest to exit successfully.
@@ -109,3 +109,6 @@ it('Deleting 2 tester users...', async () => {
 afterEach(async () => {
 	await mongoose.connection.close();
 });
+
+// empty export to make this a module
+export {};

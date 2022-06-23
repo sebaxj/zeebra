@@ -3,6 +3,7 @@
 	"compilerOptions": {
 		"lib": ["dom", "dom.iterable", "esnext"],
 		"allowJs": true,
+		"types": ["node", "jest"],
 		"noEmit": true,
 		"module": "esnext",
 		"moduleResolution": "node",

@@ -1,3 +1,6 @@
+// empty export statement to make this a module
+export {};
+
 // import packages
 const supertest = require('supertest');
 const mongoose = require('mongoose');
@@ -25,8 +28,8 @@ it('Testing to see if Jest works', () => {
 });
 
 // Create two users in the databse to use as test cases
-let firstUser;
-let secondUser;
+let firstUser: any;
+let secondUser: any;
 it('Creating 2 users...', async () => {
 	// create logged-in user
 	firstUser = await request.post('/user/').send({ username: 'indexTestUserLoggedIn' });
@@ -45,7 +48,7 @@ it('Creating 2 users...', async () => {
 
 // GET '/'
 it("[POSTS INDEX] Test 1: GET '/p/': No Page Available", async () => {
-	let response = await request.get('/p/');
+	let response: any = await request.get('/p/');
 
 	expect(response.status).toBe(200);
 	expect(response.body.status).toBe('success');
@@ -55,7 +58,7 @@ it("[POSTS INDEX] Test 1: GET '/p/': No Page Available", async () => {
 // Delete tester users in database
 it('Deleting 2 tester users...', async () => {
 	// TODO: Change this to only delete user by id
-	let response = await request.delete('/user/all');
+	let response: any = await request.delete('/user/all');
 
 	expect(response.status).toBe(200);
 });

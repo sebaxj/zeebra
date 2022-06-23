@@ -1,3 +1,6 @@
+// empty export statement to make this a module
+export {};
+
 // import packages
 const supertest = require('supertest');
 const mongoose = require('mongoose');
