@@ -1,0 +1,4 @@
+{
+	"exec": "tsc start.ts && node start.js",
+	"ext": "ts"
+}

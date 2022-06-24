@@ -3,7 +3,7 @@
 	"version": "1.0.0",
 	"main": "start.ts",
 	"scripts": {
-		"dev": "tsc start.ts && nodemon start.js",
+		"dev": "nodemon start.ts",
 		"lint": "eslint './**/*.{js,jsx,ts,tsx}'",
 		"lint-fix": "eslint --fix './**/*.{js,jsx,ts,tsx}'",
 		"prettier": "prettier --write './**/*.{js,jsx,ts,tsx,css,scss,md}'",
@@ -27,6 +27,7 @@
 		"prettier": "^2.5.1",
 		"supertest": "^6.2.2",
 		"ts-jest": "^28.0.5",
+		"ts-node": "^10.8.1",
 		"tsconfig": "*",
 		"typescript": "^4.5.5"
 	},

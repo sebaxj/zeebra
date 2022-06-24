@@ -1,7 +1,5 @@
 {
 	"verbose": "true",
 	"ignore": ["node_modules"],
-	"watch": ["./**/*", "start.ts"],
-	"ext": "ts",
-	"exec": "tsc start.ts && node start.js"
+	"watch": ["./**/*", "start.ts"]
 }
