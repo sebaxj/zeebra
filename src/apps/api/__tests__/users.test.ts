@@ -217,6 +217,3 @@ it("[USER] Test 6: DELETE '/:username': Delete a user", async () => {
 afterEach(async () => {
 	await mongoose.connection.close();
 });
-
-// empty export to make this a module
-export {};

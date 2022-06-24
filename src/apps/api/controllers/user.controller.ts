@@ -8,16 +8,16 @@
 const User = require('../models/user.model.ts');
 const { response } = require('express');
 
-exports.base = (req, res) => {
+exports.base = (req: any, res: any) => {
 	res.status(404).json({ message: 'No Page Found' });
 };
 
 //--------
 // POST '/'
 //--------
-exports.postUser = async (req, res) => {
+exports.postUser = async (req: any, res: any) => {
 	// create new user object
-	const newUser = new User({
+	const newUser: any = new User({
 		username: req.body.username,
 	});
 
@@ -30,7 +30,7 @@ exports.postUser = async (req, res) => {
 				username: req.body.username,
 			});
 		})
-		.catch((err) => {
+		.catch((err: any) => {
 			res.status(404).json({ FAIL: err });
 			console.log(err);
 		});
@@ -39,41 +39,41 @@ exports.postUser = async (req, res) => {
 //--------
 // PUT '/'
 //--------
-exports.putUser = (req, res) => {
+exports.putUser = (req: any, res: any) => {
 	res.status(200).json({ message: "PUT '/'" });
 };
 
 //--------
 // GET '/:username'
 //--------
-exports.getUser = (req, res) => {
+exports.getUser = (req: any, res: any) => {
 	res.status(200).json({ message: "GET '/:username'" });
 };
 
 //--------
 // DELETE '/:username'
 //--------
-exports.deleteUser = (req, res) => {
+exports.deleteUser = (req: any, res: any) => {
 	res.status(200).json({ message: "DELETE '/:username'" });
 };
 
 //--------
 // GET '/all'
 //--------
-exports.getAllUsers = (req, res) => {
+exports.getAllUsers = (req: any, res: any) => {
 	res.status(200).json({ message: "GET '/all'" });
 };
 
 //--------
 // DELETE '/all' [DANGEROUS]
 //--------
-exports.deleteAllUsers = (req, res) => {
+exports.deleteAllUsers = (req: any, res: any) => {
 	// delete all user documents from User collection
 	User.deleteMany({})
 		.then(() => {
 			res.status(200).json({ success: 'Deleted all Users' });
 		})
-		.catch((err) => {
+		.catch((err: any) => {
 			res.status(404).json({ FAIL: err });
 		});
 };

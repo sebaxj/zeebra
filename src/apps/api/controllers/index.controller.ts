@@ -7,7 +7,7 @@
 //--------
 // GET '/'
 //--------
-exports.base = (req, res) => {
+exports.base = (req: any, res: any) => {
 	res.status(200).json({
 		status: 'success',
 		renderLoggedOut: ['Sign In', 'Log In'],
@@ -18,7 +18,7 @@ exports.base = (req, res) => {
 //--------
 // GET '/filter/[QUERY_STRING]'
 //--------
-exports.filters = (req, res) => {
+exports.filters = (req: any, res: any) => {
 	res.status(200).json({
 		status: 'success',
 		filters: req.query.f,

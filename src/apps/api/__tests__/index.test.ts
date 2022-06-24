@@ -109,6 +109,3 @@ it('Deleting 2 tester users...', async () => {
 afterEach(async () => {
 	await mongoose.connection.close();
 });
-
-// empty export to make this a module
-export {};
