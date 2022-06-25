@@ -19,7 +19,7 @@ app.use(express.json());
 
 // cors options and initiation
 const corsOptions = {
-	origin: 'http://localhost:8080',
+    origin: 'http://localhost:8080',
 };
 app.use(cors(corsOptions));
 
@@ -31,18 +31,18 @@ const postRoutes = require('./routes/posts.routes.ts');
 // connect server to database
 // COMMENTED OUT FOR NOW TO TEST OFFLINE
 mongoose
-	.connect(process.env.MONGO_CONN_URL, {
-		useNewUrlParser: true,
-		useUnifiedTopology: true,
-	})
-	.then(() => {
-		// check for successful connection to db
-		console.log('Database connected:', process.env.MONGO_CONN_URL);
-	})
-	.catch((err: any) => {
-		console.log('Cannot connect to the database!', err);
-		process.exit();
-	});
+    .connect(process.env.MONGO_CONN_URL, {
+        useNewUrlParser: true,
+        useUnifiedTopology: true,
+    })
+    .then(() => {
+        // check for successful connection to db
+        console.log('Database connected:', process.env.MONGO_CONN_URL);
+    })
+    .catch((err: any) => {
+        console.log('Cannot connect to the database!', err);
+        process.exit();
+    });
 
 // send fetch requests to the router
 app.use('/', indexRoutes);

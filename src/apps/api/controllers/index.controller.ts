@@ -8,19 +8,19 @@
 // GET '/'
 //--------
 exports.base = (req: any, res: any) => {
-	res.status(200).json({
-		status: 'success',
-		renderLoggedOut: ['Sign In', 'Log In'],
-		renderLoggedIn: ['map', 'personal posts', 'friends posts', 'saved posts', 'recommended posts', 'location'],
-	});
+    res.status(200).json({
+        status: 'success',
+        renderLoggedOut: ['Sign In', 'Log In'],
+        renderLoggedIn: ['map', 'personal posts', 'friends posts', 'saved posts', 'recommended posts', 'location'],
+    });
 };
 
 //--------
 // GET '/filter/[QUERY_STRING]'
 //--------
 exports.filters = (req: any, res: any) => {
-	res.status(200).json({
-		status: 'success',
-		filters: req.query.f,
-	});
+    res.status(200).json({
+        status: 'success',
+        filters: req.query.f,
+    });
 };
