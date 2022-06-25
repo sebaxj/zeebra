@@ -1,3 +1,6 @@
+// empty export statement to make this file a module
+export {};
+
 /*
  * This file contains the functions for the 'user' endpoint.
  * These are used in 'user.router.ts' for the corresponsing functions
@@ -6,7 +9,7 @@
 
 // import user model
 const User = require('../models/user.model.ts');
-const { response } = require('express');
+// const { response } = require('express');
 
 exports.base = (req: any, res: any) => {
 	res.status(404).json({ message: 'No Page Found' });

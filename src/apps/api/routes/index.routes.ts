@@ -1,3 +1,6 @@
+// empty export statement to make this file a module
+export {};
+
 // import packages
 const express = require('express');
 const router = express.Router();
