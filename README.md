@@ -4,9 +4,12 @@
 
 1. Expand API docs  
    i. Add `req` and `res` fields to the API docs
-2. Expand `index` and `user` routes and controllers  
-   i. Write CRUD functions for each controller function
-3. Add `user` and `index` test suites
+2. Finish test suites for a basic user creation/post creation/search app  
+   i. Add tests for posts.
+3. Write routes and controllers  
+   i. `index`  
+   ii. `users`  
+   iii. `posts`
 4. Expand Design docs
 5. Reconfigure `ESLINT`, `prettier`, and `tsconfig`
 

@@ -3,9 +3,9 @@
 ```typescript
 {
 id: MongoDB ID (unique),
+media: TODO,
 owner: string,
 liked: array of strings of usernames,
-content: TODO,
+saved: array of strings of usernames,
 }
 ```
-

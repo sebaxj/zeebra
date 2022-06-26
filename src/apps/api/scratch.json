@@ -1,5 +1,0 @@
-{
-	"exec": "tsc start.ts && node start.js",
-	"lib": ["dom", "dom.iterable", "esnext"],
-	"ext": "ts"
-}
