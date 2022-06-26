@@ -1,5 +1,9 @@
 {
 	"verbose": "true",
+	"colours": "true",
+	"execMap": {
+		"ts": "ts-node"
+	},
 	"ignore": ["node_modules"],
 	"watch": ["./**/*", "start.ts"]
 }

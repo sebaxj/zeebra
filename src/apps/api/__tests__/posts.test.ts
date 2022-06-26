@@ -67,19 +67,101 @@ it("[POSTS INDEX] Test 1: GET '/p/': No Page Available", async () => {
 });
 
 // variables to store posts
+let imagePost_noAudio_noLoc: any;
+let imagePost_noLoc: any;
+let imagePost_noAudio: any;
 let imagePost: any;
+let videoPost_noAudio_noLoc: any;
+let videoPost_noLoc: any;
+let videoPost_noAudio: any;
 let videoPost: any;
+const songName: string = 'Titanium';
+const locationName: string = 'Lower West Side, New York';
 
 // POST '/'
-it("[POSTS INDEX] Test 2: POST '/p/': Create a new Post", async () => {
-	// create an invalid post from a logged in user account
-	// TODO: send different post requests with different fields invalid and check that error checking works
-	// TODO: check that user is logged
-
+it("[POSTS INDEX] Test 2: POST '/p/': Create a valid new IMAGE Post", async () => {
 	// create a valid post from a logged in user account
-	// TODO: send different post requests with different fields invalid and check that error checking works
 	// TODO: check that user is logged
-	let imagePost: any = await request
+	// image without audio or location
+	imagePost_noAudio_noLoc = await request
+		.post('/p/')
+		.send({ media: 'image', username: firstUser_username })
+		.expect(200)
+		.then((response: any) => {
+			expect(response.body.status).toBe('success');
+			expect(response.body.media).toBe('image');
+			expect(response.body.username).toBe(firstUser_username);
+			expect(response.body.location).toBe('');
+			expect(response.body.audio).toBe('');
+			expect(response.body.tags).toStrictEqual([]);
+			expect(response.body.tagged).toStrictEqual([]);
+			expect(response.body.liked).toStrictEqual([]);
+			expect(response.body.saved).toStrictEqual([]);
+		});
+
+	// image with audio but no location
+	imagePost_noLoc = await request
+		.post('/p/')
+		.send({ media: 'image', username: firstUser_username, audio: songName })
+		.expect(200)
+		.then((response: any) => {
+			expect(response.body.status).toBe('success');
+			expect(response.body.media).toBe('image');
+			expect(response.body.username).toBe(firstUser_username);
+			expect(response.body.location).toBe('');
+			expect(response.body.audio).toBe(songName);
+			expect(response.body.tags).toStrictEqual([]);
+			expect(response.body.tagged).toStrictEqual([]);
+			expect(response.body.liked).toStrictEqual([]);
+			expect(response.body.saved).toStrictEqual([]);
+		});
+
+	// image with location but no audio
+	imagePost_noAudio = await request
+		.post('/p/')
+		.send({ media: 'image', username: firstUser_username, location: locationName })
+		.expect(200)
+		.then((response: any) => {
+			expect(response.body.status).toBe('success');
+			expect(response.body.media).toBe('image');
+			expect(response.body.username).toBe(firstUser_username);
+			expect(response.body.location).toBe(locationName);
+			expect(response.body.audio).toBe('');
+			expect(response.body.tags).toStrictEqual([]);
+			expect(response.body.tagged).toStrictEqual([]);
+			expect(response.body.liked).toStrictEqual([]);
+			expect(response.body.saved).toStrictEqual([]);
+		});
+
+	// image with location and audio
+	imagePost = await request
+		.post('/p/')
+		.send({ media: 'image', username: firstUser_username, audio: songName, location: locationName })
+		.expect(200)
+		.then((response: any) => {
+			expect(response.body.status).toBe('success');
+			expect(response.body.media).toBe('image');
+			expect(response.body.username).toBe(firstUser_username);
+			expect(response.body.location).toBe(locationName);
+			expect(response.body.audio).toBe(songName);
+			expect(response.body.tags).toStrictEqual([]);
+			expect(response.body.tagged).toStrictEqual([]);
+			expect(response.body.liked).toStrictEqual([]);
+			expect(response.body.saved).toStrictEqual([]);
+		});
+
+	// image with tags but no tagged
+
+	// image with tagged but no tags
+
+	// image with tags and tagged
+});
+
+it("[POSTS INDEX] Test 3: POST '/p/': Create a valid new VIDEO Post", async () => {
+	// create a valid post from a logged in user account
+	// TODO: check that user is logged
+	// video without audio or location
+	videoPost_noAudio_noLoc = await request
 		.post('/p/')
 		.send({ media: 'image', username: firstUser_username, liked: [], saved: [] })
 		.expect(200)
@@ -89,6 +171,73 @@ it("[POSTS INDEX] Test 2: POST '/p/': Create a new Post", async () => {
 			expect(response.body.username).toBe(firstUser_username);
 			expect(response.body.liked).toStrictEqual([]);
 			expect(response.body.saved).toStrictEqual([]);
+		});
+
+	// video with audio but no location
+	videoPost_noLoc = await request
+		.post('/p/')
+		.send({ media: 'image', username: firstUser_username, liked: [], saved: [] })
+		.expect(200)
+		.then((response: any) => {
+			expect(response.body.status).toBe('success');
+			expect(response.body.media).toBe('image');
+			expect(response.body.username).toBe(firstUser_username);
+			expect(response.body.liked).toStrictEqual([]);
+			expect(response.body.saved).toStrictEqual([]);
+		});
+
+	// video with location but no audio
+	videoPost_noAudio = await request
+		.post('/p/')
+		.send({ media: 'image', username: firstUser_username, liked: [], saved: [] })
+		.expect(200)
+		.then((response: any) => {
+			expect(response.body.status).toBe('success');
+			expect(response.body.media).toBe('image');
+			expect(response.body.username).toBe(firstUser_username);
+			expect(response.body.liked).toStrictEqual([]);
+			expect(response.body.saved).toStrictEqual([]);
+		});
+
+	// video with location and audio
+	videoPost = await request
+		.post('/p/')
+		.send({ media: 'image', username: firstUser_username, liked: [], saved: [] })
+		.expect(200)
+		.then((response: any) => {
+			expect(response.body.status).toBe('success');
+			expect(response.body.media).toBe('image');
+			expect(response.body.username).toBe(firstUser_username);
+			expect(response.body.liked).toStrictEqual([]);
+			expect(response.body.saved).toStrictEqual([]);
+		});
+});
+
+// POST '/'
+it("[POSTS INDEX] Test 4: POST '/p/': Create an invalid new Post", async () => {
+	// create an invalid post from a logged in user account
+	// TODO: send different post requests with different fields invalid and check that error checking works
+	// TODO: check that user is logged
+	// 1. invalid username
+	// 2. invalid username
+	// 3. invalid location
+	// 4. invalid audio
+	// 5. invalid tags
+	// 6. invalid tagged
+	// 7. Non-empty liked array
+	// 8. Non-empty saved array
+	// 9. All invalid inputs
+	// 10. Logged out account
+
+	// try to create a post from a logged out account
+	let badPost: any = await request
+		.post('/p/')
+		.send({ media: 'image', username: secondUser_username, liked: [], saved: [] })
+		.expect(401)
+		.then((response: any) => {
+			expect(response.body.status).toBe(
+				'Error: ' + secondUser_username + ' not authorized. You must log in to create a post!',
+			);
 		});
 });
 
