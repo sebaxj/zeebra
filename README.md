@@ -6,12 +6,12 @@
    i. Add `req` and `res` fields to the API docs
 2. Finish test suites for a basic user creation/post creation/search app  
    i. Add tests for posts.
-3. Write routes and controllers  
+3. Reconfigure `ESLINT`, `prettier`, and `tsconfig`
+4. Write routes and controllers  
    i. `index`  
    ii. `users`  
    iii. `posts`
-4. Expand Design docs
-5. Reconfigure `ESLINT`, `prettier`, and `tsconfig`
+5. Expand Design docs
 
 ## Table on Contents:
 
