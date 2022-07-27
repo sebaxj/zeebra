@@ -2,16 +2,18 @@
 
 ## TODO:
 
-1. Expand API docs  
-   i. Add `req` and `res` fields to the API docs
-2. Finish test suites for a basic user creation/post creation/search app  
+1. Finish test suites
    i. Add tests for posts.
-3. Reconfigure `ESLINT`, `prettier`, and `tsconfig`
-4. Write routes and controllers  
+   ii. Definition of done: Tests for basic user creation/update/deletion, post creation/update/deletion,
+   rendering of user (logged in and not logged in), rendering of a post (and all its permutations).
+2. Reconfigure `ESLINT`, `prettier`, and `tsconfig`
+3. Write routes and controllers  
    i. `index`  
    ii. `users`  
-   iii. `posts`
-5. Expand Design docs
+   iii. `posts`  
+   ii. Definition of done: controllers for basic user creation/update/deletion, post creation/update/deletion,
+   rendering of user (logged in and not logged in), rendering of a post (and all its permutations).
+4. Expand Design docs
 
 ## Table on Contents:
 

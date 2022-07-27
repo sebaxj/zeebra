@@ -9,9 +9,15 @@ if logged in
 |  
 |- else, display login/signup screen.
 
-### `GET /filter/[QUERY_STRING]`
+**request:** none
+**response:** 200 OK and information to display in login and signup screen (TODO: finish this)
+
+### `GET /filter?q=[QUERY_STRING]`
 
 if logged in  
 |- display homescreen with filters.  
 |  
 |- else, **"access denied"**
+
+**request:** query string containing filters concatenated with '+'  
+**response:** 200 OK and information to display on the map

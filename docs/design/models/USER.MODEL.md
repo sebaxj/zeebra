@@ -16,5 +16,6 @@ following: array of strings of usernames,
 followers: array of strings of usernames,
 personal_posts: array of post ID's,
 liked_posts: array of post ID's,
+saved_posts: array of post ID's
 }
 ```
