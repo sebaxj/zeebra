@@ -22,7 +22,7 @@
 
 ## Table on Contents:
 
-I.[`Design`](./docs/design/CONTENTS.md)
+I.[`Design`](./docs/design/CONTENTS.md)  
 II.[`API`](./docs/api/CONTENTS.md)  
 III.[`eslint`](./src/packages/config/README.md)  
 IV.[`tsconfig`](./src/packages/tsconfig/README.md)  
