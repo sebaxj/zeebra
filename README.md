@@ -10,15 +10,16 @@
    iii. `posts`  
    ii. Definition of done: controllers for basic user creation/update/deletion, post creation/update/deletion,
    rendering of user (logged in and not logged in), rendering of a post (and all its permutations).
-4. Finish test suites
+4. Create GitHub pipeline and deployment pipeline
+5. Finish test suites
    i. Definition of done: Tests for basic user creation/update/deletion, post creation/update/deletion,
    rendering of user (logged in and not logged in), rendering of a post (and all its permutations).
-5. Expand Design docs
-6. Begin Figma designs for frontend UI
-7. Re-evaluate the tsconfig rules
-8. Write README files for eslint, tsconfig, and ui packages
-9. Refactor MongoDB to include different tables for dev and prod
-10. Name?
+6. Expand Design docs
+7. Begin Figma designs for frontend UI
+8. Re-evaluate the tsconfig rules
+9. Write README files for eslint, tsconfig, and ui packages
+10. Refactor MongoDB to include different tables for dev and prod
+11. Name?
 
 ## Table on Contents:
 
