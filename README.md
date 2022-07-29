@@ -17,6 +17,7 @@
 6. Re-evaluate the tsconfig rules
 7. Write README files for eslint, tsconfig, and ui packages
 8. Refactor MongoDB to include different tables for dev and prod
+9. Name?
 
 ## Table on Contents:
 
