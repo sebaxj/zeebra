@@ -26,7 +26,7 @@ it('Testing to see if Jest works', () => {
 });
 
 // GET '/'
-it("[USER] Test 1: GET '/': No Page Found", async () => {
+it("[USER] Test 1: GET '/': No Page Found (404 ERROR)", async () => {
 	let getHomepage: any = await request
 		.get('/')
 		.expect(404)
@@ -43,9 +43,10 @@ let secondUser: any;
 const secondUser_username: string = 'validUsername1';
 const secondUser_email: string = 'secondUser@empire.com';
 
+// TODO: abstract individual tests to individual methods
 // Create two users in the database
 // POST '/'
-it("[USER] Test 2: POST '/': Create a new user", async () => {
+it("[USER] Test 2: POST '/': Create a new user (200 OK)", async () => {
 	// create first valid user
 	firstUser_loggedIn = await request
 		.post('/user/')
@@ -98,8 +99,9 @@ it("[USER] Test 2: POST '/': Create a new user", async () => {
 		});
 });
 
+// TODO: abstract individual tests to individual methods
 // GET '/:username'
-it("[USER] Test 3: GET '/:username': Get a user", async () => {
+it("[USER] Test 3: GET '/:username': Get a user (200 OK)", async () => {
 	// get first user
 	let get_firstUser_loggedIn: any = await request
 		.get('/user/' + firstUser_username)
@@ -126,6 +128,7 @@ it("[USER] Test 3: GET '/:username': Get a user", async () => {
 		});
 });
 
+// TODO: abstract individual tests to individual methods
 // PUT '/:username'
 it("[USER] Test 4: PUT '/:username': Update a user", async () => {
 	// put first user (logged in, but same email: invalid)
@@ -160,6 +163,7 @@ it("[USER] Test 4: PUT '/:username': Update a user", async () => {
 		});
 });
 
+// TODO: abstract individual tests to individual methods
 // GET '/:username'
 it("[USER] Test 5: GET '/:username': Get an updated user", async () => {
 	// get first user
@@ -188,6 +192,7 @@ it("[USER] Test 5: GET '/:username': Get an updated user", async () => {
 		});
 });
 
+// TODO: abstract individual tests to individual methods
 // DELETE '/:username'
 it("[USER] Test 6: DELETE '/:username': Delete a user", async () => {
 	// delete a  user who is logged in
