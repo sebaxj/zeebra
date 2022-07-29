@@ -2,20 +2,26 @@
 
 ## TODO:
 
-1. Write routes and controllers  
+1. Setup Notion page
+2. Write routes and controllers  
    i. `index`  
    ii. `users`  
    iii. `posts`  
    ii. Definition of done: controllers for basic user creation/update/deletion, post creation/update/deletion,
    rendering of user (logged in and not logged in), rendering of a post (and all its permutations).
-2. Finish test suites
+3. Finish test suites
    i. Definition of done: Tests for basic user creation/update/deletion, post creation/update/deletion,
    rendering of user (logged in and not logged in), rendering of a post (and all its permutations).
-3. Expand Design docs
-4. Begin Figma designs for frontend UI
-5. Re-evaluate the tsconfig rules
+4. Expand Design docs
+5. Begin Figma designs for frontend UI
+6. Re-evaluate the tsconfig rules
+7. Write README files for eslint, tsconfig, and ui packages
+8. Refactor MongoDB to include different tables for dev and prod
 
 ## Table on Contents:
 
 I.[`Design`](./docs/design/CONTENTS.md)
-II.[`API`](./docs/api/CONTENTS.md)
+II.[`API`](./docs/api/CONTENTS.md)  
+III.[`eslint`](./src/packages/config/README.md)  
+IV.[`tsconfig`](./src/packages/tsconfig/README.md)  
+V.['UI Library'](./src/packages/ui/README.md)
