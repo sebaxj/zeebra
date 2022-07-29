@@ -1,13 +1,19 @@
+// empty export statement to make this file a module
+export {};
+
 // import packages
-const supertest = require('supertest');
-const mongoose = require('mongoose');
+const supertest: any = require('supertest');
+const mongoose: any = require('mongoose');
 
 // instance of expresss app
-const app = require('../app.ts');
-const request = supertest(app);
+const app: any = require('../app.ts');
+const request: any = supertest(app);
+
+// set timeout
+jest.setTimeout(10000);
 
 // Connect to Mongoose
-beforeAll(async () => {
+beforeEach(async () => {
     await mongoose.connect(process.env.MONGO_CONN_URL, {
         useNewUrlParser: true,
         useUnifiedTopology: true,
@@ -21,6 +27,6 @@ it('Testing to see if Jest works', () => {
 
 // Disconnect Mongoose - allows Jest to exit successfully.
 // Because it is "awaiting" the mongoose.connect() call still
-afterAll(async () => {
+afterEach(async () => {
     await mongoose.connection.close();
 });

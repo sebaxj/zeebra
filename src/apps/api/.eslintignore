@@ -1,3 +1,5 @@
 node_modules
 *.json
 .eslintrc.js
+start.js
+jest.config.js

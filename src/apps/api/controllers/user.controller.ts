@@ -1,3 +1,6 @@
+// empty export statement to make this file a module
+export {};
+
 /*
  * This file contains the functions for the 'user' endpoint.
  * These are used in 'user.router.ts' for the corresponsing functions
@@ -6,71 +9,74 @@
 
 // import user model
 const User = require('../models/user.model.ts');
-const { response } = require('express');
+// const { response } = require('express');
 
-exports.endpoint = (req, res) => {
-	res.status(200).json({ message: 'You are in the Users Endpoint.' });
+exports.base = (req: any, res: any) => {
+    res.status(404).json({ message: 'No Page Found' });
 };
 
 //--------
 // POST '/'
 //--------
-exports.postUser = async (req, res) => {
-	// create new user object
-	const newUser = new User({
-		username: req.body.username,
-	});
+exports.postUser = async (req: any, res: any) => {
+    // create new user object
+    const newUser: any = new User({
+        username: req.body.username,
+    });
 
-	// save new user document to User collection
-	newUser
-		.save()
-		.then(() => {
-			res.status(200).json({ success: req.body.username });
-		})
-		.catch((err) => {
-			res.status(404).json({ FAIL: err });
-			console.log(err);
-		});
+    // save new user document to User collection
+    newUser
+        .save()
+        .then(() => {
+            res.status(200).json({
+                status: 'success',
+                username: req.body.username,
+            });
+        })
+        .catch((err: any) => {
+            res.status(404).json({ FAIL: err });
+            console.log(err);
+        });
 };
 
 //--------
 // PUT '/'
 //--------
-exports.putUser = (req, res) => {
-	res.status(200).json({ message: "PUT '/'" });
+exports.putUser = (req: any, res: any) => {
+    res.status(200).json({ message: "PUT '/'" });
 };
 
 //--------
-// GET '/id#'
+// GET '/:username'
 //--------
-exports.getUser = (req, res) => {
-	res.status(200).json({ message: "GET '/id#'" });
+exports.getUser = (req: any, res: any) => {
+    res.status(200).json({ message: "GET '/:username'" });
 };
 
 //--------
-// DELETE '/id#'
+// DELETE '/:username'
 //--------
-exports.deleteUser = (req, res) => {
-	res.status(200).json({ message: "DELETE '/id#'" });
+exports.deleteUser = (req: any, res: any) => {
+    res.status(200).json({ message: "DELETE '/:username'" });
 };
 
 //--------
 // GET '/all'
 //--------
-exports.getAllUsers = (req, res) => {
-	res.status(200).json({ message: "GET '/all'" });
+exports.getAllUsers = (req: any, res: any) => {
+    res.status(200).json({ message: "GET '/all'" });
 };
 
 //--------
 // DELETE '/all' [DANGEROUS]
 //--------
-exports.deleteAllUsers = (req, res) => {
-	// delete all user documents from User collection
-	User.deleteMany({})
-		.then(() => {
-			res.status(200).json({ success: 'Deleted all Users' });
-		})
-		.catch((err) => {
-			res.status(404).json({ FAIL: err });
-		});
+exports.deleteAllUsers = (req: any, res: any) => {
+    // delete all user documents from User collection
+    User.deleteMany({})
+        .then(() => {
+            res.status(200).json({ success: 'Deleted all Users' });
+        })
+        .catch((err: any) => {
+            res.status(404).json({ FAIL: err });
+        });
 };

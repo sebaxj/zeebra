@@ -1,8 +1,4 @@
 {
-	"extends": "tsconfig/api-tsconfig.json",
-	"compilerOptions": {
-		"baseUrl": ".",
-		"noEmit": true,
-		"jsx": "react"
-	}
+    "extends": "tsconfig/api-tsconfig.json",
+    "include": ["__tests__", "controllers", "models", "routes", "app.ts", "start.ts", ".eslintrc.js"]
 }

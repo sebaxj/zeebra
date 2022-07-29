@@ -1,35 +1,25 @@
 {
-	"name": "turborepo-basic-shared",
-	"version": "0.0.0",
-	"private": true,
-	"workspaces": ["apps/*", "packages/*"],
-	"scripts": {
-		"build": "turbo run build",
-		"dev": "turbo run dev --parallel",
-		"lint": "turbo run lint",
-		"format": "prettier --write \"**/*.{js,jsx,ts,tsx,md}\""
-	},
-	"devDependencies": {
-		"prettier": "^2.5.1",
-		"turbo": "latest"
-	},
-	"turbo": {
-		"pipeline": {
-			"build": {
-				"dependsOn": ["^build"],
-				"outputs": ["dist/**", ".next/**"]
-			},
-			"lint": {
-				"outputs": []
-			},
-			"dev": {
-				"cache": false
-			}
-		}
-	},
-	"engines": {
-		"npm": ">=7.0.0",
-		"node": ">=14.0.0"
-	},
-	"packageManager": "npm@8.1.0"
+  "name": "turborepo-basic-shared",
+  "version": "0.0.0",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev --parallel",
+    "lint": "turbo run lint",
+    "format": "prettier --write \"**/*.{js,jsx,ts,tsx,md}\""
+  },
+  "devDependencies": {
+    "@types/node": "^18.0.0",
+    "prettier": "^2.5.1",
+    "turbo": "latest"
+  },
+  "engines": {
+    "npm": ">=7.0.0",
+    "node": ">=14.0.0"
+  },
+  "packageManager": "npm@8.1.0"
 }
