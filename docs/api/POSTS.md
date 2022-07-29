@@ -12,16 +12,6 @@ if all are filled sufficiently
 **request:** post information body and media  
 **response:** 200 OK
 
-### `DELETE /:id`
-
-if logged in AND authoiized.  
-|- delete a post with `id`.  
-|  
-|- else, return **"access denied"**.
-
-**request:** post id  
-**response:** 200 OK
-
 ### `PUT /:id`
 
 if logged in  
@@ -61,3 +51,13 @@ if logged in
 
 **request:** post id  
 **responnse:** 200 OK and post information
+
+### `DELETE /:id`
+
+if logged in AND authoiized.  
+|- delete a post with `id`.  
+|  
+|- else, return **"access denied"**.
+
+**request:** post id  
+**response:** 200 OK

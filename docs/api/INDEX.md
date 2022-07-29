@@ -12,7 +12,7 @@ if logged in
 **request:** none
 **response:** 200 OK and information to display in login and signup screen (TODO: finish this)
 
-### `GET /filter?q=[QUERY_STRING]`
+### `GET /filter?f=[QUERY_STRING]`
 
 if logged in  
 |- display homescreen with filters.  
