@@ -2,11 +2,13 @@ module.exports = {
 	extends: ["@commitlint/config-conventional"],
 	parserPreset: {
 		parserOpts: {
-			// issuePrefixes: ["AD-"],
+			issuePrefixes: ["AD-"],
 			headerPattern: /[A-Z]+-[0-9]+/,
 		},
 	},
 	rules: {
-		"body-empty": [2, "never"],
+		"subject-empty": [2, "always"],
+		"type-empty": [2, "always"],
+		"type-case": [2, "always", "lower-case"],
 	},
 };
