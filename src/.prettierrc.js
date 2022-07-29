@@ -1,3 +1,6 @@
+/**
+ * The Prettier config file
+ */
 module.exports = {
     semi: true,
     trailingComma: 'all',
@@ -5,4 +8,6 @@ module.exports = {
     singleQuote: true,
     printWidth: 120,
     tabWidth: 4,
+    bracketSpacing: true,
+    useTabs: false,
 };
