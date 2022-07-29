@@ -3,21 +3,22 @@
 ## TODO:
 
 1. Setup Notion page
-2. Write routes and controllers  
+2. Add conventional commits package for git commits
+3. Write routes and controllers  
    i. `index`  
    ii. `users`  
    iii. `posts`  
    ii. Definition of done: controllers for basic user creation/update/deletion, post creation/update/deletion,
    rendering of user (logged in and not logged in), rendering of a post (and all its permutations).
-3. Finish test suites
+4. Finish test suites
    i. Definition of done: Tests for basic user creation/update/deletion, post creation/update/deletion,
    rendering of user (logged in and not logged in), rendering of a post (and all its permutations).
-4. Expand Design docs
-5. Begin Figma designs for frontend UI
-6. Re-evaluate the tsconfig rules
-7. Write README files for eslint, tsconfig, and ui packages
-8. Refactor MongoDB to include different tables for dev and prod
-9. Name?
+5. Expand Design docs
+6. Begin Figma designs for frontend UI
+7. Re-evaluate the tsconfig rules
+8. Write README files for eslint, tsconfig, and ui packages
+9. Refactor MongoDB to include different tables for dev and prod
+10. Name?
 
 ## Table on Contents:
 
