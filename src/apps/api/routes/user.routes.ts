@@ -9,11 +9,6 @@ const userController = require('../controllers/user.controller.ts');
 // routes
 
 //--------
-// GET '/'
-//--------
-router.get('/', userController.base);
-
-//--------
 // POST '/'
 //--------
 router.post('/', userController.postUser);
@@ -21,7 +16,12 @@ router.post('/', userController.postUser);
 //--------
 // PUT '/:username'
 //--------
-router.put('/:username/', userController.putUser);
+router.put('/:username', userController.putUser);
+
+//--------
+// POST '/follow/:username'
+//--------
+router.post('/follow/:username', userController.followUser);
 
 //--------
 // GET '/:username'
@@ -32,16 +32,6 @@ router.get('/:username', userController.getUser);
 // DELETE '/:username'
 //--------
 router.delete('/:username', userController.deleteUser);
-
-//--------
-// GET '/all'
-//--------
-router.get('/all', userController.getAllUsers);
-
-//--------
-// DELETE '/all' [DANGEROUS]
-//--------
-router.delete('/all', userController.deleteAllUsers);
 
 // export to make importable by 'app.ts'
 module.exports = router;

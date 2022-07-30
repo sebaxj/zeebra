@@ -2,6 +2,12 @@
 
 ## TODO:
 
+-   HTTP error codes
+-   ResponseDto object
+-   Creating/returning ResponseDto object as json
+-   User Schema type
+-   logging
+
 1. Re-evaluate the tsconfig rules
 2. Write README files for eslint, tsconfig, and ui packages
 3. Refactor MongoDB to include different tables for dev and prod
