@@ -21,7 +21,7 @@ router.put('/:username', userController.putUser);
 //--------
 // POST '/follow/:username'
 //--------
-router.post('/follow/:username', userController.followUser);
+router.put('/follow/:username', userController.followUser);
 
 //--------
 // GET '/:username'

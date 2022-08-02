@@ -6,7 +6,8 @@ const supertest: any = require('supertest');
 const mongoose: any = require('mongoose');
 
 // instance of expresss app
-const app: any = require('../app.ts');
+//  const app: any = require('../app.ts');
+import { app } from '../app';
 const request: any = supertest(app);
 
 // set timeout

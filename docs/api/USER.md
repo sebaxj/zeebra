@@ -22,7 +22,7 @@ if logged in
 **request:** username and information body  
 **response:** 200 OK
 
-### `POST /follow/:username`
+### `PUT /follow/:username`
 
 if logged in  
 |- add user to list of followed users.
