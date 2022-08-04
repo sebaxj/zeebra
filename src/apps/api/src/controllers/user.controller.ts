@@ -121,47 +121,6 @@ exports.followUser = async (req: any, res: any) => {
     // TODO: differentiate return error for first user vs. second user (winston?)
 
     // query active user for _id
-    User.find({ username: { $in: [req.params.username, req.body.username] } }, '_id following followers').then(
-        async (users: UserInterface[]) => {
-            if (users.length === 2) {
-                // if there is no follower/followee relationship, create one
-                if (users[0]._id && users[1]._id && !users[0].following.includes(users[1]._id)) {
-                    users[0].following.push(users[1]._id);
-                    users[1].followers.push(users[0]._id);
-                } else if (users[0]._id && users[1]._id) {
-                    // otherwise, remove the follower/followee relationship
-                    users[0].following = users[0].following.filter((id) => id !== users[1]._id);
-                    users[1].following = users[1].following.filter((id) => id !== users[0]._id);
-                }
-                // save changes to both users
-                let error: any = null;
-                await User.updateOne({ _id: users[0]._id }, { $set: { following: users[0].following } })
-                    .then(async (writeOpResult1: any) => {
-                        await User.updateOne({ _id: users[1]._id }, { $set: { followers: users[1].followers } })
-                            .then((writeOpResult2: any) => {
-                                const responseDto: ResponseDto = {
-                                    data: writeOpResult1 && writeOpResult2,
-                                    error: null,
-                                    meta: null,
-                                };
-                                res.status(200).json(responseDto);
-                            })
-                            .catch((err2: any) => {
-                                error = err2;
-                            });
-                    })
-                    .catch((err1: any) => {
-                        const responseDto: ResponseDto = {
-                            data: null,
-                            error: err1 && error,
-                            meta: null,
-                        };
-                        res.status(500).json(responseDto);
-                    });
-            }
-        },
-    );
-    /*
     const activeUser: ResponseDto = await getUserByUsername(req.params.username);
     if (activeUser.error) {
         res.status(500).json(activeUser);
@@ -242,7 +201,6 @@ exports.followUser = async (req: any, res: any) => {
             },
         );
     }
-	*/
 };
 
 //--------
