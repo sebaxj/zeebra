@@ -9,9 +9,13 @@ import { UserInterface, User } from '../models/user.model';
 import { ResponseDto } from '../interfaces/responseDto.interface';
 import { HydratedDocument, Types } from 'mongoose';
 
-// TODO: clean up logic to only make one Dto response object per method
+// FIX: instead of this boolean, implemenent an auth middleware module to check for a JWT
+const token = true;
+
 // TODO: change type any for res and rep to their respective types
 // TODO: change queries to async calls?
+// TODO: change GET for logged in vs logged out
+// TODO: password verifying
 
 //--------
 // POST '/'
@@ -31,7 +35,7 @@ exports.postUser = async (req: any, res: any) => {
     await newUser
         .save()
         .then(() => {
-            let responseDto: ResponseDto = {
+            const responseDto: ResponseDto = {
                 data: newUser.toJSON(),
                 error: null,
                 meta: null,
@@ -39,7 +43,7 @@ exports.postUser = async (req: any, res: any) => {
             res.status(200).json(responseDto);
         })
         .catch((err: any) => {
-            let responseDto: ResponseDto = {
+            const responseDto: ResponseDto = {
                 data: null,
                 error: err,
                 meta: null,
@@ -55,6 +59,8 @@ exports.postUser = async (req: any, res: any) => {
 // PUT '/:username'
 //--------
 exports.putUser = async (req: any, res: any) => {
+    // TODO: change to find and then save
+    // TODO: add token
     User.updateOne(
         {
             username: req.params.username,
@@ -83,6 +89,7 @@ exports.putUser = async (req: any, res: any) => {
  * @returns {Promise<UserInterface>}
  */
 const getUserByUsername = async (username: string): Promise<ResponseDto> => {
+    // TODO: add token
     // perform query
     const result = await User.findOne(
         {
@@ -119,6 +126,7 @@ exports.followUser = async (req: any, res: any) => {
     // WARNING: VERY SLOW
     // FIX: make this method to perform at max 2 queries
     // TODO: differentiate return error for first user vs. second user (winston?)
+    // TODO: add token
 
     // query active user for _id
     const activeUser: ResponseDto = await getUserByUsername(req.params.username);
@@ -207,6 +215,7 @@ exports.followUser = async (req: any, res: any) => {
 // DELETE '/:username'
 //--------
 exports.deleteUser = async (req: any, res: any) => {
+    // TODO: add token
     User.findOneAndDelete(
         {
             username: req.params.username,
