@@ -4,10 +4,8 @@
 
 // import packages
 import { Schema, model, Types, HydratedDocument } from 'mongoose';
-import { SALT_WORK_FACTOR } from '../utils/constants';
 const bcrypt = require('bcrypt');
-
-// TODO: add password method as a static and add interface for the static method
+const SALT_WORK_FACTOR: number = 14;
 
 // User interface
 export interface UserInterface {
@@ -34,7 +32,7 @@ const userSchema: Schema = new Schema<UserInterface>(
         email: { type: String, required: true, unique: true },
         firstName: { type: String, required: true },
         lastName: { type: String, required: true },
-        location: { type: String, required: true },
+        location: { type: String, required: false },
         following: [{ type: Schema.Types.ObjectId, ref: 'User', default: [] }],
         followers: [{ type: Schema.Types.ObjectId, ref: 'User', default: [] }],
         likedPosts: [{ type: Schema.Types.ObjectId, ref: 'Post', default: [] }],
@@ -45,7 +43,7 @@ const userSchema: Schema = new Schema<UserInterface>(
 
 // pre-save Mongoose Hook to salt and hash the user password
 userSchema.pre('save', (next) => {
-    const user: HydratedDocument<UserInterface> = this;
+    const user: any = this;
 
     // only hash the password if it has been modified (or is new)
     if (user.isModified('password') || user.isNew) {

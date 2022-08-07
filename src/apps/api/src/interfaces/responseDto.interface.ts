@@ -18,3 +18,21 @@ export interface ResponseDto {
      */
     meta: any;
 }
+
+/**
+ * Constant for 404 Unauthorized
+ */
+export const UNAUTHORIZED_ERROR: string = 'Error: Unauthorized. No token found.';
+
+/**
+ * Function to generate an OK (200) ResponseDto Object
+ * @param data {any}
+ * @return {ResponseDto}
+ */
+export function response(data: any, error: any, meta: any): ResponseDto {
+    return {
+        data: data,
+        error: error,
+        meta: meta,
+    };
+}

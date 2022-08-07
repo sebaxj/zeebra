@@ -6,21 +6,25 @@
 
 // import user model
 import { UserInterface, User } from '../models/user.model';
-import { ResponseDto } from '../interfaces/responseDto.interface';
+import { ResponseDto, UNAUTHORIZED_ERROR, response } from '../interfaces/responseDto.interface';
 import { HydratedDocument, Types } from 'mongoose';
 
 // FIX: instead of this boolean, implemenent an auth middleware module to check for a JWT
 const token = true;
+const isMe = true;
+const isFollowing = true;
 
 // TODO: change type any for res and rep to their respective types
+// TODO: types for mongoose err?
 // TODO: change queries to async calls?
 // TODO: change GET for logged in vs logged out
 // TODO: password verifying
+// TODO: add logging instead of console
 
 //--------
 // POST '/'
 //--------
-exports.postUser = async (req: any, res: any) => {
+exports.createUser = async (req: any, res: any) => {
     // create new user object
     const newUser: HydratedDocument<UserInterface> = new User({
         username: req.body.username,
@@ -28,94 +32,145 @@ exports.postUser = async (req: any, res: any) => {
         email: req.body.email,
         firstName: req.body.firstName,
         lastName: req.body.lastName,
-        location: req.body.location,
     });
 
     // save new user document to User collection
-    await newUser
+    newUser
         .save()
         .then(() => {
-            const responseDto: ResponseDto = {
-                data: newUser.toJSON(),
-                error: null,
-                meta: null,
-            };
-            res.status(200).json(responseDto);
+            return res.status(200).json(response(newUser.toJSON, null, null));
         })
         .catch((err: any) => {
-            const responseDto: ResponseDto = {
-                data: null,
-                error: err,
-                meta: null,
-            };
             // TODO: what is corrrect error code?
-            res.status(500).json(responseDto);
-            // FIX: switch to logging instead of console
-            console.log(err);
+            return res.status(500).json(response(null, err, null));
         });
 };
 
 //--------
 // PUT '/:username'
 //--------
-exports.putUser = async (req: any, res: any) => {
-    // TODO: change to find and then save
-    // TODO: add token
-    User.updateOne(
-        {
-            username: req.params.username,
-        },
-        { $set: req.body, $currentDate: { lastModified: true } },
-        { runValidators: false },
-        (err: any, writeOpResult: any) => {
-            const responseDto: ResponseDto = {
-                data: err ? null : writeOpResult,
-                error: err ? err : null,
-                meta: null,
-            };
-            if (err) {
-                res.status(500).json(responseDto);
-            } else {
-                res.status(200).json(responseDto);
-            }
-        },
-    );
+exports.updateUser = async (req: any, res: any) => {
+    if (token) {
+        // if the password needs to be changes, first get the document and then save it again to trigger password hashing
+        if (req.body.password !== null) {
+            User.findOne({ username: req.params.username })
+                .then((user: any) => {
+                    user.password = req.body.password;
+                    user.save()
+                        .then(() => {
+                            return res.status(200).json(response(user.toJSON, null, null));
+                        })
+                        .catch((err: any) => {
+                            // TODO: what is corrrect error code?
+                            return res.status(500).json(response(null, err, null));
+                        });
+                })
+                .catch((err: any) => {
+                    // TODO: what is corrrect error code?
+                    return res.status(500).json(response(null, err, null));
+                });
+        } else {
+            User.updateOne(
+                {
+                    username: req.params.username,
+                },
+                { $set: req.body, $currentDate: { lastModified: true } },
+                { runValidators: true },
+                (err: any, writeOpResult: any) => {
+                    if (err) {
+                        return res.status(500).json(response(null, err, null));
+                    } else {
+                        return res.status(200).json(response(writeOpResult, null, null));
+                    }
+                },
+            );
+        }
+    } else {
+        // TODO: correct status?
+        return res.status(404).json(response(null, UNAUTHORIZED_ERROR, null));
+    }
 };
 
 /**
  * Helper function to query the database for user information
  * based on username.
- * @param {string} username
- * @returns {Promise<UserInterface>}
+ * @param username {string
+ * @param labelsToReturn {string}
+ * @returns {Promise<any>}
  */
-const getUserByUsername = async (username: string): Promise<ResponseDto> => {
-    // TODO: add token
-    // perform query
+async function getUserByUsername(username: string, labelsToReturn: string): Promise<any> {
+    return new Promise((resolve, reject) => {
+        User.findOne({ username: username }, labelsToReturn)
+            .then((user: any) => resolve(user))
+            .catch((err: any) => {
+                reject(err);
+            });
+    });
+    /*
     const result = await User.findOne(
         {
             username: username,
         },
-        '_id username email firstName lastName location following followers likedPosts savedPosts',
-    );
+		labelsToReturn,
+    ).catch((err) => {
+        const responseDto: ResponseDto = {
+            data: null,
+            error: err,
+            meta: null,
+        };
 
-    let responseDto: ResponseDto = {
+        return responseDto;
+    });
+
+    const responseDto: ResponseDto = {
         data: result,
         error: null,
         meta: null,
     };
 
     return responseDto;
-};
+	*/
+}
 
 //--------
 // GET '/:username'
 //--------
 exports.getUser = async (req: any, res: any) => {
-    const responseDto: ResponseDto = await getUserByUsername(req.params.username);
-    if (responseDto.error) {
-        res.status(500).json(responseDto);
+    if (token) {
+        if (isMe) {
+            getUserByUsername(
+                req.params.username,
+                '_id username email firstName lastName following followers likedPosts savedPosts',
+            )
+                .then((user: UserInterface) => {
+                    req.status(200).json(response(user, null, null));
+                })
+                .catch((err: any) => {
+                    return res.status(404).json(null, err, null);
+                });
+        } else {
+            if (isFollowing) {
+                getUserByUsername(req.params.username, '_id username firstName lastName following followers likedPosts')
+                    .then((user: UserInterface) => {
+                        req.status(200).json(response(user, null, null));
+                    })
+                    .catch((err: any) => {
+                        return res.status(404).json(null, err, null);
+                    });
+            } else {
+                // TODO: number of following/followers/likedPosts
+                getUserByUsername(req.params.username, '_id username firstName lastName following followers likedPosts')
+                    .then((user: UserInterface) => {
+                        req.status(200).json(response(user, null, null));
+                    })
+                    .catch((err: any) => {
+                        return res.status(404).json(null, err, null);
+                    });
+            }
+        }
     } else {
-        res.status(200).json(responseDto);
+        // TODO: correct status?
+        return res.status(404).json(response(null, UNAUTHORIZED_ERROR, null));
     }
 };
 
@@ -127,7 +182,7 @@ exports.followUser = async (req: any, res: any) => {
     // FIX: make this method to perform at max 2 queries
     // TODO: differentiate return error for first user vs. second user (winston?)
     // TODO: add token
-
+    /*
     // query active user for _id
     const activeUser: ResponseDto = await getUserByUsername(req.params.username);
     if (activeUser.error) {
@@ -209,30 +264,30 @@ exports.followUser = async (req: any, res: any) => {
             },
         );
     }
+	*/
 };
 
 //--------
 // DELETE '/:username'
 //--------
 exports.deleteUser = async (req: any, res: any) => {
-    // TODO: add token
-    User.findOneAndDelete(
-        {
-            username: req.params.username,
-            password: req.body.password,
-            email: req.body.email,
-        },
-        (err: any, user: UserInterface) => {
-            let responseDto: ResponseDto = {
-                data: err ? null : user,
-                error: err ? err : null,
-                meta: null,
-            };
-            if (err) {
-                res.status(500).json(responseDto);
-            } else {
-                res.status(200).json(responseDto);
-            }
-        },
-    );
+    if (token) {
+        User.findOneAndDelete(
+            {
+                username: req.params.username,
+                password: req.body.password,
+                email: req.body.email,
+            },
+            (err: any, user: UserInterface) => {
+                if (err) {
+                    return res.status(500).json(response(null, err, null));
+                } else {
+                    return res.status(200).json(response(user, null, null));
+                }
+            },
+        );
+    } else {
+        // TODO: correct status?
+        return res.status(404).json(response(null, UNAUTHORIZED_ERROR, null));
+    }
 };

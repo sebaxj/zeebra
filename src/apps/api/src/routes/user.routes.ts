@@ -11,12 +11,12 @@ const userController = require('../controllers/user.controller.ts');
 //--------
 // POST '/'
 //--------
-router.post('/', userController.postUser);
+router.post('/', userController.createUser);
 
 //--------
 // PUT '/:username'
 //--------
-router.put('/:username', userController.putUser);
+router.put('/:username', userController.updateUser);
 
 //--------
 // POST '/follow/:username'
