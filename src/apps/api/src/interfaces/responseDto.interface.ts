@@ -25,8 +25,10 @@ export interface ResponseDto {
 export const UNAUTHORIZED_ERROR: string = 'Error: Unauthorized. No token found.';
 
 /**
- * Function to generate an OK (200) ResponseDto Object
+ * Function to generate a ResponseDto Object
  * @param data {any}
+ * @param error {any}
+ * @param meta {any}
  * @return {ResponseDto}
  */
 export function response(data: any, error: any, meta: any): ResponseDto {

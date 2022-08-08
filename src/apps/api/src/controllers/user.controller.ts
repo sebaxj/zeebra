@@ -101,7 +101,9 @@ exports.updateUser = async (req: any, res: any) => {
 async function getUserByUsername(username: string, labelsToReturn: string): Promise<any> {
     return new Promise((resolve, reject) => {
         User.findOne({ username: username }, labelsToReturn)
-            .then((user: any) => resolve(user))
+            .then((user: any) => {
+                resolve(user);
+            })
             .catch((err: any) => {
                 reject(err);
             });
@@ -143,7 +145,7 @@ exports.getUser = async (req: any, res: any) => {
                 '_id username email firstName lastName following followers likedPosts savedPosts',
             )
                 .then((user: UserInterface) => {
-                    req.status(200).json(response(user, null, null));
+                    return res.status(200).json(response(user, null, null));
                 })
                 .catch((err: any) => {
                     return res.status(404).json(null, err, null);
@@ -152,7 +154,7 @@ exports.getUser = async (req: any, res: any) => {
             if (isFollowing) {
                 getUserByUsername(req.params.username, '_id username firstName lastName following followers likedPosts')
                     .then((user: UserInterface) => {
-                        req.status(200).json(response(user, null, null));
+                        res.status(200).json(response(user, null, null));
                     })
                     .catch((err: any) => {
                         return res.status(404).json(null, err, null);
@@ -161,7 +163,7 @@ exports.getUser = async (req: any, res: any) => {
                 // TODO: number of following/followers/likedPosts
                 getUserByUsername(req.params.username, '_id username firstName lastName following followers likedPosts')
                     .then((user: UserInterface) => {
-                        req.status(200).json(response(user, null, null));
+                        res.status(200).json(response(user, null, null));
                     })
                     .catch((err: any) => {
                         return res.status(404).json(null, err, null);
