@@ -3,8 +3,8 @@
  */
 
 // import packages
-import { Schema, model, Types, HydratedDocument } from 'mongoose';
-const bcrypt = require('bcrypt');
+import { Schema, model, Model, Types } from 'mongoose';
+import * as bcrypt from 'bcrypt';
 const SALT_WORK_FACTOR: number = 14;
 
 // User interface
@@ -20,16 +20,17 @@ export interface UserInterface {
     followers: Types.ObjectId[];
     likedPosts: Types.ObjectId[];
     savedPosts: Types.ObjectId[];
+    previousUsernames: String[];
     createdAt?: Date;
     updatedAt?: Date;
     __v?: Number;
 }
 
-const userSchema: Schema = new Schema<UserInterface>(
+const userSchema: Schema<UserInterface> = new Schema<UserInterface>(
     {
-        username: { type: String, required: true, unique: true },
-        password: { type: String, required: true },
-        email: { type: String, required: true, unique: true },
+        username: { type: String, lowercase: true, minlength: 3, required: true, unique: true },
+        password: { type: String, minlength: 8, required: true },
+        email: { type: String, lowercase: true, required: true, unique: true },
         firstName: { type: String, required: true },
         lastName: { type: String, required: true },
         location: { type: String, required: false },
@@ -37,13 +38,14 @@ const userSchema: Schema = new Schema<UserInterface>(
         followers: [{ type: Schema.Types.ObjectId, ref: 'User', default: [] }],
         likedPosts: [{ type: Schema.Types.ObjectId, ref: 'Post', default: [] }],
         savedPosts: [{ type: Schema.Types.ObjectId, ref: 'Post', default: [] }],
+        previousUsernames: [{ type: String, default: [] }],
     },
     { timestamps: true },
 );
 
 // pre-save Mongoose Hook to salt and hash the user password
-userSchema.pre('save', (next) => {
-    const user: any = this;
+userSchema.pre<UserInterface>('save', function (next) {
+    let user: any = this;
 
     // only hash the password if it has been modified (or is new)
     if (user.isModified('password') || user.isNew) {
@@ -61,4 +63,4 @@ userSchema.pre('save', (next) => {
 });
 
 // export so can be imported by other files
-export const User = model<UserInterface>('users', userSchema);
+export const User: Model<UserInterface> = model<UserInterface>('users', userSchema);

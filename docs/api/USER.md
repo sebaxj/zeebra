@@ -15,12 +15,19 @@ if unique `email` and `username`, and all other fields are filled sufficiently
 ### `PUT /:username`
 
 if logged in  
-|- update user information with any body of request which is different than the user information in the databse.  
+|- update user information (not password) with any body of request which is different than the user information in the databse.  
 |  
 |- else, return **"access denied"**.
 
 **request:** username and information body  
 **response:** 200 OK
+
+### `PUT /password/:username`
+
+if logged in  
+|- update user password with body of request which is different than the user password in the databse.  
+|  
+|- else, return **"access denied"**.
 
 ### `PUT /follow/:username`
 

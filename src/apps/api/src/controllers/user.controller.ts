@@ -6,25 +6,34 @@
 
 // import user model
 import { UserInterface, User } from '../models/user.model';
-import { ResponseDto, UNAUTHORIZED_ERROR, response } from '../interfaces/responseDto.interface';
-import { HydratedDocument, Types } from 'mongoose';
+import { Request, Response } from 'express';
+import { UNAUTHORIZED_ERROR, response } from '../interfaces/responseDto.interface';
+import { HydratedDocument } from 'mongoose';
+import { verifyPassword } from '../middleware/user.auth';
 
 // FIX: instead of this boolean, implemenent an auth middleware module to check for a JWT
 const token = true;
 const isMe = true;
 const isFollowing = true;
 
-// TODO: change type any for res and rep to their respective types
 // TODO: types for mongoose err?
 // TODO: change queries to async calls?
-// TODO: change GET for logged in vs logged out
 // TODO: password verifying
 // TODO: add logging instead of console
+
+// interface for Request bodies
+export interface TypedRequestBody<T> extends Express.Request {
+    body: T;
+    params: T;
+}
 
 //--------
 // POST '/'
 //--------
-exports.createUser = async (req: any, res: any) => {
+exports.createUser = async (
+    req: TypedRequestBody<{ username: string; password: string; email: string; firstName: string; lastName: string }>,
+    res: Response,
+) => {
     // create new user object
     const newUser: HydratedDocument<UserInterface> = new User({
         username: req.body.username,
@@ -37,8 +46,8 @@ exports.createUser = async (req: any, res: any) => {
     // save new user document to User collection
     newUser
         .save()
-        .then(() => {
-            return res.status(200).json(response(newUser.toJSON, null, null));
+        .then((savedUser: any) => {
+            return res.status(200).json(response(savedUser, null, null));
         })
         .catch((err: any) => {
             // TODO: what is corrrect error code?
@@ -49,128 +58,102 @@ exports.createUser = async (req: any, res: any) => {
 //--------
 // PUT '/:username'
 //--------
-exports.updateUser = async (req: any, res: any) => {
+exports.updateUser = async (req: Request, res: Response) => {
+    // check for token
     if (token) {
-        // if the password needs to be changes, first get the document and then save it again to trigger password hashing
-        if (req.body.password !== null) {
-            User.findOne({ username: req.params.username })
-                .then((user: any) => {
-                    user.password = req.body.password;
-                    user.save()
-                        .then(() => {
-                            return res.status(200).json(response(user.toJSON, null, null));
-                        })
-                        .catch((err: any) => {
-                            // TODO: what is corrrect error code?
-                            return res.status(500).json(response(null, err, null));
-                        });
-                })
-                .catch((err: any) => {
-                    // TODO: what is corrrect error code?
-                    return res.status(500).json(response(null, err, null));
-                });
-        } else {
-            User.updateOne(
-                {
-                    username: req.params.username,
-                },
-                { $set: req.body, $currentDate: { lastModified: true } },
-                { runValidators: true },
-                (err: any, writeOpResult: any) => {
-                    if (err) {
-                        return res.status(500).json(response(null, err, null));
-                    } else {
-                        return res.status(200).json(response(writeOpResult, null, null));
-                    }
-                },
-            );
-        }
+        // update user and return the result
+        User.findOneAndUpdate(
+            {
+                username: req.params.username,
+            },
+            { $set: req.body, $currentDate: { lastModified: true } },
+            { runValidators: true, new: true },
+        )
+            .then((savedUser: any) => {
+                return res.status(200).json(response(savedUser, null, null));
+            })
+            .catch((err: any) => {
+                return res.status(500).json(response(null, err, null));
+            });
     } else {
+        // token invalid
         // TODO: correct status?
         return res.status(404).json(response(null, UNAUTHORIZED_ERROR, null));
     }
 };
 
-/**
- * Helper function to query the database for user information
- * based on username.
- * @param username {string
- * @param labelsToReturn {string}
- * @returns {Promise<any>}
- */
-async function getUserByUsername(username: string, labelsToReturn: string): Promise<any> {
-    return new Promise((resolve, reject) => {
-        User.findOne({ username: username }, labelsToReturn)
-            .then((user: any) => {
-                resolve(user);
-            })
-            .catch((err: any) => {
-                reject(err);
-            });
-    });
-    /*
-    const result = await User.findOne(
-        {
-            username: username,
-        },
-		labelsToReturn,
-    ).catch((err) => {
-        const responseDto: ResponseDto = {
-            data: null,
-            error: err,
-            meta: null,
-        };
-
-        return responseDto;
-    });
-
-    const responseDto: ResponseDto = {
-        data: result,
-        error: null,
-        meta: null,
-    };
-
-    return responseDto;
-	*/
-}
+//--------
+// PUT '/password/:username'
+//--------
+exports.updatePassword = async (req: TypedRequestBody<{ username: string; password: string }>, res: Response) => {
+    // check for token
+    if (token) {
+        // pull hashed password from the database and check that the two passwords are different
+        User.findOne({ username: req.params.username }, 'password').then((user: any) => {
+            verifyPassword(req.body.password, user.password.toString())
+                .then((result: boolean) => {
+                    if (result === false) {
+                        // update password
+                        user.set('password', req.body.password);
+                        // save the updated password
+                        user.save()
+                            .then((savedUser: any) => {
+                                return res.status(200).json(response(savedUser, null, null));
+                            })
+                            .catch((err: any) => {
+                                // TODO: correct status?
+                                return res.status(500).json(response(null, err, null));
+                            });
+                    } else {
+                        // new and old password can't match
+                        // TODO: correct status?
+                        return res
+                            .status(400)
+                            .json(response(null, "New password can't be the same as the old password.", null));
+                    }
+                })
+                .catch((err: any) => {
+                    // TODO: correct status?
+                    return res.status(404).json(response(null, err, null));
+                });
+        });
+    } else {
+        // token is invalid
+        // TODO: correct status?
+        return res.status(404).json(response(null, UNAUTHORIZED_ERROR, null));
+    }
+};
 
 //--------
 // GET '/:username'
 //--------
-exports.getUser = async (req: any, res: any) => {
+exports.getUser = async (req: TypedRequestBody<{ username: string }>, res: Response) => {
+    // check for token
     if (token) {
         if (isMe) {
-            getUserByUsername(
-                req.params.username,
-                '_id username email firstName lastName following followers likedPosts savedPosts',
-            )
-                .then((user: UserInterface) => {
+            // return own profile
+            const labelsToReturn =
+                '_id username email firstName lastName location following followers likedPosts savedPosts';
+            User.findOne({ username: req.params.username }, labelsToReturn)
+                .then((user: any) => {
                     return res.status(200).json(response(user, null, null));
                 })
                 .catch((err: any) => {
-                    return res.status(404).json(null, err, null);
+                    return res.status(404).json(response(null, err, null));
                 });
         } else {
-            if (isFollowing) {
-                getUserByUsername(req.params.username, '_id username firstName lastName following followers likedPosts')
-                    .then((user: UserInterface) => {
-                        res.status(200).json(response(user, null, null));
-                    })
-                    .catch((err: any) => {
-                        return res.status(404).json(null, err, null);
-                    });
-            } else {
-                // TODO: number of following/followers/likedPosts
-                getUserByUsername(req.params.username, '_id username firstName lastName following followers likedPosts')
-                    .then((user: UserInterface) => {
-                        res.status(200).json(response(user, null, null));
-                    })
-                    .catch((err: any) => {
-                        return res.status(404).json(null, err, null);
-                    });
-            }
+            // return someone else's profile
+            const labelsToReturn = '_id username firstName lastName location following followers likedPosts';
+            User.findOne({ username: req.params.username }, labelsToReturn)
+                .then((user: any) => {
+                    res.status(200).json(response(user, null, null));
+                })
+                .catch((err: any) => {
+                    return res.status(404).json(response(null, err, null));
+                });
         }
     } else {
+        // invalid token
         // TODO: correct status?
         return res.status(404).json(response(null, UNAUTHORIZED_ERROR, null));
     }
@@ -179,11 +162,70 @@ exports.getUser = async (req: any, res: any) => {
 //--------
 // PUT '/follow/:username'
 //--------
-exports.followUser = async (req: any, res: any) => {
+exports.followUser = async (req: TypedRequestBody<{ username: string; followUser: string }>, res: Response) => {
     // WARNING: VERY SLOW
     // FIX: make this method to perform at max 2 queries
-    // TODO: differentiate return error for first user vs. second user (winston?)
-    // TODO: add token
+    // FIX: not working
+
+    const alreadyFollowing = false;
+    if (token) {
+        // add user object id to inactive user followers and get inactive user ID in process (findOneAndUpdate())
+        // add inactve user ID to following
+        if (!alreadyFollowing) {
+            const activeUserID: string = '62e94eb08976d58fe4e00dc4';
+            User.findOneAndUpdate(
+                { username: req.body.followUser },
+                { $push: { followers: activeUserID } },
+                { new: true },
+            )
+                .then((inactiveUser: any) => {
+                    User.findOneAndUpdate(
+                        { username: req.params.username },
+                        { $push: { following: inactiveUser.data._id } },
+                        { new: true },
+                    )
+                        .then((activeUser: any) => {
+                            return res.status(200).json(response({ activeUser, inactiveUser }, null, null));
+                        })
+                        .catch((secondaryErr: any) => {
+                            // TODO: correct status?
+                            return res.status(400).json(response(inactiveUser, secondaryErr, null));
+                        });
+                })
+                .catch((primaryErr: any) => {
+                    // TODO: correct status?
+                    return res.status(400).json(response(null, primaryErr, null));
+                });
+        } else {
+            const activeUserID: string = '62e94eb08976d58fe4e00dc4';
+            User.findOneAndUpdate(
+                { username: req.body.followUser },
+                { $pull: { followers: activeUserID } },
+                { new: true },
+            )
+                .then((inactiveUser: any) => {
+                    User.findOneAndUpdate(
+                        { username: req.params.username },
+                        { $pull: { following: inactiveUser.data._id } },
+                        { new: true },
+                    )
+                        .then((activeUser: any) => {
+                            return res.status(200).json(response({ activeUser, inactiveUser }, null, null));
+                        })
+                        .catch((secondaryErr: any) => {
+                            // TODO: correct status?
+                            return res.status(400).json(response(inactiveUser, secondaryErr, null));
+                        });
+                })
+                .catch((primaryErr: any) => {
+                    // TODO: correct status?
+                    return res.status(400).json(response(null, primaryErr, null));
+                });
+        }
+    } else {
+        // TODO: correct status?
+        return res.status(404).json(response(null, UNAUTHORIZED_ERROR, null));
+    }
     /*
     // query active user for _id
     const activeUser: ResponseDto = await getUserByUsername(req.params.username);
@@ -272,22 +314,28 @@ exports.followUser = async (req: any, res: any) => {
 //--------
 // DELETE '/:username'
 //--------
-exports.deleteUser = async (req: any, res: any) => {
+exports.deleteUser = async (req: TypedRequestBody<{ username: string; email: string }>, res: Response) => {
+    // TODO: add password authentication
     if (token) {
-        User.findOneAndDelete(
-            {
-                username: req.params.username,
-                password: req.body.password,
-                email: req.body.email,
-            },
-            (err: any, user: UserInterface) => {
-                if (err) {
-                    return res.status(500).json(response(null, err, null));
-                } else {
-                    return res.status(200).json(response(user, null, null));
-                }
-            },
-        );
+        const passAuth = true;
+        if (passAuth) {
+            User.findOneAndDelete(
+                {
+                    username: req.params.username,
+                    email: req.body.email,
+                },
+                (err: any, user: UserInterface) => {
+                    if (err) {
+                        return res.status(500).json(response(null, err, null));
+                    } else {
+                        return res.status(200).json(response(user, null, null));
+                    }
+                },
+            );
+        } else {
+            // TODO: correct status?
+            return res.status(404).json(response(null, UNAUTHORIZED_ERROR, null));
+        }
     } else {
         // TODO: correct status?
         return res.status(404).json(response(null, UNAUTHORIZED_ERROR, null));

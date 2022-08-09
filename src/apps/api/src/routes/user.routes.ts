@@ -19,6 +19,11 @@ router.post('/', userController.createUser);
 router.put('/:username', userController.updateUser);
 
 //--------
+// PUT '/password/:username'
+//--------
+router.put('/password/:username', userController.updatePassword);
+
+//--------
 // POST '/follow/:username'
 //--------
 router.put('/follow/:username', userController.followUser);
