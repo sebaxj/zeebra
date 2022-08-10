@@ -34,6 +34,16 @@ router.put('/follow/:username', userController.followUser);
 router.put('/unfollow/:username', userController.unfollowUser);
 
 //--------
+// POST '/block/:username'
+//--------
+router.put('/block/:username', userController.blockUser);
+
+//--------
+// POST '/unblock/:username'
+//--------
+router.put('/unblock/:username', userController.unblockUser);
+
+//--------
 // GET '/:username'
 //--------
 router.get('/:username', userController.getUser);

@@ -49,6 +49,26 @@ if logged in
 **request:** username  
 **response:** 200 OK
 
+### `PUT /block/:username`
+
+if logged in  
+|- add user to list of blocked users.
+|  
+|- else, return **"access denied"**.
+
+**request:** username  
+**response:** 200 OK
+
+### `PUT /unblock/:username`
+
+if logged in  
+|- remove user from list of blocked users.
+|  
+|- else, return **"access denied"**.
+
+**request:** username  
+**response:** 200 OK
+
 ### `DELETE /:username`
 
 if logged in AND if logged in user `username === user`.  
