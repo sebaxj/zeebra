@@ -8,14 +8,13 @@
 import { UserInterface, User } from '../models/user.model';
 import { Request, Response } from 'express';
 import { UNAUTHORIZED_ERROR, response } from '../interfaces/responseDto.interface';
-import { HydratedDocument } from 'mongoose';
+import { HydratedDocument, Error } from 'mongoose';
 import { verifyPassword } from '../middleware/user.auth';
 
-// FIX: instead of this boolean, implemenent an auth middleware module to check for a JWT
 const token = true;
 const isMe = true;
-const isFollowing = true;
 
+// FIX: instead of this boolean, implemenent an auth middleware module to check for a JWT
 // TODO: types for mongoose err?
 // TODO: add logging instead of console
 
@@ -184,152 +183,73 @@ exports.getUser = async (req: TypedRequestBody<{ username: string }>, res: Respo
 // PUT '/follow/:username'
 //--------
 exports.followUser = async (req: TypedRequestBody<{ username: string; followUser: string }>, res: Response) => {
-    // WARNING: VERY SLOW
-    // FIX: make this method to perform at max 2 queries
-    // FIX: not working
-
-    const alreadyFollowing = false;
     if (token) {
-        // add user object id to inactive user followers and get inactive user ID in process (findOneAndUpdate())
-        // add inactve user ID to following
-        if (!alreadyFollowing) {
-            const activeUserID: string = '62e94eb08976d58fe4e00dc4';
-            User.findOneAndUpdate(
-                { username: req.body.followUser },
-                { $push: { followers: activeUserID } },
-                { new: true },
-            )
-                .then((inactiveUser: any) => {
-                    User.findOneAndUpdate(
-                        { username: req.params.username },
-                        { $push: { following: inactiveUser.data._id } },
-                        { new: true },
-                    )
-                        .then((activeUser: any) => {
-                            return res.status(200).json(response({ activeUser, inactiveUser }, null, null));
-                        })
-                        .catch((secondaryErr: any) => {
-                            // TODO: correct status?
-                            return res.status(400).json(response(inactiveUser, secondaryErr, null));
-                        });
-                })
-                .catch((primaryErr: any) => {
-                    // TODO: correct status?
-                    return res.status(400).json(response(null, primaryErr, null));
-                });
-        } else {
-            const activeUserID: string = '62e94eb08976d58fe4e00dc4';
-            User.findOneAndUpdate(
-                { username: req.body.followUser },
-                { $pull: { followers: activeUserID } },
-                { new: true },
-            )
-                .then((inactiveUser: any) => {
-                    User.findOneAndUpdate(
-                        { username: req.params.username },
-                        { $pull: { following: inactiveUser.data._id } },
-                        { new: true },
-                    )
-                        .then((activeUser: any) => {
-                            return res.status(200).json(response({ activeUser, inactiveUser }, null, null));
-                        })
-                        .catch((secondaryErr: any) => {
-                            // TODO: correct status?
-                            return res.status(400).json(response(inactiveUser, secondaryErr, null));
-                        });
-                })
-                .catch((primaryErr: any) => {
-                    // TODO: correct status?
-                    return res.status(400).json(response(null, primaryErr, null));
-                });
-        }
+        const activeUserID = '62f37c142c14ae1c2d1e678e';
+        User.findOneAndUpdate({ username: req.body.followUser }, { $push: { followers: activeUserID } }, { new: true })
+            .then((inactiveUser: any) => {
+                User.findOneAndUpdate(
+                    { username: req.params.username },
+                    { $push: { following: inactiveUser._id } },
+                    { new: true },
+                )
+                    .then((activeUser: any) => {
+                        return res.status(200).json(response({ activeUser, inactiveUser }, null, null));
+                    })
+                    .catch((activeUserErr) => {
+                        // error adding inactive user ID to active user document
+                        // TODO: correct status?
+                        return res.status(500).json(response(null, activeUserErr, null));
+                    });
+            })
+            .catch((inactiveUserErr) => {
+                // error adding active user ID to inactive user document
+                // TODO: correct status?
+                return res.status(500).json(response(null, inactiveUserErr, null));
+            });
     } else {
+        // invalid token
         // TODO: correct status?
         return res.status(404).json(response(null, UNAUTHORIZED_ERROR, null));
     }
-    /*
-    // query active user for _id
-    const activeUser: ResponseDto = await getUserByUsername(req.params.username);
-    if (activeUser.error) {
-        res.status(500).json(activeUser);
-        return;
-    }
-    // query user to follow for _id
-    const inactiveUser: ResponseDto = await getUserByUsername(req.body.followUser);
-    if (inactiveUser.error) {
-        res.status(500).json(activeUser);
-        return;
-    }
+};
 
-    if (activeUser.data.following.includes(inactiveUser.data._id)) {
-        // TODO: check for follower too?
-        // unfollow user
-        // define variables to store response data from the first updateOne() operation
-        let errActiveUser: any = null;
-        let writeOpResultActiveUser: any = null;
-
-        // update active user following array with user to follow _id
-        User.updateOne(
-            { _id: activeUser.data._id },
-            { $pull: { following: inactiveUser.data._id } },
-            (err: any, writeOpResult: any) => {
-                errActiveUser = err;
-                writeOpResultActiveUser = writeOpResult;
-            },
-        );
-
-        // update user to follow followers array with active user _id
-        User.updateOne(
-            { _id: inactiveUser.data._id },
-            { $pull: { followers: activeUser.data._id } },
-            (err: any, writeOpResult: any) => {
-                let responseDto: ResponseDto = {
-                    data: err || errActiveUser ? null : { writeOpResultActiveUser, writeOpResult },
-                    error: err || errActiveUser ? { errActiveUser, err } : null,
-                    meta: null,
-                };
-                if (err || errActiveUser) {
-                    res.status(500).json(responseDto);
-                } else {
-                    res.status(200).json(responseDto);
-                }
-            },
-        );
+//--------
+// PUT '/unfollow/:username'
+//--------
+exports.unfollowUser = async (req: TypedRequestBody<{ username: string; unfollowUser: string }>, res: Response) => {
+    // TODO:
+    if (token) {
+        const activeUserID = '62f37c142c14ae1c2d1e678e';
+        User.findOneAndUpdate(
+            { username: req.body.unfollowUser },
+            { $pull: { followers: activeUserID } },
+            { new: true },
+        )
+            .then((inactiveUser: any) => {
+                User.findOneAndUpdate(
+                    { username: req.params.username },
+                    { $pull: { following: inactiveUser._id } },
+                    { new: true },
+                )
+                    .then((activeUser: any) => {
+                        return res.status(200).json(response({ activeUser, inactiveUser }, null, null));
+                    })
+                    .catch((activeUserErr) => {
+                        // error removing inactive user ID from active user document
+                        // TODO: correct status?
+                        return res.status(500).json(response(null, activeUserErr, null));
+                    });
+            })
+            .catch((inactiveUserErr) => {
+                // error removing active user ID from inactive user document
+                // TODO: correct status?
+                return res.status(500).json(response(null, inactiveUserErr, null));
+            });
     } else {
-        // follow user
-        // define variables to store response data from the first updateOne() operation
-        let errActiveUser: any = null;
-        let writeOpResultActiveUser: any = null;
-
-        // update active user following array with user to follow _id
-        User.updateOne(
-            { _id: activeUser.data._id },
-            { $push: { following: inactiveUser.data._id } },
-            (err: any, writeOpResult: any) => {
-                errActiveUser = err;
-                writeOpResultActiveUser = writeOpResult;
-            },
-        );
-
-        // update user to follow followers array with active user _id
-        User.updateOne(
-            { _id: inactiveUser.data._id },
-            { $push: { followers: activeUser.data._id } },
-            (err: any, writeOpResult: any) => {
-                let responseDto: ResponseDto = {
-                    data: err || errActiveUser ? null : { writeOpResultActiveUser, writeOpResult },
-                    error: err || errActiveUser ? { errActiveUser, err } : null,
-                    meta: null,
-                };
-                if (err || errActiveUser) {
-                    res.status(500).json(responseDto);
-                } else {
-                    res.status(200).json(responseDto);
-                }
-            },
-        );
+        // invalid token
+        // TODO: correct status?
+        return res.status(404).json(response(null, UNAUTHORIZED_ERROR, null));
     }
-	*/
 };
 
 //--------

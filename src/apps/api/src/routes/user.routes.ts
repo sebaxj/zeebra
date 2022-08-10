@@ -29,6 +29,11 @@ router.put('/password/:username', userController.updatePassword);
 router.put('/follow/:username', userController.followUser);
 
 //--------
+// POST '/unfollow/:username'
+//--------
+router.put('/unfollow/:username', userController.unfollowUser);
+
+//--------
 // GET '/:username'
 //--------
 router.get('/:username', userController.getUser);

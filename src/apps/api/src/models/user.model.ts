@@ -16,6 +16,8 @@ export interface UserInterface {
     firstName: String;
     lastName: String;
     location: String;
+    private: Boolean;
+    followRequests: Types.ObjectId[];
     following: Types.ObjectId[];
     followers: Types.ObjectId[];
     likedPosts: Types.ObjectId[];
@@ -34,6 +36,8 @@ const userSchema: Schema<UserInterface> = new Schema<UserInterface>(
         firstName: { type: String, required: true },
         lastName: { type: String, required: true },
         location: { type: String, required: false },
+        private: { type: Boolean, required: false, default: false },
+        followRequests: [{ type: Schema.Types.ObjectId, ref: 'User', default: [] }],
         following: [{ type: Schema.Types.ObjectId, ref: 'User', default: [] }],
         followers: [{ type: Schema.Types.ObjectId, ref: 'User', default: [] }],
         likedPosts: [{ type: Schema.Types.ObjectId, ref: 'Post', default: [] }],
