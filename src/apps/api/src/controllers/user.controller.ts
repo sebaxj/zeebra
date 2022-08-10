@@ -17,8 +17,6 @@ const isMe = true;
 const isFollowing = true;
 
 // TODO: types for mongoose err?
-// TODO: change queries to async calls?
-// TODO: password verifying
 // TODO: add logging instead of console
 
 // interface for Request bodies
@@ -47,9 +45,11 @@ exports.createUser = async (
     newUser
         .save()
         .then((savedUser: any) => {
+            // user saved successfully
             return res.status(200).json(response(savedUser, null, null));
         })
         .catch((err: any) => {
+            // error saving the user
             // TODO: what is corrrect error code?
             return res.status(500).json(response(null, err, null));
         });
@@ -70,9 +70,11 @@ exports.updateUser = async (req: Request, res: Response) => {
             { runValidators: true, new: true },
         )
             .then((savedUser: any) => {
+                // user updated successfully
                 return res.status(200).json(response(savedUser, null, null));
             })
             .catch((err: any) => {
+                // error updating the user
                 return res.status(500).json(response(null, err, null));
             });
     } else {
@@ -85,38 +87,53 @@ exports.updateUser = async (req: Request, res: Response) => {
 //--------
 // PUT '/password/:username'
 //--------
-exports.updatePassword = async (req: TypedRequestBody<{ username: string; password: string }>, res: Response) => {
+exports.updatePassword = async (
+    req: TypedRequestBody<{ username: string; password: string; newPassword: string }>,
+    res: Response,
+) => {
     // check for token
     if (token) {
         // pull hashed password from the database and check that the two passwords are different
-        User.findOne({ username: req.params.username }, 'password').then((user: any) => {
-            verifyPassword(req.body.password, user.password.toString())
-                .then((result: boolean) => {
-                    if (result === false) {
-                        // update password
-                        user.set('password', req.body.password);
-                        // save the updated password
-                        user.save()
-                            .then((savedUser: any) => {
-                                return res.status(200).json(response(savedUser, null, null));
-                            })
-                            .catch((err: any) => {
+        User.findOne({ username: req.params.username }, 'password')
+            .then((user: any) => {
+                verifyPassword(req.body.password, user.password.toString())
+                    .then((passwordValidated: boolean) => {
+                        if (passwordValidated) {
+                            if (req.body.password === req.body.newPassword) {
+                                // new and old password can't match
                                 // TODO: correct status?
-                                return res.status(500).json(response(null, err, null));
-                            });
-                    } else {
-                        // new and old password can't match
+                                return res
+                                    .status(400)
+                                    .json(response(null, "New password can't be the same as the old password.", null));
+                            }
+                            // update password
+                            user.set('password', req.body.newPassword);
+                            // save the updated password
+                            user.save()
+                                .then((savedUser: any) => {
+                                    return res.status(200).json(response(savedUser, null, null));
+                                })
+                                .catch((err: any) => {
+                                    // TODO: correct status?
+                                    return res.status(500).json(response(null, err, null));
+                                });
+                        } else {
+                            // password validation failed
+                            // TODO: correct status?
+                            return res.status(404).json(response(null, UNAUTHORIZED_ERROR, null));
+                        }
+                    })
+                    .catch((err: any) => {
+                        // bcrypt returned an error
                         // TODO: correct status?
-                        return res
-                            .status(400)
-                            .json(response(null, "New password can't be the same as the old password.", null));
-                    }
-                })
-                .catch((err: any) => {
-                    // TODO: correct status?
-                    return res.status(404).json(response(null, err, null));
-                });
-        });
+                        return res.status(404).json(response(null, err, null));
+                    });
+            })
+            .catch((err: any) => {
+                // error retrieving the user
+                // TODO: correct status?
+                return res.status(404).json(response(null, err, null));
+            });
     } else {
         // token is invalid
         // TODO: correct status?
@@ -136,9 +153,11 @@ exports.getUser = async (req: TypedRequestBody<{ username: string }>, res: Respo
                 '_id username email firstName lastName location following followers likedPosts savedPosts';
             User.findOne({ username: req.params.username }, labelsToReturn)
                 .then((user: any) => {
+                    // user document retrieved successfully
                     return res.status(200).json(response(user, null, null));
                 })
                 .catch((err: any) => {
+                    // error retrieving user document
                     return res.status(404).json(response(null, err, null));
                 });
         } else {
@@ -146,9 +165,11 @@ exports.getUser = async (req: TypedRequestBody<{ username: string }>, res: Respo
             const labelsToReturn = '_id username firstName lastName location following followers likedPosts';
             User.findOne({ username: req.params.username }, labelsToReturn)
                 .then((user: any) => {
+                    // user document retrieved successfully
                     res.status(200).json(response(user, null, null));
                 })
                 .catch((err: any) => {
+                    // error retrieving user document
                     return res.status(404).json(response(null, err, null));
                 });
         }
@@ -314,29 +335,51 @@ exports.followUser = async (req: TypedRequestBody<{ username: string; followUser
 //--------
 // DELETE '/:username'
 //--------
-exports.deleteUser = async (req: TypedRequestBody<{ username: string; email: string }>, res: Response) => {
-    // TODO: add password authentication
+exports.deleteUser = async (
+    req: TypedRequestBody<{ username: string; email: string; password: string }>,
+    res: Response,
+) => {
+    // check for token
     if (token) {
-        const passAuth = true;
-        if (passAuth) {
-            User.findOneAndDelete(
-                {
-                    username: req.params.username,
-                    email: req.body.email,
-                },
-                (err: any, user: UserInterface) => {
-                    if (err) {
-                        return res.status(500).json(response(null, err, null));
-                    } else {
-                        return res.status(200).json(response(user, null, null));
-                    }
-                },
-            );
-        } else {
-            // TODO: correct status?
-            return res.status(404).json(response(null, UNAUTHORIZED_ERROR, null));
-        }
+        // pull hashed password from the database and check that the two passwords are different
+        User.findOne({ username: req.params.username }, 'password')
+            .then((user: any) => {
+                verifyPassword(req.body.password, user.password.toString())
+                    .then((passwordValidated: boolean) => {
+                        if (passwordValidated) {
+                            User.findOneAndDelete(
+                                {
+                                    _id: user._id,
+                                    username: req.params.username,
+                                    email: req.body.email,
+                                },
+                                (err: any, user: UserInterface) => {
+                                    if (err) {
+                                        return res.status(500).json(response(null, err, null));
+                                    } else {
+                                        return res.status(200).json(response(user, null, null));
+                                    }
+                                },
+                            );
+                        } else {
+                            // password validation failed
+                            // TODO: correct status?
+                            return res.status(404).json(response(null, 'Incorrect password.', null));
+                        }
+                    })
+                    .catch((err: any) => {
+                        // bcrypt returned an error
+                        // TODO: correct status?
+                        return res.status(404).json(response(null, err, null));
+                    });
+            })
+            .catch((err: any) => {
+                // error retrieving the user
+                // TODO: correct status?
+                return res.status(404).json(response(null, err, null));
+            });
     } else {
+        // token is invalid
         // TODO: correct status?
         return res.status(404).json(response(null, UNAUTHORIZED_ERROR, null));
     }
