@@ -8,15 +8,17 @@
 import { UserInterface, User } from '../models/user.model';
 import { Request, Response } from 'express';
 import { UNAUTHORIZED_ERROR, response } from '../interfaces/responseDto.interface';
-import { HydratedDocument, Error } from 'mongoose';
+import { HydratedDocument, Error, Document, ObjectId } from 'mongoose';
 import { verifyPassword } from '../middleware/user.auth';
 
 const token = true;
 const isMe = true;
 
 // FIX: instead of this boolean, implemenent an auth middleware module to check for a JWT
-// TODO: types for mongoose err?
 // TODO: add logging instead of console
+// TODO: add block and unblock
+// TODO: if username changes, add previous username to array of previous usernames
+// TODO: add follow request functionality if a user is private
 
 // interface for Request bodies
 export interface TypedRequestBody<T> extends Express.Request {
@@ -43,11 +45,11 @@ exports.createUser = async (
     // save new user document to User collection
     newUser
         .save()
-        .then((savedUser: any) => {
+        .then((savedUser: Document<any> | null) => {
             // user saved successfully
             return res.status(200).json(response(savedUser, null, null));
         })
-        .catch((err: any) => {
+        .catch((err: Error) => {
             // error saving the user
             // TODO: what is corrrect error code?
             return res.status(500).json(response(null, err, null));
@@ -68,11 +70,11 @@ exports.updateUser = async (req: Request, res: Response) => {
             { $set: req.body, $currentDate: { lastModified: true } },
             { runValidators: true, new: true },
         )
-            .then((savedUser: any) => {
+            .then((savedUser: Document<any> | null) => {
                 // user updated successfully
                 return res.status(200).json(response(savedUser, null, null));
             })
-            .catch((err: any) => {
+            .catch((err: Error) => {
                 // error updating the user
                 return res.status(500).json(response(null, err, null));
             });
@@ -109,10 +111,10 @@ exports.updatePassword = async (
                             user.set('password', req.body.newPassword);
                             // save the updated password
                             user.save()
-                                .then((savedUser: any) => {
+                                .then((savedUser: Document<any> | null) => {
                                     return res.status(200).json(response(savedUser, null, null));
                                 })
-                                .catch((err: any) => {
+                                .catch((err: Error) => {
                                     // TODO: correct status?
                                     return res.status(500).json(response(null, err, null));
                                 });
@@ -122,13 +124,13 @@ exports.updatePassword = async (
                             return res.status(404).json(response(null, UNAUTHORIZED_ERROR, null));
                         }
                     })
-                    .catch((err: any) => {
+                    .catch((err: Error) => {
                         // bcrypt returned an error
                         // TODO: correct status?
                         return res.status(404).json(response(null, err, null));
                     });
             })
-            .catch((err: any) => {
+            .catch((err: Error) => {
                 // error retrieving the user
                 // TODO: correct status?
                 return res.status(404).json(response(null, err, null));
@@ -155,7 +157,7 @@ exports.getUser = async (req: TypedRequestBody<{ username: string }>, res: Respo
                     // user document retrieved successfully
                     return res.status(200).json(response(user, null, null));
                 })
-                .catch((err: any) => {
+                .catch((err: Error) => {
                     // error retrieving user document
                     return res.status(404).json(response(null, err, null));
                 });
@@ -167,7 +169,7 @@ exports.getUser = async (req: TypedRequestBody<{ username: string }>, res: Respo
                     // user document retrieved successfully
                     res.status(200).json(response(user, null, null));
                 })
-                .catch((err: any) => {
+                .catch((err: Error) => {
                     // error retrieving user document
                     return res.status(404).json(response(null, err, null));
                 });
@@ -195,13 +197,13 @@ exports.followUser = async (req: TypedRequestBody<{ username: string; followUser
                     .then((activeUser: any) => {
                         return res.status(200).json(response({ activeUser, inactiveUser }, null, null));
                     })
-                    .catch((activeUserErr) => {
+                    .catch((activeUserErr: Error) => {
                         // error adding inactive user ID to active user document
                         // TODO: correct status?
                         return res.status(500).json(response(null, activeUserErr, null));
                     });
             })
-            .catch((inactiveUserErr) => {
+            .catch((inactiveUserErr: Error) => {
                 // error adding active user ID to inactive user document
                 // TODO: correct status?
                 return res.status(500).json(response(null, inactiveUserErr, null));
@@ -234,13 +236,13 @@ exports.unfollowUser = async (req: TypedRequestBody<{ username: string; unfollow
                     .then((activeUser: any) => {
                         return res.status(200).json(response({ activeUser, inactiveUser }, null, null));
                     })
-                    .catch((activeUserErr) => {
+                    .catch((activeUserErr: Error) => {
                         // error removing inactive user ID from active user document
                         // TODO: correct status?
                         return res.status(500).json(response(null, activeUserErr, null));
                     });
             })
-            .catch((inactiveUserErr) => {
+            .catch((inactiveUserErr: Error) => {
                 // error removing active user ID from inactive user document
                 // TODO: correct status?
                 return res.status(500).json(response(null, inactiveUserErr, null));
@@ -273,7 +275,7 @@ exports.deleteUser = async (
                                     username: req.params.username,
                                     email: req.body.email,
                                 },
-                                (err: any, user: UserInterface) => {
+                                (err: Error, user: UserInterface) => {
                                     if (err) {
                                         return res.status(500).json(response(null, err, null));
                                     } else {
@@ -287,13 +289,13 @@ exports.deleteUser = async (
                             return res.status(404).json(response(null, 'Incorrect password.', null));
                         }
                     })
-                    .catch((err: any) => {
+                    .catch((err: Error) => {
                         // bcrypt returned an error
                         // TODO: correct status?
                         return res.status(404).json(response(null, err, null));
                     });
             })
-            .catch((err: any) => {
+            .catch((err: Error) => {
                 // error retrieving the user
                 // TODO: correct status?
                 return res.status(404).json(response(null, err, null));
