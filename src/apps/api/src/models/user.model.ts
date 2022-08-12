@@ -55,6 +55,93 @@ const userSchema: Schema<UserInterface> = new Schema<UserInterface>(
     { timestamps: true },
 );
 
+// username validators
+// username must contains atleast 3 characters and atleast one letter
+userSchema.path('username').validate(async (username: string) => {
+    const usernameRegex = /(?=.{3,})(?=.*[a-zA-Z])/;
+    return usernameRegex.test(username);
+}, 'Username must contains atleast 3 characters and atleast one letter');
+
+// password validators
+// password must contains atleast 8 characters
+// Additionally, the password must contain atleast
+// one lowercase letter, one uppercase number,
+// one special character, and one number
+userSchema.path('password').validate(async (password: string) => {
+    const passwordRegex = /(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[!@#\$%\^&\*])(?=.{8,})/;
+    return passwordRegex.test(password);
+}, 'Password must contains atleast 8 characters and atleast one letter and special character and number');
+
+// email validators
+// email must be valid
+userSchema.path('email').validate(async (email: string) => {
+    const emailRegex = /^\w+([\.-]?\w+)*@\w+([\.-]?\w+)*(\.\w{2,3})+$/;
+    return emailRegex.test(email);
+}, 'Email must be valid');
+
+// firstName validators
+// firstName must contain all letters
+userSchema.path('firstName').validate(async (firstName: string) => {
+    const firstNameRegex = /(?=.{1,})^[a-zA-Z]+$/;
+    return firstNameRegex.test(firstName);
+}, 'First name must contain all letters');
+
+// lastName validators
+// lastName must contain all letters
+userSchema.path('lastName').validate(async (lastName: string) => {
+    const lastNameRegex = /(?=.{1,})^[a-zA-Z]+$/;
+    return lastNameRegex.test(lastName);
+}, 'Last name must contain all letters');
+
+// phoneCountryCode validators
+// phoneCountryCode must contain one + sign and all numbers
+userSchema.path('phoneCountryCode').validate(async (phoneCountryCode: string) => {
+    const phoneCountryCodeRegex = /^\+[0-9]+$/;
+    return phoneCountryCodeRegex.test(phoneCountryCode);
+}, 'Phone country code must contain one + sign and all numbers');
+
+// phoneNumber validators
+// phoneNumber must contain all numbers
+userSchema.path('phoneNumber').validate(async (phoneNumber: string) => {
+    const phoneNumberRegex = /^[0-9]+$/;
+    return phoneNumberRegex.test(phoneNumber);
+}, 'Phone number must contain all numbers');
+
+// blockedUsers validators
+// blockedUsers must be an array of ObjectIds
+userSchema.path('blockedUsers').validate(async (blockedUsers: Types.ObjectId[]) => {
+    return blockedUsers.every((blockedUser: Types.ObjectId) => {
+        return Types.ObjectId.isValid(blockedUser);
+    }, 'Blocked users must be an array of ObjectIds');
+}, 'Blocked users must be an array of ObjectIds');
+
+// followRequests validators
+// followRequests must be an array of ObjectIds
+userSchema.path('followRequests').validate(async (followRequests: Types.ObjectId[]) => {
+    return followRequests.every((followRequest: Types.ObjectId) => {
+        return Types.ObjectId.isValid(followRequest);
+    }, 'Follow requests must be an array of ObjectIds');
+}, 'Follow requests must be an array of ObjectIds');
+
+// following validators
+// following must be an array of ObjectIds
+userSchema.path('following').validate(async (following: Types.ObjectId[]) => {
+    return following.every((followingUser: Types.ObjectId) => {
+        return Types.ObjectId.isValid(followingUser);
+    }, 'Following must be an array of ObjectIds');
+}, 'Following must be an array of ObjectIds');
+
+// followers validators
+// followers must be an array of ObjectIds
+userSchema.path('followers').validate(async (followers: Types.ObjectId[]) => {
+    return followers.every((follower: Types.ObjectId) => {
+        return Types.ObjectId.isValid(follower);
+    }, 'Followers must be an array of ObjectIds');
+}, 'Followers must be an array of ObjectIds');
+
+// TODO: likedPosts validators
+// TODO: savedPosts validators
+
 // pre-save Mongoose Hook to salt and hash the user password
 userSchema.pre<UserInterface>('save', function (next) {
     let user: any = this;

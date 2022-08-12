@@ -14,7 +14,7 @@ import { verifyPassword } from '../middleware/user.auth';
 const token = true;
 const isMe = true;
 const amFollowing = true;
-const myID = '62f3d06c5186cd45c986a1a1';
+const myID = '62f59f3d770eead990622d4f';
 
 // interface for Request bodies
 export interface TypedRequestBody<T> extends Express.Request {
@@ -226,7 +226,7 @@ exports.getUser = async (req: TypedRequestBody<{ username: string }>, res: Respo
 exports.followUser = async (req: TypedRequestBody<{ username: string; followUser: string }>, res: Response) => {
     // check for token
     if (token) {
-        const activeUserID = '62f3d06c5186cd45c986a1a1';
+        const activeUserID = myID;
         const userIsBlocked = false;
         // first check if the requested user is private
         let requestedUser: any = await User.findOne({ username: req.body.followUser }, '_id private')
@@ -308,7 +308,7 @@ exports.followUser = async (req: TypedRequestBody<{ username: string; followUser
 exports.unfollowUser = async (req: TypedRequestBody<{ username: string; unfollowUser: string }>, res: Response) => {
     // check for token
     if (token) {
-        const activeUserID = '62f3d06c5186cd45c986a1a1';
+        const activeUserID = myID;
         // remove current user from the followers list of the requested user
         User.findOneAndUpdate(
             { username: req.body.unfollowUser },
