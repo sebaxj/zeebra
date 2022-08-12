@@ -2,7 +2,8 @@
  * User Authentication middleware
  */
 import * as bcrypt from 'bcrypt';
-import { Request, Response } from 'express';
+import { Response } from 'express';
+import { TypedRequestBody } from '../interfaces/typedRequest.interface';
 import * as jwt from 'jsonwebtoken';
 import 'dotenv/config';
 import { UNAUTHORIZED_ERROR, response } from '../interfaces/responseDto.interface';
@@ -25,13 +26,14 @@ export async function verifyPassword(input: string, hashed: string): Promise<boo
  * @return void
  * @throws Error if the JWT is invalid
  */
-export function userAuthenticator(req: Request, res: Response, next: any) {
+export function userAuthenticator(req: TypedRequestBody<{ jwt: string }>, res: Response, next: any) {
     const token = req.cookies.jwt;
     if (token) {
         jwt.verify(token, process.env.JWT_SECRET as string, (err: any, decodedToken: any) => {
             if (err) {
-                return res.status(401).json(response(null, UNAUTHORIZED_ERROR, null));
+                return res.status(401).json(response(null, err, null));
             } else {
+                req.body.jwt = decodedToken;
                 next();
             }
         });
