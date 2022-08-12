@@ -2,7 +2,7 @@
 
 ## `/user`
 
-### `POST /`
+### `POST /register`
 
 if unique `email` and `username`, and all other fields are filled sufficiently
 |- create a new user and send confirmation email.  
@@ -10,6 +10,23 @@ if unique `email` and `username`, and all other fields are filled sufficiently
 |- else, return **"account with this email/username already exists"** or **"please fill out all fields"**.
 
 **request:** account information body
+**response:** 201 OK
+
+### `GET /login`
+
+if `username` and `password`, and password can be validated
+|- login user and return a session cookie.  
+|  
+|- else, return **"no user with this username and or password can be found"**
+
+**request:** `username` and `password`  
+**response:** 200 OK
+
+### `GET /logout`
+
+remove session cookie and redirect to the login page
+
+**request:** none  
 **response:** 200 OK
 
 ### `PUT /:username`

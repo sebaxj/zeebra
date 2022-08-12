@@ -19,7 +19,6 @@ export interface UserInterface {
     private: Boolean;
     phoneCountryCode: String;
     phoneNumber: String;
-    jsonWebToken: String;
     blockedUsers: Types.ObjectId[];
     followRequests: Types.ObjectId[];
     following: Types.ObjectId[];
@@ -43,7 +42,6 @@ const userSchema: Schema<UserInterface> = new Schema<UserInterface>(
         private: { type: Boolean, default: false },
         phoneCountryCode: { type: String, required: false },
         phoneNumber: { type: String, required: false },
-        jsonWebToken: { type: String, required: false },
         blockedUsers: [{ type: Schema.Types.ObjectId, ref: 'User', default: [] }],
         followRequests: [{ type: Schema.Types.ObjectId, ref: 'User', default: [] }],
         following: [{ type: Schema.Types.ObjectId, ref: 'User', default: [] }],
