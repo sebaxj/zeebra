@@ -3,7 +3,7 @@
  */
 import * as bcrypt from 'bcrypt';
 
-/*
+/**
  * Verify a plaintext password against a hashed password and return verification
  * @param input
  * @param hashed

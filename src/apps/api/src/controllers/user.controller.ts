@@ -10,7 +10,10 @@ import { Request, Response } from 'express';
 import { UNAUTHORIZED_ERROR, response } from '../interfaces/responseDto.interface';
 import { HydratedDocument, Error, Document } from 'mongoose';
 import { verifyPassword } from '../middleware/user.auth';
+import 'dotenv/config';
+import * as jwt from 'jsonwebtoken';
 
+const maxAge = 3 * 60 * 60; // 3 hours
 const token = true;
 const isMe = true;
 const amFollowing = true;
@@ -41,11 +44,27 @@ exports.createUser = async (
     // save new user document to User collection
     newUser
         .save()
-        .then((savedUser: Document<any> | null) => {
-            savedUser
-                ? res.status(201).json(response(savedUser, null, null)) // user created successfully
-                : res.status(500).json(response(null, 'User could not be created.', null)); // user not created
-            return;
+        .then((savedUser: any) => {
+            if (savedUser === null) {
+                // user not saved
+                // TODO: correct status?
+                return res.status(500).json(response(null, 'User could not be created.', null));
+            } else {
+                // user created successfully
+                // create JWT
+                const token = jwt.sign(
+                    { id: savedUser._id, username: savedUser.username, email: savedUser.email },
+                    process.env.JWT_SECRET as string,
+                    {
+                        expiresIn: maxAge, // 3hrs
+                    },
+                );
+                res.cookie('jwt', token, {
+                    httpOnly: true,
+                    maxAge: maxAge * 1000,
+                });
+                return res.status(201).json(response(savedUser, null, null));
+            }
         })
         .catch((err: Error) => {
             // error saving the user

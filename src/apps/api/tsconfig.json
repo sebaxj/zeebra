@@ -1,4 +1,13 @@
 {
     "extends": "tsconfig/api-tsconfig.json",
-    "include": ["__tests__", "controllers", "models", "routes", "app.ts", "start.ts", ".eslintrc.js"]
+    "include": [
+        "src/__tests__",
+        "src/controllers",
+        "src/models",
+        "src/routes",
+        "src/app.ts",
+        "src/start.ts",
+        ".eslintrc.js",
+        "*.d.ts"
+    ]
 }
