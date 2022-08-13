@@ -14,11 +14,15 @@ import { HydratedDocument, Error, Document } from 'mongoose';
 import { verifyPassword } from '../middleware/user.auth';
 import 'dotenv/config';
 import * as jwt from 'jsonwebtoken';
+import * as bcrypt from 'bcrypt';
 
-// TODO: abstract token sign to a function
-
+// max age of a JWT token or cookie
 const maxAge = 3 * 60 * 60; // 3 hours
-
+/**
+ * Sign a JWT token
+ * @param {UserInterface} user - user to sign token for
+ * @returns {string} - signed token
+ */
 const signJWT = (user: any) => {
     return jwt.sign(
         {
@@ -100,6 +104,7 @@ exports.loginUser = async (
     } else {
         // find user by username
         User.findOne({ username: req.body.username })
+            .exec()
             .then((currentUser: any) => {
                 if (currentUser === null) {
                     // user not found
@@ -108,7 +113,8 @@ exports.loginUser = async (
                 } else {
                     // user found
                     // verify password
-                    verifyPassword(req.body.password, currentUser.password.toString())
+                    bcrypt
+                        .compare(req.body.password, currentUser.password.toString())
                         .then((passwordValidated: boolean) => {
                             if (!passwordValidated) {
                                 // password not validated
@@ -173,6 +179,7 @@ exports.updateUser = async (req: Request, res: Response) => {
             { $set: req.body, $currentDate: { lastModified: true } },
             { runValidators: true, new: true },
         )
+            .exec()
             .then((savedUser: any) => {
                 if (savedUser === null) {
                     // user not updated/found
@@ -213,13 +220,15 @@ exports.updatePassword = async (
     } else {
         // pull hashed password from the database and check that the two passwords are different
         User.findOne({ username: req.params.username }, 'password')
+            .exec()
             .then((currentUser: any) => {
                 if (currentUser === null) {
                     // user not found
                     // TODO: correct status?
                     return res.status(500).json(response(null, 'User not found.', null));
                 }
-                verifyPassword(req.body.password, currentUser.password.toString())
+                bcrypt
+                    .compare(req.body.password, currentUser.password.toString())
                     .then((passwordValidated: boolean) => {
                         if (passwordValidated) {
                             if (req.body.password === req.body.newPassword) {
@@ -274,6 +283,7 @@ exports.getUser = async (req: TypedRequestBody<{ username: string; jwt: any }>, 
             '_id username email firstName lastName location private phoneCountryCode phoneNumber previousUsernames';
         User.findOne({ username: req.params.username }, labelsToReturn)
             .lean()
+            .exec()
             .then((currentUser: any) => {
                 currentUser
                     ? res.status(200).json(response(currentUser, null, null)) // user found successfully
@@ -288,6 +298,7 @@ exports.getUser = async (req: TypedRequestBody<{ username: string; jwt: any }>, 
         // check for user relationship
         UserRelationship.findOne({ primaryUsername: req.body.jwt.username, secondaryUsername: req.params.username })
             .lean()
+            .exec()
             .then((userRelationship: any) => {
                 if (userRelationship !== null && userRelationship.following) {
                     // requested user has follower/following relationship with the current user
@@ -310,6 +321,7 @@ exports.getUser = async (req: TypedRequestBody<{ username: string; jwt: any }>, 
         // check if the requested user has blocked the current user
         UserRelationship.findOne({ primaryUserId: req.params.username, secondaryUserId: req.body.jwt.username })
             .lean()
+            .exec()
             .then((userRelationship: any) => {
                 if (userRelationship !== null && userRelationship.blocked) {
                     return res.status(500).json(response(null, 'User has blocked you.', null));
@@ -325,6 +337,7 @@ exports.getUser = async (req: TypedRequestBody<{ username: string; jwt: any }>, 
         const labelsToReturn = '_id username firstName lastName private';
         User.findOne({ username: req.params.username }, labelsToReturn)
             .lean()
+            .exec()
             .then((requestedUser: any) => {
                 // if user is blocked, return null
                 // TODO: clean up the logic of comparing ObjectId's
@@ -360,6 +373,7 @@ exports.followUser = async (
         // pull the requested user document
         User.findOne({ username: req.body.followUser }, '_id private')
             .lean()
+            .exec()
             .then(async (requestedUser: any) => {
                 if (requestedUser === null) {
                     // requested user couldn't be found
@@ -372,7 +386,7 @@ exports.followUser = async (
                             { primaryUserId: req.body.jwt.id, secondaryUserId: requestedUser._id },
                             { primaryUserId: requestedUser._id, secondaryUserId: req.body.jwt.id },
                         ],
-                    });
+                    }).exec();
                     if (requestedUserRelationship.some((doc) => doc.blocked === true)) {
                         // requested user has blocked the current user or vice versa
                         return res
@@ -392,6 +406,7 @@ exports.followUser = async (
                             },
                             { runValidators: true, new: true, upsert: true },
                         )
+                            .exec()
                             .then((currentUserRelationship: any) => {
                                 // return the updated or created user relationship
                                 return res.status(200).json(response(currentUserRelationship, null, null));
@@ -427,6 +442,7 @@ exports.unfollowUser = async (
         // pull the requested user document
         User.findOne({ username: req.body.unfollowUser }, '_id')
             .lean()
+            .exec()
             .then((requestedUser: any) => {
                 if (requestedUser === null) {
                     // requested user couldn't be found
@@ -438,6 +454,7 @@ exports.unfollowUser = async (
                     { $set: { following: false }, $currentDate: { lastModified: true } },
                     { runValidators: true, new: true },
                 )
+                    .exec()
                     .then((currentUserRelationship: any) => {
                         if (currentUserRelationship === null) {
                             // relationship couldn't be found
@@ -473,6 +490,7 @@ exports.blockUser = async (req: TypedRequestBody<{ username: string; blockUser: 
         // pull the requested user document
         User.findOne({ username: req.body.blockUser }, '_id')
             .lean()
+            .exec()
             .then(async (requestedUser: any) => {
                 if (requestedUser === null) {
                     // requested user couldn't be found
@@ -485,6 +503,7 @@ exports.blockUser = async (req: TypedRequestBody<{ username: string; blockUser: 
                         { $set: { following: false, blocked: true }, $currentDate: { lastModified: true } },
                         { upsert: true, runValidators: true, new: true },
                     )
+                        .exec()
                         .then((currentUserRelationship) => {
                             // return the updated (friendship deleted) relationship
                             return res.status(200).json(response(currentUserRelationship, null, null));
@@ -519,6 +538,7 @@ exports.unblockUser = async (
         // pull the requested user document
         User.findOne({ username: req.body.unblockUser }, '_id')
             .lean()
+            .exec()
             .then((requestedUser: any) => {
                 if (requestedUser === null) {
                     // requested user couldn't be found
@@ -530,6 +550,7 @@ exports.unblockUser = async (
                     { $set: { blocked: false }, $currentDate: { lastModified: true } },
                     { runValidators: true, new: true },
                 )
+                    .exec()
                     .then((currentUserRelationship: any) => {
                         if (currentUserRelationship === null) {
                             // relationship couldn't be found
@@ -567,12 +588,14 @@ exports.deleteUser = async (
     } else {
         // pull hashed password from the database and check that the two passwords are different
         User.findOne({ username: req.params.username }, 'password')
+            .exec()
             .then((currentUser: any) => {
                 if (currentUser === null) {
                     // error finding user document
                     return res.status(500).json(response(null, 'User could not be found.', null));
                 }
-                verifyPassword(req.body.password, currentUser.password.toString())
+                bcrypt
+                    .compare(req.body.password, currentUser.password.toString())
                     .then((passwordValidated: boolean) => {
                         if (passwordValidated) {
                             // delete the user from the database (_id, username, and email are used for verification of the correct user)
