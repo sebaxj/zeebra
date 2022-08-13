@@ -8,6 +8,6 @@
         "src/app.ts",
         "src/start.ts",
         ".eslintrc.js",
-        "*.d.ts"
+        "src/**/*.d.ts"
     ]
 }

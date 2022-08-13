@@ -4,6 +4,7 @@ const express = require('express');
 const mongoose = require('mongoose');
 const bodyParser = require('body-parser');
 const cors = require('cors');
+import cookieParser from 'cookie-parser';
 
 // Express instance: 'app'
 export const app = express();
@@ -13,6 +14,9 @@ export const app = express();
 app.use(bodyParser.urlencoded({ extended: true }));
 // parse requests of content-type - application/json
 app.use(express.json());
+
+// use cookie-parser to parse cookies
+app.use(cookieParser());
 
 // cors options and initiation
 const corsOptions = {
