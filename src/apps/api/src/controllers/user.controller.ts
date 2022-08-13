@@ -6,6 +6,7 @@
 
 // import user model
 import { UserInterface, User } from '../models/user.model';
+import { UserRelationshipInterface, UserRelationship } from '../models/userRelationship.model';
 import { Request, Response } from 'express';
 import { TypedRequestBody } from '../interfaces/typedRequest.interface';
 import { UNAUTHORIZED_ERROR, response } from '../interfaces/responseDto.interface';
@@ -17,6 +18,22 @@ import * as jwt from 'jsonwebtoken';
 // TODO: abstract token sign to a function
 
 const maxAge = 3 * 60 * 60; // 3 hours
+
+const signJWT = (user: any) => {
+    return jwt.sign(
+        {
+            id: user._id,
+            username: user.username,
+            email: user.email,
+            firstName: user.firstName,
+            lastName: user.lastName,
+        },
+        process.env.JWT_SECRET as string,
+        {
+            expiresIn: maxAge, // 3hrs
+        },
+    );
+};
 
 //--------
 // POST '/register'
@@ -38,41 +55,16 @@ exports.createUser = async (
     newUser
         .save()
         .then((savedUser: any) => {
-            if (savedUser === null) {
-                // user not saved
-                // TODO: correct status?
-                return res.status(500).json(response(null, 'User could not be created.', null));
-            } else {
-                // user created successfully
-                // create JWT
-                // TODO: what to store in the token?
-                const token = jwt.sign(
-                    {
-                        id: savedUser._id,
-                        username: savedUser.username,
-                        email: savedUser.email,
-                        firstName: savedUser.firstName,
-                        lastName: savedUser.lastName,
-                        blockedUsers: savedUser.blockedUsers,
-                        followRequests: savedUser.followRequests,
-                        following: savedUser.following,
-                        followers: savedUser.followers,
-                        likePosts: savedUser.likePosts,
-                        savePosts: savedUser.savePosts,
-                    },
-                    process.env.JWT_SECRET as string,
-                    {
-                        expiresIn: maxAge, // 3hrs
-                    },
-                );
-                res.cookie('jwt', token, {
-                    httpOnly: true,
-                    secure: true,
-                    sameSite: 'strict',
-                    maxAge: maxAge * 1000,
-                });
-                return res.status(201).json(response(savedUser, null, null));
-            }
+            // user created successfully
+            // create JWT
+            const token = signJWT(savedUser);
+            res.cookie('jwt', token, {
+                httpOnly: true,
+                secure: true,
+                sameSite: 'strict',
+                maxAge: maxAge * 1000,
+            });
+            return res.status(201).json(response(savedUser, null, null));
         })
         .catch((err: Error) => {
             // error saving the user
@@ -103,7 +95,7 @@ exports.loginUser = async (
             }
         } catch (err: any) {
             // error decoding the token
-            return res.status(500).json(response(null, err, null));
+            return res.status(500).json(response(null, err, null)).redirect('/user/logout');
         }
     } else {
         // find user by username
@@ -125,26 +117,7 @@ exports.loginUser = async (
                             } else {
                                 // password validated
                                 // create JWT
-                                // TODO: what to store in the token?
-                                const token = jwt.sign(
-                                    {
-                                        id: currentUser._id,
-                                        username: currentUser.username,
-                                        email: currentUser.email,
-                                        firstName: currentUser.firstName,
-                                        lastName: currentUser.lastName,
-                                        blockedUsers: currentUser.blockedUsers,
-                                        followRequests: currentUser.followRequests,
-                                        following: currentUser.following,
-                                        followers: currentUser.followers,
-                                        likePosts: currentUser.likePosts,
-                                        savePosts: currentUser.savePosts,
-                                    },
-                                    process.env.JWT_SECRET as string,
-                                    {
-                                        expiresIn: maxAge, // 3hrs
-                                    },
-                                );
+                                const token = signJWT(currentUser);
                                 res.cookie('jwt', token, {
                                     httpOnly: true,
                                     secure: true,
@@ -207,26 +180,7 @@ exports.updateUser = async (req: Request, res: Response) => {
                 } else {
                     // user updated successfully
                     // create new JWT
-                    // TODO: what to store in the token?
-                    const token = jwt.sign(
-                        {
-                            id: savedUser._id,
-                            username: savedUser.username,
-                            email: savedUser.email,
-                            firstName: savedUser.firstName,
-                            lastName: savedUser.lastName,
-                            blockedUsers: savedUser.blockedUsers,
-                            followRequests: savedUser.followRequests,
-                            following: savedUser.following,
-                            followers: savedUser.followers,
-                            likePosts: savedUser.likePosts,
-                            savePosts: savedUser.savePosts,
-                        },
-                        process.env.JWT_SECRET as string,
-                        {
-                            expiresIn: maxAge, // 3hrs
-                        },
-                    );
+                    const token = signJWT(savedUser);
                     res.cookie('jwt', token, {
                         httpOnly: true,
                         secure: true,
@@ -317,7 +271,7 @@ exports.getUser = async (req: TypedRequestBody<{ username: string; jwt: any }>, 
     if (req.body.jwt.username === req.params.username) {
         // return own profile
         const labelsToReturn =
-            '_id username email firstName lastName location private phoneCountryCode phoneNumber jsonWebToken blockedUsers followRequests following followers likedPosts savedPosts previousUsernames';
+            '_id username email firstName lastName location private phoneCountryCode phoneNumber previousUsernames';
         User.findOne({ username: req.params.username }, labelsToReturn)
             .lean()
             .then((currentUser: any) => {
@@ -330,24 +284,45 @@ exports.getUser = async (req: TypedRequestBody<{ username: string; jwt: any }>, 
                 // error retrieving user document
                 return res.status(404).json(response(null, err, null));
             });
-    } else if (req.body.jwt.following.includes(req.params.username)) {
-        // requested user has follower/following relationship with the current user
-        const labelsToReturn = '_id username firstName lastName location blockedUsers following followers likedPosts';
-        User.findOne({ username: req.params.username }, labelsToReturn)
-            .lean()
-            .then((requestedUser: any) => {
-                requestedUser
-                    ? res.status(200).json(response(requestedUser, null, null)) // user found successfully
-                    : res.status(500).json(response(null, 'User not found.', null)); // user not found
-                return;
-            })
-            .catch((err: Error) => {
-                // error retrieving user document
-                return res.status(404).json(response(null, err, null));
-            });
     } else {
+        // check for user relationship
+        UserRelationship.findOne({ primaryUsername: req.body.jwt.username, secondaryUsername: req.params.username })
+            .lean()
+            .then((userRelationship: any) => {
+                if (userRelationship !== null && userRelationship.following) {
+                    // requested user has follower/following relationship with the current user
+                    const labelsToReturn = '_id username firstName lastName location';
+                    User.findOne({ username: req.params.username }, labelsToReturn)
+                        .lean()
+                        .then((requestedUser: any) => {
+                            requestedUser
+                                ? res.status(200).json(response(requestedUser, null, null)) // user found successfully
+                                : res.status(500).json(response(null, 'User not found.', null)); // user not found
+                            return;
+                        })
+                        .catch((requestedUserErr: Error) => {
+                            // error retrieving user document
+                            return res.status(404).json(response(null, requestedUserErr, null));
+                        });
+                }
+            });
+
+        // check if the requested user has blocked the current user
+        UserRelationship.findOne({ primaryUserId: req.params.username, secondaryUserId: req.body.jwt.username })
+            .lean()
+            .then((userRelationship: any) => {
+                if (userRelationship !== null && userRelationship.blocked) {
+                    return res.status(500).json(response(null, 'User has blocked you.', null));
+                }
+            })
+            .catch((userRelationshipErr: Error) => {
+                // error retrieving user relationship document
+                // TODO: correct status?
+                return res.status(404).json(response(null, userRelationshipErr, null));
+            });
+
         // requested user is a stranger to the current user
-        const labelsToReturn = '_id username firstName lastName private blockedUsers following followers';
+        const labelsToReturn = '_id username firstName lastName private';
         User.findOne({ username: req.params.username }, labelsToReturn)
             .lean()
             .then((requestedUser: any) => {
@@ -362,9 +337,9 @@ exports.getUser = async (req: TypedRequestBody<{ username: string; jwt: any }>, 
                 // user found successfully
                 return res.status(200).json(response(requestedUser, null, null));
             })
-            .catch((err: Error) => {
+            .catch((requestedUserErr: Error) => {
                 // error retrieving user document
-                return res.status(404).json(response(null, err, null));
+                return res.status(404).json(response(null, requestedUserErr, null));
             });
     }
 };
@@ -382,107 +357,57 @@ exports.followUser = async (
         // TODO: correct status?
         return res.status(401).json(response(null, UNAUTHORIZED_ERROR, null));
     } else {
-        let requestedUser: any = await User.findOne({ username: req.body.followUser }, '_id private blockedUsers')
+        // pull the requested user document
+        User.findOne({ username: req.body.followUser }, '_id private')
             .lean()
-            .catch((requestedUserErr: Error) => {
-                // error retrieving user document
-                // TODO: correct status?
-                return res.status(404).json(response(null, requestedUserErr, null));
-            });
-        if (
-            requestedUser === null ||
-            req.body.jwt.blockedUsers.includes(requestedUser._id) ||
-            requestedUser.blockedUsers.toString().includes(req.body.jwt.id)
-        ) {
-            // user is't found or is blocked
-            return res.status(404).json(response(null, 'User not found.', null));
-        }
-        if (requestedUser.private === true) {
-            // if requested user is private, add the active user to the follow requests of the requested user
-            User.findOneAndUpdate(
-                { username: req.body.followUser },
-                { $push: { followRequests: req.body.jwt.id } },
-                { runValidators: true, new: true },
-            )
-                .then((updatedRequestedUser: any) => {
-                    updatedRequestedUser
-                        ? res.status(200).json(response(updatedRequestedUser, null, null)) // user updated successfully
-                        : res.status(500).json(response(null, 'User could not be updated.', null)); // user not updated
-                    return;
-                })
-                .catch((updatedRequestedUserErr: Error) => {
-                    // error retrieving user document
-                    // TODO: correct status?
-                    return res.status(404).json(response(null, updatedRequestedUserErr, null));
-                });
-        } else {
-            // if the user is public, create a following/follower relationship
-            // first update the requested user
-            User.findOneAndUpdate(
-                { username: req.body.followUser },
-                { $push: { followers: req.body.jwt.id } },
-                { runValidators: true, new: true },
-            )
-                .then((updatedRequestedUser: any) => {
-                    if (updatedRequestedUser === null) {
-                        // error updating user document
-                        return res.status(500).json(response(null, 'User could not be updated.', null));
-                    }
-                    // then update the current user
-                    User.findOneAndUpdate(
-                        { username: req.params.username },
-                        { $push: { following: updatedRequestedUser._id } },
-                        { runValidators: true, new: true },
-                    )
-                        .then((currentUser: any) => {
-                            if (currentUser === null) {
-                                // error updating user document
-                                // TODO: correct status?
-                                return res.status(404).json(response(null, 'User not found.', null));
-                            }
-                            // user updated successfully
-                            // create new JWT
-                            // TODO: what to store in the token?
-                            const token = jwt.sign(
-                                {
-                                    id: currentUser._id,
-                                    username: currentUser.username,
-                                    email: currentUser.email,
-                                    firstName: currentUser.firstName,
-                                    lastName: currentUser.lastName,
-                                    blockedUsers: currentUser.blockedUsers,
-                                    followRequests: currentUser.followRequests,
-                                    following: currentUser.following,
-                                    followers: currentUser.followers,
-                                    likePosts: currentUser.likePosts,
-                                    savePosts: currentUser.savePosts,
-                                },
-                                process.env.JWT_SECRET as string,
-                                {
-                                    expiresIn: maxAge, // 3hrs
-                                },
-                            );
-                            res.cookie('jwt', token, {
-                                httpOnly: true,
-                                secure: true,
-                                sameSite: 'strict',
-                                maxAge: maxAge * 1000,
+            .then(async (requestedUser: any) => {
+                if (requestedUser === null) {
+                    // requested user couldn't be found
+                    return res.status(500).json(response(null, 'User not found.', null));
+                } else {
+                    // check if the requested user has blocked the current user
+                    // FIX: this query is really slow
+                    const requestedUserRelationship = await UserRelationship.find({
+                        $or: [
+                            { primaryUserId: req.body.jwt.id, secondaryUserId: requestedUser._id },
+                            { primaryUserId: requestedUser._id, secondaryUserId: req.body.jwt.id },
+                        ],
+                    });
+                    if (requestedUserRelationship.some((doc) => doc.blocked === true)) {
+                        // requested user has blocked the current user or vice versa
+                        return res
+                            .status(500)
+                            .json(response(null, 'User has blocked you or you have blocked them.', null));
+                    } else {
+                        // else, create a relationship or (update pre-existing relationship)
+                        // between the current user and the requested user
+                        let setPending: boolean = false,
+                            setFollowing: boolean = false;
+                        requestedUser.private ? (setPending = true) : (setFollowing = true);
+                        UserRelationship.findOneAndUpdate(
+                            { primaryUserId: req.body.jwt.id, secondaryUserId: requestedUser._id },
+                            {
+                                $set: { pending: setPending, following: setFollowing },
+                                $currentDate: { lastModified: true },
+                            },
+                            { runValidators: true, new: true, upsert: true },
+                        )
+                            .then((currentUserRelationship: any) => {
+                                // return the updated or created user relationship
+                                return res.status(200).json(response(currentUserRelationship, null, null));
+                            })
+                            .catch((currentUserRelationshipErr: Error) => {
+                                // error updating or creating user relationship
+                                return res.status(500).json(response(null, currentUserRelationshipErr, null));
                             });
-                            // both users updated successfully
-                            return res.status(200).json(response({ currentUser, updatedRequestedUser }, null, null));
-                        })
-                        .catch((currentUserErr: Error) => {
-                            // error adding inactive user ID to active user document
-                            // TODO: correct status?
-                            return res.status(500).json(response(null, currentUserErr, null));
-                        });
-                })
-                .catch((requestedUserErr: Error) => {
-                    // error adding active user ID to inactive user document
-                    // TODO: correct status?
-                    return res.status(500).json(response(null, requestedUserErr, null));
-                });
-        }
+                    }
+                }
+            })
+            .catch((requestedUserErr: Error) => {
+                // error retrieving requested user document
+                // TODO: correct status?
+                return res.status(500).json(response(null, requestedUserErr, null));
+            });
     }
 };
 
@@ -499,68 +424,36 @@ exports.unfollowUser = async (
         // TODO: correct status?
         return res.status(401).json(response(null, UNAUTHORIZED_ERROR, null));
     } else {
-        // remove current user from the followers list of the requested user
-        User.findOneAndUpdate(
-            { username: req.body.unfollowUser },
-            { $pull: { followers: req.body.jwt.id } },
-            { runValidators: true, new: true },
-        )
-            .then((updatedRequestedUser: any) => {
-                if (updatedRequestedUser === null) {
-                    // error updating user document
-                    return res.status(500).json(response(null, 'User could not be updated.', null));
+        // pull the requested user document
+        User.findOne({ username: req.body.unfollowUser }, '_id')
+            .lean()
+            .then((requestedUser: any) => {
+                if (requestedUser === null) {
+                    // requested user couldn't be found
+                    return res.status(500).json(response(null, 'User not found.', null));
                 }
-                // remove the requested user from the following list of the current user
-                User.findOneAndUpdate(
-                    { username: req.params.username },
-                    { $pull: { following: updatedRequestedUser._id } },
+                // find the user relationship
+                UserRelationship.findOneAndUpdate(
+                    { primaryUserId: req.body.jwt.id, secondaryUserId: requestedUser._id },
+                    { $set: { following: false }, $currentDate: { lastModified: true } },
                     { runValidators: true, new: true },
                 )
-                    .then((currentUser: any) => {
-                        if (currentUser === null) {
-                            // error updating user document
-                            // TODO: correct status?
-                            return res.status(404).json(response(null, 'User not found.', null));
+                    .then((currentUserRelationship: any) => {
+                        if (currentUserRelationship === null) {
+                            // relationship couldn't be found
+                            return res.status(500).json(response(null, 'Relationship not found.', null));
+                        } else {
+                            // return the updated (friendship deleted) relationship
+                            return res.status(200).json(response(currentUserRelationship, null, null));
                         }
-                        // user updated successfully
-                        // create new JWT
-                        // TODO: what to store in the token?
-                        const token = jwt.sign(
-                            {
-                                id: currentUser._id,
-                                username: currentUser.username,
-                                email: currentUser.email,
-                                firstName: currentUser.firstName,
-                                lastName: currentUser.lastName,
-                                blockedUsers: currentUser.blockedUsers,
-                                followRequests: currentUser.followRequests,
-                                following: currentUser.following,
-                                followers: currentUser.followers,
-                                likePosts: currentUser.likePosts,
-                                savePosts: currentUser.savePosts,
-                            },
-                            process.env.JWT_SECRET as string,
-                            {
-                                expiresIn: maxAge, // 3hrs
-                            },
-                        );
-                        res.cookie('jwt', token, {
-                            httpOnly: true,
-                            secure: true,
-                            sameSite: 'strict',
-                            maxAge: maxAge * 1000,
-                        });
-                        // both users updated successfully
-                        return res.status(200).json(response({ currentUser, updatedRequestedUser }, null, null));
                     })
-                    .catch((currentUserErr: Error) => {
-                        // error removing inactive user ID from active user document
-                        // TODO: correct status?
-                        return res.status(500).json(response(null, currentUserErr, null));
+                    .catch((requestedUserRelationshipErr: Error) => {
+                        // error finding the requested user relationship
+                        return res.status(500).json(response(null, requestedUserRelationshipErr, null));
                     });
             })
             .catch((requestedUserErr: Error) => {
-                // error removing active user ID from inactive user document
+                // error retrieving requested user document
                 // TODO: correct status?
                 return res.status(500).json(response(null, requestedUserErr, null));
             });
@@ -577,70 +470,33 @@ exports.blockUser = async (req: TypedRequestBody<{ username: string; blockUser: 
         // TODO: correct status?
         return res.status(401).json(response(null, UNAUTHORIZED_ERROR, null));
     } else {
-        // first remove the currect user from the list of followers of the requested user
-        // and also return the _id of the requested user
-        User.findOneAndUpdate(
-            { username: req.body.blockUser },
-            { $pull: { followers: req.body.jwt.id } },
-            { runValidators: true, new: true },
-        )
-            .then((requestedUser: any) => {
+        // pull the requested user document
+        User.findOne({ username: req.body.blockUser }, '_id')
+            .lean()
+            .then(async (requestedUser: any) => {
                 if (requestedUser === null) {
-                    // error updating user document
-                    return res.status(500).json(response(null, 'User could not be updated.', null));
-                }
-                // remove the blocked user from the list of following of the current user
-                // and add the blocked user to the list of blocked users
-                User.findOneAndUpdate(
-                    { username: req.params.username },
-                    { $pull: { following: requestedUser._id }, $push: { blockedUsers: requestedUser._id } },
-                    { runValidators: true, new: true },
-                )
-                    .then((currentUser: any) => {
-                        if (currentUser === null) {
-                            // error updating user document
-                            // TODO: correct status?
-                            return res.status(404).json(response(null, 'User not found.', null));
-                        }
-                        // user updated successfully
-                        // create new JWT
-                        // TODO: what to store in the token?
-                        const token = jwt.sign(
-                            {
-                                id: currentUser._id,
-                                username: currentUser.username,
-                                email: currentUser.email,
-                                firstName: currentUser.firstName,
-                                lastName: currentUser.lastName,
-                                blockedUsers: currentUser.blockedUsers,
-                                followRequests: currentUser.followRequests,
-                                following: currentUser.following,
-                                followers: currentUser.followers,
-                                likePosts: currentUser.likePosts,
-                                savePosts: currentUser.savePosts,
-                            },
-                            process.env.JWT_SECRET as string,
-                            {
-                                expiresIn: maxAge, // 3hrs
-                            },
-                        );
-                        res.cookie('jwt', token, {
-                            httpOnly: true,
-                            secure: true,
-                            sameSite: 'strict',
-                            maxAge: maxAge * 1000,
+                    // requested user couldn't be found
+                    return res.status(500).json(response(null, 'User not found.', null));
+                } else {
+                    // check if the requested user and current user already have a relationship
+                    // if yes, update. If no, create
+                    UserRelationship.findOneAndUpdate(
+                        { primaryUserId: req.body.jwt.id, secondaryUserId: requestedUser._id },
+                        { $set: { following: false, blocked: true }, $currentDate: { lastModified: true } },
+                        { upsert: true, runValidators: true, new: true },
+                    )
+                        .then((currentUserRelationship) => {
+                            // return the updated (friendship deleted) relationship
+                            return res.status(200).json(response(currentUserRelationship, null, null));
+                        })
+                        .catch((currentUserRelationshipErr: Error) => {
+                            // error updating or creating the user relationship
+                            return res.status(500).json(response(null, currentUserRelationshipErr, null));
                         });
-                        // user updated successfully
-                        return res.status(200).json(response(currentUser, null, null));
-                    })
-                    .catch((currentUserErr: Error) => {
-                        // error adding inactive user ID to active user document
-                        // TODO: correct status?
-                        return res.status(500).json(response(null, currentUserErr, null));
-                    });
+                }
             })
             .catch((requestedUserErr: Error) => {
-                // error querying inactive user ID
+                // error retrieving requested user document
                 // TODO: correct status?
                 return res.status(500).json(response(null, requestedUserErr, null));
             });
@@ -660,65 +516,36 @@ exports.unblockUser = async (
         // TODO: correct status?
         return res.status(401).json(response(null, UNAUTHORIZED_ERROR, null));
     } else {
-        // first query for the id of the requested user
+        // pull the requested user document
         User.findOne({ username: req.body.unblockUser }, '_id')
             .lean()
             .then((requestedUser: any) => {
                 if (requestedUser === null) {
-                    // error finding user document
-                    return res.status(500).json(response(null, 'Requested user could not be found.', null));
+                    // requested user couldn't be found
+                    return res.status(500).json(response(null, 'User not found.', null));
                 }
-                // remove the blocked user from the list of blocked users of the current user
-                User.findOneAndUpdate(
-                    { username: req.params.username },
-                    { $pull: { blockedUsers: requestedUser._id } },
+                // unblock the user relationship between the current user and requested user
+                UserRelationship.findOneAndUpdate(
+                    { primaryUserId: req.body.jwt.id, secondaryUserId: requestedUser._id },
+                    { $set: { blocked: false }, $currentDate: { lastModified: true } },
                     { runValidators: true, new: true },
                 )
-                    .then((currentUser: any) => {
-                        if (currentUser === null) {
-                            // error updating user document
-                            // TODO: correct status?
-                            return res.status(404).json(response(null, 'User not found.', null));
+                    .then((currentUserRelationship: any) => {
+                        if (currentUserRelationship === null) {
+                            // relationship couldn't be found
+                            return res.status(500).json(response(null, 'Relationship not found.', null));
+                        } else {
+                            // return the updated (friendship deleted) relationship
+                            return res.status(200).json(response(currentUserRelationship, null, null));
                         }
-                        // user updated successfully
-                        // create new JWT
-                        // TODO: what to store in the token?
-                        const token = jwt.sign(
-                            {
-                                id: currentUser._id,
-                                username: currentUser.username,
-                                email: currentUser.email,
-                                firstName: currentUser.firstName,
-                                lastName: currentUser.lastName,
-                                blockedUsers: currentUser.blockedUsers,
-                                followRequests: currentUser.followRequests,
-                                following: currentUser.following,
-                                followers: currentUser.followers,
-                                likePosts: currentUser.likePosts,
-                                savePosts: currentUser.savePosts,
-                            },
-                            process.env.JWT_SECRET as string,
-                            {
-                                expiresIn: maxAge, // 3hrs
-                            },
-                        );
-                        res.cookie('jwt', token, {
-                            httpOnly: true,
-                            secure: true,
-                            sameSite: 'strict',
-                            maxAge: maxAge * 1000,
-                        });
-                        // user updated successfully
-                        return res.status(200).json(response(currentUser, null, null));
                     })
-                    .catch((currrentUserErr: Error) => {
-                        // error removing inactive user ID from active user document
-                        // TODO: correct status?
-                        return res.status(500).json(response(null, currrentUserErr, null));
+                    .catch((requestedUserRelationshipErr: Error) => {
+                        // error finding the requested user relationship
+                        return res.status(500).json(response(null, requestedUserRelationshipErr, null));
                     });
             })
             .catch((requestedUserErr: Error) => {
-                // error querying inactive user ID
+                // error retrieving requested user document
                 // TODO: correct status?
                 return res.status(500).json(response(null, requestedUserErr, null));
             });
@@ -755,11 +582,22 @@ exports.deleteUser = async (
                                     username: req.params.username,
                                     email: req.body.email,
                                 },
-                                (deletedUserErr: Error, deletedUser: UserInterface) => {
-                                    deletedUserErr
-                                        ? res.status(500).json(response(null, deletedUserErr, null)) // error deleting user
-                                        : res.status(200).clearCookie('jwt').json(response(deletedUser, null, null)); // user deleted successfully
-                                    return;
+                                async (deletedUserErr: Error, deletedUser: UserInterface) => {
+                                    if (deletedUser === null) {
+                                        // error deleting user
+                                        return res.status(500).json(response(null, deletedUserErr, null));
+                                    } else {
+                                        // user deleted successfully
+                                        // delete all user relationships
+                                        const numRelationshipsDeleted = await UserRelationship.deleteMany({
+                                            primaryUserId: currentUser._id,
+                                        });
+
+                                        return res
+                                            .status(200)
+                                            .clearCookie('jwt')
+                                            .json(response({ deletedUser, numRelationshipsDeleted }, null, null));
+                                    }
                                 },
                             );
                         } else {

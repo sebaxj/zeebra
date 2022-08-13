@@ -19,12 +19,6 @@ export interface UserInterface {
     private: Boolean;
     phoneCountryCode: String;
     phoneNumber: String;
-    blockedUsers: Types.ObjectId[];
-    followRequests: Types.ObjectId[];
-    following: Types.ObjectId[];
-    followers: Types.ObjectId[];
-    likedPosts: Types.ObjectId[];
-    savedPosts: Types.ObjectId[];
     previousUsernames: String[];
     createdAt?: Date;
     updatedAt?: Date;
@@ -33,7 +27,7 @@ export interface UserInterface {
 
 const userSchema: Schema<UserInterface> = new Schema<UserInterface>(
     {
-        username: { type: String, lowercase: true, minlength: 3, required: true, unique: true },
+        username: { type: String, lowercase: true, minlength: 3, required: true, index: { unique: true } },
         password: { type: String, minlength: 8, required: true },
         email: { type: String, lowercase: true, required: true, unique: true },
         firstName: { type: String, required: true },
@@ -42,12 +36,6 @@ const userSchema: Schema<UserInterface> = new Schema<UserInterface>(
         private: { type: Boolean, default: false },
         phoneCountryCode: { type: String, required: false },
         phoneNumber: { type: String, required: false },
-        blockedUsers: [{ type: Schema.Types.ObjectId, ref: 'User', default: [] }],
-        followRequests: [{ type: Schema.Types.ObjectId, ref: 'User', default: [] }],
-        following: [{ type: Schema.Types.ObjectId, ref: 'User', default: [] }],
-        followers: [{ type: Schema.Types.ObjectId, ref: 'User', default: [] }],
-        likedPosts: [{ type: Schema.Types.ObjectId, ref: 'Post', default: [] }],
-        savedPosts: [{ type: Schema.Types.ObjectId, ref: 'Post', default: [] }],
         previousUsernames: { type: [String], default: [] },
     },
     { timestamps: true },
@@ -104,41 +92,6 @@ userSchema.path('phoneNumber').validate(async (phoneNumber: string) => {
     const phoneNumberRegex = /^[0-9]+$/;
     return phoneNumberRegex.test(phoneNumber);
 }, 'Phone number must contain all numbers');
-
-// blockedUsers validators
-// blockedUsers must be an array of ObjectIds
-userSchema.path('blockedUsers').validate(async (blockedUsers: Types.ObjectId[]) => {
-    return blockedUsers.every((blockedUser: Types.ObjectId) => {
-        return Types.ObjectId.isValid(blockedUser);
-    }, 'Blocked users must be an array of ObjectIds');
-}, 'Blocked users must be an array of ObjectIds');
-
-// followRequests validators
-// followRequests must be an array of ObjectIds
-userSchema.path('followRequests').validate(async (followRequests: Types.ObjectId[]) => {
-    return followRequests.every((followRequest: Types.ObjectId) => {
-        return Types.ObjectId.isValid(followRequest);
-    }, 'Follow requests must be an array of ObjectIds');
-}, 'Follow requests must be an array of ObjectIds');
-
-// following validators
-// following must be an array of ObjectIds
-userSchema.path('following').validate(async (following: Types.ObjectId[]) => {
-    return following.every((followingUser: Types.ObjectId) => {
-        return Types.ObjectId.isValid(followingUser);
-    }, 'Following must be an array of ObjectIds');
-}, 'Following must be an array of ObjectIds');
-
-// followers validators
-// followers must be an array of ObjectIds
-userSchema.path('followers').validate(async (followers: Types.ObjectId[]) => {
-    return followers.every((follower: Types.ObjectId) => {
-        return Types.ObjectId.isValid(follower);
-    }, 'Followers must be an array of ObjectIds');
-}, 'Followers must be an array of ObjectIds');
-
-// TODO: likedPosts validators
-// TODO: savedPosts validators
 
 // pre-save Mongoose Hook to salt and hash the user password
 userSchema.pre<UserInterface>('save', function (next) {
