@@ -5,5 +5,5 @@
         "ts": "ts-node"
     },
     "ignore": ["node_modules"],
-    "watch": ["./src/**/*", "src/start.ts"]
+    "watch": ["src/**/*", "src/start.ts"]
 }
