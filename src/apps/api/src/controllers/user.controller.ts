@@ -1,3 +1,4 @@
+// TODO: why is TypedRequestBody causing an error in the router?
 /*
  * This file contains the functions for the 'user' endpoint.
  * These are used in 'user.router.ts' for the corresponsing functions
@@ -42,7 +43,7 @@ const signJWT = (user: any) => {
 //--------
 // POST '/register'
 //--------
-exports.createUser = async (
+export const createUser = async (
     req: TypedRequestBody<{ username: string; password: string; email: string; firstName: string; lastName: string }>,
     res: Response,
 ) => {
@@ -80,7 +81,7 @@ exports.createUser = async (
 //--------
 // GET '/login'
 //--------
-exports.loginUser = async (
+export const loginUser = async (
     req: TypedRequestBody<{ username: string; password: string; jwt: string }>,
     res: Response,
 ) => {
@@ -151,7 +152,7 @@ exports.loginUser = async (
 //--------
 // GET '/logout'
 //--------
-exports.logoutUser = async (req: TypedRequestBody<{}>, res: Response) => {
+export const logoutUser = async (req: TypedRequestBody<{}>, res: Response) => {
     // clear JWT cookie
     res.clearCookie('jwt');
     // res.redirect('/user/login');
@@ -161,7 +162,7 @@ exports.logoutUser = async (req: TypedRequestBody<{}>, res: Response) => {
 //--------
 // PUT '/:username'
 //--------
-exports.updateUser = async (req: Request, res: Response) => {
+export const updateUser = async (req: Request, res: Response) => {
     // check that user is logged in
     if (req.body.jwt.username !== req.params.username) {
         // user not logged in
@@ -208,10 +209,7 @@ exports.updateUser = async (req: Request, res: Response) => {
 //--------
 // PUT '/password/:username'
 //--------
-exports.updatePassword = async (
-    req: TypedRequestBody<{ username: string; password: string; newPassword: string; jwt: any }>,
-    res: Response,
-) => {
+export const updatePassword = (req: Request, res: Response) => {
     // check that user is logged in
     if (req.body.jwt.username !== req.params.username) {
         // user not logged in
@@ -276,7 +274,7 @@ exports.updatePassword = async (
 //--------
 // GET '/:username'
 //--------
-exports.getUser = async (req: TypedRequestBody<{ username: string; jwt: any }>, res: Response) => {
+export const getUser = (req: Request, res: Response) => {
     if (req.body.jwt.username === req.params.username) {
         // return own profile
         const labelsToReturn =
@@ -360,10 +358,7 @@ exports.getUser = async (req: TypedRequestBody<{ username: string; jwt: any }>, 
 //--------
 // PUT '/follow/:username'
 //--------
-exports.followUser = async (
-    req: TypedRequestBody<{ username: string; followUser: string; jwt: any }>,
-    res: Response,
-) => {
+export const followUser = async (req: Request, res: Response) => {
     // check that user is logged in
     if (req.body.jwt.username !== req.params.username) {
         // user not logged in
@@ -429,10 +424,7 @@ exports.followUser = async (
 //--------
 // PUT '/unfollow/:username'
 //--------
-exports.unfollowUser = async (
-    req: TypedRequestBody<{ username: string; unfollowUser: string; jwt: any }>,
-    res: Response,
-) => {
+export const unfollowUser = async (req: Request, res: Response) => {
     // check that user is logged in
     if (req.body.jwt.username !== req.params.username) {
         // user not logged in
@@ -480,7 +472,7 @@ exports.unfollowUser = async (
 //--------
 // PUT '/block/:username'
 //--------
-exports.blockUser = async (req: TypedRequestBody<{ username: string; blockUser: string; jwt: any }>, res: Response) => {
+export const blockUser = async (req: Request, res: Response) => {
     // check that user is logged in
     if (req.body.jwt.username !== req.params.username) {
         // user not logged in
@@ -525,10 +517,7 @@ exports.blockUser = async (req: TypedRequestBody<{ username: string; blockUser: 
 //--------
 // PUT '/unblock/:username'
 //--------
-exports.unblockUser = async (
-    req: TypedRequestBody<{ username: string; unblockUser: string; jwt: any }>,
-    res: Response,
-) => {
+export const unblockUser = async (req: Request, res: Response) => {
     // check that user is logged in
     if (req.body.jwt.username !== req.params.username) {
         // user not logged in
@@ -576,10 +565,7 @@ exports.unblockUser = async (
 //--------
 // DELETE '/:username'
 //--------
-exports.deleteUser = async (
-    req: TypedRequestBody<{ username: string; email: string; password: string; jwt: any }>,
-    res: Response,
-) => {
+export const deleteUser = async (req: Request, res: Response) => {
     // check that user is logged in
     if (req.body.jwt.username !== req.params.username) {
         // user not logged in

@@ -1,12 +1,8 @@
-// empty export statement to make this file a module
-export {};
-
 // import packages
-const supertest: any = require('supertest');
-const mongoose: any = require('mongoose');
+import supertest from 'supertest';
+import mongoose from 'mongoose';
 
 // instance of expresss app
-//  const app: any = require('../app.ts');
 import { app } from '../app';
 const request: any = supertest(app);
 
@@ -15,9 +11,8 @@ jest.setTimeout(10000);
 
 // Connect to Mongoose
 beforeEach(async () => {
-    await mongoose.connect(process.env.MONGO_CONN_URL, {
-        useNewUrlParser: true,
-        useUnifiedTopology: true,
+    await mongoose.connect(process.env.MONGO_CONN_URL as string, {
+        connectTimeoutMS: 3000, // connection timeout of 3 seconds
     });
 });
 

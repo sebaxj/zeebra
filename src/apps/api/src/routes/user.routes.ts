@@ -1,13 +1,10 @@
-// empty export statement to make this file a module
-export {};
-
 // import packages
-const express = require('express');
-const router = express.Router();
-const userController = require('../controllers/user.controller.ts');
+import { Router } from 'express';
+import * as userController from '../controllers/user.controller';
 import { userAuthenticator } from '../middleware/user.auth';
 
 // routes
+const router = Router();
 
 //--------
 // POST '/register'
@@ -65,4 +62,4 @@ router.get('/:username', [userAuthenticator], userController.getUser);
 router.delete('/:username', [userAuthenticator], userController.deleteUser);
 
 // export to make importable by 'app.ts'
-module.exports = router;
+export default router;

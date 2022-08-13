@@ -1,4 +1,3 @@
-export {};
 /*
  * This file contains the functions for the 'index' endpoint.
  * These are used in 'index.router.ts' for the corresponsing functions
@@ -8,7 +7,7 @@ export {};
 //--------
 // GET '/'
 //--------
-exports.base = (req: any, res: any) => {
+export const base = (req: any, res: any) => {
     res.status(200).json({
         status: 'success',
         renderLoggedOut: ['Sign In', 'Log In'],
@@ -19,7 +18,7 @@ exports.base = (req: any, res: any) => {
 //--------
 // GET '/filter/[QUERY_STRING]'
 //--------
-exports.filters = (req: any, res: any) => {
+export const filters = (req: any, res: any) => {
     res.status(200).json({
         status: 'success',
         filters: req.query.f,
