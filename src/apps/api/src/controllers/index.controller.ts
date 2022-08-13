@@ -1,3 +1,4 @@
+export {};
 /*
  * This file contains the functions for the 'index' endpoint.
  * These are used in 'index.router.ts' for the corresponsing functions

@@ -1,13 +1,25 @@
 {
-    "extends": "tsconfig/api-tsconfig.json",
-    "include": [
-        "src/__tests__",
-        "src/controllers",
-        "src/models",
-        "src/routes",
-        "src/app.ts",
-        "src/start.ts",
-        ".eslintrc.js",
-        "src/**/*.d.ts"
-    ]
+    "compilerOptions": {
+        "baseUrl": "./src",
+        "target": "es6",
+        "lib": ["dom", "dom.iterable", "esnext"],
+        "rootDirs": ["src"],
+        "rootDir": "src",
+        "allowJs": true,
+        "skipLibCheck": true,
+        "esModuleInterop": true,
+        "allowSyntheticDefaultImports": true,
+        "strict": true,
+        "forceConsistentCasingInFileNames": true,
+        "noFallthroughCasesInSwitch": true,
+        "module": "esnext",
+        "moduleResolution": "node",
+        "resolveJsonModule": true,
+        "jsx": "react-jsx",
+        "declaration": true,
+        "isolatedModules": true,
+        "outDir": "build"
+    },
+    "include": ["src"],
+    "exclude": ["**/*.test.ts", "node_modules", "dist"]
 }

@@ -1,18 +1,21 @@
 {
     "extends": "./base.json",
     "compilerOptions": {
-        "lib": ["dom", "dom.iterable", "esnext"],
         "allowJs": true,
         "types": ["node", "jest"],
-        "noEmit": true,
+        "noEmit": false,
         "module": "commonjs",
         "moduleResolution": "node",
         "resolveJsonModule": true,
         "jsx": "react",
         "incremental": true,
         "baseUrl": ".",
-        "isolatedModules": false
+        "isolatedModules": false,
+        "outDir": "build",
+        "sourceMap": true,
+        "esModuleInterop": true
     },
+    "lib": ["dom", "dom.iterable", "esnext"],
     "include": ["**/*.ts", "**/*.tsx"],
     "exclude": ["node_modules"]
 }

@@ -1,3 +1,4 @@
+export {};
 /*
  * This file contains the functions for the 'post' endpoint.
  * These are used in 'post.router.ts' for the corresponsing functions

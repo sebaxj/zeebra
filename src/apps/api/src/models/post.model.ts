@@ -5,7 +5,7 @@
 // import packages
 const mongoose = require('mongoose');
 
-const Post = new mongoose.Schema(
+export const Post = new mongoose.Schema(
     {
         media: { type: String, required: true },
         username: { type: String, required: true },
