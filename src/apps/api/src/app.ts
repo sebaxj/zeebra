@@ -1,9 +1,10 @@
 // import packages
-require('dotenv').config();
-const express = require('express');
-const mongoose = require('mongoose');
-const bodyParser = require('body-parser');
-const cors = require('cors');
+import dotenv from 'dotenv';
+dotenv.config();
+import express from 'express';
+import mongoose from 'mongoose';
+import bodyParser from 'body-parser';
+import cors from 'cors';
 import cookieParser from 'cookie-parser';
 
 // Express instance: 'app'
@@ -18,16 +19,16 @@ app.use(express.json());
 // use cookie-parser to parse cookies
 app.use(cookieParser());
 
-// cors options and initiation
+// cors options and initialization
 const corsOptions = {
     origin: 'http://localhost:8080',
 };
 app.use(cors(corsOptions));
 
 // import routes
-const indexRoutes = require('./routes/index.routes.ts');
-const userRoutes = require('./routes/user.routes.ts');
-const postRoutes = require('./routes/posts.routes.ts');
+import indexRoutes from './routes/index.routes';
+import userRoutes from './routes/user.routes';
+import postRoutes from './routes/posts.routes';
 
 // send fetch requests to the router
 app.use('/', indexRoutes);
@@ -37,13 +38,12 @@ app.use('/p', postRoutes);
 
 // create mongoose connection to MongoDB
 mongoose
-    .connect(process.env.MONGO_CONN_URL, {
-        useNewUrlParser: true,
-        useUnifiedTopology: true,
+    .connect(process.env.MONGO_CONN_URL as string, {
+        connectTimeoutMS: 3000, // timeout after 3 seconds
     })
     .then(() => {
         // check for successful connection to db
-        console.log('Database connected:', process.env.MONGO_CONN_URL);
+        console.log('Database connected:', process.env.MONGO_CONN_URL as string);
     })
     .catch((err: any) => {
         console.log('Cannot connect to the database!', err);
