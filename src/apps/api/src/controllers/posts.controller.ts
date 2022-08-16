@@ -7,7 +7,7 @@
 //--------
 // GET '/'
 //--------
-exports.base = (req: any, res: any) => {
+export const base = (req: any, res: any) => {
     res.status(200).json({
         status: 'success',
         render: "Page Isn't Available",

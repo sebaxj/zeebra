@@ -17,6 +17,7 @@ module.exports = {
         'no-console': 1,
         'no-unreachable': 2,
         'no-unreachable-loop': 2,
+        'react/no-multi-comp': [2, { ignoreStateless: false }],
     },
     env: {
         browser: true,

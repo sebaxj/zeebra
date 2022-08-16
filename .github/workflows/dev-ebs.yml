@@ -1,0 +1,83 @@
+name: dev-ebs
+
+on: 
+  push:
+    branches:
+      - dev
+    paths:
+      - 'src/apps/api/**'
+  pull_request:
+    branches:
+      - dev
+    paths:
+      - 'src/apps/api/**'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        node-version: [16]
+
+    env:
+      NODE_ENV: "development"
+
+    steps:
+      - name: Checkout source code 🛎
+        uses: actions/checkout@v2
+
+      - name: Setup node env 🏗
+        uses: actions/setup-node@v2
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      # - name: Cache node_modules 📦
+      #   uses: actions/cache@v2
+      #   with:
+      #     path: ~/.npm
+      #     key: ${{ runner.os }}-node-${{ hashFiles('**/package-lock.json') }}
+      #     restore-keys: |
+      #       ${{ runner.os }}-node-
+
+      - name: Installing NPM 📦
+        run: |-
+          cd src/apps/api
+          npm install
+
+      #      - name: Linting check
+      #        run: npm run lint
+      #
+      - name: Building application
+        run: |-
+          cd src/apps/api
+          npm run build
+
+      - name: Generate deployment package
+        run: |-
+          cd src/apps/api
+          zip -r deploy.zip * .[^.]* -x "**node_modules**"
+
+      - name: Get timestamp
+        uses: gerred/actions/current-time@master
+        id: current-time
+
+      - name: Run string replace
+        uses: frabert/replace-string-action@master
+        id: format-time
+        with:
+          pattern: '[:\.]+'
+          string: "${{ steps.current-time.outputs.time }}"
+          replace-with: '-'
+          flags: 'g'
+
+      - name: Deploy to EB
+        uses: einaregilsson/beanstalk-deploy@v20
+        with:
+          aws_access_key: ${{ secrets.AWS_DEV_ACCESS_KEY }}
+          aws_secret_key: ${{ secrets.AWS_DEV_SECRET_ACCESS_KEY }}
+          application_name: the-map-project-dev
+          environment_name: Themapprojectdev-env
+          version_label: "version-${{ steps.format-time.outputs.replaced }}"
+          region: us-east-1
+          deployment_package: src/apps/api/deploy.zip

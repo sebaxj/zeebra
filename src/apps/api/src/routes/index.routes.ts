@@ -1,12 +1,9 @@
-// empty export statement to make this file a module
-export {};
-
 // import packages
-const express = require('express');
-const router = express.Router();
-const indexController = require('../controllers/index.controller.ts');
+import { Router } from 'express';
+import * as indexController from '../controllers/index.controller';
 
 // routes
+const router = Router();
 
 //--------
 // GET '/'
@@ -19,4 +16,4 @@ router.get('/', indexController.base);
 router.get('/filter/', indexController.filters);
 
 // export to make importable by 'app.ts'
-module.exports = router;
+export default router;
