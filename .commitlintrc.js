@@ -3,7 +3,7 @@ module.exports = {
 	parserPreset: {
 		parserOpts: {
 			issuePrefixes: ["AD-"],
-			headerPattern: /[A-Z]+-[0-9]+/,
+			headerPattern: /^[A-Z]+-[0-9]+/,
 		},
 	},
 	rules: {
