@@ -80,4 +80,4 @@ jobs:
           environment_name: TheMapProject-dev
           version_label: "version-${{ steps.format-time.outputs.replaced }}"
           region: us-east-1
-          deployment_package: deploy.zip
+          deployment_package: src/apps/api/deploy.zip
