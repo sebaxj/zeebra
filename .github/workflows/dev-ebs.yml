@@ -49,10 +49,14 @@ jobs:
       #        run: npm run lint
       #
       - name: Building application
-        run: npm run build
+        run: |-
+          cd src/apps/api
+          npm run build
 
       - name: Generate deployment package
-        run: zip -r deploy.zip * .[^.]* -x "**node_modules**"
+        run: |-
+          cd src/apps/api
+          zip -r deploy.zip * .[^.]* -x "**node_modules**"
 
       - name: Get timestamp
         uses: gerred/actions/current-time@master
