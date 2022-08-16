@@ -1,10 +1,10 @@
 {
   "name": "api",
   "version": "1.0.0",
-  "main": "src/tart.ts",
+  "main": "src/start.ts",
   "scripts": {
     "build": "tsc",
-    "start:local": "tsc && NODE_ENV=development ts-node start/start.js",
+    "start:local": "tsc && NODE_ENV=development ts-node build/start.js",
     "start": "NODE_ENV=development ts-node build/start.js",
     "dev": "nodemon src/start.ts",
     "lint": "eslint './**/*.{js,jsx,ts,tsx}'",
@@ -28,7 +28,6 @@
     "prettier": "^2.5.1",
     "supertest": "^6.2.2",
     "ts-jest": "^28.0.5",
-    "ts-node": "^10.8.1",
     "tsconfig": "*",
     "typescript": "^4.5.5"
   },
@@ -44,6 +43,7 @@
     "dotenv": "^14.3.0",
     "express": "^4.17.2",
     "jsonwebtoken": "^8.5.1",
+    "ts-node": "^10.8.1",
     "mongoose": "^6.5.1"
   }
 }
