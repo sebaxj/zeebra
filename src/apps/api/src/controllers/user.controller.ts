@@ -7,12 +7,11 @@
 
 // import user model
 import { UserInterface, User } from '../models/user.model';
-import { UserRelationshipInterface, UserRelationship } from '../models/userRelationship.model';
+import {  UserRelationship } from '../models/userRelationship.model';
 import { Request, Response } from 'express';
 import { TypedRequestBody } from '../interfaces/typedRequest.interface';
 import { UNAUTHORIZED_ERROR, response } from '../interfaces/responseDto.interface';
 import { HydratedDocument, Error, Document } from 'mongoose';
-import { verifyPassword } from '../middleware/user.auth';
 import 'dotenv/config';
 import * as jwt from 'jsonwebtoken';
 import * as bcrypt from 'bcrypt';
