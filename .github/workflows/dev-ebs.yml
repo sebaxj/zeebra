@@ -76,8 +76,8 @@ jobs:
         with:
           aws_access_key: ${{ secrets.AWS_DEV_ACCESS_KEY }}
           aws_secret_key: ${{ secrets.AWS_DEV_SECRET_ACCESS_KEY }}
-          application_name: TheMapProject
-          environment_name: TheMapProject-dev
+          application_name: the-map-project-dev
+          environment_name: Themapprojectdev-env
           version_label: "version-${{ steps.format-time.outputs.replaced }}"
           region: us-east-1
           deployment_package: src/apps/api/deploy.zip
