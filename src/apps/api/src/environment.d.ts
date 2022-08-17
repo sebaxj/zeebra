@@ -1,10 +1,11 @@
 declare global {
-    namespace NodeJS {
-        interface ProcessEnv {
-            MONGO_CONN_URL: string;
-            JWT_SECRET: string;
-        }
+  namespace NodeJS {
+    interface ProcessEnv {
+      MONGO_CONN_URL: string;
+      JWT_SECRET: string;
+      SENDGRID_API_KEY: string;
     }
+  }
 }
 
 // If this file has no import/export statements (i.e. is a script)
