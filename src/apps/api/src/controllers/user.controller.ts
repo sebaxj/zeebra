@@ -402,6 +402,11 @@ export const followUser = async (req: Request, res: Response) => {
     // TODO: correct status?
     return res.status(401).json(response(null, UNAUTHORIZED_ERROR, null));
   } else {
+    // check that the two usernames don't match
+    if (req.body.followUser === req.params.username) {
+      return res.status(400).json(response(null, 'Users cannot match.', null));
+    }
+
     // pull the requested user document
     User.findOne({ username: req.body.followUser }, '_id private')
       .lean()
@@ -466,6 +471,11 @@ export const unfollowUser = async (req: Request, res: Response) => {
     // TODO: correct status?
     return res.status(401).json(response(null, UNAUTHORIZED_ERROR, null));
   } else {
+    // check that the two usernames don't match
+    if (req.body.unfollowUser === req.params.username) {
+      return res.status(400).json(response(null, 'Users cannot match.', null));
+    }
+
     // pull the requested user document
     User.findOne({ username: req.body.unfollowUser }, '_id')
       .lean()

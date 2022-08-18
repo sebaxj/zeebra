@@ -3,13 +3,13 @@
  */
 
 // import packages
-import { Schema, model, Model, Types } from 'mongoose';
+import { Schema, model, Model } from 'mongoose';
 import * as bcrypt from 'bcrypt';
 const SALT_WORK_FACTOR: number = 14;
 
 // User interface
 export interface UserInterface {
-  _id?: Types.ObjectId;
+  _id?: Schema.Types.ObjectId;
   username: String;
   password: String;
   email: String;
