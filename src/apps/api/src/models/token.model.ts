@@ -11,6 +11,9 @@
  */
 
 import { Schema, model, Model } from 'mongoose';
+import { User, IUser } from './user.model';
+import * as bcrypt from 'bcrypt';
+const SALT_WORK_FACTOR = 10;
 
 // password reset interface
 export interface IToken {
@@ -24,11 +27,38 @@ export interface IToken {
 
 const tokenSchema: Schema<IToken> = new Schema<IToken>(
   {
-    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: { unique: true } },
     token: { type: String, required: true },
-    createAt: { type: Date, default: Date.now, expires: 3600 },
+    createdAt: { type: Date, default: Date.now, expires: 3600 },
   },
   { timestamps: true },
 );
 
+// userId validator
+// userId must be an existing user
+tokenSchema.path('userId').validate(async (userId: Schema.Types.ObjectId) => {
+  const user: IUser | null = await User.findById(userId);
+  return user !== null;
+});
+
+// hash token before saving
+tokenSchema.pre<IToken>(/^findOneAndUpdate$/, function (next) {
+  let token: any = this;
+
+  if (token._update.$set.token !== null) {
+    bcrypt.hash(token._update.$set.token, SALT_WORK_FACTOR, (err: any, hash: string) => {
+      if (err) {
+        // error hashing the token
+        return next(err);
+      }
+      // overwrite the plain text token with the hashed token
+      token._update.$set.token = hash;
+      next();
+    });
+  } else {
+    return next();
+  }
+});
+
+// export the model
 export const Token: Model<IToken> = model<IToken>('reset-token', tokenSchema);

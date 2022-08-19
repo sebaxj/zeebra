@@ -6,7 +6,7 @@
 import { Schema, model, Model } from 'mongoose';
 
 // User Relationship interface
-export interface UserRelationshipInterface {
+export interface IUserRelationship {
   _id?: Schema.Types.ObjectId;
   primaryUserId: Schema.Types.ObjectId;
   secondaryUserId: Schema.Types.ObjectId;
@@ -18,7 +18,7 @@ export interface UserRelationshipInterface {
   __v?: Number;
 }
 
-const userRelationshipSchema: Schema<UserRelationshipInterface> = new Schema<UserRelationshipInterface>(
+const userRelationshipSchema: Schema<IUserRelationship> = new Schema<IUserRelationship>(
   {
     primaryUserId: { type: Schema.Types.ObjectId, ref: 'User', index: true },
     secondaryUserId: { type: Schema.Types.ObjectId, ref: 'User', index: true },
@@ -36,7 +36,7 @@ userRelationshipSchema.index({ secondaryUserId: 1, pending: 1 }, { unique: true 
 userRelationshipSchema.index({ primaryUserId: 1, secondaryUserId: 1 }, { unique: true });
 
 // export the model
-export const UserRelationship: Model<UserRelationshipInterface> = model<UserRelationshipInterface>(
+export const UserRelationship: Model<IUserRelationship> = model<IUserRelationship>(
   'user-relationships',
   userRelationshipSchema,
 );

@@ -32,6 +32,16 @@ router.put('/:username', [userAuthenticator], userController.updateUser);
 router.put('/password/:username', [userAuthenticator], userController.updatePassword);
 
 //--------
+// PUT '/password-reset'
+//--------
+router.put('/password-reset/reset', userController.userResetPassword);
+
+//--------
+// PUT '/password-reset/request'
+//--------
+router.put('/password-reset/request', userController.requestPasswordReset);
+
+//--------
 // POST '/follow/:username'
 //--------
 router.put('/follow/:username', [userAuthenticator], userController.followUser);

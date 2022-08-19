@@ -5,29 +5,29 @@
 // import packages
 import { Schema, model, Model } from 'mongoose';
 import * as bcrypt from 'bcrypt';
-const SALT_WORK_FACTOR: number = 14;
+const SALT_WORK_FACTOR = 14;
 
 // User interface
-export interface UserInterface {
+export interface IUser {
   _id?: Schema.Types.ObjectId;
-  username: String;
-  password: String;
-  email: String;
-  firstName: String;
-  lastName: String;
-  location: String;
-  private: Boolean;
+  username: string;
+  password: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  location: string;
+  private: boolean;
   verified?: boolean;
   confirmed?: boolean;
-  phoneCountryCode: String;
-  phoneNumber: String;
-  previousUsernames: String[];
+  phoneCountryCode: string;
+  phoneNumber: string;
+  previousUsernames: string[];
   createdAt?: Date;
   updatedAt?: Date;
-  __v?: Number;
+  __v?: number;
 }
 
-const userSchema: Schema<UserInterface> = new Schema<UserInterface>(
+const userSchema: Schema<IUser> = new Schema<IUser>(
   {
     username: { type: String, lowercase: true, minlength: 3, required: true, index: { unique: true } },
     password: { type: String, minlength: 8, required: true },
@@ -98,13 +98,13 @@ userSchema.path('phoneNumber').validate(async (phoneNumber: string) => {
 }, 'Phone number must contain all numbers');
 
 // pre-save Mongoose Hook to salt and hash the user password
-userSchema.pre<UserInterface>('save', function (next) {
+userSchema.pre<IUser>('save', function (next) {
   let user: any = this;
 
   // only hash the password if it has been modified (or is new)
   if (user.isModified('password') || user.isNew) {
     bcrypt.hash(user.password, SALT_WORK_FACTOR, (err: any, hash: string) => {
-      if (err) {
+      if (err !== null) {
         return next(err);
       }
       // override the cleartext password with the hashed one
@@ -117,4 +117,4 @@ userSchema.pre<UserInterface>('save', function (next) {
 });
 
 // export so can be imported by other files
-export const User: Model<UserInterface> = model<UserInterface>('users', userSchema);
+export const User: Model<IUser> = model<IUser>('users', userSchema);

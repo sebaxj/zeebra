@@ -6,7 +6,8 @@
  */
 
 // import user model
-import { UserInterface, User } from '../models/user.model';
+import { IUser, User } from '../models/user.model';
+import { IToken, Token } from '../models/token.model';
 import { UserRelationship } from '../models/userRelationship.model';
 import { Request, Response } from 'express';
 import { TypedRequestBody } from '../interfaces/typedRequest.interface';
@@ -15,14 +16,16 @@ import { HydratedDocument, Error, Document } from 'mongoose';
 import 'dotenv/config';
 import * as jwt from 'jsonwebtoken';
 import * as bcrypt from 'bcrypt';
+import crypto from 'crypto';
 import sgMail from '@sendgrid/mail';
+const SALT_WORK_FACTOR = 14;
 sgMail.setApiKey(process.env.SENDGRID_API_KEY as string);
 
 // max age of a JWT token or cookie
 const maxAge = 3 * 60 * 60; // 3 hours
 /**
  * Sign a JWT token
- * @param {UserInterface} user - user to sign token for
+ * @param {IUser} user - user to sign token for
  * @returns {string} - signed token
  */
 const signJWT = (user: any) => {
@@ -78,7 +81,7 @@ export const createUser = async (
   res: Response,
 ) => {
   // create new user object
-  const newUser: HydratedDocument<UserInterface> = new User({
+  const newUser: HydratedDocument<IUser> = new User({
     username: req.body.username,
     password: req.body.password,
     email: req.body.email,
@@ -306,6 +309,113 @@ export const updatePassword = (req: Request, res: Response) => {
         return res.status(404).json(response(null, err, null));
       });
   }
+};
+
+//--------
+// PUT '/password-reset/reset'
+//--------
+export const userResetPassword = (req: Request, res: Response) => {
+  // get hashed token from the database
+  Token.findOne({ userId: req.body.userId }, ' token ')
+    .lean()
+    .exec()
+    .then((token: IToken | null) => {
+      if (token === null) {
+        // token not found
+        // TODO: correct status?
+        return res.status(500).json(response(null, 'Token not found.', null));
+      }
+      // check that the token is valid
+      bcrypt
+        .compare(req.body.token, token.token.toString())
+        .then(async (validated: boolean) => {
+          if (validated === false) {
+            console.log(req.body.token, token.token.toString());
+            // token not validated
+            // TODO: correct status?
+            return res.status(500).json(response(null, 'Token not validated.', null));
+          }
+
+          // update password
+          const password: string = await bcrypt.hash(req.body.password, SALT_WORK_FACTOR);
+          User.findOneAndUpdate(
+            { _id: req.body.userId },
+            { $set: { password: password } },
+            { runValidators: true, new: true },
+          )
+            .lean()
+            .exec()
+            .then((savedUser: IUser | null) => {
+              // password updated successfully
+              return res.status(200).json(response(savedUser, null, null)).redirect('/user/login');
+            })
+            .catch((UserUpdateErr: unknown) => {
+              // error updating the user
+              // TODO: correct status?
+              return res.status(500).json(response(null, UserUpdateErr, null));
+            });
+        })
+        .catch((bcryptErr: unknown) => {
+          // bcrypt returned an error
+          // TODO: correct status?
+          return res.status(500).json(response(null, bcryptErr, null));
+        });
+    })
+    .catch((tokenErr: unknown) => {
+      // error retrieving the token
+      // TODO: correct status?
+      return res.status(500).json(response(null, tokenErr, null));
+    });
+};
+
+//--------
+// PUT '/password-reset/request'
+//--------
+export const requestPasswordReset = (req: TypedRequestBody<{ email: string }>, res: Response) => {
+  // check if user exists
+  User.findOne({ email: req.body.email }, ' _id firstName ')
+    .lean()
+    .exec()
+    .then((user: IUser | null) => {
+      if (user === null) {
+        // user not found
+        // TODO: correct status?
+        return res.status(500).json(response(null, 'User not found.', null));
+      }
+      // create token
+      const token: string = crypto.randomBytes(36).toString('hex');
+      Token.findOneAndUpdate(
+        { userId: user._id },
+        { $set: { token: token }, $currentDate: { lastModified: true } },
+        { upsert: true, runValidators: true, new: true },
+      )
+        .exec()
+        .then(async (tokenResponse: unknown) => {
+          // send email
+          const msg: any = {
+            to: req.body.email,
+            from: 'sxj802@gmail.com',
+            subject: 'Password Reset Requested',
+            html: `<strong>${user.firstName}, reset your password here: ${token}</strong><br><br>`, // TODO: change this to the link to the password reset
+          };
+          try {
+            await sgMail.send(msg);
+            return res.status(200).json(response(tokenResponse, null, null));
+          } catch (err: unknown) {
+            return res.status(500).json(response(null, err, null));
+          }
+        })
+        .catch((tokenErr: unknown) => {
+          // error storing the token in the database
+          // TODO: correct status?
+          return res.status(500).json(response(null, tokenErr, null));
+        });
+    })
+    .catch((userErr: unknown) => {
+      // error finding the user in the database
+      // TODO: correct status?
+      return res.status(500).json(response(null, userErr, null));
+    });
 };
 
 //--------
@@ -636,7 +746,7 @@ export const deleteUser = async (req: Request, res: Response) => {
                   username: req.params.username,
                   email: req.body.email,
                 },
-                async (deletedUserErr: Error, deletedUser: UserInterface) => {
+                async (deletedUserErr: Error, deletedUser: IUser) => {
                   if (deletedUser === null) {
                     // error deleting user
                     return res.status(500).json(response(null, deletedUserErr, null));
