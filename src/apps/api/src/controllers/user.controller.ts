@@ -12,66 +12,13 @@ import { UserRelationship } from '../models/userRelationship.model';
 import { Request, Response } from 'express';
 import { TypedRequestBody } from '../interfaces/typedRequest.interface';
 import { UNAUTHORIZED_ERROR, response } from '../interfaces/responseDto.interface';
-import { HydratedDocument, Error, Document } from 'mongoose';
+import { signJWT, decodeJWT } from '../middleware/user.auth';
+import { HydratedDocument, MongooseError, Document } from 'mongoose';
 import 'dotenv/config';
-import * as jwt from 'jsonwebtoken';
+import { SALT_WORK_FACTOR, MAX_TOKEN_AGE, HttpStatus } from '../utils/constants';
 import * as bcrypt from 'bcrypt';
 import crypto from 'crypto';
-import sgMail from '@sendgrid/mail';
-const SALT_WORK_FACTOR = 14;
-sgMail.setApiKey(process.env.SENDGRID_API_KEY as string);
-
-// max age of a JWT token or cookie
-const maxAge = 3 * 60 * 60; // 3 hours
-/**
- * Sign a JWT token
- * @param {IUser} user - user to sign token for
- * @returns {string} - signed token
- */
-const signJWT = (user: any) => {
-  return jwt.sign(
-    {
-      id: user._id,
-      username: user.username,
-      email: user.email,
-      firstName: user.firstName,
-      lastName: user.lastName,
-    },
-    process.env.JWT_SECRET as string,
-    {
-      expiresIn: maxAge, // 3hrs
-    },
-  );
-};
-
-/**
- * Send an email to a user
- * interface signupEmailMessage {
- *   to: string;
- *   from: string;
- *   subject: string;
- *   text?: string;
- *   html?: string;
- * }
- * @param {string} email - email to send to
- * @param {string} firstName - first name of user
- * @param {string} lastName - last name of user
- * @returns {Promise<void>} - promise that resolves when email is sent
- */
-async function sendEmail(email: string, firstName: string, lastName: string): Promise<void> {
-  const msg: any = {
-    to: email,
-    from: 'sxj802@gmail.com',
-    subject: 'Welcome to my Startup',
-    html: `<strong>Welcome, ${firstName} ${lastName}!</strong><br><br>`,
-  };
-  try {
-    await sgMail.send(msg);
-    return Promise.resolve();
-  } catch (err: unknown) {
-    return Promise.reject(err);
-  }
-}
+import { sendEmail } from '../middleware/emailer';
 
 //--------
 // POST '/register'
@@ -92,7 +39,7 @@ export const createUser = async (
   // save new user document to User collection
   newUser
     .save()
-    .then((savedUser: any) => {
+    .then((savedUser: IUser) => {
       // user created successfully
       // create JWT
       const token = signJWT(savedUser);
@@ -100,21 +47,20 @@ export const createUser = async (
         httpOnly: true,
         secure: true,
         sameSite: 'strict',
-        maxAge: maxAge * 1000,
+        maxAge: MAX_TOKEN_AGE * 1000,
       });
       // send email to user
       sendEmail(savedUser.email, savedUser.firstName, savedUser.lastName)
         .then(() => {
-          return res.status(201).json(response(savedUser, null, null));
+          return res.status(HttpStatus.CREATED).json(response(savedUser, null, null));
         })
         .catch((error: undefined) => {
-          return res.status(201).json(response(savedUser, error, null));
+          return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(savedUser, error, null));
         });
     })
-    .catch((err: Error) => {
+    .catch((err: MongooseError) => {
       // error saving the user
-      // TODO: what is corrrect error code?
-      return res.status(500).json(response(null, err, null));
+      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
     });
 };
 
@@ -126,77 +72,72 @@ export const loginUser = async (
   res: Response,
 ) => {
   // check for cookie
-  if (req.cookies.jwt) {
+  if (req.cookies.jwt !== null) {
     // cookie found
     // verify cookie
     try {
-      const decodedToken = jwt.verify(req.cookies.jwt, process.env.JWT_SECRET as string);
-      if (decodedToken) {
+      if (decodeJWT(req.cookies.jwt) !== undefined) {
         // cookie verified
-        return res.status(200).json(response(decodedToken, null, null)).redirect('/');
+        return res.status(HttpStatus.OK).json(response({ jwt: req.cookies.jwt }, null, null));
       } else {
         // cookie not verified
-        return res.status(401).json(response(null, UNAUTHORIZED_ERROR, null));
+        console.log('Cookie could not be verified.');
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       // error decoding the token
-      return res.status(500).json(response(null, err, null)).redirect('/user/logout');
+      console.log('Error decoding the token.');
     }
-  } else {
-    // find user by username
-    User.findOne({ username: req.body.username })
-      .exec()
-      .then((currentUser: any) => {
-        if (currentUser === null) {
-          // user not found
-          // TODO: correct status?
-          return res.status(401).json(response(null, 'User not found.', null));
-        } else {
-          // user found
-          // verify password
-          bcrypt
-            .compare(req.body.password, currentUser.password.toString())
-            .then((passwordValidated: boolean) => {
-              if (!passwordValidated) {
-                // password not validated
-                // TODO: correct status?
-                return res.status(401).json(response(null, 'Password not validated.', null));
-              } else {
-                // password validated
-                // create JWT
-                const token = signJWT(currentUser);
-                res.cookie('jwt', token, {
-                  httpOnly: true,
-                  secure: true,
-                  sameSite: 'strict',
-                  maxAge: maxAge * 1000,
-                });
-                return res.status(200).json(response(currentUser, null, null));
-              }
-            })
-            .catch((validationErr: Error) => {
-              // error verifying password
-              // TODO: correct status?
-              return res.status(500).json(response(null, validationErr, null));
-            });
-        }
-      })
-      .catch((currentUserErr: Error) => {
-        // error finding user
-        // TODO: correct status?
-        return res.status(500).json(response(null, currentUserErr, null));
-      });
   }
+
+  // if the token couldn't be decoded or wasn't found, continue with user login find user by username
+  User.findOne({ username: req.body.username })
+    .exec()
+    .then((currentUser: IUser | null) => {
+      if (currentUser === null) {
+        // user not found
+        return res.status(HttpStatus.NOT_FOUND).json(response(null, 'User not found.', null));
+      } else {
+        // user found
+        // verify password
+        bcrypt
+          .compare(req.body.password, currentUser.password.toString())
+          .then((passwordValidated: boolean) => {
+            if (!passwordValidated) {
+              // password not validated
+              return res.status(HttpStatus.FORBIDDEN).json(response(null, 'Password not validated.', null));
+            } else {
+              // password validated
+              // create JWT
+              const token = signJWT(currentUser);
+              res.cookie('jwt', token, {
+                httpOnly: true,
+                secure: true,
+                sameSite: 'strict',
+                maxAge: MAX_TOKEN_AGE * 1000,
+              });
+              return res.status(HttpStatus.OK).json(response(currentUser, null, null));
+            }
+          })
+          .catch((validationErr: unknown) => {
+            // error verifying password
+            return res.status(HttpStatus.FORBIDDEN).json(response(null, validationErr, null));
+          });
+      }
+    })
+    .catch((currentUserErr: MongooseError) => {
+      // error finding user
+      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, currentUserErr, null));
+    });
 };
 
 //--------
 // GET '/logout'
 //--------
-export const logoutUser = async (req: TypedRequestBody<{}>, res: Response) => {
+export const logoutUser = async (req: TypedRequestBody<{ null: null }>, res: Response) => {
   // clear JWT cookie
   res.clearCookie('jwt');
   // res.redirect('/user/login');
-  return res.status(200).json(response(null, null, null));
+  return res.status(HttpStatus.OK).json(response(null, null, null));
 };
 
 //--------
@@ -233,7 +174,7 @@ export const updateUser = async (req: Request, res: Response) => {
             httpOnly: true,
             secure: true,
             sameSite: 'strict',
-            maxAge: maxAge * 1000,
+            maxAge: MAX_TOKEN_AGE * 1000,
           });
 
           return res.status(200).json(response(savedUser, null, null));
@@ -392,17 +333,16 @@ export const requestPasswordReset = (req: TypedRequestBody<{ email: string }>, r
         .exec()
         .then(async (tokenResponse: unknown) => {
           // send email
-          const msg: any = {
-            to: req.body.email,
-            from: 'sxj802@gmail.com',
-            subject: 'Password Reset Requested',
-            html: `<strong>${user.firstName}, reset your password here: ${token}</strong><br><br>`, // TODO: change this to the link to the password reset
-          };
           try {
-            await sgMail.send(msg);
-            return res.status(200).json(response(tokenResponse, null, null));
+            // TODO: change the html to contain the link to the password reset
+            await sendEmail(
+              req.body.email,
+              'Pasword Reset Requested',
+              `<strong>${user.firstName}, reset your password here: ${token}</strong><br><br>`,
+            );
+            return res.status(HttpStatus.OK).json(response(tokenResponse, null, null));
           } catch (err: unknown) {
-            return res.status(500).json(response(null, err, null));
+            return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
           }
         })
         .catch((tokenErr: unknown) => {
