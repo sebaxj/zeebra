@@ -49,7 +49,13 @@ export const createUser = async (
         maxAge: MAX_COOKIE_AGE,
       });
       // send email to user
-      sendEmail(savedUser.email, savedUser.firstName, savedUser.lastName)
+      sendEmail(
+        savedUser.email,
+        'Welcome to the Social Network!',
+        `Welcome to the Social Network, ${savedUser.firstName}! Confirm your account here:<br> ${
+          process.env.BASE_URL + '/confirm-new?id=' + savedUser._id
+        }`,
+      )
         .then(() => {
           return res.status(HttpStatus.CREATED).json(response(savedUser, null, null));
         })
@@ -60,6 +66,37 @@ export const createUser = async (
     .catch((err: MongooseError) => {
       // error saving the user
       return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+    });
+};
+
+//--------
+// PUT: '/confirm-new'
+//--------
+export const confirmNewUser = (req: Request, res: Response) => {
+  if (req.body.jwt.id !== req.query.id) {
+    // current user and user id in query do not match
+    return res.status(HttpStatus.UNAUTHORIZED).json(response(null, UNAUTHORIZED_ERROR, null));
+  }
+
+  // toggle "cofirmed" field to true
+  User.findByIdAndUpdate(
+    req.body.jwt.id,
+    { $set: { confirmed: true }, $currentDate: { lastModified: true } },
+    { runValidators: true, new: true },
+  )
+    .then((updatedUser: IUser | null) => {
+      if (updatedUser === null) {
+        // user not found
+        return res
+          .status(HttpStatus.NOT_FOUND)
+          .json(response(null, `User _id ${req.body.jwt.id} could not be found.`, null));
+      }
+      // user found and updated
+      return res.status(HttpStatus.OK).json(response(updatedUser, null, null));
+    })
+    .catch((updatedUserErr: MongooseError) => {
+      // error updating user
+      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, updatedUserErr, null));
     });
 };
 
@@ -149,8 +186,9 @@ export const updateUser = async (req: Request, res: Response) => {
     return res.status(HttpStatus.UNAUTHORIZED).json(response(null, UNAUTHORIZED_ERROR, null));
   } else {
     // if username is not null, add the current username to list of previous usernames
-    if (req.body.username !== null && req.body.username !== req.params.username)
+    if (req.body.username !== undefined && req.body.username !== req.params.username) {
       req.body.previousUsernames = [req.params.username];
+    }
     // update user and return the result
     User.findOneAndUpdate(
       {
@@ -272,7 +310,7 @@ export const userResetPassword = (req: Request, res: Response) => {
           const password: string = await bcrypt.hash(req.body.password, SALT_WORK_FACTOR);
           User.findOneAndUpdate(
             { _id: req.body.userId },
-            { $set: { password: password } },
+            { $set: { password: password }, $currentDate: { lastModified: true } },
             { runValidators: true, new: true },
           )
             .lean()

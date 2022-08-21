@@ -99,12 +99,12 @@ userSchema.path('phoneNumber').validate(async (phoneNumber: string) => {
 
 // pre-save Mongoose Hook to salt and hash the user password
 userSchema.pre<IUser>('save', function (next) {
-  let user: IUser | any = this;
+  let user: any = this;
 
   // only hash the password if it has been modified (or is new)
   if (user.isModified('password') === true || user.isNew === true) {
     bcrypt.hash(user.password, SALT_WORK_FACTOR, (err: CallbackError | undefined, hash: string) => {
-      if (err !== null) {
+      if (err) {
         return next(err);
       }
       // override the cleartext password with the hashed one

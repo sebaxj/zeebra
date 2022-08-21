@@ -12,6 +12,11 @@ const router = Router();
 router.post('/register', userController.createUser);
 
 //--------
+// PUT '/confirm-new'
+//--------
+router.put('/confirm-new', [userAuthenticator], userController.confirmNewUser);
+
+//--------
 // GET '/login'
 //--------
 router.get('/login', userController.loginUser);
