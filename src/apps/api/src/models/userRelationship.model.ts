@@ -15,7 +15,7 @@ export interface IUserRelationship {
   blocked: boolean;
   createdAt: Date;
   updatedAt: Date;
-  __v?: Number;
+  __v?: number;
 }
 
 const userRelationshipSchema: Schema<IUserRelationship> = new Schema<IUserRelationship>(

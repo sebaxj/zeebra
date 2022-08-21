@@ -11,11 +11,11 @@ import { IToken, Token } from '../models/token.model';
 import { UserRelationship } from '../models/userRelationship.model';
 import { Request, Response } from 'express';
 import { TypedRequestBody } from '../interfaces/typedRequest.interface';
-import { UNAUTHORIZED_ERROR, response } from '../interfaces/responseDto.interface';
+import { response } from '../interfaces/responseDto.interface';
 import { signJWT, decodeJWT } from '../middleware/user.auth';
-import { HydratedDocument, MongooseError, Document } from 'mongoose';
+import { HydratedDocument, MongooseError } from 'mongoose';
 import 'dotenv/config';
-import { SALT_WORK_FACTOR, MAX_TOKEN_AGE, HttpStatus } from '../utils/constants';
+import { SALT_WORK_FACTOR, HttpStatus, MAX_COOKIE_AGE, UNAUTHORIZED_ERROR } from '../utils/constants';
 import * as bcrypt from 'bcrypt';
 import crypto from 'crypto';
 import { sendEmail } from '../middleware/emailer';
@@ -42,12 +42,12 @@ export const createUser = async (
     .then((savedUser: IUser) => {
       // user created successfully
       // create JWT
-      const token = signJWT(savedUser);
+      const token: string = signJWT(savedUser);
       res.cookie('jwt', token, {
         httpOnly: true,
         secure: true,
         sameSite: 'strict',
-        maxAge: MAX_TOKEN_AGE * 1000,
+        maxAge: MAX_COOKIE_AGE,
       });
       // send email to user
       sendEmail(savedUser.email, savedUser.firstName, savedUser.lastName)
@@ -85,7 +85,7 @@ export const loginUser = async (
       }
     } catch (err: unknown) {
       // error decoding the token
-      console.log('Error decoding the token.');
+      console.log('Error decoding the token... trying to log the user in.');
     }
   }
 
@@ -113,7 +113,7 @@ export const loginUser = async (
                 httpOnly: true,
                 secure: true,
                 sameSite: 'strict',
-                maxAge: MAX_TOKEN_AGE * 1000,
+                maxAge: MAX_COOKIE_AGE,
               });
               return res.status(HttpStatus.OK).json(response(currentUser, null, null));
             }
@@ -147,8 +147,7 @@ export const updateUser = async (req: Request, res: Response) => {
   // check that user is logged in
   if (req.body.jwt.username !== req.params.username) {
     // user not logged in
-    // TODO: correct status?
-    return res.status(401).json(response(null, UNAUTHORIZED_ERROR, null));
+    return res.status(HttpStatus.UNAUTHORIZED).json(response(null, UNAUTHORIZED_ERROR, null));
   } else {
     // if username is not null, add the current username to list of previous usernames
     if (req.body.username !== null && req.body.username !== req.params.username)
@@ -162,27 +161,27 @@ export const updateUser = async (req: Request, res: Response) => {
       { runValidators: true, new: true },
     )
       .exec()
-      .then((savedUser: any) => {
+      .then((savedUser: IUser | null) => {
         if (savedUser === null) {
           // user not updated/found
-          res.status(500).json(response(null, 'User could not be updated.', null));
+          res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, 'User could not be updated.', null));
         } else {
           // user updated successfully
           // create new JWT
-          const token = signJWT(savedUser);
+          const token: string = signJWT(savedUser);
           res.cookie('jwt', token, {
             httpOnly: true,
             secure: true,
             sameSite: 'strict',
-            maxAge: MAX_TOKEN_AGE * 1000,
+            maxAge: MAX_COOKIE_AGE,
           });
 
-          return res.status(200).json(response(savedUser, null, null));
+          return res.status(HttpStatus.OK).json(response(savedUser, null, null));
         }
       })
-      .catch((err: Error) => {
+      .catch((err: MongooseError) => {
         // error updating the user
-        return res.status(500).json(response(null, err, null));
+        return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
       });
   }
 };
@@ -194,17 +193,15 @@ export const updatePassword = (req: Request, res: Response) => {
   // check that user is logged in
   if (req.body.jwt.username !== req.params.username) {
     // user not logged in
-    // TODO: correct status?
-    return res.status(401).json(response(null, UNAUTHORIZED_ERROR, null));
+    return res.status(HttpStatus.UNAUTHORIZED).json(response(null, UNAUTHORIZED_ERROR, null));
   } else {
     // pull hashed password from the database and check that the two passwords are different
     User.findOne({ username: req.params.username }, 'password')
       .exec()
-      .then((currentUser: any) => {
+      .then((currentUser: IUser | any) => {
         if (currentUser === null) {
           // user not found
-          // TODO: correct status?
-          return res.status(500).json(response(null, 'User not found.', null));
+          return res.status(HttpStatus.NOT_FOUND).json(response(null, 'User not found.', null));
         }
         bcrypt
           .compare(req.body.password, currentUser.password.toString())
@@ -212,9 +209,8 @@ export const updatePassword = (req: Request, res: Response) => {
             if (passwordValidated) {
               if (req.body.password === req.body.newPassword) {
                 // new and old password can't match
-                // TODO: correct status?
                 return res
-                  .status(400)
+                  .status(HttpStatus.BAD_REQUEST)
                   .json(response(null, "New password can't be the same as the old password.", null));
               }
               // update password
@@ -222,32 +218,30 @@ export const updatePassword = (req: Request, res: Response) => {
               // save the updated password
               currentUser
                 .save()
-                .then((savedUser: Document<any> | null) => {
+                .then((savedUser: IUser | null) => {
                   savedUser
-                    ? res.status(200).json(response(currentUser, null, null)) // password updated successfully
-                    : res.status(500).json(response(null, 'User could not be saved.', null)); // password not updated
+                    ? res.status(HttpStatus.OK).json(response(currentUser, null, null)) // password updated successfully
+                    : res
+                        .status(HttpStatus.INTERNAL_SERVER_ERROR)
+                        .json(response(null, 'User could not be saved.', null)); // password not updated
                   return;
                 })
-                .catch((err: Error) => {
-                  // TODO: correct status?
-                  return res.status(500).json(response(null, err, null));
+                .catch((err: MongooseError) => {
+                  return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
                 });
             } else {
               // password validation failed
-              // TODO: correct status?
-              return res.status(404).json(response(null, UNAUTHORIZED_ERROR, null));
+              return res.status(HttpStatus.UNAUTHORIZED).json(response(null, UNAUTHORIZED_ERROR, null));
             }
           })
-          .catch((err: Error) => {
+          .catch((err: unknown) => {
             // bcrypt returned an error
-            // TODO: correct status?
-            return res.status(404).json(response(null, err, null));
+            return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
           });
       })
-      .catch((err: Error) => {
+      .catch((err: MongooseError) => {
         // error retrieving the user
-        // TODO: correct status?
-        return res.status(404).json(response(null, err, null));
+        return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
       });
   }
 };
@@ -255,26 +249,24 @@ export const updatePassword = (req: Request, res: Response) => {
 //--------
 // PUT '/password-reset/reset'
 //--------
+// TODO: why can't TypedRequestBody be used here?
 export const userResetPassword = (req: Request, res: Response) => {
   // get hashed token from the database
-  Token.findOne({ userId: req.body.userId }, ' token ')
+  Token.findOne({ userId: req.query.userId }, ' token ')
     .lean()
     .exec()
     .then((token: IToken | null) => {
       if (token === null) {
         // token not found
-        // TODO: correct status?
-        return res.status(500).json(response(null, 'Token not found.', null));
+        return res.status(HttpStatus.UNAUTHORIZED).json(response(null, 'Token not found.', null));
       }
       // check that the token is valid
       bcrypt
-        .compare(req.body.token, token.token.toString())
+        .compare(req.query.token as string, token.token.toString())
         .then(async (validated: boolean) => {
           if (validated === false) {
-            console.log(req.body.token, token.token.toString());
             // token not validated
-            // TODO: correct status?
-            return res.status(500).json(response(null, 'Token not validated.', null));
+            return res.status(HttpStatus.UNAUTHORIZED).json(response(null, 'Token not validated.', null));
           }
 
           // update password
@@ -288,24 +280,21 @@ export const userResetPassword = (req: Request, res: Response) => {
             .exec()
             .then((savedUser: IUser | null) => {
               // password updated successfully
-              return res.status(200).json(response(savedUser, null, null)).redirect('/user/login');
+              return res.status(HttpStatus.OK).json(response(savedUser, null, null)).redirect('/user/login');
             })
-            .catch((UserUpdateErr: unknown) => {
+            .catch((UserUpdateErr: MongooseError) => {
               // error updating the user
-              // TODO: correct status?
-              return res.status(500).json(response(null, UserUpdateErr, null));
+              return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, UserUpdateErr, null));
             });
         })
         .catch((bcryptErr: unknown) => {
           // bcrypt returned an error
-          // TODO: correct status?
-          return res.status(500).json(response(null, bcryptErr, null));
+          return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, bcryptErr, null));
         });
     })
-    .catch((tokenErr: unknown) => {
+    .catch((tokenErr: MongooseError) => {
       // error retrieving the token
-      // TODO: correct status?
-      return res.status(500).json(response(null, tokenErr, null));
+      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, tokenErr, null));
     });
 };
 
@@ -320,8 +309,7 @@ export const requestPasswordReset = (req: TypedRequestBody<{ email: string }>, r
     .then((user: IUser | null) => {
       if (user === null) {
         // user not found
-        // TODO: correct status?
-        return res.status(500).json(response(null, 'User not found.', null));
+        return res.status(HttpStatus.NOT_FOUND).json(response(null, 'User not found.', null));
       }
       // create token
       const token: string = crypto.randomBytes(36).toString('hex');
@@ -334,33 +322,33 @@ export const requestPasswordReset = (req: TypedRequestBody<{ email: string }>, r
         .then(async (tokenResponse: unknown) => {
           // send email
           try {
-            // TODO: change the html to contain the link to the password reset
             await sendEmail(
               req.body.email,
               'Pasword Reset Requested',
-              `<strong>${user.firstName}, reset your password here: ${token}</strong><br><br>`,
+              `<strong>${user.firstName}, reset your password here: ${
+                process.env.BASE_URL + '/user/password-reset/reset/?token=' + token
+              }</strong><br><br>`,
             );
             return res.status(HttpStatus.OK).json(response(tokenResponse, null, null));
           } catch (err: unknown) {
             return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
           }
         })
-        .catch((tokenErr: unknown) => {
+        .catch((tokenErr: MongooseError) => {
           // error storing the token in the database
-          // TODO: correct status?
-          return res.status(500).json(response(null, tokenErr, null));
+          return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, tokenErr, null));
         });
     })
-    .catch((userErr: unknown) => {
+    .catch((userErr: MongooseError) => {
       // error finding the user in the database
-      // TODO: correct status?
-      return res.status(500).json(response(null, userErr, null));
+      return res.status(HttpStatus.NOT_FOUND).json(response(null, userErr, null));
     });
 };
 
 //--------
 // GET '/:username'
 //--------
+// TODO: why can't TypedRequestBody be used here?
 export const getUser = (req: Request, res: Response) => {
   if (req.body.jwt.username === req.params.username) {
     // return own profile
@@ -369,75 +357,86 @@ export const getUser = (req: Request, res: Response) => {
     User.findOne({ username: req.params.username }, labelsToReturn)
       .lean()
       .exec()
-      .then((currentUser: any) => {
-        currentUser
-          ? res.status(200).json(response(currentUser, null, null)) // user found successfully
-          : res.status(500).json(response(null, 'User not found.', null)); // user not found
+      .then((currentUser: IUser | null) => {
+        currentUser !== null
+          ? res.status(HttpStatus.OK).json(response(currentUser, null, null)) // user found successfully
+          : res.status(HttpStatus.NOT_FOUND).json(response(null, 'User not found.', null)); // user not found
         return;
       })
-      .catch((err: Error) => {
+      .catch((err: MongooseError) => {
         // error retrieving user document
-        return res.status(404).json(response(null, err, null));
+        return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
       });
   } else {
-    // check for user relationship
-    UserRelationship.findOne({ primaryUsername: req.body.jwt.username, secondaryUsername: req.params.username })
+    // first get the requested user id
+    User.findOne({ username: req.params.username })
       .lean()
       .exec()
-      .then((userRelationship: any) => {
-        if (userRelationship !== null && userRelationship.following) {
-          // requested user has follower/following relationship with the current user
-          const labelsToReturn = '_id username firstName lastName location';
-          User.findOne({ username: req.params.username }, labelsToReturn)
-            .lean()
-            .then((requestedUser: any) => {
-              requestedUser
-                ? res.status(200).json(response(requestedUser, null, null)) // user found successfully
-                : res.status(500).json(response(null, 'User not found.', null)); // user not found
-              return;
-            })
-            .catch((requestedUserErr: Error) => {
-              // error retrieving user document
-              return res.status(404).json(response(null, requestedUserErr, null));
-            });
-        }
-      });
-
-    // check if the requested user has blocked the current user
-    UserRelationship.findOne({ primaryUserId: req.params.username, secondaryUserId: req.body.jwt.username })
-      .lean()
-      .exec()
-      .then((userRelationship: any) => {
-        if (userRelationship !== null && userRelationship.blocked) {
-          return res.status(500).json(response(null, 'User has blocked you.', null));
-        }
-      })
-      .catch((userRelationshipErr: Error) => {
-        // error retrieving user relationship document
-        // TODO: correct status?
-        return res.status(404).json(response(null, userRelationshipErr, null));
-      });
-
-    // requested user is a stranger to the current user
-    const labelsToReturn = '_id username firstName lastName private';
-    User.findOne({ username: req.params.username }, labelsToReturn)
-      .lean()
-      .exec()
-      .then((requestedUser: any) => {
-        // if user is blocked, return null
-        // TODO: clean up the logic of comparing ObjectId's
-        if (requestedUser.blockedUsers.toString().includes(req.body.jwt.id)) {
-          return res.status(200).json(response(null, 'User is blocked.', null));
-        } else if (requestedUser === null) {
+      .then(async (requestedUser: IUser | null) => {
+        if (requestedUser === null) {
           // user not found
-          return res.status(500).json(response(null, 'User not found.', null));
+          return res.status(HttpStatus.NOT_FOUND).json(response(null, 'User not found.', null));
         }
-        // user found successfully
-        return res.status(200).json(response(requestedUser, null, null));
+
+        try {
+          // check for user relationship
+          const requestedUserRelationship: IUser | any = await UserRelationship.findOne({
+            primaryUserId: req.body.jwt.id,
+            secondaryUserId: requestedUser._id,
+          }).lean();
+          if (requestedUserRelationship !== null && requestedUserRelationship.following === true) {
+            // requested user has follower/following relationship with the current user
+            return res.status(HttpStatus.OK).json(
+              response(
+                {
+                  _id: requestedUser._id,
+                  username: requestedUser.username,
+                  firstName: requestedUser.firstName,
+                  lastName: requestedUser.lastName,
+                  location: requestedUser.location,
+                },
+                null,
+                null,
+              ),
+            );
+          }
+        } catch (requestedUserRelationshipErr: unknown) {
+          // error retrieving user relationship
+          return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, requestedUserRelationshipErr, null));
+        }
+
+        // check if the requested user has blocked the current user
+        try {
+          const userRelationship: IUser | any = await UserRelationship.findOne({
+            primaryUserId: req.body.jwt.id,
+            secondaryUserId: requestedUser._id,
+          }).lean();
+          if (userRelationship !== null && userRelationship.blocked === true) {
+            return res.status(HttpStatus.FORBIDDEN).json(response(null, 'User has blocked you.', null));
+          }
+        } catch (userRelationshipErr: unknown) {
+          // error retrieving user relationship document
+          return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, userRelationshipErr, null));
+        }
+
+        // requested user is a stranger to the current user
+        return res.status(HttpStatus.OK).json(
+          response(
+            {
+              _id: requestedUser._id,
+              username: requestedUser.username,
+              firstName: requestedUser.firstName,
+              lastName: requestedUser.lastName,
+              private: requestedUser.private,
+            },
+            null,
+            null,
+          ),
+        );
       })
-      .catch((requestedUserErr: Error) => {
+      .catch((err: MongooseError) => {
         // error retrieving user document
-        return res.status(404).json(response(null, requestedUserErr, null));
+        return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
       });
   }
 };
@@ -445,26 +444,26 @@ export const getUser = (req: Request, res: Response) => {
 //--------
 // PUT '/follow/:username'
 //--------
+// TODO: why can't TypedRequestBody be used here?
 export const followUser = async (req: Request, res: Response) => {
   // check that user is logged in
   if (req.body.jwt.username !== req.params.username) {
     // user not logged in
-    // TODO: correct status?
-    return res.status(401).json(response(null, UNAUTHORIZED_ERROR, null));
+    return res.status(HttpStatus.UNAUTHORIZED).json(response(null, UNAUTHORIZED_ERROR, null));
   } else {
     // check that the two usernames don't match
     if (req.body.followUser === req.params.username) {
-      return res.status(400).json(response(null, 'Users cannot match.', null));
+      return res.status(HttpStatus.BAD_REQUEST).json(response(null, 'Users cannot match.', null));
     }
 
     // pull the requested user document
     User.findOne({ username: req.body.followUser }, '_id private')
       .lean()
       .exec()
-      .then(async (requestedUser: any) => {
+      .then(async (requestedUser: IUser | null) => {
         if (requestedUser === null) {
           // requested user couldn't be found
-          return res.status(500).json(response(null, 'User not found.', null));
+          return res.status(HttpStatus.NOT_FOUND).json(response(null, 'User not found.', null));
         } else {
           // check if the requested user has blocked the current user
           // FIX: this query is really slow
@@ -476,13 +475,15 @@ export const followUser = async (req: Request, res: Response) => {
           }).exec();
           if (requestedUserRelationship.some((doc) => doc.blocked === true)) {
             // requested user has blocked the current user or vice versa
-            return res.status(500).json(response(null, 'User has blocked you or you have blocked them.', null));
+            return res
+              .status(HttpStatus.FORBIDDEN)
+              .json(response(null, 'User has blocked you or you have blocked them.', null));
           } else {
             // else, create a relationship or (update pre-existing relationship)
             // between the current user and the requested user
-            let setPending: boolean = false,
-              setFollowing: boolean = false;
-            requestedUser.private ? (setPending = true) : (setFollowing = true);
+            let setPending = false,
+              setFollowing = false;
+            requestedUser.private === true ? (setPending = true) : (setFollowing = true);
             UserRelationship.findOneAndUpdate(
               { primaryUserId: req.body.jwt.id, secondaryUserId: requestedUser._id },
               {
@@ -492,21 +493,22 @@ export const followUser = async (req: Request, res: Response) => {
               { runValidators: true, new: true, upsert: true },
             )
               .exec()
-              .then((currentUserRelationship: any) => {
+              .then((currentUserRelationship: IUser | any) => {
                 // return the updated or created user relationship
-                return res.status(200).json(response(currentUserRelationship, null, null));
+                return res.status(HttpStatus.OK).json(response(currentUserRelationship, null, null));
               })
-              .catch((currentUserRelationshipErr: Error) => {
+              .catch((currentUserRelationshipErr: MongooseError) => {
                 // error updating or creating user relationship
-                return res.status(500).json(response(null, currentUserRelationshipErr, null));
+                return res
+                  .status(HttpStatus.INTERNAL_SERVER_ERROR)
+                  .json(response(null, currentUserRelationshipErr, null));
               });
           }
         }
       })
-      .catch((requestedUserErr: Error) => {
+      .catch((requestedUserErr: MongooseError) => {
         // error retrieving requested user document
-        // TODO: correct status?
-        return res.status(500).json(response(null, requestedUserErr, null));
+        return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, requestedUserErr, null));
       });
   }
 };
@@ -514,26 +516,26 @@ export const followUser = async (req: Request, res: Response) => {
 //--------
 // PUT '/unfollow/:username'
 //--------
+// TODO: why can't TypedRequestBody be used here?
 export const unfollowUser = async (req: Request, res: Response) => {
   // check that user is logged in
   if (req.body.jwt.username !== req.params.username) {
     // user not logged in
-    // TODO: correct status?
-    return res.status(401).json(response(null, UNAUTHORIZED_ERROR, null));
+    return res.status(HttpStatus.UNAUTHORIZED).json(response(null, UNAUTHORIZED_ERROR, null));
   } else {
     // check that the two usernames don't match
     if (req.body.unfollowUser === req.params.username) {
-      return res.status(400).json(response(null, 'Users cannot match.', null));
+      return res.status(HttpStatus.BAD_REQUEST).json(response(null, 'Users cannot match.', null));
     }
 
     // pull the requested user document
     User.findOne({ username: req.body.unfollowUser }, '_id')
       .lean()
       .exec()
-      .then((requestedUser: any) => {
+      .then((requestedUser: IUser | null) => {
         if (requestedUser === null) {
           // requested user couldn't be found
-          return res.status(500).json(response(null, 'User not found.', null));
+          return res.status(HttpStatus.NOT_FOUND).json(response(null, 'User not found.', null));
         }
         // find the user relationship
         UserRelationship.findOneAndUpdate(
@@ -542,24 +544,25 @@ export const unfollowUser = async (req: Request, res: Response) => {
           { runValidators: true, new: true },
         )
           .exec()
-          .then((currentUserRelationship: any) => {
+          .then((currentUserRelationship: IUser | any) => {
             if (currentUserRelationship === null) {
               // relationship couldn't be found
-              return res.status(500).json(response(null, 'Relationship not found.', null));
+              return res.status(HttpStatus.NOT_FOUND).json(response(null, 'Relationship not found.', null));
             } else {
               // return the updated (friendship deleted) relationship
-              return res.status(200).json(response(currentUserRelationship, null, null));
+              return res.status(HttpStatus.OK).json(response(currentUserRelationship, null, null));
             }
           })
-          .catch((requestedUserRelationshipErr: Error) => {
+          .catch((requestedUserRelationshipErr: MongooseError) => {
             // error finding the requested user relationship
-            return res.status(500).json(response(null, requestedUserRelationshipErr, null));
+            return res
+              .status(HttpStatus.INTERNAL_SERVER_ERROR)
+              .json(response(null, requestedUserRelationshipErr, null));
           });
       })
-      .catch((requestedUserErr: Error) => {
+      .catch((requestedUserErr: MongooseError) => {
         // error retrieving requested user document
-        // TODO: correct status?
-        return res.status(500).json(response(null, requestedUserErr, null));
+        return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, requestedUserErr, null));
       });
   }
 };
@@ -567,21 +570,21 @@ export const unfollowUser = async (req: Request, res: Response) => {
 //--------
 // PUT '/block/:username'
 //--------
+// TODO: why can't TypedRequestBody be used here?
 export const blockUser = async (req: Request, res: Response) => {
   // check that user is logged in
   if (req.body.jwt.username !== req.params.username) {
     // user not logged in
-    // TODO: correct status?
-    return res.status(401).json(response(null, UNAUTHORIZED_ERROR, null));
+    return res.status(HttpStatus.UNAUTHORIZED).json(response(null, UNAUTHORIZED_ERROR, null));
   } else {
     // pull the requested user document
     User.findOne({ username: req.body.blockUser }, '_id')
       .lean()
       .exec()
-      .then(async (requestedUser: any) => {
+      .then(async (requestedUser: IUser | any) => {
         if (requestedUser === null) {
           // requested user couldn't be found
-          return res.status(500).json(response(null, 'User not found.', null));
+          return res.status(HttpStatus.NOT_FOUND).json(response(null, 'User not found.', null));
         } else {
           // check if the requested user and current user already have a relationship
           // if yes, update. If no, create
@@ -591,20 +594,21 @@ export const blockUser = async (req: Request, res: Response) => {
             { upsert: true, runValidators: true, new: true },
           )
             .exec()
-            .then((currentUserRelationship) => {
+            .then((currentUserRelationship: IUser | any) => {
               // return the updated (friendship deleted) relationship
-              return res.status(200).json(response(currentUserRelationship, null, null));
+              return res.status(HttpStatus.OK).json(response(currentUserRelationship, null, null));
             })
-            .catch((currentUserRelationshipErr: Error) => {
+            .catch((currentUserRelationshipErr: MongooseError) => {
               // error updating or creating the user relationship
-              return res.status(500).json(response(null, currentUserRelationshipErr, null));
+              return res
+                .status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .json(response(null, currentUserRelationshipErr, null));
             });
         }
       })
-      .catch((requestedUserErr: Error) => {
+      .catch((requestedUserErr: MongooseError) => {
         // error retrieving requested user document
-        // TODO: correct status?
-        return res.status(500).json(response(null, requestedUserErr, null));
+        return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, requestedUserErr, null));
       });
   }
 };
@@ -612,21 +616,21 @@ export const blockUser = async (req: Request, res: Response) => {
 //--------
 // PUT '/unblock/:username'
 //--------
+// TODO: why can't TypedRequestBody be used here?
 export const unblockUser = async (req: Request, res: Response) => {
   // check that user is logged in
   if (req.body.jwt.username !== req.params.username) {
     // user not logged in
-    // TODO: correct status?
-    return res.status(401).json(response(null, UNAUTHORIZED_ERROR, null));
+    return res.status(HttpStatus.UNAUTHORIZED).json(response(null, UNAUTHORIZED_ERROR, null));
   } else {
     // pull the requested user document
     User.findOne({ username: req.body.unblockUser }, '_id')
       .lean()
       .exec()
-      .then((requestedUser: any) => {
+      .then((requestedUser: IUser | null) => {
         if (requestedUser === null) {
           // requested user couldn't be found
-          return res.status(500).json(response(null, 'User not found.', null));
+          return res.status(HttpStatus.NOT_FOUND).json(response(null, 'User not found.', null));
         }
         // unblock the user relationship between the current user and requested user
         UserRelationship.findOneAndUpdate(
@@ -635,24 +639,25 @@ export const unblockUser = async (req: Request, res: Response) => {
           { runValidators: true, new: true },
         )
           .exec()
-          .then((currentUserRelationship: any) => {
+          .then((currentUserRelationship: IUser | any) => {
             if (currentUserRelationship === null) {
               // relationship couldn't be found
-              return res.status(500).json(response(null, 'Relationship not found.', null));
+              return res.status(HttpStatus.NOT_FOUND).json(response(null, 'Relationship not found.', null));
             } else {
               // return the updated (friendship deleted) relationship
-              return res.status(200).json(response(currentUserRelationship, null, null));
+              return res.status(HttpStatus.OK).json(response(currentUserRelationship, null, null));
             }
           })
-          .catch((requestedUserRelationshipErr: Error) => {
+          .catch((requestedUserRelationshipErr: MongooseError) => {
             // error finding the requested user relationship
-            return res.status(500).json(response(null, requestedUserRelationshipErr, null));
+            return res
+              .status(HttpStatus.INTERNAL_SERVER_ERROR)
+              .json(response(null, requestedUserRelationshipErr, null));
           });
       })
-      .catch((requestedUserErr: Error) => {
+      .catch((requestedUserErr: MongooseError) => {
         // error retrieving requested user document
-        // TODO: correct status?
-        return res.status(500).json(response(null, requestedUserErr, null));
+        return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, requestedUserErr, null));
       });
   }
 };
@@ -660,20 +665,20 @@ export const unblockUser = async (req: Request, res: Response) => {
 //--------
 // DELETE '/:username'
 //--------
+// TODO: why can't TypedRequestBody be used here?
 export const deleteUser = async (req: Request, res: Response) => {
   // check that user is logged in
   if (req.body.jwt.username !== req.params.username) {
     // user not logged in
-    // TODO: correct status?
-    return res.status(401).json(response(null, UNAUTHORIZED_ERROR, null));
+    return res.status(HttpStatus.UNAUTHORIZED).json(response(null, UNAUTHORIZED_ERROR, null));
   } else {
     // pull hashed password from the database and check that the two passwords are different
     User.findOne({ username: req.params.username }, 'password')
       .exec()
-      .then((currentUser: any) => {
+      .then((currentUser: IUser | null) => {
         if (currentUser === null) {
-          // error finding user document
-          return res.status(500).json(response(null, 'User could not be found.', null));
+          // user document could not be found
+          return res.status(HttpStatus.NOT_FOUND).json(response(null, 'User could not be found.', null));
         }
         bcrypt
           .compare(req.body.password, currentUser.password.toString())
@@ -686,10 +691,10 @@ export const deleteUser = async (req: Request, res: Response) => {
                   username: req.params.username,
                   email: req.body.email,
                 },
-                async (deletedUserErr: Error, deletedUser: IUser) => {
+                async (deletedUserErr: MongooseError, deletedUser: IUser) => {
                   if (deletedUser === null) {
                     // error deleting user
-                    return res.status(500).json(response(null, deletedUserErr, null));
+                    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, deletedUserErr, null));
                   } else {
                     // user deleted successfully
                     // delete all user relationships
@@ -698,7 +703,7 @@ export const deleteUser = async (req: Request, res: Response) => {
                     });
 
                     return res
-                      .status(200)
+                      .status(HttpStatus.OK)
                       .clearCookie('jwt')
                       .json(response({ deletedUser, numRelationshipsDeleted }, null, null));
                   }
@@ -706,20 +711,17 @@ export const deleteUser = async (req: Request, res: Response) => {
               );
             } else {
               // password validation failed
-              // TODO: correct status?
-              return res.status(404).json(response(null, 'Incorrect password.', null));
+              return res.status(HttpStatus.FORBIDDEN).json(response(null, 'Incorrect password.', null));
             }
           })
-          .catch((passwordVerificationError: Error) => {
+          .catch((passwordVerificationError: MongooseError) => {
             // bcrypt returned an error
-            // TODO: correct status?
-            return res.status(404).json(response(null, passwordVerificationError, null));
+            return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, passwordVerificationError, null));
           });
       })
-      .catch((currentUserErr: Error) => {
+      .catch((currentUserErr: MongooseError) => {
         // error retrieving the user
-        // TODO: correct status?
-        return res.status(404).json(response(null, currentUserErr, null));
+        return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, currentUserErr, null));
       });
   }
 };

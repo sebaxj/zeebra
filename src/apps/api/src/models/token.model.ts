@@ -10,7 +10,7 @@
  * The user is then redirected to the login page.
  */
 
-import { Schema, model, Model } from 'mongoose';
+import { Schema, model, Model, CallbackError } from 'mongoose';
 import { User, IUser } from './user.model';
 import * as bcrypt from 'bcrypt';
 const SALT_WORK_FACTOR = 10;
@@ -43,10 +43,10 @@ tokenSchema.path('userId').validate(async (userId: Schema.Types.ObjectId) => {
 
 // hash token before saving
 tokenSchema.pre<IToken>(/^findOneAndUpdate$/, function (next) {
-  let token: any = this;
+  let token: IToken | any = this;
 
   if (token._update.$set.token !== null) {
-    bcrypt.hash(token._update.$set.token, SALT_WORK_FACTOR, (err: any, hash: string) => {
+    bcrypt.hash(token._update.$set.token, SALT_WORK_FACTOR, (err: CallbackError | undefined, hash: string) => {
       if (err) {
         // error hashing the token
         return next(err);

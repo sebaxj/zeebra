@@ -3,7 +3,7 @@
  */
 
 // import packages
-import { Schema, model, Model } from 'mongoose';
+import { Schema, model, Model, CallbackError } from 'mongoose';
 import * as bcrypt from 'bcrypt';
 const SALT_WORK_FACTOR = 14;
 
@@ -99,11 +99,11 @@ userSchema.path('phoneNumber').validate(async (phoneNumber: string) => {
 
 // pre-save Mongoose Hook to salt and hash the user password
 userSchema.pre<IUser>('save', function (next) {
-  let user: any = this;
+  let user: IUser | any = this;
 
   // only hash the password if it has been modified (or is new)
-  if (user.isModified('password') || user.isNew) {
-    bcrypt.hash(user.password, SALT_WORK_FACTOR, (err: any, hash: string) => {
+  if (user.isModified('password') === true || user.isNew === true) {
+    bcrypt.hash(user.password, SALT_WORK_FACTOR, (err: CallbackError | undefined, hash: string) => {
       if (err !== null) {
         return next(err);
       }

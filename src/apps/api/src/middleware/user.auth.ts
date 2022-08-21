@@ -2,13 +2,13 @@
  * User Authentication middleware
  */
 import * as bcrypt from 'bcrypt';
-import { MAX_TOKEN_AGE } from '../utils/constants';
+import { MAX_TOKEN_AGE, UNAUTHORIZED_ERROR } from '../utils/constants';
 import { Response } from 'express';
 import { TypedRequestBody } from '../interfaces/typedRequest.interface';
 import * as jwt from 'jsonwebtoken';
 import { IUser } from '../models/user.model';
 import 'dotenv/config';
-import { UNAUTHORIZED_ERROR, response } from '../interfaces/responseDto.interface';
+import { response } from '../interfaces/responseDto.interface';
 
 /**
  * Verify a plaintext password against a hashed password and return verification
@@ -36,7 +36,7 @@ export function signJWT(user: IUser): string {
     },
     process.env.JWT_SECRET as string,
     {
-      expiresIn: MAX_TOKEN_AGE,
+      expiresIn: MAX_TOKEN_AGE, // 6 hours
     },
   );
 }
@@ -50,7 +50,7 @@ export function signJWT(user: IUser): string {
  * @throws {Error} - if token is not signed with the correct secret
  * @throws {Error} - if token is not valid JSON
  */
-export function decodeJWT(encodedToken: string): jwt.Jwt | jwt.JwtPayload | string {
+export function decodeJWT(encodedToken: string): jwt.JwtPayload | string {
   return jwt.verify(encodedToken, process.env.JWT_SECRET as string);
 }
 
