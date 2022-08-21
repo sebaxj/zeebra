@@ -1,4 +1,3 @@
-// TODO: why is TypedRequestBody causing an error in the router?
 /*
  * This file contains the functions for the 'user' endpoint.
  * These are used in 'user.router.ts' for the corresponsing functions
