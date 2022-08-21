@@ -12,6 +12,11 @@ const router = Router();
 router.post('/register', userController.createUser);
 
 //--------
+// PUT '/confirm-new'
+//--------
+router.put('/confirm-new', [userAuthenticator], userController.confirmNewUser);
+
+//--------
 // GET '/login'
 //--------
 router.get('/login', userController.loginUser);
@@ -30,6 +35,16 @@ router.put('/:username', [userAuthenticator], userController.updateUser);
 // PUT '/password/:username'
 //--------
 router.put('/password/:username', [userAuthenticator], userController.updatePassword);
+
+//--------
+// PUT '/password-reset'
+//--------
+router.put('/password-reset/reset', userController.userResetPassword);
+
+//--------
+// PUT '/password-reset/request'
+//--------
+router.put('/password-reset/request', userController.requestPasswordReset);
 
 //--------
 // POST '/follow/:username'

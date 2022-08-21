@@ -2,7 +2,7 @@
 import dotenv from 'dotenv';
 dotenv.config();
 import express from 'express';
-import mongoose from 'mongoose';
+import mongoose, { MongooseError } from 'mongoose';
 import bodyParser from 'body-parser';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
@@ -21,7 +21,7 @@ app.use(cookieParser());
 
 // cors options and initialization
 const corsOptions = {
-    origin: 'http://localhost:8080',
+  origin: 'http://localhost:8080',
 };
 app.use(cors(corsOptions));
 
@@ -38,14 +38,14 @@ app.use('/p', postRoutes);
 
 // create mongoose connection to MongoDB
 mongoose
-    .connect(process.env.MONGO_CONN_URL as string, {
-        connectTimeoutMS: 3000, // timeout after 3 seconds
-    })
-    .then(() => {
-        // check for successful connection to db
-        console.log('Database connected:', process.env.MONGO_CONN_URL as string);
-    })
-    .catch((err: any) => {
-        console.log('Cannot connect to the database!', err);
-        process.exit();
-    });
+  .connect(process.env.MONGO_CONN_URL as string, {
+    connectTimeoutMS: 3000, // timeout after 3 seconds
+  })
+  .then(() => {
+    // check for successful connection to db
+    console.log('Database connected:', process.env.MONGO_CONN_URL as string);
+  })
+  .catch((err: MongooseError) => {
+    console.log('Cannot connect to the database!', err);
+    process.exit();
+  });
