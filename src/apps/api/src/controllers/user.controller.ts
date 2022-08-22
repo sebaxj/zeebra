@@ -17,7 +17,7 @@ import 'dotenv/config';
 import { SALT_WORK_FACTOR, HttpStatus, MAX_COOKIE_AGE, UNAUTHORIZED_ERROR } from '../utils/constants';
 import * as bcrypt from 'bcrypt';
 import crypto from 'crypto';
-import { sendEmail } from '../middleware/emailer';
+import { sendEmail } from '../utils/emailer';
 
 //--------
 // POST '/register'
