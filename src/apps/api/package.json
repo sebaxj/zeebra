@@ -4,8 +4,8 @@
   "main": "src/start.ts",
   "scripts": {
     "build": "tsc",
-    "start:local": "tsc && NODE_ENV=development node build/start.js",
-    "start": "NODE_ENV=development node build/start.js",
+    "start:local": "tsc && node build/start.js",
+    "start": "node build/start.js",
     "dev": "nodemon src/start.ts",
     "lint": "eslint './**/*.{js,jsx,ts,tsx}'",
     "lint-fix": "eslint --fix './**/*.{js,jsx,ts,tsx}'",
@@ -25,6 +25,7 @@
     "@types/supertest": "^2.0.12",
     "@typescript-eslint/eslint-plugin": "^5.10.1",
     "@typescript-eslint/parser": "^5.10.1",
+    "@types/morgan": "^1.9.3",
     "config": "*",
     "eslint": "^8.20.0",
     "jest": "^28",
@@ -38,7 +39,6 @@
   },
   "dependencies": {
     "@sendgrid/mail": "^7.7.0",
-    "@types/morgan": "^1.9.3",
     "bcrypt": "^5.0.1",
     "body-parser": "^1.19.2",
     "cookie-parser": "^1.4.6",
