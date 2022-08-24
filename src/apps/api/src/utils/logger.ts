@@ -32,7 +32,7 @@ const colors = {
   warn: 'yellow',
   info: 'green',
   http: 'magenta',
-  debug: 'white',
+  debug: 'orange',
 };
 
 // Tell winston that you want to link the colors
@@ -64,14 +64,15 @@ const transports = [
   new winston.transports.File({ filename: 'logs/all.log' }),
 ];
 
+export function createLog(logType: string, userInformation: string, error: unknown): string {
+  return logType + ' ' + userInformation + ' ' + error;
+}
+
 // Create the logger instance that has to be exported
 // and used to log messages.
-const logger = winston.createLogger({
+export const Logger = winston.createLogger({
   level: level(),
   levels,
   format,
   transports,
 });
-
-// Export the logger instance
-export default logger;

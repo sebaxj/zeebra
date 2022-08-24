@@ -43,7 +43,7 @@ tokenSchema.path('userId').validate(async (userId: Schema.Types.ObjectId) => {
 
 // hash token before saving
 tokenSchema.pre<IToken>(/^findOneAndUpdate$/, function (next) {
-  let token: IToken | any = this;
+  const token: IToken | any = this;
 
   if (token._update.$set.token !== null) {
     bcrypt.hash(token._update.$set.token, SALT_WORK_FACTOR, (err: CallbackError | undefined, hash: string) => {

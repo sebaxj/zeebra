@@ -1,6 +1,7 @@
 import { app } from './app';
+import { Logger } from './utils/logger';
 
-const PORT = process.env.PORT !== undefined || 8080;
+const PORT = (process.env.PORT as unknown as number) || 8080;
 app.listen(PORT, () => {
-  console.log(`Server is running on port ${PORT}.`);
+  Logger.info(`Server is running on port ${PORT}.`);
 });
