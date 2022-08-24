@@ -15,8 +15,8 @@ sgMail.setApiKey(process.env.SENDGRID_API_KEY as string);
  *   html?: string;
  * }
  * @param {string} email - email to send to
- * @param {string} firstName - first name of user
- * @param {string} lastName - last name of user
+ * @param {string} subject - subject of the email
+ * @param {string} message - message to send
  * @returns {Promise<void>} - promise that resolves when email is sent
  */
 export async function sendEmail(email: string, subject: string, message: string): Promise<void> {

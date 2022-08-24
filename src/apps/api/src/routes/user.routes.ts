@@ -34,7 +34,7 @@ router.put('/:username', [userAuthenticator], userController.updateUser);
 //--------
 // PUT '/password/:username'
 //--------
-router.put('/password/:username', [userAuthenticator], userController.updatePassword);
+router.put('/:username/password', [userAuthenticator], userController.updatePassword);
 
 //--------
 // PUT '/password-reset'
@@ -49,22 +49,22 @@ router.put('/password-reset/request', userController.requestPasswordReset);
 //--------
 // POST '/follow/:username'
 //--------
-router.put('/follow/:username', [userAuthenticator], userController.followUser);
+router.put('/:username/follow', [userAuthenticator], userController.followUser);
 
 //--------
 // POST '/unfollow/:username'
 //--------
-router.put('/unfollow/:username', [userAuthenticator], userController.unfollowUser);
+router.put('/:username/unfollow', [userAuthenticator], userController.unfollowUser);
 
 //--------
 // POST '/block/:username'
 //--------
-router.put('/block/:username', [userAuthenticator], userController.blockUser);
+router.put('/:username/block', [userAuthenticator], userController.blockUser);
 
 //--------
 // POST '/unblock/:username'
 //--------
-router.put('/unblock/:username', [userAuthenticator], userController.unblockUser);
+router.put('/:username/unblock', [userAuthenticator], userController.unblockUser);
 
 //--------
 // GET '/:username'

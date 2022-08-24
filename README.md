@@ -1,17 +1,24 @@
 # the-map-project
 
-## TODO:
+## Instructions:
 
--   HTTP error codes
--   ResponseDto object
--   Creating/returning ResponseDto object as json
--   User Schema type
--   logging
+### To run the API development server:
 
-1. Re-evaluate the tsconfig rules
-2. Write README files for eslint, tsconfig, and ui packages
-3. Refactor MongoDB to include different tables for dev and prod
-4. Name?
+```bash-script
+$ cd src/apps/api/ && npm run dev
+```
+
+### To build the API:
+
+```bash-script
+$ cd src/apps/api/ && npm run build
+```
+
+### To build and run the API
+
+```bash-script
+$ cd src/apps/api/ && npm run start:local
+```
 
 ## Table on Contents:
 

@@ -6,6 +6,8 @@ import mongoose, { MongooseError } from 'mongoose';
 import bodyParser from 'body-parser';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
+import morganMiddleware from './middleware/morgan.middleware';
+import { Logger } from './utils/logger';
 
 // Express instance: 'app'
 export const app = express();
@@ -15,6 +17,9 @@ export const app = express();
 app.use(bodyParser.urlencoded({ extended: true }));
 // parse requests of content-type - application/json
 app.use(express.json());
+
+// use morgan to log requests
+app.use(morganMiddleware);
 
 // use cookie-parser to parse cookies
 app.use(cookieParser());
@@ -43,9 +48,9 @@ mongoose
   })
   .then(() => {
     // check for successful connection to db
-    console.log('Database connected:', process.env.MONGO_CONN_URL as string);
+    Logger.info('Database connected.');
   })
   .catch((err: MongooseError) => {
-    console.log('Cannot connect to the database!', err);
+    Logger.info('Cannot connect to the database!', err);
     process.exit();
   });
