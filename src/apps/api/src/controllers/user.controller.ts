@@ -76,7 +76,7 @@ export const createUser = async (
     })
     .catch((err: MongooseError) => {
       // error saving the user
-      Logger.error(createLog(MONGOOSE_ERROR, `Username ${newUser.username}.`, err));
+      Logger.error(createLog(MONGOOSE_ERROR, `Username: ${newUser.username}.`, err));
       return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
     });
 };

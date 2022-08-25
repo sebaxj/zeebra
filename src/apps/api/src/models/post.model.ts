@@ -12,7 +12,7 @@ export interface IPost {
   media?: string;
   owner: Schema.Types.ObjectId;
   caption?: string;
-  location?: string;
+  location: string;
   tags: string[];
   taggedUsers: Schema.Types.ObjectId[];
   createdAt?: Date;
@@ -25,8 +25,8 @@ export const postSchema: Schema<IPost> = new Schema<IPost>(
     media: { type: String, required: true },
     owner: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     caption: { type: String, required: false },
-    location: { type: String, required: false, index: true },
-    tags: { type: [String], required: false },
+    location: { type: String, required: true, index: true },
+    tags: { type: [String], required: true, index: true },
     taggedUsers: { type: [Schema.Types.ObjectId], ref: 'User', required: false, index: true },
   },
   { timestamps: true },
