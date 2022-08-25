@@ -3,21 +3,44 @@
  */
 
 // import packages
-const mongoose = require('mongoose');
+import { Schema, model, Model } from 'mongoose';
+import { User } from './user.model';
 
-export const Post = new mongoose.Schema(
+// Post interface
+export interface IPost {
+  _id?: Schema.Types.ObjectId;
+  media?: string;
+  owner: Schema.Types.ObjectId;
+  caption?: string;
+  location?: string;
+  tags: string[];
+  taggedUsers: Schema.Types.ObjectId[];
+  createdAt?: Date;
+  updatedAt?: Date;
+  __v?: number;
+}
+
+export const postSchema: Schema<IPost> = new Schema<IPost>(
   {
     media: { type: String, required: true },
-    username: { type: String, required: true },
-    location: { type: String, required: false },
-    audio: { type: String, required: false },
-    tags: { type: Array, default: [] },
-    tagged: { type: Array, default: [] },
-    liked: { type: Array, default: [] },
-    saved: { type: Array, default: [] },
+    owner: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    caption: { type: String, required: false },
+    location: { type: String, required: false, index: true },
+    tags: { type: [String], required: false },
+    taggedUsers: { type: [Schema.Types.ObjectId], ref: 'User', required: false, index: true },
   },
   { timestamps: true },
 );
 
+// Post compound indexes
+postSchema.index({ owner: 1, createdAt: -1 }, { unique: true });
+postSchema.index({ owner: 1, location: 1 }, { unique: true });
+
+// validate that the username exists
+postSchema.path('owner').validate(async (owner: Schema.Types.ObjectId) => {
+  const user = await User.findById(owner);
+  return user !== null;
+});
+
 // export so can be imported by other files
-module.exports = mongoose.model('posts', Post);
+export const Post: Model<IPost> = model<IPost>('posts', postSchema);
