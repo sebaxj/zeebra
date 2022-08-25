@@ -369,7 +369,7 @@ export const userResetPassword = (req: Request, res: Response) => {
 };
 
 //--------
-// PUT '/password-reset/request'
+// POST '/password-reset/request'
 //--------
 export const requestPasswordReset = (req: TypedRequestBody<{ email: string }>, res: Response) => {
   // check if user exists
@@ -537,7 +537,7 @@ export const getUser = (req: Request, res: Response) => {
 };
 
 //--------
-// PUT '/:username/follow'
+// POST '/:username/follow'
 //--------
 // TODO: why can't TypedRequestBody be used here?
 export const followUser = async (req: Request, res: Response) => {
@@ -688,7 +688,7 @@ export const unfollowUser = async (req: Request, res: Response) => {
 };
 
 //--------
-// PUT '/:username/block'
+// POST '/:username/block'
 //--------
 // TODO: why can't TypedRequestBody be used here?
 export const blockUser = async (req: Request, res: Response) => {

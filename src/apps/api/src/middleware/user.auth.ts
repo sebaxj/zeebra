@@ -2,7 +2,7 @@
  * User Authentication middleware
  */
 import * as bcrypt from 'bcrypt';
-import { MAX_TOKEN_AGE, UNAUTHORIZED_ERROR } from '../utils/constants';
+import { MAX_TOKEN_AGE, UNAUTHORIZED_ERROR, HttpStatus } from '../utils/constants';
 import { Response } from 'express';
 import { TypedRequestBody } from '../interfaces/typedRequest.interface';
 import * as jwt from 'jsonwebtoken';
@@ -68,15 +68,17 @@ export function userAuthenticator(
   next: () => void,
 ): void | Response {
   const token: string = req.cookies.jwt;
-  if (token !== null) {
-    try {
-      const decodedToken = decodeJWT(token);
-      req.body.jwt = decodedToken as string;
-      next();
-    } catch (err: unknown) {
-      return res.status(401).json(response(null, err, null));
-    }
-  } else {
-    return res.status(401).json(response(null, UNAUTHORIZED_ERROR, null));
+  if (token === undefined) {
+    // no token found
+    return res.status(HttpStatus.UNAUTHORIZED).json(response(null, UNAUTHORIZED_ERROR, null));
+  }
+
+  // else, try to decode the token
+  try {
+    const decodedToken = decodeJWT(token);
+    req.body.jwt = decodedToken as string;
+    next();
+  } catch (err: unknown) {
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
   }
 }

@@ -1,14 +1,55 @@
 // import packages
 import { Router } from 'express';
 import * as postsController from '../controllers/posts.controller';
+import { userAuthenticator } from '../middleware/user.auth';
 
 // routes
 const router = Router();
 
 //--------
-// GET '/p/'
+// POST '/p/create'
 //--------
-router.get('/', postsController.base);
+router.post('/create', [userAuthenticator], postsController.createPost);
+
+//--------
+// PUT '/p/:id'
+//--------
+router.put('/:id', [userAuthenticator], postsController.updatePost);
+
+//--------
+// GET '/p/:id'
+//--------
+router.get('/:id', postsController.getPost);
+
+//--------
+// POST '/p/:id/like'
+//--------
+router.post('/:id/like', [userAuthenticator], postsController.likePost);
+
+//--------
+// PUT '/p/:id/unlike'
+//--------
+router.put('/:id/unlike', [userAuthenticator], postsController.unlikePost);
+
+//--------
+// POST '/p/:id/save'
+//--------
+router.post('/:id/save', [userAuthenticator], postsController.savePost);
+
+//--------
+// PUT '/p/:id/unsave'
+//--------
+router.put('/:id/unsave', [userAuthenticator], postsController.unsavePost);
+
+//--------
+// POST '/p/:id/report'
+//--------
+router.post('/:id/report', [userAuthenticator], postsController.reportPost);
+
+//--------
+// DELETE '/p/:id/delete'
+//--------
+router.delete('/:id/delete', [userAuthenticator], postsController.deletePost);
 
 // export to make importable by 'app.ts'
 export default router;
