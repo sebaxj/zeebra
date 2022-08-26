@@ -2,6 +2,7 @@
 import { Router } from 'express';
 import * as postsController from '../controllers/posts.controller';
 import { userAuthenticator } from '../middleware/user.auth';
+import Uploader from '../middleware/multerS3.middleware';
 
 // routes
 const router = Router();
@@ -9,7 +10,7 @@ const router = Router();
 //--------
 // POST '/p/create'
 //--------
-router.post('/create', [userAuthenticator], postsController.createPost);
+router.post('/create', [userAuthenticator, Uploader.single('profilePicture')], postsController.createPost);
 
 //--------
 // PUT '/p/:id'

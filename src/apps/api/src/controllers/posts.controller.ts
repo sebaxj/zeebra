@@ -5,7 +5,6 @@
  */
 import { HttpStatus } from '../utils/constants';
 import { Request, Response } from 'express';
-import { TypedRequestBody } from '../interfaces/typedRequest.interface';
 import { response } from '../interfaces/responseDto.interface';
 import { IPost, Post } from '../models/post.model';
 import { HydratedDocument, MongooseError } from 'mongoose';
@@ -17,20 +16,19 @@ const MONGOOSE_ERROR = 'Mongoose error.';
 //--------
 // POST '/create'
 //--------
-export const createPost = (
-  req: TypedRequestBody<{
-    jwt: string;
-    media: string;
-    owner: string;
-    location: string;
-    tags: string[];
-    taggedUsers?: string[];
-  }>,
-  res: Response,
-) => {
-  // create a new post
+// TODO: why can't the TypedRequestBody be used here?
+export const createPost = (req: any, res: Response) => {
+  if (req.file === undefined) {
+    res.status(HttpStatus.BAD_REQUEST).send({
+      message: 'No file uploaded.',
+    });
+  }
+
+  console.log(req.body);
+
+  // else, create a new post
   const newPost: HydratedDocument<IPost> = new Post({
-    media: req.body.media,
+    media: req.file.location,
     owner: req.body.owner,
     location: req.body.location,
     tags: req.body.tags,
