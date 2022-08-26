@@ -23,18 +23,18 @@ export interface IPost {
 export const postSchema: Schema<IPost> = new Schema<IPost>(
   {
     media: { type: String, required: true },
-    owner: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    owner: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: { unique: false } },
     caption: { type: String, required: false },
     location: { type: String, required: true, index: true },
     tags: { type: [String], required: true, index: true },
-    taggedUsers: { type: [Schema.Types.ObjectId], ref: 'User', required: false, index: true },
+    taggedUsers: { type: [Schema.Types.ObjectId], ref: 'User', required: false, index: { unique: false } },
   },
   { timestamps: true },
 );
 
 // Post compound indexes
-postSchema.index({ owner: 1, createdAt: -1 }, { unique: true });
-postSchema.index({ owner: 1, location: 1 }, { unique: true });
+postSchema.index({ owner: 1, createdAt: -1 }, { unique: false });
+postSchema.index({ owner: 1, location: 1 }, { unique: false });
 
 // validate that the username exists
 postSchema.path('owner').validate(async (owner: Schema.Types.ObjectId) => {

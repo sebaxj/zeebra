@@ -24,8 +24,6 @@ export const createPost = (req: any, res: Response) => {
     });
   }
 
-  console.log(req.body);
-
   // else, create a new post
   const newPost: HydratedDocument<IPost> = new Post({
     media: req.file.location,
