@@ -14,6 +14,7 @@ import AWS from 'aws-sdk';
 // log error constants
 const MONGOOSE_ERROR = 'Mongoose error.';
 const AWS_ERROR = 'AWS error.';
+const POST_NOT_FOUND = 'Post not found.';
 
 //--------
 // POST '/create'
@@ -53,7 +54,28 @@ export const createPost = (req: any, res: Response) => {
 // PUT '/:id'
 //--------
 export const updatePost = (req: Request, res: Response) => {
-  res.status(HttpStatus.NOT_FOUND).json(response(null, HttpStatus.NOT_FOUND, null));
+  // check that the post exists and that the user is the owner of the post
+  Post.findOneAndUpdate(
+    { _id: req.params.id, owner: req.body.jwt.id },
+    { $set: req.body },
+    { runValidators: true, new: true },
+  )
+    .lean()
+    .exec()
+    .then((updatedPost: IPost | any) => {
+      if (updatedPost === undefined) {
+        // post not found
+        Logger.error(createLog(POST_NOT_FOUND, `Post ID: ${req.params.id}.`, null));
+        return res.status(HttpStatus.NOT_FOUND).json(response(null, POST_NOT_FOUND, null));
+      }
+
+      return res.status(HttpStatus.OK).json(response(updatedPost, null, null));
+    })
+    .catch((err: MongooseError) => {
+      // error updating the post
+      Logger.error(createLog(MONGOOSE_ERROR, `Post ID: ${req.params.id}.`, err));
+      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+    });
 };
 
 //--------

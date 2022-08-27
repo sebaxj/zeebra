@@ -92,11 +92,7 @@ export const confirmNewUser = (req: Request, res: Response) => {
   }
 
   // toggle "cofirmed" field to true
-  User.findByIdAndUpdate(
-    req.body.jwt.id,
-    { $set: { confirmed: true }, $currentDate: { lastModified: true } },
-    { runValidators: true, new: true },
-  )
+  User.findByIdAndUpdate(req.body.jwt.id, { $set: { confirmed: true } }, { runValidators: true, new: true })
     .then((updatedUser: IUser | null) => {
       if (updatedUser === null) {
         // user not found
@@ -211,7 +207,7 @@ export const updateUser = async (req: Request, res: Response) => {
       {
         username: req.params.username,
       },
-      { $set: req.body, $currentDate: { lastModified: true } },
+      { $set: req.body },
       { runValidators: true, new: true },
     )
       .exec()
@@ -339,7 +335,7 @@ export const userResetPassword = (req: Request, res: Response) => {
           const password: string = await bcrypt.hash(req.body.password, SALT_WORK_FACTOR);
           User.findOneAndUpdate(
             { _id: req.query.id },
-            { $set: { password: password }, $currentDate: { lastModified: true } },
+            { $set: { password: password } },
             { runValidators: true, new: true },
           )
             .lean()
@@ -386,7 +382,7 @@ export const requestPasswordReset = (req: TypedRequestBody<{ email: string }>, r
       const token: string = crypto.randomBytes(36).toString('hex');
       Token.findOneAndUpdate(
         { userId: user._id },
-        { $set: { token: token }, $currentDate: { lastModified: true } },
+        { $set: { token: token } },
         { upsert: true, runValidators: true, new: true },
       )
         .exec()
@@ -588,7 +584,6 @@ export const followUser = async (req: Request, res: Response) => {
               { primaryUserId: req.body.jwt.id, secondaryUserId: requestedUser._id },
               {
                 $set: { pending: setPending, following: setFollowing },
-                $currentDate: { lastModified: true },
               },
               { runValidators: true, new: true, upsert: true },
             )
@@ -651,7 +646,7 @@ export const unfollowUser = async (req: Request, res: Response) => {
         // find the user relationship
         UserRelationship.findOneAndUpdate(
           { primaryUserId: req.body.jwt.id, secondaryUserId: requestedUser._id },
-          { $set: { following: false }, $currentDate: { lastModified: true } },
+          { $set: { following: false } },
           { runValidators: true, new: true },
         )
           .exec()
@@ -712,7 +707,7 @@ export const blockUser = async (req: Request, res: Response) => {
           // if yes, update. If no, create
           UserRelationship.findOneAndUpdate(
             { primaryUserId: req.body.jwt.id, secondaryUserId: requestedUser._id },
-            { $set: { following: false, blocked: true }, $currentDate: { lastModified: true } },
+            { $set: { following: false, blocked: true } },
             { upsert: true, runValidators: true, new: true },
           )
             .exec()
@@ -767,7 +762,7 @@ export const unblockUser = async (req: Request, res: Response) => {
         // unblock the user relationship between the current user and requested user
         UserRelationship.findOneAndUpdate(
           { primaryUserId: req.body.jwt.id, secondaryUserId: requestedUser._id },
-          { $set: { blocked: false }, $currentDate: { lastModified: true } },
+          { $set: { blocked: false } },
           { runValidators: true, new: true },
         )
           .exec()
