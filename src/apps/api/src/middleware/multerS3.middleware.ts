@@ -26,7 +26,7 @@ const fileFilter = (req: unknown, file: any, cb: any) => {
 const Uploader = multer({
   fileFilter,
   storage: multerS3({
-    // acl: 'public-read', FIX: what is this?
+    acl: 'public-read',
     s3: s3,
     bucket: 'the-map-project-posts',
     metadata: function (req: unknown, file, cb) {

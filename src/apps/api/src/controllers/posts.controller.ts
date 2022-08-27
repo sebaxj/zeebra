@@ -9,9 +9,11 @@ import { response } from '../interfaces/responseDto.interface';
 import { IPost, Post } from '../models/post.model';
 import { HydratedDocument, MongooseError } from 'mongoose';
 import { Logger, createLog } from '../utils/logger';
+import AWS from 'aws-sdk';
 
 // log error constants
 const MONGOOSE_ERROR = 'Mongoose error.';
+const AWS_ERROR = 'AWS error.';
 
 //--------
 // POST '/create'
@@ -100,5 +102,55 @@ export const reportPost = (req: Request, res: Response) => {
 // DELETE '/:id/delete'
 //--------
 export const deletePost = (req: Request, res: Response) => {
-  res.status(HttpStatus.NOT_FOUND).json(response(null, HttpStatus.NOT_FOUND, null));
+  // check if post exists and is owned by the user
+  Post.findOneAndDelete({ _id: req.params.id, owner: req.body.jwt.id })
+    .lean()
+    .exec()
+    .then((post: IPost | any) => {
+      if (post === undefined) {
+        // post not found
+        return res.status(HttpStatus.NOT_FOUND).json(response(null, HttpStatus.NOT_FOUND, null));
+      }
+
+      // extract post Key for S3
+      const postKey = post.media.split('/').pop();
+
+      // delete the post from AWS
+      AWS.config.update({
+        region: 'us-east-1',
+        accessKeyId: process.env.AWS_ACCESS_KEY_ID as string,
+        secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY as string,
+      });
+      const s3 = new AWS.S3();
+      const params = {
+        Bucket: 'the-map-project-posts',
+        Key: postKey,
+      };
+
+      s3.headObject(params)
+        .promise()
+        .then(() => {
+          s3.deleteObject(params)
+            .promise()
+            .then(() => {
+              // post deleted
+              return res.status(HttpStatus.OK).json(response(post, null, null));
+            })
+            .catch((err: unknown) => {
+              // error deleting the post in S3
+              Logger.error(createLog(AWS_ERROR, `Post: ${postKey}.`, err));
+              return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+            });
+        })
+        .catch((err: unknown) => {
+          // error finding the post in S3
+          Logger.error(createLog(AWS_ERROR, `Post: ${postKey}.`, err));
+          return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+        });
+    })
+    .catch((err: MongooseError) => {
+      // eror finding the post
+      Logger.error(createLog(MONGOOSE_ERROR, `Owner: ${req.body.jwt.id}.`, err));
+      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+    });
 };
