@@ -28,9 +28,9 @@ router.get('/:id', [userAuthenticator], postsController.getPost);
 router.post('/:id/like', [userAuthenticator], postsController.likePost);
 
 //--------
-// PUT '/p/:id/unlike'
+// DELETE '/p/:id/unlike'
 //--------
-router.put('/:id/unlike', [userAuthenticator], postsController.unlikePost);
+router.delete('/:id/unlike', [userAuthenticator], postsController.unlikePost);
 
 //--------
 // POST '/p/:id/save'
@@ -38,9 +38,9 @@ router.put('/:id/unlike', [userAuthenticator], postsController.unlikePost);
 router.post('/:id/save', [userAuthenticator], postsController.savePost);
 
 //--------
-// PUT '/p/:id/unsave'
+// DELETE '/p/:id/unsave'
 //--------
-router.put('/:id/unsave', [userAuthenticator], postsController.unsavePost);
+router.delete('/:id/unsave', [userAuthenticator], postsController.unsavePost);
 
 //--------
 // POST '/p/:id/report'

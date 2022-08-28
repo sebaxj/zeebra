@@ -12,7 +12,7 @@ export interface IReportedPost {
   _id?: Schema.Types.ObjectId;
   postId: Schema.Types.ObjectId;
   owner: Schema.Types.ObjectId;
-  likedById: Schema.Types.ObjectId;
+  reportedById: Schema.Types.ObjectId;
   createdAt?: Date;
   updatedAt?: Date;
   __v?: number;
@@ -22,13 +22,13 @@ export const reportedPostSchema: Schema<IReportedPost> = new Schema<IReportedPos
   {
     postId: { type: Schema.Types.ObjectId, ref: 'Post', index: { unique: true } },
     owner: { type: Schema.Types.ObjectId, ref: 'User', index: true },
-    likedById: { type: Schema.Types.ObjectId, ref: 'User', index: true },
+    reportedById: { type: Schema.Types.ObjectId, ref: 'User', index: true },
   },
   { timestamps: true },
 );
 
 // Liked Post compound indexes
-reportedPostSchema.index({ likedById: 1, createdAt: -1 }, { unique: true });
+reportedPostSchema.index({ reportedById: 1, createdAt: -1 }, { unique: true });
 
 // validate that the post exists
 reportedPostSchema.path('postId').validate(async (postId: Schema.Types.ObjectId) => {
@@ -43,4 +43,4 @@ reportedPostSchema.path('owner').validate(async (owner: Schema.Types.ObjectId) =
 });
 
 // export so can be imported by other files
-export const LikedPost: Model<IReportedPost> = model<IReportedPost>('reported-posts', reportedPostSchema);
+export const ReportedPost: Model<IReportedPost> = model<IReportedPost>('reported-posts', reportedPostSchema);

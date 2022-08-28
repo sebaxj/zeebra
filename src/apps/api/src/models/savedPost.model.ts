@@ -43,4 +43,4 @@ savedPostSchema.path('owner').validate(async (owner: Schema.Types.ObjectId) => {
 });
 
 // export so can be imported by other files
-export const LikedPost: Model<ISavedPost> = model<ISavedPost>('saved-posts', savedPostSchema);
+export const SavedPost: Model<ISavedPost> = model<ISavedPost>('saved-posts', savedPostSchema);

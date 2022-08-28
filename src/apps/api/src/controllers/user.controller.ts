@@ -841,7 +841,7 @@ export const deleteUser = async (req: Request, res: Response) => {
                     // delete all user relationships
                     const numRelationshipsDeleted = await UserRelationship.deleteMany({
                       primaryUserId: currentUser._id,
-                    });
+                    }).exec();
 
                     return res
                       .status(HttpStatus.OK)
