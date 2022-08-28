@@ -20,9 +20,9 @@ export interface ISavedPost {
 
 export const savedPostSchema: Schema<ISavedPost> = new Schema<ISavedPost>(
   {
-    postId: { type: Schema.Types.ObjectId, ref: 'Post', index: { unique: true } },
-    owner: { type: Schema.Types.ObjectId, ref: 'User', index: true },
-    savedById: { type: Schema.Types.ObjectId, ref: 'User', index: true },
+    postId: { type: Schema.Types.ObjectId, ref: 'posts', index: { unique: true } },
+    owner: { type: Schema.Types.ObjectId, ref: 'users', index: true },
+    savedById: { type: Schema.Types.ObjectId, ref: 'users', index: true },
   },
   { timestamps: true },
 );

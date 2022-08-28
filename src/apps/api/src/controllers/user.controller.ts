@@ -35,6 +35,7 @@ export const createUser = async (
   req: TypedRequestBody<{ username: string; password: string; email: string; firstName: string; lastName: string }>,
   res: Response,
 ) => {
+  // TODO: add profile picture
   // create new user object
   const newUser: HydratedDocument<IUser> = new User({
     username: req.body.username,
@@ -237,6 +238,8 @@ export const updateUser = async (req: Request, res: Response) => {
       });
   }
 };
+
+// TODO: put new profile picture
 
 //--------
 // PUT '/:username/password'

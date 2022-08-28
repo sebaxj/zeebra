@@ -11,7 +11,7 @@ import { HydratedDocument, MongooseError, Schema } from 'mongoose';
 import { Logger, createLog } from '../utils/logger';
 import AWS from 'aws-sdk';
 import { UserRelationship } from '../models/userRelationship.model';
-import { User } from '../models/user.model';
+import { IUser, User } from '../models/user.model';
 import { ILikedPost, LikedPost } from '../models/likedPost.model';
 import { ISavedPost, SavedPost } from '../models/savedPost.model';
 import { IReportedPost, ReportedPost } from '../models/reportedPost.model';
@@ -168,11 +168,212 @@ export const getPost = (req: Request, res: Response) => {
         return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, userRelationshipErr, null));
       }
     })
-    .catch((userErr: MongooseError) => {
+    .catch((postErr: MongooseError) => {
       // error finding the post
-      Logger.error(createLog(MONGOOSE_ERROR, `Post ID: ${req.params.id}.`, userErr));
+      Logger.error(createLog(MONGOOSE_ERROR, `Post ID: ${req.params.id}.`, postErr));
+      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, postErr, null));
+    });
+};
+
+//--------
+// GET '/p/all?user=userId&filter=filter'
+//--------
+export const getAllPosts = (req: Request, res: Response) => {
+  // get the user ID from the users collection
+  User.findOne({ username: req.query.user })
+    .lean()
+    .exec()
+    .then((user: IUser | any) => {
+      // get all posts for the user and matching filters (if any)
+      if (req.query.filter?.length === 0) {
+        Post.find({ owner: user._id })
+          .lean()
+          .exec()
+          .then(async (posts: IPost[] | any) => {
+            if (posts === null) {
+              // post not found
+              Logger.error(createLog(POST_NOT_FOUND, `User ID: ${user._id}.`, null));
+              return res.status(HttpStatus.NOT_FOUND).json(response(null, POST_NOT_FOUND, null));
+            } else if (user._id === req.body.jwt.id) {
+              // post found and owner is the current user
+              return res.status(HttpStatus.OK).json(response(posts, null, null));
+            }
+
+            // else, find the user relationship between the current user and the owner of the post
+            try {
+              const blockedRelationship = await checkForBlockedRelationship(user._id, req.body.jwt.id);
+              if (blockedRelationship === true) {
+                // user relationship not found or is blocked
+                Logger.error(
+                  createLog(
+                    POST_NOT_FOUND,
+                    `Requested User ID: ${user._id}. Current User ID: ${req.body.jwt.id}`,
+                    null,
+                  ),
+                );
+                return res.status(HttpStatus.NOT_FOUND).json(response(null, POST_NOT_FOUND, null));
+              }
+              return res.status(HttpStatus.OK).json(response(posts, null, null));
+            } catch (userRelationshipErr: unknown | MongooseError) {
+              // error finding the user relationship
+              Logger.error(createLog(MONGOOSE_ERROR, `Posts Owner: ${user._id}.`, userRelationshipErr));
+              return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, userRelationshipErr, null));
+            }
+          })
+          .catch((postErr: MongooseError) => {
+            // error finding the posts
+            Logger.error(createLog(MONGOOSE_ERROR, `Owner ID: ${user._id}.`, postErr));
+            return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, postErr, null));
+          });
+      } else {
+        // get the filters from the query string
+        const queryString = req.query.filter as string;
+        const filters = queryString.split(' ');
+
+        Post.find({ owner: user._id, tags: { $in: filters } })
+          .lean()
+          .exec()
+          .then(async (posts: IPost[] | any) => {
+            if (posts === null) {
+              // post not found
+              Logger.error(createLog(POST_NOT_FOUND, `User ID: ${user._id}.`, null));
+              return res.status(HttpStatus.NOT_FOUND).json(response(null, POST_NOT_FOUND, null));
+            } else if (user._id === req.body.jwt.id) {
+              // post found and owner is the current user
+              return res.status(HttpStatus.OK).json(response(posts, null, null));
+            }
+
+            // else, find the user relationship between the current user and the owner of the post
+            try {
+              const blockedRelationship = await checkForBlockedRelationship(user._id, req.body.jwt.id);
+              if (blockedRelationship === true) {
+                // user relationship not found or is blocked
+                Logger.error(
+                  createLog(
+                    POST_NOT_FOUND,
+                    `Requested User ID: ${user._id}. Current User ID: ${req.body.jwt.id}`,
+                    null,
+                  ),
+                );
+                return res.status(HttpStatus.NOT_FOUND).json(response(null, POST_NOT_FOUND, null));
+              }
+              return res.status(HttpStatus.OK).json(response(posts, null, null));
+            } catch (userRelationshipErr: unknown | MongooseError) {
+              // error finding the user relationship
+              Logger.error(createLog(MONGOOSE_ERROR, `Posts Owner: ${user._id}.`, userRelationshipErr));
+              return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, userRelationshipErr, null));
+            }
+          })
+          .catch((postErr: MongooseError) => {
+            // error finding the posts
+            Logger.error(createLog(MONGOOSE_ERROR, `Owner ID: ${user._id}.`, postErr));
+            return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, postErr, null));
+          });
+      }
+    })
+    .catch((userErr: MongooseError) => {
+      // error finding the user
+      Logger.error(createLog(MONGOOSE_ERROR, `Username: ${req.query.user}.`, userErr));
       return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, userErr, null));
     });
+};
+
+//--------
+// GET '/p/liked?filter=filter1+filter2...'
+//--------
+export const getLikedPosts = (req: Request, res: Response) => {
+  if (req.query.filter?.length === 0) {
+    // get the liked posts for the current user without filters
+    LikedPost.find({ likedById: req.body.jwt.id })
+      .populate({ path: 'postId' })
+      .exec()
+      .then((posts: ILikedPost[] | any) => {
+        // extract the post documents
+        posts = posts
+          .map((post: ILikedPost) => {
+            return post.postId;
+          })
+          .filter(Boolean);
+        return res.status(HttpStatus.OK).json(response(posts, null, null));
+      })
+      .catch((err: MongooseError) => {
+        // error finding the liked posts
+        Logger.error(createLog(MONGOOSE_ERROR, `User ID: ${req.body.jwt.id}.`, err));
+        return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+      });
+  } else {
+    // get the filters from the query string
+    const queryString = req.query.filter as string;
+    const filters = queryString.split(' ');
+
+    // get the liked posts for the current user with filters
+    LikedPost.find({ likedById: req.body.jwt.id })
+      .populate({ path: 'postId', match: { tags: { $in: filters } } })
+      .exec()
+      .then((posts: IPost[] | any) => {
+        // extract the post documents
+        posts = posts
+          .map((post: ILikedPost) => {
+            return post.postId;
+          })
+          .filter(Boolean);
+        return res.status(HttpStatus.OK).json(response(posts, null, null));
+      })
+      .catch((err: MongooseError) => {
+        // error finding the liked posts
+        Logger.error(createLog(MONGOOSE_ERROR, `User ID: ${req.body.jwt.id}.`, err));
+        return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+      });
+  }
+};
+
+//--------
+// GET '/p/saved?filter=filter1+filter2...'
+//--------
+export const getSavedPosts = (req: Request, res: Response) => {
+  if (req.query.filter?.length === 0) {
+    // get the saved posts for the current user without filters
+    SavedPost.find({ savedById: req.body.jwt.id })
+      .populate({ path: 'postId' })
+      .exec()
+      .then((posts: ISavedPost[] | any) => {
+        // extract the post documents
+        posts = posts
+          .map((post: ISavedPost) => {
+            return post.postId;
+          })
+          .filter(Boolean);
+        return res.status(HttpStatus.OK).json(response(posts, null, null));
+      })
+      .catch((err: MongooseError) => {
+        // error finding the saved posts
+        Logger.error(createLog(MONGOOSE_ERROR, `User ID: ${req.body.jwt.id}.`, err));
+        return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+      });
+  } else {
+    // get the filters from the query string
+    const queryString = req.query.filter as string;
+    const filters = queryString.split(' ');
+
+    // get the saved posts for the current user with filters
+    SavedPost.find({ savedById: req.body.jwt.id })
+      .populate({ path: 'postId', match: { tags: { $in: filters } } })
+      .exec()
+      .then((posts: IPost[] | any) => {
+        // extract the post documents
+        posts = posts
+          .map((post: ISavedPost) => {
+            return post.postId;
+          })
+          .filter(Boolean);
+        return res.status(HttpStatus.OK).json(response(posts, null, null));
+      })
+      .catch((err: MongooseError) => {
+        // error finding the saved posts
+        Logger.error(createLog(MONGOOSE_ERROR, `User ID: ${req.body.jwt.id}.`, err));
+        return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+      });
+  }
 };
 
 //--------

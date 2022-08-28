@@ -23,11 +23,11 @@ export interface IPost {
 export const postSchema: Schema<IPost> = new Schema<IPost>(
   {
     media: { type: String, required: true },
-    owner: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: { unique: false } },
+    owner: { type: Schema.Types.ObjectId, ref: 'users', required: true, index: { unique: false } },
     caption: { type: String, required: false },
     location: { type: String, required: true, index: true },
     tags: { type: [String], required: true, index: true },
-    taggedUsers: { type: [Schema.Types.ObjectId], ref: 'User', required: false, index: { unique: false } },
+    taggedUsers: { type: [Schema.Types.ObjectId], ref: 'users', required: false, index: { unique: false } },
   },
   { timestamps: true },
 );

@@ -18,6 +18,21 @@ router.post('/create', [userAuthenticator, Uploader.single('profilePicture')], p
 router.put('/:id', [userAuthenticator], postsController.updatePost);
 
 //--------
+// GET '/p/all?user=userId&filter=filter'
+//--------
+router.get('/all?', [userAuthenticator], postsController.getAllPosts);
+
+//--------
+// GET '/p/liked?filter=filter1+filter2...'
+//--------
+router.get('/liked', [userAuthenticator], postsController.getLikedPosts);
+
+//--------
+// GET '/p/saved?filter=filter1+filter2...'
+//--------
+router.get('/saved', [userAuthenticator], postsController.getSavedPosts);
+
+//--------
 // GET '/p/:id'
 //--------
 router.get('/:id', [userAuthenticator], postsController.getPost);
@@ -46,6 +61,21 @@ router.delete('/:id/unsave', [userAuthenticator], postsController.unsavePost);
 // POST '/p/:id/report'
 //--------
 router.post('/:id/report', [userAuthenticator], postsController.reportPost);
+
+//--------
+// POST '/:id/comment'
+//--------
+router.post('/:id/comment', [userAuthenticator], postsController.commentPost);
+
+//--------
+// PUT '/:id/comment'
+//--------
+router.put('/:id/comment', [userAuthenticator], postsController.updateComment);
+
+//--------
+// DELETE '/:id/comment'
+//--------
+router.delete('/:id/comment', [userAuthenticator], postsController.deleteComment);
 
 //--------
 // DELETE '/p/:id/delete'
