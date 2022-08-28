@@ -20,7 +20,7 @@ router.put('/:id', [userAuthenticator], postsController.updatePost);
 //--------
 // GET '/p/:id'
 //--------
-router.get('/:id', postsController.getPost);
+router.get('/:id', [userAuthenticator], postsController.getPost);
 
 //--------
 // POST '/p/:id/like'

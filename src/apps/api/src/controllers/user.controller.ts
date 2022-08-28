@@ -565,7 +565,9 @@ export const followUser = async (req: Request, res: Response) => {
               { primaryUserId: req.body.jwt.id, secondaryUserId: requestedUser._id },
               { primaryUserId: requestedUser._id, secondaryUserId: req.body.jwt.id },
             ],
-          }).exec();
+          })
+            .lean()
+            .exec();
           if (requestedUserRelationship.some((doc) => doc.blocked === true)) {
             // requested user has blocked the current user or vice versa
             Logger.error(
