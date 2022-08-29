@@ -9,6 +9,11 @@ import * as jwt from 'jsonwebtoken';
 import { IUser } from '../models/user.model';
 import 'dotenv/config';
 import { response } from '../interfaces/responseDto.interface';
+import { createLog, Logger } from '../utils/logger';
+
+// log constants
+const JWT_ERROR = 'Error decoding JWT.';
+const VALIDATION_ERROR = 'User not signed in or JWT has expired.';
 
 /**
  * Verify a plaintext password against a hashed password and return verification
@@ -70,6 +75,7 @@ export function userAuthenticator(
   const token: string = req.cookies.jwt;
   if (token === undefined) {
     // no token found
+    Logger.info(createLog(VALIDATION_ERROR, 'No token found in session cookie.', null));
     return res.status(HttpStatus.UNAUTHORIZED).json(response(null, UNAUTHORIZED_ERROR, null));
   }
 
@@ -79,6 +85,50 @@ export function userAuthenticator(
     req.body.jwt = decodedToken as string;
     next();
   } catch (err: unknown) {
+    // error decoding token
+    Logger.error(createLog(JWT_ERROR, req.cookies.jwt, err));
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+  }
+}
+
+/**
+ * Validate that a user is themselves when acting on their own account
+ * @param req
+ * @param res
+ * @param next
+ * @return void
+ * @throws Error if the user is not themselves
+ */
+export function userSelfAuthenticator(
+  req: TypedRequestBody<{ jwt: string; username: string }>,
+  res: Response,
+  next: () => void,
+): void | Response {
+  const token: string = req.cookies.jwt;
+  if (token === undefined) {
+    // no token found
+    Logger.info(createLog(VALIDATION_ERROR, 'No token found in session cookie.', null));
+    return res.status(HttpStatus.UNAUTHORIZED).json(response(null, UNAUTHORIZED_ERROR, null));
+  }
+
+  // else, try to decode the token
+  try {
+    const decodedToken = decodeJWT(token) as jwt.JwtPayload;
+    if (decodedToken.username !== req.params.username) {
+      // user is not themselves
+      Logger.error(
+        createLog(
+          VALIDATION_ERROR,
+          `Token Username: ${decodedToken.username}. Request Username: ${req.params.username}.`,
+          null,
+        ),
+      );
+      return res.status(HttpStatus.UNAUTHORIZED).json(response(null, UNAUTHORIZED_ERROR, null));
+    }
+    next();
+  } catch (err: unknown) {
+    // error decoding token
+    Logger.error(createLog(JWT_ERROR, req.cookies.jwt, err));
     return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
   }
 }

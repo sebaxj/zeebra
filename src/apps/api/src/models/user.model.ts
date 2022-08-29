@@ -10,6 +10,7 @@ const SALT_WORK_FACTOR = 14;
 // User interface
 export interface IUser {
   _id?: Schema.Types.ObjectId;
+  profilePicture: string;
   username: string;
   password: string;
   email: string;
@@ -29,6 +30,7 @@ export interface IUser {
 
 const userSchema: Schema<IUser> = new Schema<IUser>(
   {
+    profilePicture: { type: String, default: 'https://s3.amazonaws.com/the-map-project-profile-picture/default.png' },
     username: { type: String, lowercase: true, minlength: 3, required: true, index: { unique: true } },
     password: { type: String, minlength: 8, required: true },
     email: { type: String, lowercase: true, required: true, unique: true },
