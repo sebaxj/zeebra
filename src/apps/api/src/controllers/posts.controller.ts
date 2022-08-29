@@ -581,6 +581,21 @@ export const unsavePost = (req: Request, res: Response) => {
 };
 
 //--------
+// POST '/:id/comment'
+//--------
+export const commentPost = (req: Request, res: Response) => {};
+
+//--------
+// PUT '/:id/comment'
+//--------
+export const updateComment = (req: Request, res: Response) => {};
+
+//--------
+// DELETE '/:id/comment'
+//--------
+export const deleteComment = (req: Request, res: Response) => {};
+
+//--------
 // POST '/:id/report'
 //--------
 export const reportPost = (req: Request, res: Response) => {
