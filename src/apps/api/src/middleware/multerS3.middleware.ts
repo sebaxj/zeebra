@@ -23,19 +23,26 @@ const fileFilter = (req: unknown, file: any, cb: any) => {
   }
 };
 
-const Uploader = multer({
-  fileFilter,
-  storage: multerS3({
-    acl: 'public-read', // TODO: fix permissions
-    s3: s3,
-    bucket: 'the-map-project-posts',
-    metadata: function (req: unknown, file, cb) {
-      cb(null, { fieldName: file.fieldname });
-    },
-    key: function (req: unknown, file, cb) {
-      cb(null, Date.now().toString());
-    },
-  }),
-});
+/**
+ * Upload a file to AWS S3
+ * @param acl - the permissions of the file to be uploaded
+ * @param bucket - the name of the bucket to upload
+ */
+export function Uploader(acl: string, bucket: string) {
+  return multer({
+    fileFilter,
+    storage: multerS3({
+      acl: acl, // TODO: fix permissions
+      s3: s3,
+      bucket: bucket,
+      metadata: function (req: unknown, file, cb) {
+        cb(null, { fieldName: file.fieldname });
+      },
+      key: function (req: unknown, file, cb) {
+        cb(null, Date.now().toString());
+      },
+    }),
+  });
+}
 
 export default Uploader;

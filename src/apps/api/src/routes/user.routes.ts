@@ -1,7 +1,8 @@
 // import packages
 import { Router } from 'express';
 import * as userController from '../controllers/user.controller';
-import { userAuthenticator } from '../middleware/user.auth';
+import Uploader from '../middleware/multerS3.middleware';
+import { userAuthenticator, userSelfAuthenticator } from '../middleware/user.auth';
 
 // routes
 const router = Router();
@@ -9,7 +10,11 @@ const router = Router();
 //--------
 // POST '/register'
 //--------
-router.post('/register', userController.createUser);
+router.post(
+  '/register',
+  [Uploader('public-read', 'the-map-project-profile-picture').single('profilePicture')],
+  userController.createUser,
+);
 
 //--------
 // PUT '/confirm-new'
@@ -25,6 +30,15 @@ router.get('/login', userController.loginUser);
 // GET '/logout'
 //--------
 router.get('/logout', userController.logoutUser);
+
+//--------
+// PUT '/:username/profile-picture'
+//--------
+router.put(
+  '/:username/profile-picture',
+  [userSelfAuthenticator, Uploader('public-read', 'the-map-project-profile-picture').single('profilePicture')],
+  userController.updateProfilePicture,
+);
 
 //--------
 // PUT '/:username'
@@ -74,7 +88,7 @@ router.get('/:username', [userAuthenticator], userController.getUser);
 //--------
 // DELETE '/:username'
 //--------
-router.delete('/:username', [userAuthenticator], userController.deleteUser);
+router.delete('/:username/delete', [userAuthenticator], userController.deleteUser);
 
 // export to make importable by 'app.ts'
 export default router;

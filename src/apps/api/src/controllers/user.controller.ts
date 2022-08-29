@@ -19,6 +19,11 @@ import * as bcrypt from 'bcrypt';
 import crypto from 'crypto';
 import { sendEmail } from '../utils/emailer';
 import { Logger, createLog } from '../utils/logger';
+import { LikedPost } from '../models/likedPost.model';
+import { SavedPost } from '../models/savedPost.model';
+import { ReportedPost } from '../models/reportedPost.model';
+import { IPost, Post } from '../models/post.model';
+import AWS from 'aws-sdk';
 
 // log error constants
 const VALIDATION_ERROR = 'User not signed in or JWT has expired.';
@@ -27,17 +32,20 @@ const MONGOOSE_ERROR = 'Mongoose error.';
 const BCRYPT_ERROR = 'Bcrypt error.';
 const USER_NOT_FOUND = 'User not found.';
 const SENDGRID_ERROR = 'Sendgrid error.';
+const AWS_ERROR = 'AWS error.';
 
 //--------
 // POST '/register'
 //--------
-export const createUser = async (
-  req: TypedRequestBody<{ username: string; password: string; email: string; firstName: string; lastName: string }>,
-  res: Response,
-) => {
-  // TODO: add profile picture
+// TODO: fix request type
+export const createUser = async (req: any, res: Response) => {
+  if (req.file === undefined) {
+    Logger.error(createLog(AWS_ERROR, `Profile picture couldn't be uploaded.`, null));
+    return res.status(HttpStatus.BAD_REQUEST).json(response(null, 'Error uploading the profile picture to S3.', null));
+  }
   // create new user object
   const newUser: HydratedDocument<IUser> = new User({
+    profilePicture: req.file.location,
     username: req.body.username,
     password: req.body.password,
     email: req.body.email,
@@ -190,6 +198,64 @@ export const logoutUser = async (req: TypedRequestBody<{ null: null }>, res: Res
 };
 
 //--------
+// PUT '/:username/profile-picture'
+//--------
+export const updateProfilePicture = async (req: any, res: Response) => {
+  // get the user document
+  User.findOne({ username: req.params.username }, 'profilePicture')
+    .exec()
+    .then((user: IUser | any) => {
+      if (user === null) {
+        // user not found
+        Logger.error(createLog(USER_NOT_FOUND, `Username ${req.body.jwt.username}.`, null));
+        return res.status(HttpStatus.NOT_FOUND).json(response(null, 'User not found.', null));
+      }
+      // delete old profile picture
+      // delete the post from AWS
+      AWS.config.update({
+        region: 'us-east-1',
+        accessKeyId: process.env.AWS_ACCESS_KEY_ID as string,
+        secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY as string,
+      });
+      const s3 = new AWS.S3();
+      const params: AWS.S3.Types.HeadObjectRequest = {
+        Bucket: 'the-map-project-profile-picture',
+        Key: user.profilePicture.split('/').pop(),
+      };
+
+      s3.deleteObject(params)
+        .promise()
+        .then(() => {
+          // post deleted
+          // save new profile picture link to user document
+          user.set('profilePicture', req.file.location);
+          user
+            .save()
+            .then((updatedUser: IUser | null) => {
+              return res
+                .status(HttpStatus.OK)
+                .json(response({ profilePicture: updatedUser?.profilePicture }, null, null));
+            })
+            .catch((updatedUserErr: MongooseError) => {
+              // error updating user
+              Logger.error(createLog(MONGOOSE_ERROR, `Username ${req.body.jwt.username}.`, updatedUserErr));
+              return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, updatedUserErr, null));
+            });
+        })
+        .catch((S3DeletingErr: unknown) => {
+          // error deleting the profile picture in S3
+          Logger.error(createLog(AWS_ERROR, `Post: ${params.Key}.`, S3DeletingErr));
+          return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, S3DeletingErr, null));
+        });
+    })
+    .catch((userErr: MongooseError) => {
+      // error retirieving user from the databse
+      Logger.error(createLog(MONGOOSE_ERROR, `User ID ${req.body.jwt.id}.`, userErr));
+      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, userErr, null));
+    });
+};
+
+//--------
 // PUT '/:username'
 //--------
 export const updateUser = async (req: Request, res: Response) => {
@@ -238,8 +304,6 @@ export const updateUser = async (req: Request, res: Response) => {
       });
   }
 };
-
-// TODO: put new profile picture
 
 //--------
 // PUT '/:username/password'
@@ -427,7 +491,7 @@ export const getUser = (req: Request, res: Response) => {
   if (req.body.jwt.username === req.params.username) {
     // return own profile
     const labelsToReturn =
-      '_id username email firstName lastName location private phoneCountryCode phoneNumber previousUsernames';
+      '_id profilePicture username email firstName lastName location private phoneCountryCode phoneNumber previousUsernames';
     User.findOne({ username: req.params.username }, labelsToReturn)
       .lean()
       .exec()
@@ -447,7 +511,8 @@ export const getUser = (req: Request, res: Response) => {
       });
   } else {
     // first get the requested user id
-    User.findOne({ username: req.params.username })
+    const labelsToReturn = '_id profilePicture username email firstName lastName location private';
+    User.findOne({ username: req.params.username }, labelsToReturn)
       .lean()
       .exec()
       .then(async (requestedUser: IUser | null) => {
@@ -469,6 +534,7 @@ export const getUser = (req: Request, res: Response) => {
               response(
                 {
                   _id: requestedUser._id,
+                  profilePicture: requestedUser.profilePicture,
                   username: requestedUser.username,
                   firstName: requestedUser.firstName,
                   lastName: requestedUser.lastName,
@@ -517,6 +583,7 @@ export const getUser = (req: Request, res: Response) => {
           response(
             {
               _id: requestedUser._id,
+              profilePicture: requestedUser.profilePicture,
               username: requestedUser.username,
               firstName: requestedUser.firstName,
               lastName: requestedUser.lastName,
@@ -804,7 +871,7 @@ export const unblockUser = async (req: Request, res: Response) => {
 };
 
 //--------
-// DELETE '/:username'
+// DELETE '/:username/delete'
 //--------
 // TODO: why can't TypedRequestBody be used here?
 export const deleteUser = async (req: Request, res: Response) => {
@@ -815,7 +882,7 @@ export const deleteUser = async (req: Request, res: Response) => {
     return res.status(HttpStatus.UNAUTHORIZED).json(response(null, UNAUTHORIZED_ERROR, null));
   } else {
     // pull hashed password from the database and check that the two passwords are different
-    User.findOne({ username: req.params.username }, 'password')
+    User.findOne({ username: req.params.username }, 'password profilePicture')
       .exec()
       .then((currentUser: IUser | null) => {
         if (currentUser === null) {
@@ -841,15 +908,150 @@ export const deleteUser = async (req: Request, res: Response) => {
                     return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, deletedUserErr, null));
                   } else {
                     // user deleted successfully
-                    // delete all user relationships
+                    // delete all user information
+                    // TODO: delete all user comments and replys and reported comments and liked comments
                     const numRelationshipsDeleted = await UserRelationship.deleteMany({
                       primaryUserId: currentUser._id,
                     }).exec();
+                    const userPosts: IPost[] | any = await Post.find({ owner: currentUser._id }, '_id media')
+                      .lean()
+                      .exec();
+                    const userPostIds = userPosts
+                      .map((post: any) => {
+                        return post._id;
+                      })
+                      .filter(Boolean);
+                    const numPostsDeleted = await Post.deleteMany({ owner: currentUser._id }).exec();
+                    const numLikedPostDocumentsDeleted = await LikedPost.deleteMany({
+                      postId: { $in: userPostIds },
+                    }).exec();
+                    const numSavedPostDocumentsDeleted = await SavedPost.deleteMany({
+                      postId: { $in: userPostIds },
+                    }).exec();
+                    const numReportedPostDocumentsDeleted = await ReportedPost.deleteMany({
+                      postId: { $in: userPostIds },
+                    }).exec();
+                    // extract post Key for S3
+                    const profilePictureKey = currentUser.profilePicture.split('/').pop() as string;
 
-                    return res
-                      .status(HttpStatus.OK)
-                      .clearCookie('jwt')
-                      .json(response({ deletedUser, numRelationshipsDeleted }, null, null));
+                    // delete the posts and profile picture from AWS
+                    AWS.config.update({
+                      region: 'us-east-1',
+                      accessKeyId: process.env.AWS_ACCESS_KEY_ID as string,
+                      secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY as string,
+                    });
+                    const s3 = new AWS.S3();
+
+                    const deletePostsParams: AWS.S3.DeleteObjectsRequest = {
+                      Bucket: 'the-map-project-posts',
+                      Delete: {
+                        Objects: userPosts.map((post: any) => {
+                          return { Key: post.media.split('/').pop() as string };
+                        }),
+                      },
+                    };
+
+                    s3.deleteObjects(deletePostsParams)
+                      .promise()
+                      .then(() => {
+                        const params: AWS.S3.Types.HeadObjectRequest = {
+                          Bucket: 'the-map-project-profile-picture',
+                          Key: profilePictureKey,
+                        };
+
+                        s3.headObject(params)
+                          .promise()
+                          .then(() => {
+                            s3.deleteObject(params)
+                              .promise()
+                              .then(() => {
+                                // post deleted
+                                return res
+                                  .status(HttpStatus.OK)
+                                  .clearCookie('jwt')
+                                  .json(
+                                    response(
+                                      {
+                                        deletedUser,
+                                        numRelationshipsDeleted,
+                                        numPostsDeleted,
+                                        numLikedPostDocumentsDeleted,
+                                        numSavedPostDocumentsDeleted,
+                                        numReportedPostDocumentsDeleted,
+                                        profilePicture: 'Profile picture deleted successfully.',
+                                        userPosts: 'User posts deleted successfully.',
+                                      },
+                                      null,
+                                      null,
+                                    ),
+                                  );
+                              })
+                              .catch((S3DeletingErr: unknown) => {
+                                // error deleting the profile picture in S3
+                                Logger.error(
+                                  createLog(AWS_ERROR, `Profile Picture: ${profilePictureKey}.`, S3DeletingErr),
+                                );
+                                return res
+                                  .status(HttpStatus.INTERNAL_SERVER_ERROR)
+                                  .clearCookie('jwt')
+                                  .json(
+                                    response(
+                                      {
+                                        deletedUser,
+                                        numRelationshipsDeleted,
+                                        numPostsDeleted,
+                                        numLikedPostDocumentsDeleted,
+                                        numSavedPostDocumentsDeleted,
+                                        numReportedPostDocumentsDeleted,
+                                        userPosts: 'User posts deleted successfully.',
+                                      },
+                                      S3DeletingErr,
+                                      null,
+                                    ),
+                                  );
+                              });
+                          })
+                          .catch((S3FindingErr: unknown) => {
+                            // error finding the profile picture in S3
+                            Logger.error(createLog(AWS_ERROR, `Profile Picture: ${profilePictureKey}.`, S3FindingErr));
+                            return res
+                              .status(HttpStatus.INTERNAL_SERVER_ERROR)
+                              .clearCookie('jwt')
+                              .json(
+                                response(
+                                  {
+                                    deletedUser,
+                                    numRelationshipsDeleted,
+                                    numPostsDeleted,
+                                    numLikedPostDocumentsDeleted,
+                                    numSavedPostDocumentsDeleted,
+                                    numReportedPostDocumentsDeleted,
+                                    userPosts: 'User posts deleted successfully.',
+                                  },
+                                  S3FindingErr,
+                                  null,
+                                ),
+                              );
+                          });
+                      })
+                      .catch((S3DeletePostsErr: unknown) => {
+                        // error deleting the user posts in S3
+                        Logger.error(createLog(AWS_ERROR, `User Posts: ${userPostIds}.`, S3DeletePostsErr));
+                        return res.status(HttpStatus.INTERNAL_SERVER_ERROR).clearCookie('jwt').json(
+                          response(
+                            {
+                              deletedUser,
+                              numRelationshipsDeleted,
+                              numPostsDeleted,
+                              numLikedPostDocumentsDeleted,
+                              numSavedPostDocumentsDeleted,
+                              numReportedPostDocumentsDeleted,
+                            },
+                            S3DeletePostsErr,
+                            null,
+                          ),
+                        );
+                      });
                   }
                 },
               );

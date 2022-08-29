@@ -80,9 +80,8 @@ async function checkForBlockedRelationship(
 // TODO: why can't the TypedRequestBody be used here?
 export const createPost = (req: any, res: Response) => {
   if (req.file === undefined) {
-    res.status(HttpStatus.BAD_REQUEST).send({
-      message: 'No file uploaded.',
-    });
+    Logger.error(createLog(AWS_ERROR, `Post Owner: ${req.body.owner}.`, null));
+    return res.status(HttpStatus.BAD_REQUEST).json(response(null, 'Error uploading the post to S3.', null));
   }
 
   // else, create a new post
@@ -285,6 +284,7 @@ export const getLikedPosts = (req: Request, res: Response) => {
   if (req.query.filter?.length === 0) {
     // get the liked posts for the current user without filters
     LikedPost.find({ likedById: req.body.jwt.id })
+      .lean()
       .populate({ path: 'postId' })
       .exec()
       .then((posts: ILikedPost[] | any) => {
@@ -309,6 +309,7 @@ export const getLikedPosts = (req: Request, res: Response) => {
     // get the liked posts for the current user with filters
     LikedPost.find({ likedById: req.body.jwt.id })
       .populate({ path: 'postId', match: { tags: { $in: filters } } })
+      .lean()
       .exec()
       .then((posts: IPost[] | any) => {
         // extract the post documents
@@ -334,6 +335,7 @@ export const getSavedPosts = (req: Request, res: Response) => {
   if (req.query.filter?.length === 0) {
     // get the saved posts for the current user without filters
     SavedPost.find({ savedById: req.body.jwt.id })
+      .lean()
       .populate({ path: 'postId' })
       .exec()
       .then((posts: ISavedPost[] | any) => {
@@ -357,6 +359,7 @@ export const getSavedPosts = (req: Request, res: Response) => {
 
     // get the saved posts for the current user with filters
     SavedPost.find({ savedById: req.body.jwt.id })
+      .lean()
       .populate({ path: 'postId', match: { tags: { $in: filters } } })
       .exec()
       .then((posts: IPost[] | any) => {
@@ -661,6 +664,7 @@ export const deletePost = (req: Request, res: Response) => {
         return res.status(HttpStatus.NOT_FOUND).json(response(null, HttpStatus.NOT_FOUND, null));
       }
 
+      // delete all interactions with the post
       const numLikedPostDocumentsDeleted = await LikedPost.deleteMany({ postId: post._id }).exec();
       const numSavedPostDocumentsDeleted = await SavedPost.deleteMany({ postId: post._id }).exec();
       const numReportedPostDocumentsDeleted = await ReportedPost.deleteMany({ postId: post._id }).exec();
@@ -675,7 +679,7 @@ export const deletePost = (req: Request, res: Response) => {
         secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY as string,
       });
       const s3 = new AWS.S3();
-      const params = {
+      const params: AWS.S3.Types.HeadObjectRequest = {
         Bucket: 'the-map-project-posts',
         Key: postKey,
       };

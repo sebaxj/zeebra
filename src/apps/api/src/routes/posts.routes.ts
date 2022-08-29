@@ -10,7 +10,11 @@ const router = Router();
 //--------
 // POST '/p/create'
 //--------
-router.post('/create', [userAuthenticator, Uploader.single('profilePicture')], postsController.createPost);
+router.post(
+  '/create',
+  [userAuthenticator, Uploader('public-read', 'the-map-project-posts').single('profilePicture')],
+  postsController.createPost,
+);
 
 //--------
 // PUT '/p/:id'
