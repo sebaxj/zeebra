@@ -36,7 +36,7 @@ export const postSchema: Schema<IPost> = new Schema<IPost>(
 postSchema.index({ owner: 1, createdAt: -1 }, { unique: false });
 postSchema.index({ owner: 1, location: 1 }, { unique: false });
 
-// validate that the username exists
+// validate that the owner exists
 postSchema.path('owner').validate(async (owner: Schema.Types.ObjectId) => {
   const user = await User.findById(owner);
   return user !== null;

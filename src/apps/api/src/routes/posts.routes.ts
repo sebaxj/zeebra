@@ -62,21 +62,6 @@ router.post('/:id/save', [userAuthenticator], postsController.savePost);
 router.delete('/:id/unsave', [userAuthenticator], postsController.unsavePost);
 
 //--------
-// POST '/:id/comment'
-//--------
-router.post('/:id/comment', [userAuthenticator], postsController.commentPost);
-
-//--------
-// PUT '/:id/comment'
-//--------
-router.put('/:id/comment', [userAuthenticator], postsController.updateComment);
-
-//--------
-// DELETE '/:id/comment'
-//--------
-router.delete('/:id/comment', [userAuthenticator], postsController.deleteComment);
-
-//--------
 // POST '/p/:id/report'
 //--------
 router.post('/:id/report', [userAuthenticator], postsController.reportPost);

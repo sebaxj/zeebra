@@ -34,12 +34,14 @@ app.use(cors(corsOptions));
 import indexRoutes from './routes/index.routes';
 import userRoutes from './routes/user.routes';
 import postRoutes from './routes/posts.routes';
+import commentRoutes from './routes/comment.routes';
 
 // send fetch requests to the router
 app.use('/', indexRoutes);
 app.use('/filter', indexRoutes);
 app.use('/user', userRoutes);
 app.use('/p', postRoutes);
+app.use('/comment', commentRoutes);
 
 // create mongoose connection to MongoDB
 mongoose
