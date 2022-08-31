@@ -51,6 +51,7 @@ export enum ErrorCode {
   BCRYPT_ERROR = 'Bcrypt error.',
   USER_NOT_FOUND = 'User not found.',
   POST_NOT_FOUND = 'Post not found.',
+  COMMENT_NOT_FOUND = 'Comment not found.',
   SENDGRID_ERROR = 'Sendgrid error.',
   AWS_ERROR = 'AWS error.',
   UNAUTHORIZED_ERROR = 'Error: Unauthorized. No token found.',

@@ -4,14 +4,14 @@
 
 // import packages
 import { Schema, model, Model } from 'mongoose';
-import { Comment } from './post.model';
+import { Comment } from './comment.model';
 import { User } from './user.model';
 
 // Reported Comment interface
 export interface IReportedComment {
   _id?: string;
-  owner: Schema.Types.ObjectId;
   commentId: Schema.Types.ObjectId;
+  reportedById: Schema.Types.ObjectId;
   createdAt?: Date;
   updatedAt?: Date;
   __v?: number;
@@ -19,15 +19,15 @@ export interface IReportedComment {
 
 export const reportedCommentSchema: Schema<IReportedComment> = new Schema<IReportedComment>(
   {
-    owner: { type: Schema.Types.ObjectId, ref: 'users', required: true },
     commentId: { type: Schema.Types.ObjectId, ref: 'comments', required: true, index: true },
+    reportedById: { type: Schema.Types.ObjectId, ref: 'users', required: true },
   },
   { timestamps: true },
 );
 
 // validate that the owner exists
-reportedCommentSchema.path('owner').validate(async (owner: Schema.Types.ObjectId) => {
-  const user = await User.findById(owner);
+reportedCommentSchema.path('reportedById').validate(async (reportedById: Schema.Types.ObjectId) => {
+  const user = await User.findById(reportedById);
   return user !== null;
 });
 

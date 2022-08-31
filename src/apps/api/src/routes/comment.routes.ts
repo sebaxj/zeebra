@@ -7,9 +7,9 @@ import { userAuthenticator } from '../middleware/user.auth';
 const router = Router();
 
 //--------
-// POST '/:id/comment'
+// POST '/comment/create'
 //--------
-router.post('/:id/comment', [userAuthenticator], commentController.createComment);
+router.post('/create', [userAuthenticator], commentController.createComment);
 
 //--------
 // PUT '/:id/comment'
@@ -22,9 +22,9 @@ router.put('/:id/comment', [userAuthenticator], commentController.updateComment)
 router.post('/:id/comment/like', [userAuthenticator], commentController.likeComment);
 
 //--------
-// POST '/:id/comment/unlike'
+// DELETE '/:id/comment/unlike'
 //--------
-router.post('/:id/comment/unlike', [userAuthenticator], commentController.unlikeComment);
+router.delete('/:id/comment/unlike', [userAuthenticator], commentController.unlikeComment);
 
 //--------
 // POST '/:id/comment/report'
@@ -52,9 +52,9 @@ router.put('/:id/comment-reply', [userAuthenticator], commentController.updateCo
 router.post('/:id/comment-reply/like', [userAuthenticator], commentController.likeCommentReply);
 
 //--------
-// POST '/:id/comment/unlike'
+// DELETE '/:id/comment/unlike'
 //--------
-router.post('/:id/comment-reply/unlike', [userAuthenticator], commentController.unlikeCommentReply);
+router.delete('/:id/comment-reply/unlike', [userAuthenticator], commentController.unlikeCommentReply);
 
 //--------
 // POST '/:id/comment-reply/report'

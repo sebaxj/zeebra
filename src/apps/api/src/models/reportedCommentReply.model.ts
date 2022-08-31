@@ -11,7 +11,6 @@ import { User } from './user.model';
 export interface IReportedCommentReply {
   _id?: Schema.Types.ObjectId;
   commentReplyId: Schema.Types.ObjectId;
-  owner: Schema.Types.ObjectId;
   reportedById: Schema.Types.ObjectId;
   createdAt?: Date;
   updatedAt?: Date;
@@ -21,7 +20,6 @@ export interface IReportedCommentReply {
 export const reportedCommentReplySchema: Schema<IReportedCommentReply> = new Schema<IReportedCommentReply>(
   {
     commentReplyId: { type: Schema.Types.ObjectId, ref: 'posts', index: { unique: true } },
-    owner: { type: Schema.Types.ObjectId, ref: 'users', index: true },
     reportedById: { type: Schema.Types.ObjectId, ref: 'users', index: true },
   },
   { timestamps: true },
@@ -37,8 +35,8 @@ reportedCommentReplySchema.path('commentReplyId').validate(async (commentReplyId
 });
 
 // validate that the username exists
-reportedCommentReplySchema.path('owner').validate(async (owner: Schema.Types.ObjectId) => {
-  const user = await User.findById(owner);
+reportedCommentReplySchema.path('reportedById').validate(async (reportedById: Schema.Types.ObjectId) => {
+  const user = await User.findById(reportedById);
   return user !== null;
 });
 
