@@ -7,34 +7,34 @@ import { userAuthenticator } from '../middleware/user.auth';
 const router = Router();
 
 //--------
-// POST '/comment/create'
+// POST '/create'
 //--------
 router.post('/create', [userAuthenticator], commentController.createComment);
 
 //--------
-// PUT '/:id/comment'
+// PUT '/:id'
 //--------
-router.put('/:id/comment', [userAuthenticator], commentController.updateComment);
+router.put('/:id', [userAuthenticator], commentController.updateComment);
 
 //--------
-// POST '/:id/comment/like'
+// POST '/:id/like'
 //--------
-router.post('/:id/comment/like', [userAuthenticator], commentController.likeComment);
+router.post('/:id/like', [userAuthenticator], commentController.likeComment);
 
 //--------
-// DELETE '/:id/comment/unlike'
+// DELETE '/:id/unlike'
 //--------
-router.delete('/:id/comment/unlike', [userAuthenticator], commentController.unlikeComment);
+router.delete('/:id/unlike', [userAuthenticator], commentController.unlikeComment);
 
 //--------
-// POST '/:id/comment/report'
+// POST '/:id/report'
 //--------
-router.post('/:id/comment/report', [userAuthenticator], commentController.reportComment);
+router.post('/:id/report', [userAuthenticator], commentController.reportComment);
 
 //--------
-// DELETE '/:id/comment'
+// DELETE '/:id'
 //--------
-router.delete('/:id/comment', [userAuthenticator], commentController.deleteComment);
+router.delete('/:id', [userAuthenticator], commentController.deleteComment);
 
 //--------
 // POST '/:id/comment-reply'
@@ -42,29 +42,29 @@ router.delete('/:id/comment', [userAuthenticator], commentController.deleteComme
 router.post('/:id/comment-reply', [userAuthenticator], commentController.createCommentReply);
 
 //--------
-// PUT '/:id/comment-reply'
+// PUT '/comment-reply/:id'
 //--------
-router.put('/:id/comment-reply', [userAuthenticator], commentController.updateCommentReply);
+router.put('/comment-reply/:id', [userAuthenticator], commentController.updateCommentReply);
 
 //--------
-// POST '/:id/comment/like'
+// POST '/comment-reply/:id/like'
 //--------
-router.post('/:id/comment-reply/like', [userAuthenticator], commentController.likeCommentReply);
+router.post('/comment-reply/:id/like', [userAuthenticator], commentController.likeCommentReply);
 
 //--------
-// DELETE '/:id/comment/unlike'
+// DELETE '/comment-reply/:id/unlike'
 //--------
-router.delete('/:id/comment-reply/unlike', [userAuthenticator], commentController.unlikeCommentReply);
+router.delete('/comment-reply/:id/unlike', [userAuthenticator], commentController.unlikeCommentReply);
 
 //--------
-// POST '/:id/comment-reply/report'
+// POST '/comment-reply/:id/report'
 //--------
-router.post('/:id/comment-reply/report', [userAuthenticator], commentController.reportCommentReply);
+router.post('/comment-reply/:id/report', [userAuthenticator], commentController.reportCommentReply);
 
 //--------
-// DELETE '/:id/comment-reply'
+// DELETE '/comment-reply/:id'
 //--------
-router.delete('/:id/comment-reply', [userAuthenticator], commentController.deleteCommentReply);
+router.delete('/comment-reply/:id', [userAuthenticator], commentController.deleteCommentReply);
 
 // export router to be imported in app.ts
 export default router;

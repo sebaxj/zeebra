@@ -112,7 +112,7 @@ export const createPost = (req: any, res: Response) => {
     .catch((err: MongooseError) => {
       // error saving the post
       Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Owner: ${newPost.owner}.`, err));
-      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err.message, null));
     });
 };
 
@@ -140,7 +140,7 @@ export const updatePost = (req: Request, res: Response) => {
     .catch((err: MongooseError) => {
       // error updating the post
       Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Post ID: ${req.params.id}.`, err));
-      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err.message, null));
     });
 };
 
@@ -172,14 +172,13 @@ export const getPost = (req: Request, res: Response) => {
         return res.status(HttpStatus.OK).json(response(post, null, null));
       } catch (userRelationshipErr: unknown | MongooseError) {
         // error finding the user relationship
-        Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Post Owner: ${post.owner}.`, userRelationshipErr));
         return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, userRelationshipErr, null));
       }
     })
     .catch((postErr: MongooseError) => {
       // error finding the post
       Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Post ID: ${req.params.id}.`, postErr));
-      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, postErr, null));
+      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, postErr.message, null));
     });
 };
 
@@ -224,14 +223,13 @@ export const getAllPosts = (req: Request, res: Response) => {
               return res.status(HttpStatus.OK).json(response(posts, null, null));
             } catch (userRelationshipErr: unknown | MongooseError) {
               // error finding the user relationship
-              Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Posts Owner: ${user._id}.`, userRelationshipErr));
               return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, userRelationshipErr, null));
             }
           })
           .catch((postErr: MongooseError) => {
             // error finding the posts
             Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Owner ID: ${user._id}.`, postErr));
-            return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, postErr, null));
+            return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, postErr.message, null));
           });
       } else {
         // get the filters from the query string
@@ -268,21 +266,20 @@ export const getAllPosts = (req: Request, res: Response) => {
               return res.status(HttpStatus.OK).json(response(posts, null, null));
             } catch (userRelationshipErr: unknown | MongooseError) {
               // error finding the user relationship
-              Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Posts Owner: ${user._id}.`, userRelationshipErr));
               return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, userRelationshipErr, null));
             }
           })
           .catch((postErr: MongooseError) => {
             // error finding the posts
             Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Owner ID: ${user._id}.`, postErr));
-            return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, postErr, null));
+            return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, postErr.message, null));
           });
       }
     })
     .catch((userErr: MongooseError) => {
       // error finding the user
       Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Username: ${req.query.user}.`, userErr));
-      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, userErr, null));
+      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, userErr.message, null));
     });
 };
 
@@ -308,7 +305,7 @@ export const getLikedPosts = (req: Request, res: Response) => {
       .catch((err: MongooseError) => {
         // error finding the liked posts
         Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `User ID: ${req.body.jwt.id}.`, err));
-        return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+        return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err.message, null));
       });
   } else {
     // get the filters from the query string
@@ -332,7 +329,7 @@ export const getLikedPosts = (req: Request, res: Response) => {
       .catch((err: MongooseError) => {
         // error finding the liked posts
         Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `User ID: ${req.body.jwt.id}.`, err));
-        return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+        return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err.message, null));
       });
   }
 };
@@ -359,7 +356,7 @@ export const getSavedPosts = (req: Request, res: Response) => {
       .catch((err: MongooseError) => {
         // error finding the saved posts
         Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `User ID: ${req.body.jwt.id}.`, err));
-        return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+        return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err.message, null));
       });
   } else {
     // get the filters from the query string
@@ -383,7 +380,7 @@ export const getSavedPosts = (req: Request, res: Response) => {
       .catch((err: MongooseError) => {
         // error finding the saved posts
         Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `User ID: ${req.body.jwt.id}.`, err));
-        return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+        return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err.message, null));
       });
   }
 };
@@ -413,8 +410,8 @@ export const likePost = (req: Request, res: Response) => {
 
         // create likedPost document
         LikedPost.findOneAndUpdate(
-          { postId: post._id, owner: post.owner, likedById: req.body.jwt.id },
-          { $set: { postId: post._id, owner: post.owner, likedById: req.body.jwt.id } },
+          { postId: post._id, likedById: req.body.jwt.id },
+          { $set: { postId: post._id, likedById: req.body.jwt.id } },
           { upsert: true, new: true, runValidators: true },
         )
           .lean()
@@ -425,18 +422,17 @@ export const likePost = (req: Request, res: Response) => {
           .catch((likedPostErr: MongooseError) => {
             // error creating the liked post document
             Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Post Owner: ${post.owner}.`, likedPostErr));
-            return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, likedPostErr, null));
+            return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, likedPostErr.message, null));
           });
       } catch (userRelationshipErr: unknown | MongooseError) {
         // error finding the user relationship
-        Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Post Owner: ${post.owner}.`, userRelationshipErr));
         return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, userRelationshipErr, null));
       }
     })
     .catch((userErr: MongooseError) => {
       // error finding the post
       Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Post ID: ${req.params.id}.`, userErr));
-      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, userErr, null));
+      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, userErr.message, null));
     });
 };
 
@@ -453,7 +449,7 @@ export const unlikePost = (req: Request, res: Response) => {
     .catch((likedPostErr: MongooseError) => {
       // error deleting the liked post document
       Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Post ID: ${req.params.id}.`, likedPostErr));
-      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, likedPostErr, null));
+      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, likedPostErr.message, null));
     });
 };
 
@@ -482,8 +478,8 @@ export const savePost = (req: Request, res: Response) => {
 
         // create savedPost document
         SavedPost.findOneAndUpdate(
-          { postId: post._id, owner: post.owner, savedById: req.body.jwt.id },
-          { $set: { postId: post._id, owner: post.owner, savedById: req.body.jwt.id } },
+          { postId: post._id, savedById: req.body.jwt.id },
+          { $set: { postId: post._id, savedById: req.body.jwt.id } },
           { upsert: true, new: true, runValidators: true },
         )
           .lean()
@@ -494,18 +490,17 @@ export const savePost = (req: Request, res: Response) => {
           .catch((savedPostErr: MongooseError) => {
             // error creating the saved post document
             Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Post Owner: ${post.owner}.`, savedPostErr));
-            return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, savedPostErr, null));
+            return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, savedPostErr.message, null));
           });
       } catch (userRelationshipErr: unknown | MongooseError) {
         // error finding the user relationship
-        Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Post Owner: ${post.owner}.`, userRelationshipErr));
         return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, userRelationshipErr, null));
       }
     })
     .catch((userErr: MongooseError) => {
       // error finding the post
       Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Post ID: ${req.params.id}.`, userErr));
-      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, userErr, null));
+      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, userErr.message, null));
     });
 };
 
@@ -522,7 +517,7 @@ export const unsavePost = (req: Request, res: Response) => {
     .catch((savedPostErr: MongooseError) => {
       // error deleting the saved post document
       Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Post ID: ${req.params.id}.`, savedPostErr));
-      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, savedPostErr, null));
+      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, savedPostErr.message, null));
     });
 };
 
@@ -550,30 +545,30 @@ export const reportPost = (req: Request, res: Response) => {
         }
 
         // create reportedPost document
-        const newReportedPost: HydratedDocument<IReportedPost> = new ReportedPost({
-          postId: post._id,
-          reportedById: req.body.jwt.id,
-        });
-        newReportedPost
-          .save()
+        ReportedPost.findOneAndUpdate(
+          { postId: post._id, reportedById: req.body.jwt.id },
+          { postId: post._id, reportedById: req.body.jwt.id },
+          { upsert: true, new: true, runValidators: true },
+        )
+          .lean()
+          .exec()
           .then((reportedPost: IReportedPost | unknown) => {
             return res.status(HttpStatus.OK).json(response(reportedPost, null, null));
           })
           .catch((reportedPostErr: MongooseError) => {
             // error creating the reported post document
             Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Post Owner: ${post.owner}.`, reportedPostErr));
-            return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, reportedPostErr, null));
+            return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, reportedPostErr.message, null));
           });
       } catch (userRelationshipErr: unknown | MongooseError) {
         // error finding the user relationship
-        Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Post Owner: ${post.owner}.`, userRelationshipErr));
         return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, userRelationshipErr, null));
       }
     })
     .catch((userErr: MongooseError) => {
       // error finding the post
       Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Post ID: ${req.params.id}.`, userErr));
-      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, userErr, null));
+      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, userErr.message, null));
     });
 };
 
@@ -646,6 +641,6 @@ export const deletePost = (req: Request, res: Response) => {
     .catch((userErr: MongooseError) => {
       // eror finding the post
       Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Owner: ${req.body.jwt.id}.`, userErr));
-      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, userErr, null));
+      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, userErr.message, null));
     });
 };

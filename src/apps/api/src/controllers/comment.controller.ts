@@ -86,7 +86,7 @@ async function checkForBlockedRelationship(
 }
 
 //--------
-// POST '/comment/create'
+// POST '/create'
 //--------
 export const createComment = (req: Request, res: Response) => {
   Post.findById(req.body.postId)
@@ -118,15 +118,12 @@ export const createComment = (req: Request, res: Response) => {
             .catch((commentErr: MongooseError) => {
               // error saving comment
               Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, commentErr.message, commentErr.stack));
-              return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, ErrorCode.MONGOOSE_ERROR, null));
+              return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, commentErr.message, null));
             });
         })
         .catch((blockedRelationshipErr: Error) => {
           // error checking for blocked relationship
-          Logger.error(
-            createLog(ErrorCode.MONGOOSE_ERROR, blockedRelationshipErr.message, blockedRelationshipErr.stack),
-          );
-          return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, ErrorCode.MONGOOSE_ERROR, null));
+          return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, blockedRelationshipErr, null));
         });
     })
     .catch((postErr: MongooseError) => {
@@ -137,12 +134,12 @@ export const createComment = (req: Request, res: Response) => {
 };
 
 //--------
-// PUT '/:id/comment'
+// PUT '/:id'
 //--------
 export const updateComment = (req: Request, res: Response) => {
   // check that the comment exists and the user is the owner of the comment
   Comment.findOneAndUpdate(
-    { _id: req.params.id, owner: req.cookies.jwt.id },
+    { _id: req.params.id, owner: req.body.jwt.id },
     { text: req.body.text },
     { runValidators: true, new: true },
   )
@@ -159,19 +156,19 @@ export const updateComment = (req: Request, res: Response) => {
     .catch((commentErr: MongooseError) => {
       // error updating the comment
       Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, commentErr.message, commentErr.stack));
-      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, ErrorCode.MONGOOSE_ERROR, null));
+      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, commentErr.message, null));
     });
 };
 
 //--------
-// POST '/:id/comment/like'
+// POST '/:id/like'
 //--------
 export const likeComment = (req: Request, res: Response) => {
   Comment.findById(req.params.id)
     .lean()
     .exec()
     .then((comment: IComment | null) => {
-      checkForBlockedRelationship(comment?.owner as Schema.Types.ObjectId, req.cookies.jwt.id)
+      checkForBlockedRelationship(comment?.owner as Schema.Types.ObjectId, req.body.jwt.id)
         .then((blocked: boolean) => {
           if (blocked === true) {
             // return post not found
@@ -180,13 +177,13 @@ export const likeComment = (req: Request, res: Response) => {
           }
 
           // else, create a liked comment document and save it
-          const newLikedComment: HydratedDocument<ILikedComment> = new LikedComment({
-            commentId: req.params.id,
-            likedById: req.cookies.jwt.id,
-          });
-
-          newLikedComment
-            .save()
+          LikedComment.findOneAndUpdate(
+            { commentId: req.params.id, likedById: req.body.jwt.id },
+            { commentId: req.params.id, likedById: req.body.jwt.id },
+            { upsert: true, new: true, runValidators: true },
+          )
+            .lean()
+            .exec()
             .then((likedComment: ILikedComment) => {
               // return liked comment
               return res.status(HttpStatus.OK).json(response(likedComment, null, null));
@@ -194,31 +191,28 @@ export const likeComment = (req: Request, res: Response) => {
             .catch((likedCommentErr: MongooseError) => {
               // error saving liked comment
               Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, likedCommentErr.message, likedCommentErr.stack));
-              return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, ErrorCode.MONGOOSE_ERROR, null));
+              return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, likedCommentErr.message, null));
             });
         })
         .catch((blockedRelationshipErr: Error) => {
           // error checking for blocked relationship
-          Logger.error(
-            createLog(ErrorCode.MONGOOSE_ERROR, blockedRelationshipErr.message, blockedRelationshipErr.stack),
-          );
-          return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, ErrorCode.MONGOOSE_ERROR, null));
+          return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, blockedRelationshipErr, null));
         });
     })
     .catch((commentErr: MongooseError) => {
       // error finding comment
       Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, commentErr.message, commentErr.stack));
-      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, ErrorCode.MONGOOSE_ERROR, null));
+      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, commentErr.message, null));
     });
 };
 
 //--------
-// DELETE '/:id/comment/unlike'
+// DELETE '/:id/unlike'
 //--------
 export const unlikeComment = (req: Request, res: Response) => {
   LikedComment.findOneAndDelete({
     commentId: req.params.id,
-    likedById: req.cookies.jwt.id,
+    likedById: req.body.jwt.id,
   })
     .lean()
     .exec()
@@ -235,19 +229,19 @@ export const unlikeComment = (req: Request, res: Response) => {
     .catch((likedCommentErr: MongooseError) => {
       // error finding comment
       Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, likedCommentErr.message, likedCommentErr.stack));
-      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, ErrorCode.MONGOOSE_ERROR, null));
+      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, likedCommentErr.message, null));
     });
 };
 
 //--------
-// POST '/:id/comment/report'
+// POST '/:id/report'
 //--------
 export const reportComment = (req: Request, res: Response) => {
   Comment.findById(req.params.id)
     .lean()
     .exec()
     .then((comment: IComment | null) => {
-      checkForBlockedRelationship(comment?.owner as Schema.Types.ObjectId, req.cookies.jwt.id)
+      checkForBlockedRelationship(comment?.owner as Schema.Types.ObjectId, req.body.jwt.id)
         .then((blocked: boolean) => {
           if (blocked === true) {
             // return comment not found
@@ -256,13 +250,13 @@ export const reportComment = (req: Request, res: Response) => {
           }
 
           // else, create a reported comment document and save it
-          const newReportedComment: HydratedDocument<IReportedComment> = new ReportedComment({
-            commentId: req.params.id,
-            reportedById: req.cookies.jwt.id,
-          });
-
-          newReportedComment
-            .save()
+          ReportedComment.findOneAndUpdate(
+            { commentId: req.params.id, reportedById: req.body.jwt.id },
+            { commentId: req.params.id, reportedById: req.body.jwt.id },
+            { upsert: true, new: true, runValidators: true },
+          )
+            .lean()
+            .exec()
             .then((reportedComment: IReportedComment) => {
               // return reported comment
               return res.status(HttpStatus.OK).json(response(reportedComment, null, null));
@@ -270,31 +264,30 @@ export const reportComment = (req: Request, res: Response) => {
             .catch((reportedCommentErr: MongooseError) => {
               // error saving reported comment
               Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, reportedCommentErr.message, reportedCommentErr.stack));
-              return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, ErrorCode.MONGOOSE_ERROR, null));
+              return res
+                .status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .json(response(null, reportedCommentErr.message, null));
             });
         })
         .catch((blockedRelationshipErr: Error) => {
           // error checking for blocked relationship
-          Logger.error(
-            createLog(ErrorCode.MONGOOSE_ERROR, blockedRelationshipErr.message, blockedRelationshipErr.stack),
-          );
-          return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, ErrorCode.MONGOOSE_ERROR, null));
+          return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, blockedRelationshipErr, null));
         });
     })
     .catch((commentErr: MongooseError) => {
       // error finding comment
       Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, commentErr.message, commentErr.stack));
-      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, ErrorCode.MONGOOSE_ERROR, null));
+      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, commentErr.message, null));
     });
 };
 
 //--------
-// DELETE '/:id/comment'
+// DELETE '/:id'
 //--------
 export const deleteComment = (req: Request, res: Response) => {
   Comment.findOneAndDelete({
     _id: req.params.id,
-    owner: req.cookies.jwt.id,
+    owner: req.body.jwt.id,
   })
     .lean()
     .exec()
@@ -316,7 +309,7 @@ export const deleteComment = (req: Request, res: Response) => {
     .catch((commentErr: MongooseError) => {
       // error finding comment
       Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, commentErr.message, commentErr.stack));
-      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, ErrorCode.MONGOOSE_ERROR, null));
+      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, commentErr.message, null));
     });
 };
 
@@ -328,7 +321,7 @@ export const createCommentReply = (req: Request, res: Response) => {
     .lean()
     .exec()
     .then((comment: IComment | any) => {
-      checkForBlockedRelationship(comment?.owner, req.cookies.jwt.id)
+      checkForBlockedRelationship(comment?.owner, req.body.jwt.id)
         .then((blocked: boolean) => {
           if (blocked === true) {
             // return post not found
@@ -339,7 +332,7 @@ export const createCommentReply = (req: Request, res: Response) => {
           // create comment
           const newCommentReply: HydratedDocument<ICommentReply> = new CommentReply({
             text: req.body.text,
-            owner: req.cookies.jwt.id,
+            owner: req.body.jwt.id,
             commentId: req.params.id,
           });
 
@@ -353,31 +346,28 @@ export const createCommentReply = (req: Request, res: Response) => {
             .catch((commentReplyErr: MongooseError) => {
               // error saving comment
               Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, commentReplyErr.message, commentReplyErr.stack));
-              return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, ErrorCode.MONGOOSE_ERROR, null));
+              return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, commentReplyErr.message, null));
             });
         })
         .catch((blockedRelationshipErr: Error) => {
           // error checking for blocked relationship
-          Logger.error(
-            createLog(ErrorCode.MONGOOSE_ERROR, blockedRelationshipErr.message, blockedRelationshipErr.stack),
-          );
-          return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, ErrorCode.MONGOOSE_ERROR, null));
+          return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, blockedRelationshipErr, null));
         });
     })
     .catch((commentErr: MongooseError) => {
       // error finding post
       Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, commentErr.message, commentErr.stack));
-      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, ErrorCode.MONGOOSE_ERROR, null));
+      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, commentErr.message, null));
     });
 };
 
 //--------
-// PUT '/:id/comment-reply'
+// PUT '/comment-reply/:id'
 //--------
 export const updateCommentReply = (req: Request, res: Response) => {
   // check that the comment exists and the user is the owner of the comment
   CommentReply.findOneAndUpdate(
-    { _id: req.params.id, owner: req.cookies.jwt.id },
+    { _id: req.params.id, owner: req.body.jwt.id },
     { text: req.body.text },
     { runValidators: true, new: true },
   )
@@ -394,19 +384,19 @@ export const updateCommentReply = (req: Request, res: Response) => {
     .catch((commentReplyErr: MongooseError) => {
       // error updating the comment
       Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, commentReplyErr.message, commentReplyErr.stack));
-      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, ErrorCode.MONGOOSE_ERROR, null));
+      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, commentReplyErr.message, null));
     });
 };
 
 //--------
-// POST '/:id/comment-reply/like'
+// POST '/comment-reply/:id/like'
 //--------
 export const likeCommentReply = (req: Request, res: Response) => {
   CommentReply.findById(req.params.id)
     .lean()
     .exec()
     .then((commentReply: ICommentReply | null) => {
-      checkForBlockedRelationship(commentReply?.owner as Schema.Types.ObjectId, req.cookies.jwt.id)
+      checkForBlockedRelationship(commentReply?.owner as Schema.Types.ObjectId, req.body.jwt.id)
         .then((blocked: boolean) => {
           if (blocked === true) {
             // return post not found
@@ -415,13 +405,13 @@ export const likeCommentReply = (req: Request, res: Response) => {
           }
 
           // else, create a liked comment document and save it
-          const newLikedCommentReply: HydratedDocument<ILikedCommentReply> = new LikedCommentReply({
-            commentReplyId: req.params.id,
-            likedById: req.cookies.jwt.id,
-          });
-
-          newLikedCommentReply
-            .save()
+          LikedCommentReply.findOneAndUpdate(
+            { commentReplyId: req.params.id, likedById: req.body.jwt.id },
+            { commentReplyId: req.params.id, likedById: req.body.jwt.id },
+            { upsert: true, new: true, runValidators: true },
+          )
+            .lean()
+            .exec()
             .then((likedCommentReply: ILikedCommentReply) => {
               // return liked comment reply
               return res.status(HttpStatus.OK).json(response(likedCommentReply, null, null));
@@ -431,31 +421,30 @@ export const likeCommentReply = (req: Request, res: Response) => {
               Logger.error(
                 createLog(ErrorCode.MONGOOSE_ERROR, likedCommentReplyErr.message, likedCommentReplyErr.stack),
               );
-              return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, ErrorCode.MONGOOSE_ERROR, null));
+              return res
+                .status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .json(response(null, likedCommentReplyErr.message, null));
             });
         })
         .catch((blockedRelationshipErr: Error) => {
           // error checking for blocked relationship
-          Logger.error(
-            createLog(ErrorCode.MONGOOSE_ERROR, blockedRelationshipErr.message, blockedRelationshipErr.stack),
-          );
-          return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, ErrorCode.MONGOOSE_ERROR, null));
+          return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, blockedRelationshipErr, null));
         });
     })
     .catch((commentReplyErr: MongooseError) => {
       // error finding comment reply
       Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, commentReplyErr.message, commentReplyErr.stack));
-      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, ErrorCode.MONGOOSE_ERROR, null));
+      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, commentReplyErr.message, null));
     });
 };
 
 //--------
-// DELETE '/:id/comment-reply/unlike'
+// DELETE '/comment-reply/:id/unlike'
 //--------
 export const unlikeCommentReply = (req: Request, res: Response) => {
   LikedCommentReply.findOneAndDelete({
     commentReplyId: req.params.id,
-    likedById: req.cookies.jwt.id,
+    likedById: req.body.jwt.id,
   })
     .lean()
     .exec()
@@ -472,19 +461,19 @@ export const unlikeCommentReply = (req: Request, res: Response) => {
     .catch((likedCommentErr: MongooseError) => {
       // error finding comment
       Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, likedCommentErr.message, likedCommentErr.stack));
-      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, ErrorCode.MONGOOSE_ERROR, null));
+      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, likedCommentErr.message, null));
     });
 };
 
 //--------
-// POST '/:id/comment-reply/report'
+// POST '/comment-reply/:id/report'
 //--------
 export const reportCommentReply = (req: Request, res: Response) => {
   CommentReply.findById(req.params.id)
     .lean()
     .exec()
     .then((commentReply: ICommentReply | null) => {
-      checkForBlockedRelationship(commentReply?.owner as Schema.Types.ObjectId, req.cookies.jwt.id)
+      checkForBlockedRelationship(commentReply?.owner as Schema.Types.ObjectId, req.body.jwt.id)
         .then((blocked: boolean) => {
           if (blocked === true) {
             // return comment not found
@@ -493,13 +482,13 @@ export const reportCommentReply = (req: Request, res: Response) => {
           }
 
           // else, create a reported comment document and save it
-          const newReportedCommentReply: HydratedDocument<IReportedCommentReply> = new ReportedCommentReply({
-            commentId: req.params.id,
-            reportedById: req.cookies.jwt.id,
-          });
-
-          newReportedCommentReply
-            .save()
+          ReportedCommentReply.findOneAndUpdate(
+            { commentReplyId: req.params.id, reportedById: req.body.jwt.id },
+            { commentReplyId: req.params.id, reportedById: req.body.jwt.id },
+            { upsert: true, new: true, runValidators: true },
+          )
+            .lean()
+            .exec()
             .then((reportedCommentReply: IReportedCommentReply) => {
               // return reported comment
               return res.status(HttpStatus.OK).json(response(reportedCommentReply, null, null));
@@ -509,31 +498,30 @@ export const reportCommentReply = (req: Request, res: Response) => {
               Logger.error(
                 createLog(ErrorCode.MONGOOSE_ERROR, reportedCommentReplyErr.message, reportedCommentReplyErr.stack),
               );
-              return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, ErrorCode.MONGOOSE_ERROR, null));
+              return res
+                .status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .json(response(null, reportedCommentReplyErr.message, null));
             });
         })
         .catch((blockedRelationshipErr: Error) => {
           // error checking for blocked relationship
-          Logger.error(
-            createLog(ErrorCode.MONGOOSE_ERROR, blockedRelationshipErr.message, blockedRelationshipErr.stack),
-          );
-          return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, ErrorCode.MONGOOSE_ERROR, null));
+          return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, blockedRelationshipErr, null));
         });
     })
     .catch((commentReplyErr: MongooseError) => {
       // error finding comment
       Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, commentReplyErr.message, commentReplyErr.stack));
-      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, ErrorCode.MONGOOSE_ERROR, null));
+      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, commentReplyErr.message, null));
     });
 };
 
 //--------
-// DELETE '/:id/comment-reply'
+// DELETE '/comment-reply/:id'
 //--------
 export const deleteCommentReply = (req: Request, res: Response) => {
   CommentReply.findOneAndDelete({
     _id: req.params.id,
-    owner: req.cookies.jwt.id,
+    owner: req.body.jwt.id,
   })
     .lean()
     .exec()
@@ -554,6 +542,6 @@ export const deleteCommentReply = (req: Request, res: Response) => {
     .catch((commentReplyErr: MongooseError) => {
       // error finding comment
       Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, commentReplyErr.message, commentReplyErr.stack));
-      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, ErrorCode.MONGOOSE_ERROR, null));
+      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, commentReplyErr.message, null));
     });
 };
