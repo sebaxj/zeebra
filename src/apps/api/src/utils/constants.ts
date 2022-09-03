@@ -42,6 +42,18 @@ export enum HttpStatus {
 }
 
 /**
- * Constant for 404 Unauthorized
+ * Constant Error codes
  */
-export const UNAUTHORIZED_ERROR = 'Error: Unauthorized. No token found.';
+export enum ErrorCode {
+  VALIDATION_ERROR = 'User not signed in or JWT has expired.',
+  JWT_DECODE_ERROR = 'JWT decode error.',
+  MONGOOSE_ERROR = 'Mongoose error.',
+  BCRYPT_ERROR = 'Bcrypt error.',
+  USER_NOT_FOUND = 'User not found.',
+  POST_NOT_FOUND = 'Post not found.',
+  COMMENT_NOT_FOUND = 'Comment not found.',
+  SENDGRID_ERROR = 'Sendgrid error.',
+  AWS_ERROR = 'AWS error.',
+  UNAUTHORIZED_ERROR = 'Error: Unauthorized. No token found.',
+  BLOCKED_ERROR = 'Error: Blocked. User is blocked or private.',
+}

@@ -2,7 +2,7 @@
  * User Authentication middleware
  */
 import * as bcrypt from 'bcrypt';
-import { MAX_TOKEN_AGE, UNAUTHORIZED_ERROR, HttpStatus } from '../utils/constants';
+import { MAX_TOKEN_AGE, ErrorCode, HttpStatus } from '../utils/constants';
 import { Response } from 'express';
 import { TypedRequestBody } from '../interfaces/typedRequest.interface';
 import * as jwt from 'jsonwebtoken';
@@ -76,7 +76,7 @@ export function userAuthenticator(
   if (token === undefined) {
     // no token found
     Logger.info(createLog(VALIDATION_ERROR, 'No token found in session cookie.', null));
-    return res.status(HttpStatus.UNAUTHORIZED).json(response(null, UNAUTHORIZED_ERROR, null));
+    return res.status(HttpStatus.UNAUTHORIZED).json(response(null, ErrorCode.UNAUTHORIZED_ERROR, null));
   }
 
   // else, try to decode the token
@@ -108,7 +108,7 @@ export function userSelfAuthenticator(
   if (token === undefined) {
     // no token found
     Logger.info(createLog(VALIDATION_ERROR, 'No token found in session cookie.', null));
-    return res.status(HttpStatus.UNAUTHORIZED).json(response(null, UNAUTHORIZED_ERROR, null));
+    return res.status(HttpStatus.UNAUTHORIZED).json(response(null, ErrorCode.UNAUTHORIZED_ERROR, null));
   }
 
   // else, try to decode the token
@@ -123,7 +123,7 @@ export function userSelfAuthenticator(
           null,
         ),
       );
-      return res.status(HttpStatus.UNAUTHORIZED).json(response(null, UNAUTHORIZED_ERROR, null));
+      return res.status(HttpStatus.UNAUTHORIZED).json(response(null, ErrorCode.UNAUTHORIZED_ERROR, null));
     }
     next();
   } catch (err: unknown) {

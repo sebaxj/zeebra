@@ -21,14 +21,10 @@ export interface ILikedPost {
 export const likedPostSchema: Schema<ILikedPost> = new Schema<ILikedPost>(
   {
     postId: { type: Schema.Types.ObjectId, ref: 'posts', index: { unique: true } },
-    owner: { type: Schema.Types.ObjectId, ref: 'users', index: true },
     likedById: { type: Schema.Types.ObjectId, ref: 'users', index: true },
   },
   { timestamps: true },
 );
-
-// Liked Post compound indexes
-likedPostSchema.index({ likedById: 1, createdAt: -1 }, { unique: true });
 
 // validate that the post exists
 likedPostSchema.path('postId').validate(async (postId: Schema.Types.ObjectId) => {
@@ -37,8 +33,8 @@ likedPostSchema.path('postId').validate(async (postId: Schema.Types.ObjectId) =>
 });
 
 // validate that the username exists
-likedPostSchema.path('owner').validate(async (owner: Schema.Types.ObjectId) => {
-  const user = await User.findById(owner);
+likedPostSchema.path('likedById').validate(async (likedById: Schema.Types.ObjectId) => {
+  const user = await User.findById(likedById);
   return user !== null;
 });
 

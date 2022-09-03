@@ -14,7 +14,7 @@ import { response } from '../interfaces/responseDto.interface';
 import { signJWT, decodeJWT } from '../middleware/user.auth';
 import { HydratedDocument, MongooseError } from 'mongoose';
 import 'dotenv/config';
-import { SALT_WORK_FACTOR, HttpStatus, MAX_COOKIE_AGE, UNAUTHORIZED_ERROR } from '../utils/constants';
+import { SALT_WORK_FACTOR, HttpStatus, MAX_COOKIE_AGE, ErrorCode } from '../utils/constants';
 import * as bcrypt from 'bcrypt';
 import crypto from 'crypto';
 import { sendEmail } from '../utils/emailer';
@@ -25,22 +25,13 @@ import { ReportedPost } from '../models/reportedPost.model';
 import { IPost, Post } from '../models/post.model';
 import AWS from 'aws-sdk';
 
-// log error constants
-const VALIDATION_ERROR = 'User not signed in or JWT has expired.';
-const JWT_DECODE_ERROR = 'JWT decode error.';
-const MONGOOSE_ERROR = 'Mongoose error.';
-const BCRYPT_ERROR = 'Bcrypt error.';
-const USER_NOT_FOUND = 'User not found.';
-const SENDGRID_ERROR = 'Sendgrid error.';
-const AWS_ERROR = 'AWS error.';
-
 //--------
 // POST '/register'
 //--------
 // TODO: fix request type
 export const createUser = async (req: any, res: Response) => {
   if (req.file === undefined) {
-    Logger.error(createLog(AWS_ERROR, `Profile picture couldn't be uploaded.`, null));
+    Logger.error(createLog(ErrorCode.AWS_ERROR, `Profile picture couldn't be uploaded.`, null));
     return res.status(HttpStatus.BAD_REQUEST).json(response(null, 'Error uploading the profile picture to S3.', null));
   }
   // create new user object
@@ -79,13 +70,13 @@ export const createUser = async (req: any, res: Response) => {
         })
         .catch((err: undefined) => {
           // error sending email
-          Logger.error(createLog(SENDGRID_ERROR, `Username: ${savedUser.username}`, err));
+          Logger.error(createLog(ErrorCode.SENDGRID_ERROR, `Username: ${savedUser.username}`, err));
           return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(savedUser, err, null));
         });
     })
     .catch((err: MongooseError) => {
       // error saving the user
-      Logger.error(createLog(MONGOOSE_ERROR, `Username: ${newUser.username}.`, err));
+      Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Username: ${newUser.username}.`, err));
       return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
     });
 };
@@ -97,7 +88,7 @@ export const confirmNewUser = (req: Request, res: Response) => {
   if (req.body.jwt.id !== req.query.id) {
     // current user and user id in query do not match
     Logger.error(`Query user ID: ${req.query.id} does not match JWT ID: ${req.body.jwt.id}.`);
-    return res.status(HttpStatus.UNAUTHORIZED).json(response(null, UNAUTHORIZED_ERROR, null));
+    return res.status(HttpStatus.UNAUTHORIZED).json(response(null, ErrorCode.UNAUTHORIZED_ERROR, null));
   }
 
   // toggle "cofirmed" field to true
@@ -105,7 +96,7 @@ export const confirmNewUser = (req: Request, res: Response) => {
     .then((updatedUser: IUser | null) => {
       if (updatedUser === null) {
         // user not found
-        Logger.error(createLog(USER_NOT_FOUND, `User ID: ${req.body.jwt.id}.`, null));
+        Logger.error(createLog(ErrorCode.USER_NOT_FOUND, `User ID: ${req.body.jwt.id}.`, null));
         return res
           .status(HttpStatus.NOT_FOUND)
           .json(response(null, `User _id ${req.body.jwt.id} could not be found.`, null));
@@ -115,7 +106,7 @@ export const confirmNewUser = (req: Request, res: Response) => {
     })
     .catch((updatedUserErr: MongooseError) => {
       // error updating user
-      Logger.error(createLog(MONGOOSE_ERROR, `User ID: ${req.body.jwt.id}.`, updatedUserErr));
+      Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `User ID: ${req.body.jwt.id}.`, updatedUserErr));
       return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, updatedUserErr, null));
     });
 };
@@ -138,7 +129,7 @@ export const loginUser = async (
       }
     } catch (err: unknown) {
       // error decoding the token
-      Logger.error(createLog(JWT_DECODE_ERROR, `Error decoding JWT: ${req.cookies.jwt}.`, err));
+      Logger.error(createLog(ErrorCode.JWT_DECODE_ERROR, `Error decoding JWT: ${req.cookies.jwt}.`, err));
     }
   }
 
@@ -148,7 +139,7 @@ export const loginUser = async (
     .then((currentUser: IUser | null) => {
       if (currentUser === null) {
         // user not found
-        Logger.error(createLog(USER_NOT_FOUND, `Username: ${req.body.username}.`, null));
+        Logger.error(createLog(ErrorCode.USER_NOT_FOUND, `Username: ${req.body.username}.`, null));
         return res.status(HttpStatus.NOT_FOUND).json(response(null, 'User not found.', null));
       } else {
         // user found
@@ -158,7 +149,7 @@ export const loginUser = async (
           .then((passwordValidated: boolean) => {
             if (!passwordValidated) {
               // password not validated
-              Logger.warn(createLog(VALIDATION_ERROR, `Username: ${req.body.username}.`, null));
+              Logger.warn(createLog(ErrorCode.VALIDATION_ERROR, `Username: ${req.body.username}.`, null));
               return res.status(HttpStatus.FORBIDDEN).json(response(null, 'Password not validated.', null));
             } else {
               // password validated
@@ -175,14 +166,14 @@ export const loginUser = async (
           })
           .catch((validationErr: unknown) => {
             // error verifying password
-            Logger.error(createLog(BCRYPT_ERROR, `Username: ${req.body.username}.`, validationErr));
+            Logger.error(createLog(ErrorCode.BCRYPT_ERROR, `Username: ${req.body.username}.`, validationErr));
             return res.status(HttpStatus.FORBIDDEN).json(response(null, validationErr, null));
           });
       }
     })
     .catch((currentUserErr: MongooseError) => {
       // error finding user
-      Logger.error(createLog(MONGOOSE_ERROR, `Username: ${req.body.username}`, currentUserErr));
+      Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Username: ${req.body.username}`, currentUserErr));
       return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, currentUserErr, null));
     });
 };
@@ -207,7 +198,7 @@ export const updateProfilePicture = async (req: any, res: Response) => {
     .then((user: IUser | any) => {
       if (user === null) {
         // user not found
-        Logger.error(createLog(USER_NOT_FOUND, `Username ${req.body.jwt.username}.`, null));
+        Logger.error(createLog(ErrorCode.USER_NOT_FOUND, `Username ${req.body.jwt.username}.`, null));
         return res.status(HttpStatus.NOT_FOUND).json(response(null, 'User not found.', null));
       }
       // delete old profile picture
@@ -238,19 +229,19 @@ export const updateProfilePicture = async (req: any, res: Response) => {
             })
             .catch((updatedUserErr: MongooseError) => {
               // error updating user
-              Logger.error(createLog(MONGOOSE_ERROR, `Username ${req.body.jwt.username}.`, updatedUserErr));
+              Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Username ${req.body.jwt.username}.`, updatedUserErr));
               return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, updatedUserErr, null));
             });
         })
         .catch((S3DeletingErr: unknown) => {
           // error deleting the profile picture in S3
-          Logger.error(createLog(AWS_ERROR, `Post: ${params.Key}.`, S3DeletingErr));
+          Logger.error(createLog(ErrorCode.AWS_ERROR, `Post: ${params.Key}.`, S3DeletingErr));
           return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, S3DeletingErr, null));
         });
     })
     .catch((userErr: MongooseError) => {
       // error retirieving user from the databse
-      Logger.error(createLog(MONGOOSE_ERROR, `User ID ${req.body.jwt.id}.`, userErr));
+      Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `User ID ${req.body.jwt.id}.`, userErr));
       return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, userErr, null));
     });
 };
@@ -262,8 +253,8 @@ export const updateUser = async (req: Request, res: Response) => {
   // check that user is logged in
   if (req.body.jwt.username !== req.params.username) {
     // user not logged in
-    Logger.error(createLog(VALIDATION_ERROR, `Username ${req.body.jwt.username}.`, null));
-    return res.status(HttpStatus.UNAUTHORIZED).json(response(null, UNAUTHORIZED_ERROR, null));
+    Logger.error(createLog(ErrorCode.VALIDATION_ERROR, `Username ${req.body.jwt.username}.`, null));
+    return res.status(HttpStatus.UNAUTHORIZED).json(response(null, ErrorCode.UNAUTHORIZED_ERROR, null));
   } else {
     // if username is not null, add the current username to list of previous usernames
     if (req.body.username !== undefined && req.body.username !== req.params.username) {
@@ -281,7 +272,7 @@ export const updateUser = async (req: Request, res: Response) => {
       .then((savedUser: IUser | null) => {
         if (savedUser === null) {
           // user not updated/found
-          Logger.error(createLog(USER_NOT_FOUND, `Username: ${req.params.username}.`, null));
+          Logger.error(createLog(ErrorCode.USER_NOT_FOUND, `Username: ${req.params.username}.`, null));
           res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, 'User could not be updated.', null));
         } else {
           // user updated successfully
@@ -299,7 +290,7 @@ export const updateUser = async (req: Request, res: Response) => {
       })
       .catch((err: MongooseError) => {
         // error updating the user
-        Logger.error(createLog(MONGOOSE_ERROR, `Username: ${req.params.username}.`, err));
+        Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Username: ${req.params.username}.`, err));
         return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
       });
   }
@@ -312,8 +303,8 @@ export const updatePassword = (req: Request, res: Response) => {
   // check that user is logged in
   if (req.body.jwt.username !== req.params.username) {
     // user not logged in
-    Logger.error(createLog(VALIDATION_ERROR, `Username ${req.body.jwt.username}.`, null));
-    return res.status(HttpStatus.UNAUTHORIZED).json(response(null, UNAUTHORIZED_ERROR, null));
+    Logger.error(createLog(ErrorCode.VALIDATION_ERROR, `Username ${req.body.jwt.username}.`, null));
+    return res.status(HttpStatus.UNAUTHORIZED).json(response(null, ErrorCode.UNAUTHORIZED_ERROR, null));
   } else {
     // pull hashed password from the database and check that the two passwords are different
     User.findOne({ username: req.params.username }, 'password')
@@ -349,24 +340,24 @@ export const updatePassword = (req: Request, res: Response) => {
                 })
                 .catch((err: MongooseError) => {
                   // error saving the user
-                  Logger.error(createLog(MONGOOSE_ERROR, `Username ${req.params.username}.`, err));
+                  Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Username ${req.params.username}.`, err));
                   return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
                 });
             } else {
               // password validation failed
-              Logger.error(createLog(VALIDATION_ERROR, `Username: ${req.params.username}.`, null));
-              return res.status(HttpStatus.UNAUTHORIZED).json(response(null, UNAUTHORIZED_ERROR, null));
+              Logger.error(createLog(ErrorCode.VALIDATION_ERROR, `Username: ${req.params.username}.`, null));
+              return res.status(HttpStatus.UNAUTHORIZED).json(response(null, ErrorCode.UNAUTHORIZED_ERROR, null));
             }
           })
           .catch((bcryptErr: unknown) => {
             // bcrypt returned an error
-            Logger.error(createLog(BCRYPT_ERROR, `Username: ${req.params.username}.`, bcryptErr));
+            Logger.error(createLog(ErrorCode.BCRYPT_ERROR, `Username: ${req.params.username}.`, bcryptErr));
             return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, bcryptErr, null));
           });
       })
       .catch((err: MongooseError) => {
         // error retrieving the user
-        Logger.error(createLog(MONGOOSE_ERROR, `Username: ${req.params.username}.`, err));
+        Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Username: ${req.params.username}.`, err));
         return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
       });
   }
@@ -394,7 +385,7 @@ export const userResetPassword = (req: Request, res: Response) => {
         .then(async (validated: boolean) => {
           if (validated === false) {
             // token not validated
-            Logger.error(createLog(VALIDATION_ERROR, `User ID: ${req.query.id}.`, null));
+            Logger.error(createLog(ErrorCode.VALIDATION_ERROR, `User ID: ${req.query.id}.`, null));
             return res.status(HttpStatus.UNAUTHORIZED).json(response(null, 'Token not validated.', null));
           }
 
@@ -414,19 +405,19 @@ export const userResetPassword = (req: Request, res: Response) => {
             })
             .catch((UserUpdateErr: MongooseError) => {
               // error updating the user
-              Logger.error(createLog(MONGOOSE_ERROR, `User ID: ${req.query.id}.`, UserUpdateErr));
+              Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `User ID: ${req.query.id}.`, UserUpdateErr));
               return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, UserUpdateErr, null));
             });
         })
         .catch((bcryptErr: unknown) => {
           // bcrypt returned an error
-          Logger.error(createLog(BCRYPT_ERROR, `User ID: ${req.query.id}.`, bcryptErr));
+          Logger.error(createLog(ErrorCode.BCRYPT_ERROR, `User ID: ${req.query.id}.`, bcryptErr));
           return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, bcryptErr, null));
         });
     })
     .catch((tokenErr: MongooseError) => {
       // error retrieving the token
-      Logger.error(createLog(MONGOOSE_ERROR, `User ID: ${req.query.id}.`, tokenErr));
+      Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `User ID: ${req.query.id}.`, tokenErr));
       return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, tokenErr, null));
     });
 };
@@ -442,7 +433,7 @@ export const requestPasswordReset = (req: TypedRequestBody<{ email: string }>, r
     .then((user: IUser | null) => {
       if (user === null) {
         // user not found
-        Logger.error(createLog(USER_NOT_FOUND, `User email: ${req.body.email}.`, null));
+        Logger.error(createLog(ErrorCode.USER_NOT_FOUND, `User email: ${req.body.email}.`, null));
         return res.status(HttpStatus.NOT_FOUND).json(response(null, 'User not found.', null));
       }
       // create token
@@ -466,19 +457,19 @@ export const requestPasswordReset = (req: TypedRequestBody<{ email: string }>, r
             return res.status(HttpStatus.OK).json(response(tokenResponse, null, null));
           } catch (err: unknown) {
             // error sending email
-            Logger.error(createLog(SENDGRID_ERROR, `User email: ${req.body.email}.`, err));
+            Logger.error(createLog(ErrorCode.SENDGRID_ERROR, `User email: ${req.body.email}.`, err));
             return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
           }
         })
         .catch((tokenErr: MongooseError) => {
           // error storing the token in the database
-          Logger.error(createLog(MONGOOSE_ERROR, `User ID: ${user._id}.`, tokenErr));
+          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `User ID: ${user._id}.`, tokenErr));
           return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, tokenErr, null));
         });
     })
     .catch((userErr: MongooseError) => {
       // error finding the user in the database
-      Logger.error(createLog(MONGOOSE_ERROR, `User email: ${req.body.email}.`, userErr));
+      Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `User email: ${req.body.email}.`, userErr));
       return res.status(HttpStatus.NOT_FOUND).json(response(null, userErr, null));
     });
 };
@@ -498,7 +489,7 @@ export const getUser = (req: Request, res: Response) => {
       .then((currentUser: IUser | null) => {
         if (currentUser === null) {
           // user not found
-          Logger.error(createLog(USER_NOT_FOUND, `Username: ${req.params.username}.`, null));
+          Logger.error(createLog(ErrorCode.USER_NOT_FOUND, `Username: ${req.params.username}.`, null));
           return res.status(HttpStatus.NOT_FOUND).json(response(null, 'User not found.', null));
         }
         // user found successfully
@@ -506,7 +497,7 @@ export const getUser = (req: Request, res: Response) => {
       })
       .catch((err: MongooseError) => {
         // error retrieving user document
-        Logger.error(createLog(MONGOOSE_ERROR, `Username: ${req.params.username}.`, err));
+        Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Username: ${req.params.username}.`, err));
         return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
       });
   } else {
@@ -518,7 +509,7 @@ export const getUser = (req: Request, res: Response) => {
       .then(async (requestedUser: IUser | null) => {
         if (requestedUser === null) {
           // user not found
-          Logger.error(createLog(MONGOOSE_ERROR, `Username: ${req.params.username}.`, null));
+          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Username: ${req.params.username}.`, null));
           return res.status(HttpStatus.NOT_FOUND).json(response(null, 'User not found.', null));
         }
 
@@ -549,7 +540,7 @@ export const getUser = (req: Request, res: Response) => {
           // error retrieving user relationship
           Logger.error(
             createLog(
-              MONGOOSE_ERROR,
+              ErrorCode.MONGOOSE_ERROR,
               `Current user ID: ${req.body.jwt.id}. Requested user ID: ${requestedUser._id}.`,
               requestedUserRelationshipErr,
             ),
@@ -570,7 +561,7 @@ export const getUser = (req: Request, res: Response) => {
           // error retrieving user relationship document
           Logger.error(
             createLog(
-              MONGOOSE_ERROR,
+              ErrorCode.MONGOOSE_ERROR,
               `Current user ID: ${req.body.jwt.id}. Requested user ID: ${requestedUser._id}.`,
               userRelationshipErr,
             ),
@@ -596,7 +587,7 @@ export const getUser = (req: Request, res: Response) => {
       })
       .catch((err: MongooseError) => {
         // error retrieving user document
-        Logger.error(createLog(MONGOOSE_ERROR, `Username: ${req.params.username}.`, err));
+        Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Username: ${req.params.username}.`, err));
         return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
       });
   }
@@ -610,8 +601,8 @@ export const followUser = async (req: Request, res: Response) => {
   // check that user is logged in
   if (req.body.jwt.username !== req.params.username) {
     // user not logged in
-    Logger.error(createLog(VALIDATION_ERROR, `Username: ${req.params.username}`, null));
-    return res.status(HttpStatus.UNAUTHORIZED).json(response(null, UNAUTHORIZED_ERROR, null));
+    Logger.error(createLog(ErrorCode.VALIDATION_ERROR, `Username: ${req.params.username}`, null));
+    return res.status(HttpStatus.UNAUTHORIZED).json(response(null, ErrorCode.UNAUTHORIZED_ERROR, null));
   } else {
     // check that the two usernames don't match
     if (req.body.followUser === req.params.username) {
@@ -626,7 +617,7 @@ export const followUser = async (req: Request, res: Response) => {
       .then(async (requestedUser: IUser | null) => {
         if (requestedUser === null) {
           // requested user couldn't be found
-          Logger.error(createLog(USER_NOT_FOUND, `Username ${req.body.followUser}.`, null));
+          Logger.error(createLog(ErrorCode.USER_NOT_FOUND, `Username ${req.body.followUser}.`, null));
           return res.status(HttpStatus.NOT_FOUND).json(response(null, 'User not found.', null));
         } else {
           // check if the requested user has blocked the current user
@@ -668,7 +659,7 @@ export const followUser = async (req: Request, res: Response) => {
                 // error updating or creating user relationship
                 Logger.error(
                   createLog(
-                    MONGOOSE_ERROR,
+                    ErrorCode.MONGOOSE_ERROR,
                     `Current user ID: ${req.body.jwt.id}. Requested user ID: ${requestedUser._id}.`,
                     currentUserRelationshipErr,
                   ),
@@ -682,7 +673,7 @@ export const followUser = async (req: Request, res: Response) => {
       })
       .catch((requestedUserErr: MongooseError) => {
         // error retrieving requested user document
-        Logger.error(createLog(MONGOOSE_ERROR, `Username: ${req.params.username}.`, requestedUserErr));
+        Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Username: ${req.params.username}.`, requestedUserErr));
         return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, requestedUserErr, null));
       });
   }
@@ -696,8 +687,8 @@ export const unfollowUser = async (req: Request, res: Response) => {
   // check that user is logged in
   if (req.body.jwt.username !== req.params.username) {
     // user not logged in
-    Logger.error(createLog(VALIDATION_ERROR, `Username: ${req.params.username}`, null));
-    return res.status(HttpStatus.UNAUTHORIZED).json(response(null, UNAUTHORIZED_ERROR, null));
+    Logger.error(createLog(ErrorCode.VALIDATION_ERROR, `Username: ${req.params.username}`, null));
+    return res.status(HttpStatus.UNAUTHORIZED).json(response(null, ErrorCode.UNAUTHORIZED_ERROR, null));
   } else {
     // check that the two usernames don't match
     if (req.body.unfollowUser === req.params.username) {
@@ -712,7 +703,7 @@ export const unfollowUser = async (req: Request, res: Response) => {
       .then((requestedUser: IUser | null) => {
         if (requestedUser === null) {
           // requested user couldn't be found
-          Logger.error(createLog(USER_NOT_FOUND, `Username: ${req.body.unfollowUser}.`, null));
+          Logger.error(createLog(ErrorCode.USER_NOT_FOUND, `Username: ${req.body.unfollowUser}.`, null));
           return res.status(HttpStatus.NOT_FOUND).json(response(null, 'User not found.', null));
         }
         // find the user relationship
@@ -736,7 +727,7 @@ export const unfollowUser = async (req: Request, res: Response) => {
             // error finding the requested user relationship
             Logger.error(
               createLog(
-                MONGOOSE_ERROR,
+                ErrorCode.MONGOOSE_ERROR,
                 `Current user ID: ${req.body.jwt.id}. Requested user ID: ${requestedUser._id}.`,
                 requestedUserRelationshipErr,
               ),
@@ -748,7 +739,7 @@ export const unfollowUser = async (req: Request, res: Response) => {
       })
       .catch((requestedUserErr: MongooseError) => {
         // error retrieving requested user document
-        Logger.error(createLog(MONGOOSE_ERROR, `Username: ${req.body.unfollowUser}.`, requestedUserErr));
+        Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Username: ${req.body.unfollowUser}.`, requestedUserErr));
         return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, requestedUserErr, null));
       });
   }
@@ -762,8 +753,8 @@ export const blockUser = async (req: Request, res: Response) => {
   // check that user is logged in
   if (req.body.jwt.username !== req.params.username) {
     // user not logged in
-    Logger.error(createLog(VALIDATION_ERROR, `Username: ${req.params.username}`, null));
-    return res.status(HttpStatus.UNAUTHORIZED).json(response(null, UNAUTHORIZED_ERROR, null));
+    Logger.error(createLog(ErrorCode.VALIDATION_ERROR, `Username: ${req.params.username}`, null));
+    return res.status(HttpStatus.UNAUTHORIZED).json(response(null, ErrorCode.UNAUTHORIZED_ERROR, null));
   } else {
     // pull the requested user document
     User.findOne({ username: req.body.blockUser }, '_id')
@@ -772,7 +763,7 @@ export const blockUser = async (req: Request, res: Response) => {
       .then(async (requestedUser: IUser | any) => {
         if (requestedUser === null) {
           // requested user couldn't be found
-          Logger.error(createLog(USER_NOT_FOUND, `Username: ${req.body.blockUser}.`, null));
+          Logger.error(createLog(ErrorCode.USER_NOT_FOUND, `Username: ${req.body.blockUser}.`, null));
           return res.status(HttpStatus.NOT_FOUND).json(response(null, 'User not found.', null));
         } else {
           // check if the requested user and current user already have a relationship
@@ -791,7 +782,7 @@ export const blockUser = async (req: Request, res: Response) => {
               // error updating or creating the user relationship
               Logger.error(
                 createLog(
-                  MONGOOSE_ERROR,
+                  ErrorCode.MONGOOSE_ERROR,
                   `Current user ID: ${req.body.jwt.id}. Requested user ID: ${requestedUser._id}.`,
                   currentUserRelationshipErr,
                 ),
@@ -804,7 +795,7 @@ export const blockUser = async (req: Request, res: Response) => {
       })
       .catch((requestedUserErr: MongooseError) => {
         // error retrieving requested user document
-        Logger.error(createLog(MONGOOSE_ERROR, `Username: ${req.body.unfollowUser}.`, requestedUserErr));
+        Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Username: ${req.body.unfollowUser}.`, requestedUserErr));
         return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, requestedUserErr, null));
       });
   }
@@ -818,8 +809,8 @@ export const unblockUser = async (req: Request, res: Response) => {
   // check that user is logged in
   if (req.body.jwt.username !== req.params.username) {
     // user not logged in
-    Logger.error(createLog(VALIDATION_ERROR, `Username: ${req.params.username}`, null));
-    return res.status(HttpStatus.UNAUTHORIZED).json(response(null, UNAUTHORIZED_ERROR, null));
+    Logger.error(createLog(ErrorCode.VALIDATION_ERROR, `Username: ${req.params.username}`, null));
+    return res.status(HttpStatus.UNAUTHORIZED).json(response(null, ErrorCode.UNAUTHORIZED_ERROR, null));
   } else {
     // pull the requested user document
     User.findOne({ username: req.body.unblockUser }, '_id')
@@ -828,7 +819,7 @@ export const unblockUser = async (req: Request, res: Response) => {
       .then((requestedUser: IUser | null) => {
         if (requestedUser === null) {
           // requested user couldn't be found
-          Logger.error(createLog(USER_NOT_FOUND, `Username: ${req.body.unblockUser}.`, null));
+          Logger.error(createLog(ErrorCode.USER_NOT_FOUND, `Username: ${req.body.unblockUser}.`, null));
           return res.status(HttpStatus.NOT_FOUND).json(response(null, 'User not found.', null));
         }
         // unblock the user relationship between the current user and requested user
@@ -852,7 +843,7 @@ export const unblockUser = async (req: Request, res: Response) => {
             // error finding the requested user relationship
             Logger.error(
               createLog(
-                MONGOOSE_ERROR,
+                ErrorCode.MONGOOSE_ERROR,
                 `Current user ID: ${req.body.jwt.id}. Requested user ID: ${requestedUser._id}.`,
                 requestedUserRelationshipErr,
               ),
@@ -864,7 +855,7 @@ export const unblockUser = async (req: Request, res: Response) => {
       })
       .catch((requestedUserErr: MongooseError) => {
         // error retrieving requested user document
-        Logger.error(createLog(MONGOOSE_ERROR, `Username: ${req.body.unfollowUser}.`, requestedUserErr));
+        Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Username: ${req.body.unfollowUser}.`, requestedUserErr));
         return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, requestedUserErr, null));
       });
   }
@@ -878,8 +869,8 @@ export const deleteUser = async (req: Request, res: Response) => {
   // check that user is logged in
   if (req.body.jwt.username !== req.params.username) {
     // user not logged in
-    Logger.error(createLog(VALIDATION_ERROR, `Username: ${req.params.username}`, null));
-    return res.status(HttpStatus.UNAUTHORIZED).json(response(null, UNAUTHORIZED_ERROR, null));
+    Logger.error(createLog(ErrorCode.VALIDATION_ERROR, `Username: ${req.params.username}`, null));
+    return res.status(HttpStatus.UNAUTHORIZED).json(response(null, ErrorCode.UNAUTHORIZED_ERROR, null));
   } else {
     // pull hashed password from the database and check that the two passwords are different
     User.findOne({ username: req.params.username }, 'password profilePicture')
@@ -887,7 +878,7 @@ export const deleteUser = async (req: Request, res: Response) => {
       .then((currentUser: IUser | null) => {
         if (currentUser === null) {
           // user document could not be found
-          Logger.error(createLog(USER_NOT_FOUND, `Username: ${req.params.username}.`, null));
+          Logger.error(createLog(ErrorCode.USER_NOT_FOUND, `Username: ${req.params.username}.`, null));
           return res.status(HttpStatus.NOT_FOUND).json(response(null, 'User could not be found.', null));
         }
         bcrypt
@@ -904,7 +895,9 @@ export const deleteUser = async (req: Request, res: Response) => {
                 async (deletedUserErr: MongooseError, deletedUser: IUser) => {
                   if (deletedUser === null) {
                     // error deleting user
-                    Logger.error(createLog(MONGOOSE_ERROR, `Username: ${req.params.username}.`, deletedUserErr));
+                    Logger.error(
+                      createLog(ErrorCode.MONGOOSE_ERROR, `Username: ${req.params.username}.`, deletedUserErr),
+                    );
                     return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, deletedUserErr, null));
                   } else {
                     // user deleted successfully
@@ -989,7 +982,11 @@ export const deleteUser = async (req: Request, res: Response) => {
                               .catch((S3DeletingErr: unknown) => {
                                 // error deleting the profile picture in S3
                                 Logger.error(
-                                  createLog(AWS_ERROR, `Profile Picture: ${profilePictureKey}.`, S3DeletingErr),
+                                  createLog(
+                                    ErrorCode.AWS_ERROR,
+                                    `Profile Picture: ${profilePictureKey}.`,
+                                    S3DeletingErr,
+                                  ),
                                 );
                                 return res
                                   .status(HttpStatus.INTERNAL_SERVER_ERROR)
@@ -1013,7 +1010,9 @@ export const deleteUser = async (req: Request, res: Response) => {
                           })
                           .catch((S3FindingErr: unknown) => {
                             // error finding the profile picture in S3
-                            Logger.error(createLog(AWS_ERROR, `Profile Picture: ${profilePictureKey}.`, S3FindingErr));
+                            Logger.error(
+                              createLog(ErrorCode.AWS_ERROR, `Profile Picture: ${profilePictureKey}.`, S3FindingErr),
+                            );
                             return res
                               .status(HttpStatus.INTERNAL_SERVER_ERROR)
                               .clearCookie('jwt')
@@ -1036,7 +1035,7 @@ export const deleteUser = async (req: Request, res: Response) => {
                       })
                       .catch((S3DeletePostsErr: unknown) => {
                         // error deleting the user posts in S3
-                        Logger.error(createLog(AWS_ERROR, `User Posts: ${userPostIds}.`, S3DeletePostsErr));
+                        Logger.error(createLog(ErrorCode.AWS_ERROR, `User Posts: ${userPostIds}.`, S3DeletePostsErr));
                         return res.status(HttpStatus.INTERNAL_SERVER_ERROR).clearCookie('jwt').json(
                           response(
                             {
@@ -1063,13 +1062,15 @@ export const deleteUser = async (req: Request, res: Response) => {
           })
           .catch((passwordVerificationError: unknown) => {
             // bcrypt returned an error
-            Logger.error(createLog(BCRYPT_ERROR, `Username: ${req.params.username}.`, passwordVerificationError));
+            Logger.error(
+              createLog(ErrorCode.BCRYPT_ERROR, `Username: ${req.params.username}.`, passwordVerificationError),
+            );
             return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, passwordVerificationError, null));
           });
       })
       .catch((currentUserErr: MongooseError) => {
         // error retrieving the user
-        Logger.error(createLog(MONGOOSE_ERROR, `Username: ${req.params.username}.`, currentUserErr));
+        Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Username: ${req.params.username}.`, currentUserErr));
         return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, currentUserErr, null));
       });
   }

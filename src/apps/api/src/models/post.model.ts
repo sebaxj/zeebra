@@ -25,8 +25,8 @@ export const postSchema: Schema<IPost> = new Schema<IPost>(
     media: { type: String, required: true },
     owner: { type: Schema.Types.ObjectId, ref: 'users', required: true, index: { unique: false } },
     caption: { type: String, required: false },
-    location: { type: String, required: true, index: true },
-    tags: { type: [String], required: true, index: true },
+    location: { type: String, required: true, uppercase: true, index: true },
+    tags: { type: [String], required: true, lowercase: true, index: true },
     taggedUsers: { type: [Schema.Types.ObjectId], ref: 'users', required: false, index: { unique: false } },
   },
   { timestamps: true },
@@ -35,8 +35,9 @@ export const postSchema: Schema<IPost> = new Schema<IPost>(
 // Post compound indexes
 postSchema.index({ owner: 1, createdAt: -1 }, { unique: false });
 postSchema.index({ owner: 1, location: 1 }, { unique: false });
+postSchema.index({ owner: 1, location: 1, tags: 1 }, { unique: false });
 
-// validate that the username exists
+// validate that the owner exists
 postSchema.path('owner').validate(async (owner: Schema.Types.ObjectId) => {
   const user = await User.findById(owner);
   return user !== null;
