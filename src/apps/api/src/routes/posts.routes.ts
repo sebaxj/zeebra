@@ -22,17 +22,17 @@ router.post(
 router.put('/:id', [userAuthenticator], postsController.updatePost);
 
 //--------
-// GET '/p/all?user=userId&filter=filter'
+// GET '/p/all?user=user&filter=filter&location=location'
 //--------
 router.get('/all?', [userAuthenticator], postsController.getAllPosts);
 
 //--------
-// GET '/p/liked?filter=filter1+filter2...'
+// GET '/p/liked?filter=filter&location=location'
 //--------
 router.get('/liked', [userAuthenticator], postsController.getLikedPosts);
 
 //--------
-// GET '/p/saved?filter=filter1+filter2...'
+// GET '/p/saved?filter=filter&location=location'
 //--------
 router.get('/saved', [userAuthenticator], postsController.getSavedPosts);
 

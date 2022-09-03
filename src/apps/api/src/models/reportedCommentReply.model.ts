@@ -26,7 +26,7 @@ export const reportedCommentReplySchema: Schema<IReportedCommentReply> = new Sch
 );
 
 // Liked Post compound indexes
-reportedCommentReplySchema.index({ reportedById: 1, createdAt: -1 }, { unique: true });
+reportedCommentReplySchema.index({ commentReplyId: 1, reportedById: 1 }, { unique: true });
 
 // validate that the post exists
 reportedCommentReplySchema.path('commentReplyId').validate(async (commentReplyId: Schema.Types.ObjectId) => {
