@@ -86,6 +86,11 @@ router.put('/:username/unblock', [userAuthenticator], userController.unblockUser
 router.get('/:username', [userAuthenticator], userController.getUser);
 
 //--------
+// POST '/:username/report'
+//--------
+router.post('/:username/report', [userAuthenticator], userController.reportUser);
+
+//--------
 // DELETE '/:username'
 //--------
 router.delete('/:username/delete', [userAuthenticator], userController.deleteUser);

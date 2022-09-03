@@ -24,6 +24,7 @@ import { SavedPost } from '../models/savedPost.model';
 import { ReportedPost } from '../models/reportedPost.model';
 import { IPost, Post } from '../models/post.model';
 import AWS from 'aws-sdk';
+import { IReportedUser, ReportedUser } from '../models/reportedUser.model';
 
 //--------
 // POST '/register'
@@ -859,6 +860,46 @@ export const unblockUser = async (req: Request, res: Response) => {
         return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, requestedUserErr, null));
       });
   }
+};
+
+//--------
+// POST '/:username/report'
+//--------
+export const reportUser = (req: Request, res: Response) => {
+  // get user id from username
+  User.findOne({ username: req.params.username }, '_id')
+    .lean()
+    .exec()
+    .then((user: IUser | null) => {
+      if (user === null) {
+        // user not found
+        Logger.error(createLog(ErrorCode.USER_NOT_FOUND, `Username: ${req.params.username}`, null));
+        return res.status(HttpStatus.NOT_FOUND).json(response(null, 'User not found.', null));
+      }
+      // create new reported user object
+      const newReportedUser: HydratedDocument<IReportedUser> = new ReportedUser({
+        userId: user._id,
+        reportedById: req.body.jwt.id,
+      });
+
+      // save reported user document to database
+      newReportedUser
+        .save()
+        .then((reportedUser: IReportedUser) => {
+          // return the saved reported user document
+          return res.status(HttpStatus.CREATED).json(response(reportedUser, null, null));
+        })
+        .catch((reportedUserErr: MongooseError) => {
+          // error saving reported user document
+          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `User ID: ${req.params.reportedUserId}.`, reportedUserErr));
+          return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, reportedUserErr.message, null));
+        });
+    })
+    .catch((userErr: MongooseError) => {
+      // error retrieving user document
+      Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Username: ${req.params.username}.`, userErr));
+      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, userErr.message, null));
+    });
 };
 
 //--------

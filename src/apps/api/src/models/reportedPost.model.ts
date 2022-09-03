@@ -26,12 +26,12 @@ export const reportedPostSchema: Schema<IReportedPost> = new Schema<IReportedPos
 );
 
 // Liked Post compound indexes
-reportedPostSchema.index({ reportedById: 1, createdAt: -1 }, { unique: true });
+reportedPostSchema.index({ postId: 1, reportedById: 1 }, { unique: true });
 
 // validate that the post exists
 reportedPostSchema.path('postId').validate(async (postId: Schema.Types.ObjectId) => {
-  const user = await Post.findById(postId);
-  return user !== null;
+  const post = await Post.findById(postId);
+  return post !== null;
 });
 
 // validate that the username exists

@@ -25,6 +25,9 @@ export const reportedCommentSchema: Schema<IReportedComment> = new Schema<IRepor
   { timestamps: true },
 );
 
+// Reported Comment compound indexes
+reportedCommentSchema.index({ commentId: 1, reportedById: 1 }, { unique: true });
+
 // validate that the owner exists
 reportedCommentSchema.path('reportedById').validate(async (reportedById: Schema.Types.ObjectId) => {
   const user = await User.findById(reportedById);
