@@ -2,7 +2,8 @@
 import { Router } from 'express';
 import * as postsController from '../controllers/posts.controller';
 import { userAuthenticator } from '../middleware/user.auth';
-import Uploader from '../middleware/multerS3.middleware';
+import { uploadMedia, sharpifyAndUpload } from '../middleware/multerS3.middleware';
+import { AWS_POSTS_BUCKET } from '../utils/constants';
 
 // routes
 const router = Router();
@@ -12,7 +13,7 @@ const router = Router();
 //--------
 router.post(
   '/create',
-  [userAuthenticator, Uploader('public-read', 'the-map-project-posts').single('profilePicture')],
+  [userAuthenticator, uploadMedia('profilePicture'), sharpifyAndUpload(AWS_POSTS_BUCKET)],
   postsController.createPost,
 );
 

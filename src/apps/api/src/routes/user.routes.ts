@@ -1,8 +1,9 @@
 // import packages
 import { Router } from 'express';
 import * as userController from '../controllers/user.controller';
-import Uploader from '../middleware/multerS3.middleware';
 import { userAuthenticator, userSelfAuthenticator } from '../middleware/user.auth';
+import { uploadMedia, sharpifyAndUpload } from '../middleware/multerS3.middleware';
+import { AWS_PROFILE_PICTURE_BUCKET } from '../utils/constants';
 
 // routes
 const router = Router();
@@ -12,7 +13,7 @@ const router = Router();
 //--------
 router.post(
   '/register',
-  [Uploader('public-read', 'the-map-project-profile-picture').single('profilePicture')],
+  [uploadMedia('profilePicture'), sharpifyAndUpload(AWS_PROFILE_PICTURE_BUCKET)],
   userController.createUser,
 );
 
@@ -36,7 +37,7 @@ router.get('/logout', userController.logoutUser);
 //--------
 router.put(
   '/:username/profile-picture',
-  [userSelfAuthenticator, Uploader('public-read', 'the-map-project-profile-picture').single('profilePicture')],
+  [userSelfAuthenticator, uploadMedia('profilePicture'), sharpifyAndUpload(AWS_PROFILE_PICTURE_BUCKET)],
   userController.updateProfilePicture,
 );
 
