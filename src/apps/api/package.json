@@ -9,6 +9,7 @@
     "dev": "nodemon src/start.ts",
     "lint": "eslint './**/*.{js,jsx,ts,tsx}'",
     "lint-fix": "eslint --fix './**/*.{js,jsx,ts,tsx}'",
+    "debug": "tsc && node --inspect build/start.js",
     "prettier": "prettier --write './**/*.{js,jsx,ts,tsx,css,scss,md}'",
     "test": "jest",
     "test:watch": "jest --watch"
@@ -28,6 +29,7 @@
     "@types/supertest": "^2.0.12",
     "@typescript-eslint/eslint-plugin": "^5.10.1",
     "@typescript-eslint/parser": "^5.10.1",
+    "@types/sharp": "^0.30.5",
     "config": "*",
     "eslint": "^8.20.0",
     "jest": "^28",
@@ -35,13 +37,11 @@
     "prettier": "^2.5.1",
     "supertest": "^6.2.2",
     "ts-jest": "^28.0.5",
-    "ts-node": "^10.8.1",
     "tsconfig": "*",
     "typescript": "^4.5.5"
   },
   "dependencies": {
     "@sendgrid/mail": "^7.7.0",
-    "@types/sharp": "^0.30.5",
     "aws-sdk": "^2.1202.0",
     "bcrypt": "^5.0.1",
     "body-parser": "^1.19.2",
@@ -53,7 +53,6 @@
     "mongoose": "^6.5.1",
     "morgan": "^1.10.0",
     "multer": "^1.4.5-lts.1",
-    "multer-s3": "^3.0.1",
     "sharp": "^0.30.7",
     "winston": "^3.8.1"
   }
