@@ -3,7 +3,7 @@
  * These are used in 'post.router.ts' for the corresponsing functions
  * to each CRUD request.
  */
-import { HttpStatus, ErrorCode } from '../utils/constants';
+import { HttpStatus, ErrorCode, AWS_REGION, AWS_POSTS_BUCKET } from '../utils/constants';
 import { Request, Response } from 'express';
 import { response } from '../interfaces/responseDto.interface';
 import { IPost, Post } from '../models/post.model';
@@ -548,13 +548,13 @@ export const deletePost = (req: Request, res: Response) => {
 
       // delete the post from AWS
       AWS.config.update({
-        region: 'us-east-1',
+        region: AWS_REGION,
         accessKeyId: process.env.AWS_ACCESS_KEY_ID as string,
         secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY as string,
       });
       const s3 = new AWS.S3();
       const params: AWS.S3.Types.HeadObjectRequest = {
-        Bucket: 'the-map-project-posts',
+        Bucket: AWS_POSTS_BUCKET,
         Key: postKey,
       };
 

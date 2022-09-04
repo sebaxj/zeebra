@@ -14,7 +14,15 @@ import { response } from '../interfaces/responseDto.interface';
 import { signJWT, decodeJWT } from '../middleware/user.auth';
 import { HydratedDocument, MongooseError } from 'mongoose';
 import 'dotenv/config';
-import { SALT_WORK_FACTOR, HttpStatus, MAX_COOKIE_AGE, ErrorCode } from '../utils/constants';
+import {
+  SALT_WORK_FACTOR,
+  HttpStatus,
+  MAX_COOKIE_AGE,
+  ErrorCode,
+  AWS_REGION,
+  AWS_PROFILE_PICTURE_BUCKET,
+  AWS_POSTS_BUCKET,
+} from '../utils/constants';
 import * as bcrypt from 'bcrypt';
 import crypto from 'crypto';
 import { sendEmail } from '../utils/emailer';
@@ -205,13 +213,13 @@ export const updateProfilePicture = async (req: any, res: Response) => {
       // delete old profile picture
       // delete the post from AWS
       AWS.config.update({
-        region: 'us-east-1',
+        region: AWS_REGION,
         accessKeyId: process.env.AWS_ACCESS_KEY_ID as string,
         secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY as string,
       });
       const s3 = new AWS.S3();
       const params: AWS.S3.Types.HeadObjectRequest = {
-        Bucket: 'the-map-project-profile-picture',
+        Bucket: AWS_PROFILE_PICTURE_BUCKET,
         Key: user.profilePicture.split('/').pop(),
       };
 
@@ -970,14 +978,14 @@ export const deleteUser = async (req: Request, res: Response) => {
 
                     // delete the posts and profile picture from AWS
                     AWS.config.update({
-                      region: 'us-east-1',
+                      region: AWS_REGION,
                       accessKeyId: process.env.AWS_ACCESS_KEY_ID as string,
                       secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY as string,
                     });
                     const s3 = new AWS.S3();
 
                     const deletePostsParams: AWS.S3.DeleteObjectsRequest = {
-                      Bucket: 'the-map-project-posts',
+                      Bucket: AWS_POSTS_BUCKET,
                       Delete: {
                         Objects: userPosts.map((post: any) => {
                           return { Key: post.media.split('/').pop() as string };
@@ -989,7 +997,7 @@ export const deleteUser = async (req: Request, res: Response) => {
                       .promise()
                       .then(() => {
                         const params: AWS.S3.Types.HeadObjectRequest = {
-                          Bucket: 'the-map-project-profile-picture',
+                          Bucket: AWS_PROFILE_PICTURE_BUCKET,
                           Key: profilePictureKey,
                         };
 

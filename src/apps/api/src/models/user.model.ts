@@ -30,7 +30,7 @@ export interface IUser {
 
 const userSchema: Schema<IUser> = new Schema<IUser>(
   {
-    profilePicture: { type: String, default: 'https://s3.amazonaws.com/the-map-project-profile-picture/default.png' },
+    profilePicture: { type: String, default: 'https://the-map-project-profile-picture.s3.amazonaws.com/default' },
     username: { type: String, lowercase: true, minlength: 3, required: true, index: { unique: true } },
     password: { type: String, minlength: 8, required: true },
     email: { type: String, lowercase: true, required: true, unique: true },

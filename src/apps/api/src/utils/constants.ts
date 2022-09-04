@@ -57,3 +57,23 @@ export enum ErrorCode {
   UNAUTHORIZED_ERROR = 'Error: Unauthorized. No token found.',
   BLOCKED_ERROR = 'Error: Blocked. User is blocked or private.',
 }
+
+/**
+ * AWS S3 region
+ */
+export const AWS_REGION = 'us-east-1';
+
+/**
+ * AWS S3 ACL permissions
+ */
+export const AWS_ACL = 'public-read';
+
+/**
+ * AWS S3 Posts bucket name
+ */
+export const AWS_POSTS_BUCKET = 'the-map-project-posts';
+
+/**
+ * AWS S3 Profile Picture bucket name
+ */
+export const AWS_PROFILE_PICTURE_BUCKET = 'the-map-project-profile-picture';
