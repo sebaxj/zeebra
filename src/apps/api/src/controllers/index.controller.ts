@@ -34,11 +34,16 @@ export const getFeed = async (req: Request, res: Response) => {
     }
   }
 
+  // get recent posts only (5 days old or newer)
+  const recentlyDatedPosts = new Date();
+  recentlyDatedPosts.setDate(recentlyDatedPosts.getDate() - 5);
+
   // extract the query parameters
   const queryParameters = {
     tags: (req.query.filter as string) ? { $in: (req.query.filter as string).split(' ') } : null,
     location: (req.query.location as string) ? (req.query.location as string).toUpperCase() : null,
     owner: followingIds.length > 0 ? { $in: followingIds } : null,
+    createdAt: { $gte: recentlyDatedPosts },
   };
 
   // filter out null or undefined values
