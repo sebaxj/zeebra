@@ -45,43 +45,51 @@ export function sharpifyAndUpload(bucket: string) {
       return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response('No file provided from Multer.', null, null));
     }
 
+    // sizes to resize image to
+    const imageSizes: number[] = [50, 250, 500, 1000];
+
+    // base key for images in S3
+    const imageBaseKey: string = Date.now().toString() + Math.round(Math.random() * 1e9).toString();
+
     // resize and format the image
-    sharp(req.file.buffer)
-      .resize(500, 500) // TODO: also save as 50x50, 250x250, 1000x1000
-      .toFormat('webp')
-      .toBuffer()
-      .then((buffer) => {
-        // upload buffer to S3
-        AWS.config.update({
-          region: AWS_REGION,
-          accessKeyId: process.env.AWS_ACCESS_KEY_ID as string,
-          secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY as string,
-        });
-        const s3 = new AWS.S3();
-        s3.upload({
-          Body: buffer,
-          ACL: AWS_ACL,
-          Bucket: bucket,
-          ContentType: 'image/webp',
-          Key: Date.now().toString() + Math.round(Math.random() * 1e9).toString(),
-        })
-          .promise()
-          .then((data) => {
-            // set the file location in the request body
-            req.file.location = data.Location;
-            next();
-          })
-          .catch((S3UploadinigErr: AWSError) => {
-            // error deleting the post in S3
-            Logger.error(createLog(ErrorCode.AWS_ERROR, `Post: ${req.file}.`, S3UploadinigErr));
-            return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, S3UploadinigErr.message, null));
+    for (let i = 0; i < imageSizes.length; i++) {
+      sharp(req.file.buffer)
+        .resize(imageSizes[i], imageSizes[i])
+        .toFormat('webp')
+        .toBuffer()
+        .then((buffer) => {
+          // upload buffer to S3
+          AWS.config.update({
+            region: AWS_REGION,
+            accessKeyId: process.env.AWS_ACCESS_KEY_ID as string,
+            secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY as string,
           });
-      })
-      .catch((sharpErr: any) => {
-        Logger.error(createLog('Error parsing the image with Sharp.', sharpErr, null));
-        return res
-          .status(HttpStatus.INTERNAL_SERVER_ERROR)
-          .json(response('Error parsing the image with Sharp.', sharpErr, null));
-      });
+          const s3 = new AWS.S3();
+          s3.upload({
+            Body: buffer,
+            ACL: AWS_ACL,
+            Bucket: bucket,
+            ContentType: 'image/webp',
+            Key: imageBaseKey + '-' + imageSizes[i],
+          })
+            .promise()
+            .then((data) => {
+              // set the file location in the request body
+              if (i === 0) req.file.location = data.Location;
+              if (i === 3) next();
+            })
+            .catch((S3UploadinigErr: AWSError) => {
+              // error deleting the post in S3
+              Logger.error(createLog(ErrorCode.AWS_ERROR, `Post: ${req.file}.`, S3UploadinigErr));
+              return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, S3UploadinigErr.message, null));
+            });
+        })
+        .catch((sharpErr: any) => {
+          Logger.error(createLog('Error parsing the image with Sharp.', sharpErr, null));
+          return res
+            .status(HttpStatus.INTERNAL_SERVER_ERROR)
+            .json(response('Error parsing the image with Sharp.', sharpErr, null));
+        });
+    }
   };
 }
