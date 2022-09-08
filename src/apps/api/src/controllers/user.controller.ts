@@ -11,7 +11,7 @@ import { UserRelationship } from '../models/userRelationship.model';
 import { Request, Response } from 'express';
 import { TypedRequestBody } from '../interfaces/typedRequest.interface';
 import { response } from '../interfaces/responseDto.interface';
-import { signJWT, decodeJWT } from '../middleware/user.auth';
+import { signJWT } from '../middleware/user.auth';
 import { HydratedDocument, MongooseError } from 'mongoose';
 import 'dotenv/config';
 import {
@@ -39,13 +39,8 @@ import { IReportedUser, ReportedUser } from '../models/reportedUser.model';
 //--------
 // TODO: fix request type
 export const createUser = async (req: any, res: Response) => {
-  if (req.file === undefined) {
-    Logger.error(createLog(ErrorCode.AWS_ERROR, `Profile picture couldn't be uploaded.`, null));
-    return res.status(HttpStatus.BAD_REQUEST).json(response(null, 'Error uploading the profile picture to S3.', null));
-  }
   // create new user object
   const newUser: HydratedDocument<IUser> = new User({
-    profilePicture: req.file.location,
     username: req.body.username,
     password: req.body.password,
     email: req.body.email,
@@ -127,22 +122,6 @@ export const loginUser = async (
   req: TypedRequestBody<{ username: string; password: string; jwt: string }>,
   res: Response,
 ) => {
-  // check for cookie
-  if (req.cookies.jwt !== null) {
-    // cookie found
-    // verify cookie
-    try {
-      if (decodeJWT(req.cookies.jwt) !== undefined) {
-        // cookie verified
-        return res.status(HttpStatus.OK).json(response({ jwt: req.cookies.jwt }, null, null));
-      }
-    } catch (err: unknown) {
-      // error decoding the token
-      Logger.error(createLog(ErrorCode.JWT_DECODE_ERROR, `Error decoding JWT: ${req.cookies.jwt}.`, err));
-    }
-  }
-
-  // if the token couldn't be decoded or wasn't found, continue with user login find user by username
   User.findOne({ username: req.body.username })
     .exec()
     .then((currentUser: IUser | null) => {
@@ -223,29 +202,37 @@ export const updateProfilePicture = async (req: any, res: Response) => {
         Key: user.profilePicture.split('/').pop(),
       };
 
-      s3.deleteObject(params)
-        .promise()
-        .then(() => {
-          // post deleted
-          // save new profile picture link to user document
-          user.set('profilePicture', req.file.location);
-          user
-            .save()
-            .then((updatedUser: IUser | null) => {
-              return res
-                .status(HttpStatus.OK)
-                .json(response({ profilePicture: updatedUser?.profilePicture }, null, null));
-            })
-            .catch((updatedUserErr: MongooseError) => {
-              // error updating user
-              Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Username ${req.body.jwt.username}.`, updatedUserErr));
-              return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, updatedUserErr, null));
-            });
+      let deletedObject: any;
+      if (params.Key !== 'default') {
+        // delete profile picture
+        deletedObject = s3
+          .deleteObject(params)
+          .promise()
+          .then((deletedObjectResponse: AWS.S3.Types.DeleteObjectOutput) => {
+            return deletedObjectResponse;
+          })
+          .catch((S3DeletingErr: unknown) => {
+            // error deleting the profile picture in S3
+            Logger.error(createLog(ErrorCode.AWS_ERROR, `Post: ${params.Key}.`, S3DeletingErr));
+            return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, S3DeletingErr, null));
+          });
+      }
+
+      // save new profile picture link to user document
+      user.set('profilePicture', req.file.location);
+      user
+        .save()
+        .then((updatedUser: IUser | null) => {
+          return res
+            .status(HttpStatus.OK)
+            .json(
+              response({ profilePicture: updatedUser?.profilePicture, oldProfilePicture: deletedObject }, null, null),
+            );
         })
-        .catch((S3DeletingErr: unknown) => {
-          // error deleting the profile picture in S3
-          Logger.error(createLog(ErrorCode.AWS_ERROR, `Post: ${params.Key}.`, S3DeletingErr));
-          return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, S3DeletingErr, null));
+        .catch((updatedUserErr: MongooseError) => {
+          // error updating user
+          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Username ${req.body.jwt.username}.`, updatedUserErr));
+          return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, updatedUserErr, null));
         });
     })
     .catch((userErr: MongooseError) => {

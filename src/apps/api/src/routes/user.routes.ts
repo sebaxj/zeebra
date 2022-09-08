@@ -11,11 +11,7 @@ const router = Router();
 //--------
 // POST '/register'
 //--------
-router.post(
-  '/register',
-  [uploadMedia('profilePicture'), sharpifyAndUpload(AWS_PROFILE_PICTURE_BUCKET)],
-  userController.createUser,
-);
+router.post('/register', userController.createUser);
 
 //--------
 // PUT '/confirm-new'
