@@ -2,10 +2,10 @@
 
 ## Instructions:
 
-### To run the API development server:
+### To run the development server:
 
 ```bash-script
-$ cd src/apps/api/ && npm run dev
+$ cd src && npm run dev
 ```
 
 ### To build the API:
