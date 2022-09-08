@@ -191,7 +191,7 @@ export const getAllPosts = (req: Request, res: Response) => {
   const queryParameters = {
     owner: req.query.user as string,
     tags: (req.query.filter as string) ? { $in: (req.query.filter as string).split(' ') } : null,
-    location: (req.query.location as string).toUpperCase(),
+    location: req.query.location as string,
   };
 
   // filter out null or undefined values
@@ -200,6 +200,8 @@ export const getAllPosts = (req: Request, res: Response) => {
       ? {}
       : delete queryParameters[key as keyof typeof queryParameters];
   });
+
+  if (queryParameters.location !== undefined) queryParameters.location = queryParameters.location.toUpperCase();
 
   // get posts
   Post.find(queryParameters)
