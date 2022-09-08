@@ -544,7 +544,7 @@ export const deletePost = (req: Request, res: Response) => {
       const numReportedPostDocumentsDeleted = await ReportedPost.deleteMany({ postId: post._id }).exec();
 
       // extract post Key for S3
-      const postKey = post.media.split('/').pop();
+      const postKey: string = post.media.split('/').pop();
 
       // delete the post from AWS
       AWS.config.update({
@@ -553,41 +553,39 @@ export const deletePost = (req: Request, res: Response) => {
         secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY as string,
       });
       const s3 = new AWS.S3();
-      const params: AWS.S3.Types.HeadObjectRequest = {
+      const params: AWS.S3.DeleteObjectsRequest = {
         Bucket: AWS_POSTS_BUCKET,
-        Key: postKey,
+        Delete: {
+          Objects: [
+            { Key: postKey },
+            { Key: postKey.replace('-50', '-250') },
+            { Key: postKey.replace('-50', '-500') },
+            { Key: postKey.replace('-50', '-1000') },
+          ],
+        },
       };
 
-      s3.headObject(params)
+      s3.deleteObjects(params)
         .promise()
-        .then(() => {
-          s3.deleteObject(params)
-            .promise()
-            .then(() => {
-              // post deleted
-              return res.status(HttpStatus.OK).json(
-                response(
-                  {
-                    post,
-                    numLikedPostDocumentsDeleted,
-                    numSavedPostDocumentsDeleted,
-                    numReportedPostDocumentsDeleted,
-                  },
-                  null,
-                  null,
-                ),
-              );
-            })
-            .catch((S3DeletingErr: unknown) => {
-              // error deleting the post in S3
-              Logger.error(createLog(ErrorCode.AWS_ERROR, `Post: ${postKey}.`, S3DeletingErr));
-              return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, S3DeletingErr, null));
-            });
+        .then((deletedPostsResponse) => {
+          // post deleted
+          return res.status(HttpStatus.OK).json(
+            response(
+              {
+                deletedPostsResponse,
+                numLikedPostDocumentsDeleted,
+                numSavedPostDocumentsDeleted,
+                numReportedPostDocumentsDeleted,
+              },
+              null,
+              null,
+            ),
+          );
         })
-        .catch((S3FindingErr: unknown) => {
-          // error finding the post in S3
-          Logger.error(createLog(ErrorCode.AWS_ERROR, `Post: ${postKey}.`, S3FindingErr));
-          return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, S3FindingErr, null));
+        .catch((S3DeletingErr: unknown) => {
+          // error deleting the post in S3
+          Logger.error(createLog(ErrorCode.AWS_ERROR, `Post: ${postKey}.`, S3DeletingErr));
+          return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, S3DeletingErr, null));
         });
     })
     .catch((userErr: MongooseError) => {

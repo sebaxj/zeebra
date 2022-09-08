@@ -984,29 +984,39 @@ export const deleteUser = async (req: Request, res: Response) => {
                     });
                     const s3 = new AWS.S3();
 
+                    // construct array of post keys to delete
+                    const postKeys: AWS.S3.ObjectIdentifier[] = [];
+                    for (let i = 0; i < userPosts.length; i++) {
+                      postKeys.push({ Key: userPosts[i].media.split('/').pop() });
+                      postKeys.push({ Key: userPosts[i].media.split('/').pop().replace('-50', '-250') });
+                      postKeys.push({ Key: userPosts[i].media.split('/').pop().replace('-50', '-500') });
+                      postKeys.push({ Key: userPosts[i].media.split('/').pop().replace('-50', '-1000') });
+                    }
+
+                    // paramaters for deleting posts
                     const deletePostsParams: AWS.S3.DeleteObjectsRequest = {
                       Bucket: AWS_POSTS_BUCKET,
                       Delete: {
-                        Objects: userPosts.map((post: any) => {
-                          return { Key: post.media.split('/').pop() as string };
-                        }),
+                        Objects: postKeys,
                       },
                     };
 
+                    // delete posts
                     s3.deleteObjects(deletePostsParams)
                       .promise()
-                      .then(() => {
+                      .then((deletedPostsResponse) => {
                         const params: AWS.S3.Types.HeadObjectRequest = {
                           Bucket: AWS_PROFILE_PICTURE_BUCKET,
                           Key: profilePictureKey,
                         };
 
+                        // find and delete profile picture
                         s3.headObject(params)
                           .promise()
                           .then(() => {
                             s3.deleteObject(params)
                               .promise()
-                              .then(() => {
+                              .then((deletedProfilePictureResponse) => {
                                 // post deleted
                                 return res
                                   .status(HttpStatus.OK)
@@ -1015,6 +1025,8 @@ export const deleteUser = async (req: Request, res: Response) => {
                                     response(
                                       {
                                         deletedUser,
+                                        deletedProfilePictureResponse,
+                                        deletedPostsResponse,
                                         numRelationshipsDeleted,
                                         numPostsDeleted,
                                         numLikedPostDocumentsDeleted,
@@ -1044,6 +1056,7 @@ export const deleteUser = async (req: Request, res: Response) => {
                                     response(
                                       {
                                         deletedUser,
+                                        deletedPostsResponse,
                                         numRelationshipsDeleted,
                                         numPostsDeleted,
                                         numLikedPostDocumentsDeleted,
@@ -1069,6 +1082,7 @@ export const deleteUser = async (req: Request, res: Response) => {
                                 response(
                                   {
                                     deletedUser,
+                                    deletedPostsResponse,
                                     numRelationshipsDeleted,
                                     numPostsDeleted,
                                     numLikedPostDocumentsDeleted,
