@@ -191,7 +191,7 @@ export const getAllPosts = (req: Request, res: Response) => {
   const queryParameters = {
     owner: req.query.user as string,
     tags: (req.query.filter as string) ? { $in: (req.query.filter as string).split(' ') } : null,
-    location: req.query.location as string,
+    location: (req.query.location as string).toUpperCase(),
   };
 
   // filter out null or undefined values
@@ -262,10 +262,10 @@ export const getAllPosts = (req: Request, res: Response) => {
           return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, userRelationshipErr.message, null));
         });
     })
-    .catch((postErr: MongooseError) => {
+    .catch((postsErr: MongooseError) => {
       // error finding the posts
-      Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Query: ${queryParameters}.`, postErr));
-      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, postErr.message, null));
+      Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Query: ${queryParameters}.`, postsErr));
+      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, postsErr.message, null));
     });
 };
 
@@ -279,7 +279,7 @@ export const getLikedPosts = (req: Request, res: Response) => {
     match: {},
   };
   (req.query.filter as string) ? (queryParameters.match.tags = { $in: (req.query.filter as string).split(' ') }) : {};
-  (req.query.location as string) ? (queryParameters.match.location = req.query.location as string) : {};
+  (req.query.location as string) ? (queryParameters.match.location = (req.query.location as string).toUpperCase()) : {};
   if (Object.keys(queryParameters.match).length === 0) delete queryParameters.match;
 
   // get the liked posts for the current user with filters
@@ -313,7 +313,7 @@ export const getSavedPosts = (req: Request, res: Response) => {
     match: {},
   };
   (req.query.filter as string) ? (queryParameters.match.tags = { $in: (req.query.filter as string).split(' ') }) : {};
-  (req.query.location as string) ? (queryParameters.match.location = req.query.location as string) : {};
+  (req.query.location as string) ? (queryParameters.match.location = (req.query.location as string).toUpperCase()) : {};
   if (Object.keys(queryParameters.match).length === 0) delete queryParameters.match;
 
   // get the saved posts for the current user with filters

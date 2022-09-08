@@ -38,11 +38,11 @@ export function uploadMedia(keyName: string) {
  * @param bucket - AWS bucket name
  */
 export function sharpifyAndUpload(bucket: string) {
-  return (req: any, res: Response, next: () => void): void | Response => {
+  return (req: any, res: Response, next: (error?: any) => void): void | Response => {
     // TODO: create interface for req which extends Express.Request
     if (req.file === undefined) {
       Logger.error(createLog('No file provided from Multer.', req, null));
-      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response('No file provided from Multer.', null, null));
+      return res.status(HttpStatus.BAD_REQUEST).json(response(null, 'No file provided from Multer.', null));
     }
 
     // sizes to resize image to
