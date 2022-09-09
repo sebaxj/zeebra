@@ -27,7 +27,7 @@ export interface IToken {
 
 const tokenSchema: Schema<IToken> = new Schema<IToken>(
   {
-    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: { unique: true } },
+    userId: { type: Schema.Types.ObjectId, ref: 'users', required: true, index: { unique: true } },
     token: { type: String, required: true },
     createdAt: { type: Date, default: Date.now, expires: 3600 },
   },

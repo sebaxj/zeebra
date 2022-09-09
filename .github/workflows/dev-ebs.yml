@@ -56,7 +56,7 @@ jobs:
       - name: Generate deployment package
         run: |-
           cd src/apps/api
-          zip -r deploy.zip * .[^.]* -x "**node_modules**"
+          zip -r deploy.zip * .[^.]* -x "**node_modules**" "jest.config.js" ".env" ".eslintignore" ".eslintrc.js" ".turbo/*" "src/*" "tsconfig.json" "nodemon.json" "logs/*"
 
       - name: Get timestamp
         uses: gerred/actions/current-time@master

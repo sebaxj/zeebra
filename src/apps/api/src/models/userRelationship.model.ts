@@ -20,8 +20,8 @@ export interface IUserRelationship {
 
 const userRelationshipSchema: Schema<IUserRelationship> = new Schema<IUserRelationship>(
   {
-    primaryUserId: { type: Schema.Types.ObjectId, ref: 'User', index: true },
-    secondaryUserId: { type: Schema.Types.ObjectId, ref: 'User', index: true },
+    primaryUserId: { type: Schema.Types.ObjectId, ref: 'users', index: true },
+    secondaryUserId: { type: Schema.Types.ObjectId, ref: 'users', index: true },
     pending: { type: Boolean, default: false },
     following: { type: Boolean, default: false },
     blocked: { type: Boolean, default: false },
@@ -29,7 +29,7 @@ const userRelationshipSchema: Schema<IUserRelationship> = new Schema<IUserRelati
   { timestamps: true },
 );
 
-// User Relationship compound indexs
+// User Relationship compound indexes
 userRelationshipSchema.index({ primaryUserId: 1, updatedAt: -1 }, { unique: true });
 userRelationshipSchema.index({ secondaryUserId: 1, updatedAt: -1 }, { unique: true });
 userRelationshipSchema.index({ secondaryUserId: 1, pending: 1 }, { unique: true });
