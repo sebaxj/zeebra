@@ -8,6 +8,7 @@ import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import morganMiddleware from './middleware/morgan.middleware';
 import { Logger } from './utils/logger';
+import helment from 'helmet';
 
 // Express instance: 'app'
 export const app = express();
@@ -17,6 +18,9 @@ export const app = express();
 app.use(bodyParser.urlencoded({ extended: true }));
 // parse requests of content-type - application/json
 app.use(express.json());
+
+// secure HTTP headers
+app.use(helment());
 
 // use morgan to log requests
 app.use(morganMiddleware);
