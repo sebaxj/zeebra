@@ -9,6 +9,8 @@ import cookieParser from 'cookie-parser';
 import morganMiddleware from './middleware/morgan.middleware';
 import { Logger } from './utils/logger';
 import helment from 'helmet';
+import hpp from 'hpp';
+import csurf from 'csurf';
 
 // Express instance: 'app'
 export const app = express();
@@ -21,6 +23,12 @@ app.use(express.json());
 
 // secure HTTP headers
 app.use(helment());
+
+// prevent HTTP parameter pollution
+app.use(hpp());
+
+// use csurf to protect against CSFR attacks
+app.use(csurf({ cookie: true }));
 
 // use morgan to log requests
 app.use(morganMiddleware);
