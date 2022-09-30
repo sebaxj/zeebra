@@ -1,25 +1,42 @@
 // import packages
 import dotenv from 'dotenv';
 dotenv.config();
-import express from 'express';
+import express, { Request, Response } from 'express';
 import mongoose, { MongooseError } from 'mongoose';
 import bodyParser from 'body-parser';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import morganMiddleware from './middleware/morgan.middleware';
-import { Logger } from './utils/logger';
+import { createLog, Logger } from './utils/logger';
 import helment from 'helmet';
 import hpp from 'hpp';
 import csurf from 'csurf';
+import tooBusy from 'toobusy-js';
+import expressSession from 'express-session';
 
 // Express instance: 'app'
 export const app = express();
 
 // body parser to parse requests and responses
 // parse requests of content-type - application/x-www-form-urlencoded
-app.use(bodyParser.urlencoded({ extended: true }));
+app.use(bodyParser.urlencoded({ extended: true, limit: '1kb' }));
 // parse requests of content-type - application/json
-app.use(express.json());
+app.use(express.json({ limit: '1kb' }));
+
+// manage session cookies
+app.use(
+  expressSession({
+    secret: process.env.EXPRESS_SESSION_SECRET as string,
+    cookie: {
+      httpOnly: true,
+      secure: true,
+      domain: 'the-map-project.com',
+      path: '/',
+      // Cookie will expire in 1 hour from when it's generated
+      expires: new Date(Date.now() + 60 * 60 * 1000),
+    },
+  }),
+);
 
 // use cookie-parser to parse cookies
 app.use(cookieParser());
@@ -31,10 +48,13 @@ app.use(helment());
 app.use(hpp());
 
 // use csurf to protect against CSFR attacks
-app.use(csurf({ cookie: { httpOnly: true, sameSite: 'strict' } }));
+app.use(csurf({ cookie: { httpOnly: true, sameSite: 'strict', secure: true } }));
 
 // use morgan to log requests
 app.use(morganMiddleware);
+
+// reduce fingerprinting
+app.disable('x-powered-by');
 
 // cors options and initialization
 const corsOptions = {
@@ -47,6 +67,18 @@ import indexRoutes from './routes/index.routes';
 import userRoutes from './routes/user.routes';
 import postRoutes from './routes/posts.routes';
 import commentRoutes from './routes/comment.routes';
+import { ErrorCode, HttpStatus } from './utils/constants';
+import { response } from './interfaces/responseDto.interface';
+
+// middleware which blocks requests when we're too busy
+app.use(function (req: Request, res: Response, next) {
+  if (tooBusy()) {
+    Logger.error(createLog(ErrorCode.SERVER_UNAVAILABLE, req.body, null));
+    return res.status(HttpStatus.SERVER_UNAVAILABLE).json(response(null, ErrorCode.SERVER_UNAVAILABLE, null));
+  } else {
+    next();
+  }
+});
 
 // send fetch requests to the router
 app.use('/', indexRoutes);

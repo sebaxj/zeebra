@@ -39,6 +39,7 @@ export enum HttpStatus {
   UNAUTHORIZED = 401,
   FORBIDDEN = 403,
   INTERNAL_SERVER_ERROR = 500,
+  SERVER_UNAVAILABLE = 503,
 }
 
 /**
@@ -56,6 +57,7 @@ export enum ErrorCode {
   AWS_ERROR = 'AWS error.',
   UNAUTHORIZED_ERROR = 'Error: Unauthorized. No token found.',
   BLOCKED_ERROR = 'Error: Blocked. User is blocked or private.',
+  SERVER_UNAVAILABLE = 'Error: Server unavailable.',
 }
 
 /**
