@@ -21,6 +21,9 @@ app.use(bodyParser.urlencoded({ extended: true }));
 // parse requests of content-type - application/json
 app.use(express.json());
 
+// use cookie-parser to parse cookies
+app.use(cookieParser());
+
 // secure HTTP headers
 app.use(helment());
 
@@ -28,13 +31,10 @@ app.use(helment());
 app.use(hpp());
 
 // use csurf to protect against CSFR attacks
-app.use(csurf({ cookie: true }));
+app.use(csurf({ cookie: { httpOnly: true, sameSite: 'strict' } }));
 
 // use morgan to log requests
 app.use(morganMiddleware);
-
-// use cookie-parser to parse cookies
-app.use(cookieParser());
 
 // cors options and initialization
 const corsOptions = {
