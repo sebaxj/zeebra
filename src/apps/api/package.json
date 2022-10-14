@@ -6,7 +6,7 @@
     "build": "tsc",
     "start:local": "tsc && node build/start.js",
     "start": "node build/start.js",
-    "dev": "nodemon src/start.ts",
+    "dev": "nodemon --exec 'node --inspect=0.0.0.0:9229 --require ts-node/register src/start.ts'",
     "lint": "eslint './**/*.{js,jsx,ts,tsx}'",
     "lint-fix": "eslint --fix './**/*.{js,jsx,ts,tsx}'",
     "debug": "ts-node src/start.ts",
