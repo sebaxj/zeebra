@@ -1,9 +1,9 @@
 {
-    "verbose": "true",
-    "colours": "true",
-    "execMap": {
-        "ts": "ts-node"
-    },
-    "ignore": ["node_modules"],
-    "watch": ["src/**/*", "src/start.ts"]
+  "verbose": "true",
+  "colours": "true",
+  "execMap": {
+    "ts": "node --inspect=0.0.0.0:9229 --require ts-node/register src/start.ts"
+  },
+  "ignore": ["node_modules"],
+  "watch": ["src/**/*", "src/start.ts"]
 }

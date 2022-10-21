@@ -10,9 +10,10 @@ import morganMiddleware from './middleware/morgan.middleware';
 import { createLog, Logger } from './utils/logger';
 import helment from 'helmet';
 import hpp from 'hpp';
-import csurf from 'csurf';
+// import csurf from 'csurf';
 import tooBusy from 'toobusy-js';
 import expressSession from 'express-session';
+import { CloudfrontService } from './services/cloudfront.service';
 
 // Express instance: 'app'
 export const app = express();
@@ -47,8 +48,9 @@ app.use(helment());
 // prevent HTTP parameter pollution
 app.use(hpp());
 
+// TODO: enable this
 // use csurf to protect against CSFR attacks
-app.use(csurf({ cookie: { httpOnly: true, sameSite: 'strict', secure: true } }));
+// app.use(csurf({ cookie: { httpOnly: true, sameSite: 'strict', secure: true } }));
 
 // use morgan to log requests
 app.use(morganMiddleware);
@@ -61,6 +63,15 @@ const corsOptions = {
   origin: 'http://localhost:8080',
 };
 app.use(cors(corsOptions));
+
+// TODO: remove
+// TEST
+const test = async () => {
+  const cloudFront = new CloudfrontService();
+  const singedCookie = await cloudFront.getSignedCookie('d3diwyavrqt8mp.cloudfront.net');
+  console.log({ singedCookie });
+};
+test();
 
 // import routes
 import indexRoutes from './routes/index.routes';
