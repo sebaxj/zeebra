@@ -942,7 +942,7 @@ export const deleteUser = async (req: Request, res: Response) => {
                     const numRelationshipsDeleted = await UserRelationship.deleteMany({
                       primaryUserId: currentUser._id,
                     }).exec();
-                    const userPosts: IPost[] | any = await Post.find({ owner: currentUser._id }, '_id media')
+                    const userPosts: IPost[] | any = await Post.find({ owner: currentUser._id }, '_id mediaKey')
                       .lean()
                       .exec();
                     const userPostIds = userPosts
@@ -974,10 +974,10 @@ export const deleteUser = async (req: Request, res: Response) => {
                     // construct array of post keys to delete
                     const postKeys: AWS.S3.ObjectIdentifier[] = [];
                     for (let i = 0; i < userPosts.length; i++) {
-                      postKeys.push({ Key: userPosts[i].media.split('/').pop() });
-                      postKeys.push({ Key: userPosts[i].media.split('/').pop().replace('-50', '-250') });
-                      postKeys.push({ Key: userPosts[i].media.split('/').pop().replace('-50', '-500') });
-                      postKeys.push({ Key: userPosts[i].media.split('/').pop().replace('-50', '-1000') });
+                      postKeys.push({ Key: userPosts[i].mediaKey + '-50' });
+                      postKeys.push({ Key: userPosts[i].mediaKey + '-250' });
+                      postKeys.push({ Key: userPosts[i].mediaKey + '-500' });
+                      postKeys.push({ Key: userPosts[i].mediaKey + '-1000' });
                     }
 
                     // paramaters for deleting posts

@@ -2,12 +2,21 @@ import sharp from 'sharp';
 import dotenv from 'dotenv';
 import { createLog, Logger } from '../utils/logger';
 import multer from 'multer';
-import { AWS_ACL, AWS_REGION, ErrorCode, HttpStatus } from '../utils/constants';
+import { ErrorCode, HttpStatus } from '../utils/constants';
 import { response } from '../interfaces/responseDto.interface';
 import { Response } from 'express';
-import AWS, { AWSError } from 'aws-sdk';
+import { AWSError } from 'aws-sdk';
 import { S3Service } from '../services/s3.service';
+import { randomUUID } from 'crypto';
 dotenv.config();
+
+// image resize options
+enum ResizeOptions {
+  SMALL50 = 50,
+  MEDIUM250 = 250,
+  LARGE500 = 500,
+  LARGE1000 = 1000,
+}
 
 // s3 upload service
 const s3Service = new S3Service();
@@ -50,10 +59,15 @@ export function sharpifyAndUpload(bucket: string) {
     }
 
     // sizes to resize image to
-    const imageSizes: number[] = [50, 250, 500, 1000];
+    const imageSizes: number[] = [
+      ResizeOptions.SMALL50,
+      ResizeOptions.MEDIUM250,
+      ResizeOptions.LARGE500,
+      ResizeOptions.LARGE1000,
+    ];
 
-    // base key for images in S3
-    const imageBaseKey: string = Date.now().toString() + Math.round(Math.random() * 1e9).toString();
+    // UUID for key
+    const imageBaseKey: string = randomUUID().toString();
 
     // resize and format the image
     for (let i = 0; i < imageSizes.length; i++) {
@@ -61,27 +75,23 @@ export function sharpifyAndUpload(bucket: string) {
         .resize(imageSizes[i], imageSizes[i])
         .toFormat('webp')
         .toBuffer()
-        .then((buffer) => {
+        .then((buffer: Buffer) => {
           // upload buffer to S3
-
-          AWS.config.update({
-            region: AWS_REGION,
-            accessKeyId: process.env.AWS_ACCESS_KEY_ID as string,
-            secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY as string,
-          });
-          const s3 = new AWS.S3();
-          s3.upload({
-            Body: buffer,
-            ACL: AWS_ACL,
-            Bucket: bucket,
-            ContentType: 'image/webp',
-            Key: imageBaseKey + '-' + imageSizes[i],
-          })
-            .promise()
-            .then((data) => {
+          const key: string = imageBaseKey + '-' + imageSizes[i];
+          s3Service
+            .uploadToS3({
+              Bucket: bucket,
+              Key: key,
+              ContentType: 'image/webp',
+              Body: buffer,
+            })
+            .then(() => {
               // set the file location in the request body
-              if (i === 0) req.file.location = data.Location;
-              if (i === 3) next();
+              req.file.location = key;
+              if (i === 3) {
+                req.file.location = key.split('-').slice(0, -1).join('-');
+                next();
+              }
             })
             .catch((S3UploadinigErr: AWSError) => {
               // error deleting the post in S3
@@ -89,8 +99,8 @@ export function sharpifyAndUpload(bucket: string) {
               return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, S3UploadinigErr.message, null));
             });
         })
-        .catch((sharpErr: any) => {
-          Logger.error(createLog('Error parsing the image with Sharp.', sharpErr, null));
+        .catch((sharpErr: unknown) => {
+          Logger.error(createLog('Error parsing the image with Sharp.', sharpErr as string, null));
           return res
             .status(HttpStatus.INTERNAL_SERVER_ERROR)
             .json(response('Error parsing the image with Sharp.', sharpErr, null));

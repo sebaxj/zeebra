@@ -9,7 +9,7 @@ import { User } from './user.model';
 // Post interface
 export interface IPost {
   _id?: Schema.Types.ObjectId;
-  media?: string;
+  mediaKey?: string;
   owner: Schema.Types.ObjectId;
   caption?: string;
   location: string;
@@ -22,7 +22,7 @@ export interface IPost {
 
 export const postSchema: Schema<IPost> = new Schema<IPost>(
   {
-    media: { type: String, required: true },
+    mediaKey: { type: String, required: true },
     owner: { type: Schema.Types.ObjectId, ref: 'users', required: true, index: { unique: false } },
     caption: { type: String, required: false },
     location: { type: String, required: true, uppercase: true, index: true },

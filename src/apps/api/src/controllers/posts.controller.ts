@@ -95,7 +95,7 @@ export const createPost = (req: any, res: Response) => {
 
   // else, create a new post
   const newPost: HydratedDocument<IPost> = new Post({
-    media: req.file.location,
+    mediaKey: req.file.location,
     owner: req.body.owner,
     location: req.body.location,
     tags: req.body.tags,
@@ -545,9 +545,6 @@ export const deletePost = (req: Request, res: Response) => {
       const numSavedPostDocumentsDeleted = await SavedPost.deleteMany({ postId: post._id }).exec();
       const numReportedPostDocumentsDeleted = await ReportedPost.deleteMany({ postId: post._id }).exec();
 
-      // extract post Key for S3
-      const postKey: string = post.media.split('/').pop();
-
       // delete the post from AWS
       AWS.config.update({
         region: AWS_REGION,
@@ -559,10 +556,10 @@ export const deletePost = (req: Request, res: Response) => {
         Bucket: AWS_POSTS_BUCKET,
         Delete: {
           Objects: [
-            { Key: postKey },
-            { Key: postKey.replace('-50', '-250') },
-            { Key: postKey.replace('-50', '-500') },
-            { Key: postKey.replace('-50', '-1000') },
+            { Key: post.mediaKey + '-50' },
+            { Key: post.mediaKey + '-250' },
+            { Key: post.mediaKey + '-500' },
+            { Key: post.mediaKey + '-1000' },
           ],
         },
       };
@@ -586,7 +583,7 @@ export const deletePost = (req: Request, res: Response) => {
         })
         .catch((S3DeletingErr: unknown) => {
           // error deleting the post in S3
-          Logger.error(createLog(ErrorCode.AWS_ERROR, `Post: ${postKey}.`, S3DeletingErr));
+          Logger.error(createLog(ErrorCode.AWS_ERROR, `Post: ${post.mediaKey}.`, S3DeletingErr));
           return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, S3DeletingErr, null));
         });
     })
