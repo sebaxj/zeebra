@@ -6,7 +6,11 @@ import { AWS_ACL, AWS_REGION, ErrorCode, HttpStatus } from '../utils/constants';
 import { response } from '../interfaces/responseDto.interface';
 import { Response } from 'express';
 import AWS, { AWSError } from 'aws-sdk';
+import { S3Service } from '../services/s3.service';
 dotenv.config();
+
+// s3 upload service
+const s3Service = new S3Service();
 
 /* Multer middleware to verfiy that the file is an image
  * @param: req - Express request object
@@ -59,6 +63,7 @@ export function sharpifyAndUpload(bucket: string) {
         .toBuffer()
         .then((buffer) => {
           // upload buffer to S3
+
           AWS.config.update({
             region: AWS_REGION,
             accessKeyId: process.env.AWS_ACCESS_KEY_ID as string,

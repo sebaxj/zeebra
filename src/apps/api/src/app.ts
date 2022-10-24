@@ -13,14 +13,15 @@ import hpp from 'hpp';
 // import csurf from 'csurf';
 import tooBusy from 'toobusy-js';
 import expressSession from 'express-session';
-import { CloudfrontService } from './services/cloudfront.service';
+import { ErrorCode, HttpStatus } from './utils/constants';
+import { response } from './interfaces/responseDto.interface';
 
 // Express instance: 'app'
 export const app = express();
 
 // body parser to parse requests and responses
 // parse requests of content-type - application/x-www-form-urlencoded
-app.use(bodyParser.urlencoded({ extended: true, limit: '1kb' }));
+app.use(bodyParser.urlencoded({ extended: true, limit: '1mb' }));
 // parse requests of content-type - application/json
 app.use(express.json({ limit: '1kb' }));
 
@@ -64,22 +65,11 @@ const corsOptions = {
 };
 app.use(cors(corsOptions));
 
-// TODO: remove
-// TEST
-const test = async () => {
-  const cloudFront = new CloudfrontService();
-  const singedCookie = await cloudFront.getSignedCookie('d3diwyavrqt8mp.cloudfront.net');
-  console.log({ singedCookie });
-};
-test();
-
 // import routes
 import indexRoutes from './routes/index.routes';
 import userRoutes from './routes/user.routes';
 import postRoutes from './routes/posts.routes';
 import commentRoutes from './routes/comment.routes';
-import { ErrorCode, HttpStatus } from './utils/constants';
-import { response } from './interfaces/responseDto.interface';
 
 // middleware which blocks requests when we're too busy
 app.use(function (req: Request, res: Response, next) {
@@ -101,7 +91,7 @@ app.use('/comment', commentRoutes);
 // create mongoose connection to MongoDB
 mongoose
   .connect(process.env.MONGO_CONN_URL as string, {
-    connectTimeoutMS: 3000, // timeout after 3 seconds
+    connectTimeoutMS: 3000, // timeout after 3 seconds TODO: fix magic number
   })
   .then(() => {
     // check for successful connection to db
