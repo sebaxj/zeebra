@@ -14,15 +14,7 @@ import { response } from '../interfaces/responseDto.interface';
 import { signJWT } from '../middleware/user.auth';
 import { HydratedDocument, MongooseError } from 'mongoose';
 import 'dotenv/config';
-import {
-  SALT_WORK_FACTOR,
-  HttpStatus,
-  MAX_COOKIE_AGE,
-  ErrorCode,
-  AWS_REGION,
-  AWS_PROFILE_PICTURE_BUCKET,
-  AWS_POSTS_BUCKET,
-} from '../utils/constants';
+import { SALT_WORK_FACTOR, HttpStatus, MAX_COOKIE_AGE, ErrorCode, AWS_REGION, AWS_S3_BUCKET } from '../utils/constants';
 import * as bcrypt from 'bcrypt';
 import crypto from 'crypto';
 import { sendEmail } from '../utils/emailer';
@@ -198,8 +190,8 @@ export const updateProfilePicture = async (req: any, res: Response) => {
       });
       const s3 = new AWS.S3();
       const params: AWS.S3.Types.HeadObjectRequest = {
-        Bucket: AWS_PROFILE_PICTURE_BUCKET,
-        Key: user.profilePicture.split('/').pop(),
+        Bucket: AWS_S3_BUCKET,
+        Key: 'profile-pictures/' + user.profilePicture.split('/').pop(),
       };
 
       let deletedObject: any;
@@ -974,15 +966,15 @@ export const deleteUser = async (req: Request, res: Response) => {
                     // construct array of post keys to delete
                     const postKeys: AWS.S3.ObjectIdentifier[] = [];
                     for (let i = 0; i < userPosts.length; i++) {
-                      postKeys.push({ Key: userPosts[i].mediaKey + '-50' });
-                      postKeys.push({ Key: userPosts[i].mediaKey + '-250' });
-                      postKeys.push({ Key: userPosts[i].mediaKey + '-500' });
-                      postKeys.push({ Key: userPosts[i].mediaKey + '-1000' });
+                      postKeys.push({ Key: 'posts/' + userPosts[i].mediaKey + '-50' });
+                      postKeys.push({ Key: 'posts/' + userPosts[i].mediaKey + '-250' });
+                      postKeys.push({ Key: 'posts/' + userPosts[i].mediaKey + '-500' });
+                      postKeys.push({ Key: 'posts/' + userPosts[i].mediaKey + '-1000' });
                     }
 
                     // paramaters for deleting posts
                     const deletePostsParams: AWS.S3.DeleteObjectsRequest = {
-                      Bucket: AWS_POSTS_BUCKET,
+                      Bucket: AWS_S3_BUCKET,
                       Delete: {
                         Objects: postKeys,
                       },
@@ -993,8 +985,8 @@ export const deleteUser = async (req: Request, res: Response) => {
                       .promise()
                       .then((deletedPostsResponse) => {
                         const params: AWS.S3.Types.HeadObjectRequest = {
-                          Bucket: AWS_PROFILE_PICTURE_BUCKET,
-                          Key: profilePictureKey,
+                          Bucket: AWS_S3_BUCKET,
+                          Key: 'profile-pictures/' + profilePictureKey,
                         };
 
                         // find and delete profile picture

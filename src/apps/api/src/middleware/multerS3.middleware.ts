@@ -2,7 +2,7 @@ import sharp from 'sharp';
 import dotenv from 'dotenv';
 import { createLog, Logger } from '../utils/logger';
 import multer from 'multer';
-import { ErrorCode, HttpStatus } from '../utils/constants';
+import { AWS_S3_BUCKET, ErrorCode, HttpStatus } from '../utils/constants';
 import { response } from '../interfaces/responseDto.interface';
 import { Response } from 'express';
 import { AWSError } from 'aws-sdk';
@@ -67,7 +67,7 @@ export function sharpifyAndUpload(bucket: string) {
     ];
 
     // UUID for key
-    const imageBaseKey: string = randomUUID().toString();
+    const baseKey: string = randomUUID().toString();
 
     // resize and format the image
     for (let i = 0; i < imageSizes.length; i++) {
@@ -77,19 +77,17 @@ export function sharpifyAndUpload(bucket: string) {
         .toBuffer()
         .then((buffer: Buffer) => {
           // upload buffer to S3
-          const key: string = imageBaseKey + '-' + imageSizes[i];
           s3Service
             .uploadToS3({
-              Bucket: bucket,
-              Key: key,
+              Bucket: AWS_S3_BUCKET,
+              Key: bucket + baseKey + '-' + imageSizes[i],
               ContentType: 'image/webp',
               Body: buffer,
             })
             .then(() => {
               // set the file location in the request body
-              req.file.location = key;
               if (i === 3) {
-                req.file.location = key.split('-').slice(0, -1).join('-');
+                req.file.location = baseKey;
                 next();
               }
             })

@@ -62,8 +62,8 @@ export class CloudfrontService {
     return new Promise((resolve, reject) => {
       // edit files to contain correct path format
       files.forEach((file, index) => {
-        files[index] = '/' + file;
-      })
+        files[index] = '/posts/' + file;
+      });
       const params = {
         DistributionId: distributionId,
         InvalidationBatch: {

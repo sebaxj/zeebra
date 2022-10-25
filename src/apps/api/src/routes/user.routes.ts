@@ -3,7 +3,6 @@ import { Router } from 'express';
 import * as userController from '../controllers/user.controller';
 import { userAuthenticator, userSelfAuthenticator } from '../middleware/user.auth';
 import { uploadMedia, sharpifyAndUpload } from '../middleware/multerS3.middleware';
-import { AWS_PROFILE_PICTURE_BUCKET } from '../utils/constants';
 
 // routes
 const router = Router();
@@ -33,7 +32,7 @@ router.get('/logout', userController.logoutUser);
 //--------
 router.put(
   '/:username/profile-picture',
-  [userSelfAuthenticator, uploadMedia('profilePicture'), sharpifyAndUpload(AWS_PROFILE_PICTURE_BUCKET)],
+  [userSelfAuthenticator, uploadMedia('profilePicture'), sharpifyAndUpload('profile-pictures/')],
   userController.updateProfilePicture,
 );
 

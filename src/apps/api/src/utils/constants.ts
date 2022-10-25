@@ -71,11 +71,6 @@ export const AWS_REGION = 'us-east-1';
 export const AWS_ACL = 'public-read';
 
 /**
- * AWS S3 Posts bucket name
+ * AWS S3 bucket name
  */
-export const AWS_POSTS_BUCKET = 'the-map-project-posts';
-
-/**
- * AWS S3 Profile Picture bucket name
- */
-export const AWS_PROFILE_PICTURE_BUCKET = 'the-map-project-profile-picture';
+export const AWS_S3_BUCKET = 'the-map-project-production';

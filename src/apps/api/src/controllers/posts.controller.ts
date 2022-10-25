@@ -3,7 +3,7 @@
  * These are used in 'post.router.ts' for the corresponsing functions
  * to each CRUD request.
  */
-import { HttpStatus, ErrorCode, AWS_REGION, AWS_POSTS_BUCKET } from '../utils/constants';
+import { HttpStatus, ErrorCode, AWS_REGION, AWS_S3_BUCKET } from '../utils/constants';
 import { Request, Response } from 'express';
 import { response } from '../interfaces/responseDto.interface';
 import { IPost, Post } from '../models/post.model';
@@ -564,13 +564,13 @@ export const deletePost = (req: Request, res: Response) => {
       });
       const s3 = new AWS.S3();
       const params: AWS.S3.DeleteObjectsRequest = {
-        Bucket: AWS_POSTS_BUCKET,
+        Bucket: AWS_S3_BUCKET,
         Delete: {
           Objects: [
-            { Key: postKeys[0] as string },
-            { Key: postKeys[1] as string },
-            { Key: postKeys[2] as string },
-            { Key: postKeys[3] as string },
+            { Key: ('posts/' + postKeys[0]) as string },
+            { Key: ('posts/' + postKeys[1]) as string },
+            { Key: ('posts/' + postKeys[2]) as string },
+            { Key: ('posts/' + postKeys[3]) as string },
           ],
         },
       };
@@ -599,19 +599,19 @@ export const deletePost = (req: Request, res: Response) => {
 
       // wait for both promises to resolve
       Promise.all([deletedPostResponse, cloudFrontResponse]).then((values) => {
-      return res.status(HttpStatus.OK).json(
-        response(
-          {
-            values,
-            numLikedPostDocumentsDeleted,
-            numSavedPostDocumentsDeleted,
-            numReportedPostDocumentsDeleted,
-          },
-          null,
-          null,
-        ),
-      );
-      })
+        return res.status(HttpStatus.OK).json(
+          response(
+            {
+              values,
+              numLikedPostDocumentsDeleted,
+              numSavedPostDocumentsDeleted,
+              numReportedPostDocumentsDeleted,
+            },
+            null,
+            null,
+          ),
+        );
+      });
     })
     .catch((userErr: MongooseError) => {
       // eror finding the post
