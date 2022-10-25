@@ -15,6 +15,11 @@ import { IUser, User } from '../models/user.model';
 import { ILikedPost, LikedPost } from '../models/likedPost.model';
 import { ISavedPost, SavedPost } from '../models/savedPost.model';
 import { IReportedPost, ReportedPost } from '../models/reportedPost.model';
+import { CloudfrontService } from '../services/cloudfront.service';
+import { PromiseResult } from 'aws-sdk/lib/request';
+
+// initialize CloudFront Service
+const cloudFrontService: CloudfrontService = new CloudfrontService();
 
 /**
  * Check for a blocked relationhsip either way between the post owner and the current user.
@@ -546,6 +551,12 @@ export const deletePost = (req: Request, res: Response) => {
       const numReportedPostDocumentsDeleted = await ReportedPost.deleteMany({ postId: post._id }).exec();
 
       // delete the post from AWS
+      const postKeys: string[] = [
+        post.mediaKey + '-50',
+        post.mediaKey + '-250',
+        post.mediaKey + '-500',
+        post.mediaKey + '-1000',
+      ];
       AWS.config.update({
         region: AWS_REGION,
         accessKeyId: process.env.AWS_ACCESS_KEY_ID as string,
@@ -556,36 +567,51 @@ export const deletePost = (req: Request, res: Response) => {
         Bucket: AWS_POSTS_BUCKET,
         Delete: {
           Objects: [
-            { Key: post.mediaKey + '-50' },
-            { Key: post.mediaKey + '-250' },
-            { Key: post.mediaKey + '-500' },
-            { Key: post.mediaKey + '-1000' },
+            { Key: postKeys[0] as string },
+            { Key: postKeys[1] as string },
+            { Key: postKeys[2] as string },
+            { Key: postKeys[3] as string },
           ],
         },
       };
 
-      s3.deleteObjects(params)
+      // delete objects from S3 and CloudFront concurrently
+      const deletedPostResponse: Promise<
+        PromiseResult<AWS.S3.DeleteObjectsOutput, AWS.AWSError> | Response<any, Record<string, any>>
+      > = s3
+        .deleteObjects(params)
         .promise()
-        .then((deletedPostsResponse) => {
-          // post deleted
-          return res.status(HttpStatus.OK).json(
-            response(
-              {
-                deletedPostsResponse,
-                numLikedPostDocumentsDeleted,
-                numSavedPostDocumentsDeleted,
-                numReportedPostDocumentsDeleted,
-              },
-              null,
-              null,
-            ),
-          );
-        })
         .catch((S3DeletingErr: unknown) => {
           // error deleting the post in S3
           Logger.error(createLog(ErrorCode.AWS_ERROR, `Post: ${post.mediaKey}.`, S3DeletingErr));
           return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, S3DeletingErr, null));
         });
+
+      // delete the post from CloudFront
+      const cloudFrontResponse: Promise<AWS.CloudFront.CreateInvalidationResult | Response<any, Record<string, any>>> =
+        cloudFrontService
+          .invalidateFiles(process.env.AWS_CLOUDFRONT_POSTS_PROD_ID as string, postKeys)
+          .catch((cloudFrontErr: unknown) => {
+            // error deleting the post in CloudFront
+            Logger.error(createLog(ErrorCode.AWS_ERROR, `Post: ${post.mediaKey}.`, cloudFrontErr));
+            return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, cloudFrontErr, null));
+          });
+
+      // wait for both promises to resolve
+      Promise.all([deletedPostResponse, cloudFrontResponse]).then((values) => {
+      return res.status(HttpStatus.OK).json(
+        response(
+          {
+            values,
+            numLikedPostDocumentsDeleted,
+            numSavedPostDocumentsDeleted,
+            numReportedPostDocumentsDeleted,
+          },
+          null,
+          null,
+        ),
+      );
+      })
     })
     .catch((userErr: MongooseError) => {
       // eror finding the post
