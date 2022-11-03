@@ -58,6 +58,7 @@ export enum ErrorCode {
   UNAUTHORIZED_ERROR = 'Error: Unauthorized. No token found.',
   BLOCKED_ERROR = 'Error: Blocked. User is blocked or private.',
   SERVER_UNAVAILABLE = 'Error: Server unavailable.',
+  UNABLE_TO_CREATE_USER = 'Error: Unable to create user.',
 }
 
 /**
