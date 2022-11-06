@@ -203,17 +203,20 @@ export const updateUser = async (req: Request, res: Response) => {
 //--------
 export const updatePassword = async (req: Request, res: Response) => {
   try {
-    // check that user is logged in
-    if (req.body.jwt.username !== req.params.username) {
-      // user not logged in
-      Logger.error(createLog(ErrorCode.VALIDATION_ERROR, `Username ${req.body.jwt.username}.`, null));
-      return res.status(HttpStatus.UNAUTHORIZED).json(response(null, ErrorCode.UNAUTHORIZED_ERROR, null));
-    }
-
     // update new password
-    const user = await userService.updateUserPassword(req);
+    const userResponseDomain: UserTypes.UserResponseDomain = await userService.updateUserPassword(
+      userMapper.userRequestDtoToDomain({
+        _id: req.body.jwt.id,
+        username: req.body.username,
+        password: req.body.password,
+      }),
+      req.body.oldPassword,
+    );
 
-    return res.status(HttpStatus.OK).json(response(user, null, null));
+    // return OK response
+    return res
+      .status(HttpStatus.OK)
+      .json(response(userMapper.UserResponseDomainToFullDto(userResponseDomain), null, null));
   } catch (err: unknown) {
     return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
   }

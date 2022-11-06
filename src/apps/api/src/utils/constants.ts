@@ -62,6 +62,7 @@ export enum ErrorCode {
   UNABLE_TO_UPDATE_USER = 'Error: Unable to update user.',
   INTERNAL_ERROR = 'Error: Internal server error.',
   INVALID_PASSWORD = 'Warning: Invalid password.',
+  DUPLICATE_PASSWORD = 'Warning: Duplicate password.',
 }
 
 /**

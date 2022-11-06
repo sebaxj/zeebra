@@ -59,22 +59,22 @@ router.post('/password-reset/request', userController.requestPasswordReset);
 //--------
 // POST '/:username/follow'
 //--------
-router.post('/:username/follow', [userAuthenticator], userController.followUser);
+router.post('/:username/follow', [userSelfAuthenticator], userController.followUser);
 
 //--------
 // PUT '/:username/unfollow'
 //--------
-router.put('/:username/unfollow', [userAuthenticator], userController.unfollowUser);
+router.put('/:username/unfollow', [userSelfAuthenticator], userController.unfollowUser);
 
 //--------
 // POST '/block/:username'
 //--------
-router.put('/:username/block', [userAuthenticator], userController.blockUser);
+router.put('/:username/block', [userSelfAuthenticator], userController.blockUser);
 
 //--------
 // PUT '/unblock/:username'
 //--------
-router.put('/:username/unblock', [userAuthenticator], userController.unblockUser);
+router.put('/:username/unblock', [userSelfAuthenticator], userController.unblockUser);
 
 //--------
 // GET '/:username'
@@ -84,7 +84,7 @@ router.get('/:username', [userAuthenticator], userController.getUser);
 //--------
 // POST '/:username/report'
 //--------
-router.post('/:username/report', [userAuthenticator], userController.reportUser);
+router.post('/:username/report', [userSelfAuthenticator], userController.reportUser);
 
 //--------
 // DELETE '/:username'

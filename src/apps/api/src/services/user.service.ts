@@ -36,6 +36,8 @@ export class UserService {
   ): Promise<UserTypes.UserResponseDomain> {
     return new Promise((resolve, reject) => {
       User.findOneAndUpdate(userIdentifiers, { $set: updates }, { runValidators: true, new: returnNew })
+        .lean()
+        .exec()
         .then((updatedUser: IUser | null) => {
           if (updatedUser === null) {
             Logger.error(createLog(ErrorCode.USER_NOT_FOUND, `Username ${userIdentifiers.username}.`, null));
@@ -59,6 +61,7 @@ export class UserService {
   private getUser(userIdentifiers: { _id?: string; username?: string }): Promise<UserTypes.UserResponseDomain> {
     return new Promise((resolve, reject) => {
       User.findOne(userIdentifiers)
+        .lean()
         .exec()
         .then((user: IUser | null) => {
           if (user === null) {
@@ -240,49 +243,48 @@ export class UserService {
 
   /**
    * Function to update a user password
-   * @param {} req
-   * @returns {Promise<IUser | null>}
+   * @param {UserRequestDto} userRequestDomain
+   * @param {string} newPassword
+   * @returns {Promise<UserResponseDomain>}
    */
-  updateUserPassword(req: any): Promise<IUser> {
+  updateUserPassword(
+    userRequestDomain: UserTypes.UserRequestDto,
+    newPassword: string,
+  ): Promise<UserTypes.UserResponseDomain> {
     return new Promise((resolve, reject) => {
-      try {
-        // get old password
-        this.getUser(req.body.username, 'password').then((currentUser: IUser) => {
-          // decrypt old password
-          // TODO: abstract to service
-          bcrypt.compare(req.body.password, currentUser.password.toString()).then((passwordValidated: boolean) => {
-            if (passwordValidated === false) {
-              // password validation failed
-              Logger.error(createLog(ErrorCode.VALIDATION_ERROR, `Username: ${req.params.username}.`, null));
-              reject(`Username: ${req.params.username}.`);
-            }
-            if (req.body.password === req.body.newPassword) {
-              // new and old password can't match
-              Logger.error(`New password can't match old password for user ${req.params.username}.`);
-              reject(`New password can't match old password for user ${req.params.username}.`);
-            }
-
-            // update password
-            (currentUser as any).set('password', req.body.newPassword);
-
-            // save the updated password
-            (currentUser as any).save().then((savedUser: IUser | null) => {
-              if (savedUser === null) {
-                Logger.error(
-                  createLog(ErrorCode.MONGOOSE_ERROR, `Username: ${req.params.username}.`, 'User not found'),
-                );
-                // FIXME:
-                throw new Error('User not found');
-                reject('User not found');
+      // get old password
+      this.getUser({ _id: userRequestDomain._id as string, username: userRequestDomain.username as string })
+        .then((userResponseDomain: UserTypes.UserResponseDomain) => {
+          // check if the password is validated
+          bcrypt
+            .compare(userRequestDomain.password as string, userResponseDomain.password as string)
+            .then((passwordValidated: boolean) => {
+              if (passwordValidated === false) {
+                // incorrect old password
+                Logger.warn(createLog(ErrorCode.INVALID_PASSWORD, userRequestDomain._id as string, null));
+                reject(ErrorCode.INVALID_PASSWORD);
               }
-              resolve(savedUser as IUser);
+
+              if (userRequestDomain.password === newPassword) {
+                // new password cannot be the same as the old password
+                Logger.warn(createLog(ErrorCode.DUPLICATE_PASSWORD, userRequestDomain._id as string, null));
+                reject(ErrorCode.DUPLICATE_PASSWORD);
+              }
+
+              // update the password
+              this.updateUserAndReturn(
+                { _id: userRequestDomain._id as string, username: userRequestDomain.username as string },
+                { password: newPassword },
+                true,
+              ).then((updatedUserDomain: UserTypes.UserResponseDomain) => {
+                resolve(updatedUserDomain);
+              });
             });
-          });
+        })
+        .catch((err: MongooseError | string) => {
+          Logger.error(createLog(ErrorCode.INTERNAL_ERROR, `User ID: ${userRequestDomain._id}`, err));
+          reject(err);
         });
-      } catch (err: unknown) {
-        Logger.error(createLog(ErrorCode.INTERNAL_ERROR, `Username: {req.username}`, err));
-        reject(err);
-      }
     });
   }
 }
