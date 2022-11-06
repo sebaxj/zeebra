@@ -11,7 +11,6 @@ import { UserRelationship } from '../models/userRelationship.model';
 import { Request, Response } from 'express';
 import { TypedRequestBody } from '../interfaces/typedRequest.interface';
 import { response } from '../interfaces/responseDto.interface';
-import { signJWT } from '../middleware/user.auth';
 import { HydratedDocument, MongooseError } from 'mongoose';
 import 'dotenv/config';
 import { SALT_WORK_FACTOR, HttpStatus, MAX_COOKIE_AGE, ErrorCode, AWS_REGION, AWS_S3_BUCKET } from '../utils/constants';
@@ -26,23 +25,36 @@ import { IPost, Post } from '../models/post.model';
 import AWS from 'aws-sdk';
 import { IReportedUser, ReportedUser } from '../models/reportedUser.model';
 import { UserService } from '../services/user.service';
-import { __blob } from 'aws-sdk/clients/pinpoint';
+import { UserMapper } from '../mappers/user.mapper';
+import { JwtService } from '../services/jwt.service';
+import { EmailService } from '../services/email.service';
 
 const userService = new UserService();
+const userMapper = new UserMapper();
+const jwtService = new JwtService();
+const emailService = new EmailService();
 
 //--------
 // POST '/register'
 //--------
-// TODO: fix request type
-export const createUser = async (req: any, res: Response) => {
+export const createUser = async (req: Request, res: Response) => {
   try {
+    // map the request body to the CreateNewUserDomain interface
+    const newUserDomain: UserTypes.CreateNewUserDomain = userMapper.createNewUserDtoToDomain({
+      username: req.body.username,
+      password: req.body.password,
+      email: req.body.email,
+      firstName: req.body.firstName,
+      lastName: req.body.lastName,
+      private: req.body.private || null,
+    });
+
     // create the user
-    const savedUser: IUser = await userService.createNewUser(req); // TODO: change object which is passed in
+    const savedUserDomain: UserTypes.UserResponseDomain = await userService.createNewUser(newUserDomain);
 
     // create the JWT
-    // TODO: abstract this to a service?
-    const token: string = signJWT(savedUser);
-    res.cookie('jwt', token, {
+    const jwtToken: string = jwtService.signJWT(savedUserDomain);
+    res.cookie('jwt', jwtToken, {
       httpOnly: true,
       secure: true,
       sameSite: 'strict',
@@ -50,24 +62,13 @@ export const createUser = async (req: any, res: Response) => {
     });
 
     // send email to user
-    // TODO: abstract this to a service
-    sendEmail(
-      savedUser.email,
-      'Welcome to the Social Network!',
-      `Welcome to the Social Network, ${savedUser.firstName}! Confirm your account here:<br> ${
-        process.env.BASE_URL + '/confirm-new?id=' + savedUser._id
-      }`,
-    )
-      .then(() => {
-        return res.status(HttpStatus.CREATED).json(response(savedUser, null, null));
-      })
-      .catch((err: undefined) => {
-        // error sending email
-        Logger.error(createLog(ErrorCode.SENDGRID_ERROR, `Username: ${savedUser.username}`, err));
-        // return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(savedUser, err, null));
-      });
+    await emailService.sendEmailToNewUser(savedUserDomain);
+
+    // return OK response
+    return res
+      .status(HttpStatus.CREATED)
+      .json(response(userMapper.UserResponseDomainToFullDto(savedUserDomain), null, null));
   } catch (err: unknown) {
-    Logger.error(createLog(ErrorCode.UNABLE_TO_CREATE_USER, `Unable to create user. See logs for detail.`, err));
     return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
   }
 };
@@ -75,7 +76,7 @@ export const createUser = async (req: any, res: Response) => {
 //--------
 // PUT: '/confirm-new'
 //--------
-export const confirmNewUser = (req: Request, res: Response) => {
+export const confirmNewUser = async (req: Request, res: Response) => {
   try {
     if (req.body.jwt.id !== req.query.id) {
       // current user and user id in query do not match
@@ -84,18 +85,14 @@ export const confirmNewUser = (req: Request, res: Response) => {
     }
 
     // update user
-    const updatedUser = userService.confirmNewUserEmail(req);
-
-    if (updatedUser === null) {
-      // user not found
-      Logger.error(createLog(ErrorCode.USER_NOT_FOUND, `User ID: ${req.body.jwt.id}.`, null));
-      return res
-        .status(HttpStatus.NOT_FOUND)
-        .json(response(null, `User _id ${req.body.jwt.id} could not be found.`, null));
-    }
+    const userResponseDomain: UserTypes.UserResponseDomain = await userService.confirmNewUserEmail(
+      userMapper.userRequestDtoToDomain({ _id: req.body.jwt.id }),
+    );
 
     // user found and updated
-    return res.status(HttpStatus.OK).json(response(updatedUser, null, null));
+    return res
+      .status(HttpStatus.OK)
+      .json(response(userMapper.UserResponseDomainToFullDto(userResponseDomain), null, null));
   } catch (err: unknown) {
     // error updating user
     return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
@@ -105,48 +102,26 @@ export const confirmNewUser = (req: Request, res: Response) => {
 //--------
 // GET '/login'
 //--------
-export const loginUser = async (
-  req: TypedRequestBody<{ username: string; password: string; jwt: string }>,
-  res: Response,
-) => {
+export const loginUser = async (req: Request, res: Response) => {
   try {
     // attempt to login user
-    const user = await userService.loginUser(req);
+    const userResponseDomain: UserTypes.UserResponseDomain = await userService.loginUser(
+      userMapper.userRequestDtoToDomain({ username: req.body.username, password: req.body.password }),
+    );
 
-    if (user === null) {
-      // user not found
-      Logger.error(createLog(ErrorCode.USER_NOT_FOUND, `Username: ${req.body.username}.`, null));
-      return res.status(HttpStatus.NOT_FOUND).json(response(null, 'User not found.', null));
-    }
-    // user found
-    // verify password
-    // TODO: abstract this to a service
-    bcrypt
-      .compare(req.body.password, user.password.toString())
-      .then((passwordValidated: boolean) => {
-        if (!passwordValidated) {
-          // password not validated
-          Logger.warn(createLog(ErrorCode.VALIDATION_ERROR, `Username: ${req.body.username}.`, null));
-          return res.status(HttpStatus.FORBIDDEN).json(response(null, 'Password not validated.', null));
-        } else {
-          // password validated
-          // create JWT
-          // TODO: abstract this to a service
-          const token = signJWT(user);
-          res.cookie('jwt', token, {
-            httpOnly: true,
-            secure: true,
-            sameSite: 'strict',
-            maxAge: MAX_COOKIE_AGE,
-          });
-          return res.status(HttpStatus.OK).json(response(user, null, null));
-        }
-      })
-      .catch((validationErr: unknown) => {
-        // error verifying password
-        Logger.error(createLog(ErrorCode.BCRYPT_ERROR, `Username: ${req.body.username}.`, validationErr));
-        return res.status(HttpStatus.FORBIDDEN).json(response(null, validationErr, null));
-      });
+    // create JWT
+    const jwtToken: string = jwtService.signJWT(userResponseDomain);
+    res.cookie('jwt', jwtToken, {
+      httpOnly: true,
+      secure: true,
+      sameSite: 'strict',
+      maxAge: MAX_COOKIE_AGE,
+    });
+
+    // return OK response
+    return res
+      .status(HttpStatus.OK)
+      .json(response(userMapper.UserResponseDomainToFullDto(userResponseDomain), null, null));
   } catch (err: unknown) {
     return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
   }
@@ -155,7 +130,7 @@ export const loginUser = async (
 //--------
 // GET '/logout'
 //--------
-export const logoutUser = async (req: TypedRequestBody<{ null: null }>, res: Response) => {
+export const logoutUser = async (req: Request, res: Response) => {
   // clear JWT cookie
   res.clearCookie('jwt');
   // TODO: res.redirect('/user/login');
@@ -165,67 +140,25 @@ export const logoutUser = async (req: TypedRequestBody<{ null: null }>, res: Res
 //--------
 // PUT '/:username/profile-picture'
 //--------
-export const updateProfilePicture = async (req: any, res: Response) => {
+export const updateProfilePicture = async (req: Request, res: Response) => {
   try {
     // upload new image to s3
-    if (req.file === undefined) {
+    if (req.file === null) {
       return res
         .status(HttpStatus.BAD_REQUEST)
         .json(response(null, 'Error uploading the profile picture to S3.', null));
     }
 
     // update user profile picture
-    const oldUser = userService.updateProfilePicture(req);
+    const userResponseDomain: UserTypes.UserResponseDomain = await userService.updateProfilePicture(
+      userMapper.userRequestDtoToDomain({ _id: req.body.jwt.id }),
+      (req.file as any).location,
+    );
 
-    if (oldUser === null) {
-      // user not found
-      Logger.error(createLog(ErrorCode.USER_NOT_FOUND, `Username ${req.body.jwt.username}.`, null));
-      return res.status(HttpStatus.NOT_FOUND).json(response(null, 'User not found.', null));
-    }
-    if ((oldUser as any).profilePicture === 'default') {
-      // user profile picture was default
-      return res.status(HttpStatus.OK).json(response(oldUser, null, null));
-    }
-
-    // delete old profile picture
-    // TODO: abstract this to a service
-    const profilePictureKeys: string[] = [
-      (oldUser as any).profilePicture + '-50',
-      (oldUser as any).profilePicture + '-250',
-      (oldUser as any).profilePicture + '-500',
-      (oldUser as any).profilePicture + '-1000',
-    ];
-
-    AWS.config.update({
-      region: AWS_REGION,
-      accessKeyId: process.env.AWS_ACCESS_KEY_ID as string,
-      secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY as string,
-    });
-    const s3 = new AWS.S3();
-    const params: AWS.S3.DeleteObjectsRequest = {
-      Bucket: AWS_S3_BUCKET,
-      Delete: {
-        Objects: [
-          { Key: 'profile-pictures/' + profilePictureKeys[0] },
-          { Key: 'profile-pictures/' + profilePictureKeys[1] },
-          { Key: 'profile-pictures/' + profilePictureKeys[2] },
-          { Key: 'profile-pictures/' + profilePictureKeys[3] },
-        ],
-      },
-    };
-
-    // delete profile picture
-    s3.deleteObjects(params)
-      .promise()
-      .catch((S3DeletingErr: unknown) => {
-        // error deleting the profile picture in S3
-        Logger.error(
-          createLog(ErrorCode.AWS_ERROR, `Profile Picture: ${(oldUser as any).profilePicture}.`, S3DeletingErr),
-        );
-        return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, S3DeletingErr, null));
-      });
-
-    return res.status(HttpStatus.OK).json(response({ profilePicture: req.file.location }, null, null));
+    // return OK response
+    return res
+      .status(HttpStatus.OK)
+      .json(response(userMapper.UserResponseDomainToFullDto(userResponseDomain), null, null));
   } catch (err: unknown) {
     // error updating profile picture
     return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
@@ -236,116 +169,53 @@ export const updateProfilePicture = async (req: any, res: Response) => {
 // PUT '/:username'
 //--------
 export const updateUser = async (req: Request, res: Response) => {
-  // check that user is logged in
-  if (req.body.jwt.username !== req.params.username) {
-    // user not logged in
-    Logger.error(createLog(ErrorCode.VALIDATION_ERROR, `Username ${req.body.jwt.username}.`, null));
-    return res.status(HttpStatus.UNAUTHORIZED).json(response(null, ErrorCode.UNAUTHORIZED_ERROR, null));
-  } else {
+  try {
     // if username is not null, add the current username to list of previous usernames
-    if (req.body.username !== undefined && req.body.username !== req.params.username) {
+    if (req.body.username != null && req.body.username !== req.params.username) {
       req.body.previousUsernames = [req.params.username];
     }
-    // update user and return the result
-    User.findOneAndUpdate(
-      {
-        username: req.params.username,
-      },
-      { $set: req.body },
-      { runValidators: true, new: true },
-    )
-      .exec()
-      .then((savedUser: IUser | null) => {
-        if (savedUser === null) {
-          // user not updated/found
-          Logger.error(createLog(ErrorCode.USER_NOT_FOUND, `Username: ${req.params.username}.`, null));
-          res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, 'User could not be updated.', null));
-        } else {
-          // user updated successfully
-          // create new JWT
-          const token: string = signJWT(savedUser);
-          res.cookie('jwt', token, {
-            httpOnly: true,
-            secure: true,
-            sameSite: 'strict',
-            maxAge: MAX_COOKIE_AGE,
-          });
 
-          return res.status(HttpStatus.OK).json(response(savedUser, null, null));
-        }
-      })
-      .catch((err: MongooseError) => {
-        // error updating the user
-        Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Username: ${req.params.username}.`, err));
-        return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
-      });
+    // update user
+    const userResponseDomain: UserTypes.UserResponseDomain = await userService.updateUser(
+      userMapper.userRequestDtoToDomain({ _id: req.body.jwt.id as string, username: req.params.username as string }),
+      req.body,
+    );
+
+    // create new JWT
+    const jwtToken: string = jwtService.signJWT(userResponseDomain);
+    res.cookie('jwt', jwtToken, {
+      httpOnly: true,
+      secure: true,
+      sameSite: 'strict',
+      maxAge: MAX_COOKIE_AGE,
+    });
+
+    return res
+      .status(HttpStatus.OK)
+      .json(response(userMapper.UserResponseDomainToFullDto(userResponseDomain), null, null));
+  } catch (err: unknown) {
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
   }
 };
 
 //--------
 // PUT '/:username/password'
 //--------
-export const updatePassword = (req: Request, res: Response) => {
-  // check that user is logged in
-  if (req.body.jwt.username !== req.params.username) {
-    // user not logged in
-    Logger.error(createLog(ErrorCode.VALIDATION_ERROR, `Username ${req.body.jwt.username}.`, null));
-    return res.status(HttpStatus.UNAUTHORIZED).json(response(null, ErrorCode.UNAUTHORIZED_ERROR, null));
-  } else {
-    // pull hashed password from the database and check that the two passwords are different
-    User.findOne({ username: req.params.username }, 'password')
-      .exec()
-      .then((currentUser: IUser | any) => {
-        if (currentUser === null) {
-          // user not found
-          return res.status(HttpStatus.NOT_FOUND).json(response(null, 'User not found.', null));
-        }
-        bcrypt
-          .compare(req.body.password, currentUser.password.toString())
-          .then((passwordValidated: boolean) => {
-            if (passwordValidated) {
-              if (req.body.password === req.body.newPassword) {
-                // new and old password can't match
-                Logger.error(`New password can't match old password for user ${req.params.username}.`);
-                return res
-                  .status(HttpStatus.BAD_REQUEST)
-                  .json(response(null, "New password can't be the same as the old password.", null));
-              }
-              // update password
-              currentUser.set('password', req.body.newPassword);
-              // save the updated password
-              currentUser
-                .save()
-                .then((savedUser: IUser | null) => {
-                  savedUser
-                    ? res.status(HttpStatus.OK).json(response(currentUser, null, null)) // password updated successfully
-                    : res
-                        .status(HttpStatus.INTERNAL_SERVER_ERROR)
-                        .json(response(null, 'User could not be saved.', null)); // password not updated
-                  return;
-                })
-                .catch((err: MongooseError) => {
-                  // error saving the user
-                  Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Username ${req.params.username}.`, err));
-                  return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
-                });
-            } else {
-              // password validation failed
-              Logger.error(createLog(ErrorCode.VALIDATION_ERROR, `Username: ${req.params.username}.`, null));
-              return res.status(HttpStatus.UNAUTHORIZED).json(response(null, ErrorCode.UNAUTHORIZED_ERROR, null));
-            }
-          })
-          .catch((bcryptErr: unknown) => {
-            // bcrypt returned an error
-            Logger.error(createLog(ErrorCode.BCRYPT_ERROR, `Username: ${req.params.username}.`, bcryptErr));
-            return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, bcryptErr, null));
-          });
-      })
-      .catch((err: MongooseError) => {
-        // error retrieving the user
-        Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Username: ${req.params.username}.`, err));
-        return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
-      });
+export const updatePassword = async (req: Request, res: Response) => {
+  try {
+    // check that user is logged in
+    if (req.body.jwt.username !== req.params.username) {
+      // user not logged in
+      Logger.error(createLog(ErrorCode.VALIDATION_ERROR, `Username ${req.body.jwt.username}.`, null));
+      return res.status(HttpStatus.UNAUTHORIZED).json(response(null, ErrorCode.UNAUTHORIZED_ERROR, null));
+    }
+
+    // update new password
+    const user = await userService.updateUserPassword(req);
+
+    return res.status(HttpStatus.OK).json(response(user, null, null));
+  } catch (err: unknown) {
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
   }
 };
 

@@ -85,8 +85,8 @@ export function sharpifyAndUpload(bucket: string) {
               Body: buffer,
             })
             .then(() => {
-              // set the file location in the request body
               if (i === 3) {
+                // set the file location in the request body
                 req.file.location = baseKey;
                 next();
               }

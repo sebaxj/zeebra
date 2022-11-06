@@ -1,9 +1,9 @@
 {
-    "extends": "tsconfig/api-tsconfig.json",
-    "compilerOptions": {
-      "rootDir": "./src",                                  /* Specify the root folder within your source files. */
-      "outDir": "./build",                                   /* Specify an output folder for all emitted files. */
-    },
-    "exclude": ["src/__tests__/", "node_modules"],
-    "include": ["src/**/*.ts", "src/**/*.tsx"],
+  "extends": "tsconfig/api-tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "./src" /* Specify the root folder within your source files. */,
+    "outDir": "./build" /* Specify an output folder for all emitted files. */
+  },
+  "exclude": ["src/__tests__/", "node_modules"],
+  "include": ["./**/*.ts"]
 }

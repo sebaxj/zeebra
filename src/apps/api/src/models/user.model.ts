@@ -9,20 +9,20 @@ const SALT_WORK_FACTOR = 14;
 
 // User interface
 export interface IUser {
-  _id?: Schema.Types.ObjectId;
-  profilePicture: string;
-  username: string;
-  password: string;
-  email: string;
-  firstName: string;
-  lastName: string;
-  location: string;
-  private: boolean;
+  _id: Schema.Types.ObjectId;
+  profilePicture?: string;
+  username?: string;
+  password?: string;
+  email?: string;
+  firstName?: string;
+  lastName?: string;
+  location?: string;
+  private?: boolean;
   verified?: boolean;
   confirmed?: boolean;
-  phoneCountryCode: string;
-  phoneNumber: string;
-  previousUsernames: string[];
+  phoneCountryCode?: string;
+  phoneNumber?: string;
+  previousUsernames?: string[];
   createdAt?: Date;
   updatedAt?: Date;
   __v?: number;

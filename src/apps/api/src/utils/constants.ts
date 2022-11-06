@@ -59,6 +59,9 @@ export enum ErrorCode {
   BLOCKED_ERROR = 'Error: Blocked. User is blocked or private.',
   SERVER_UNAVAILABLE = 'Error: Server unavailable.',
   UNABLE_TO_CREATE_USER = 'Error: Unable to create user.',
+  UNABLE_TO_UPDATE_USER = 'Error: Unable to update user.',
+  INTERNAL_ERROR = 'Error: Internal server error.',
+  INVALID_PASSWORD = 'Warning: Invalid password.',
 }
 
 /**

@@ -12,7 +12,6 @@ import helment from 'helmet';
 import hpp from 'hpp';
 // import csurf from 'csurf';
 import tooBusy from 'toobusy-js';
-import expressSession from 'express-session';
 import { ErrorCode, HttpStatus } from './utils/constants';
 import { response } from './interfaces/responseDto.interface';
 
@@ -24,21 +23,6 @@ export const app = express();
 app.use(bodyParser.urlencoded({ extended: true, limit: '1mb' }));
 // parse requests of content-type - application/json
 app.use(express.json({ limit: '1kb' }));
-
-// manage session cookies
-app.use(
-  expressSession({
-    secret: process.env.EXPRESS_SESSION_SECRET as string,
-    cookie: {
-      httpOnly: true,
-      secure: true,
-      domain: 'the-map-project.com',
-      path: '/',
-      // Cookie will expire in 1 hour from when it's generated
-      expires: new Date(Date.now() + 60 * 60 * 1000),
-    },
-  }),
-);
 
 // use cookie-parser to parse cookies
 app.use(cookieParser());

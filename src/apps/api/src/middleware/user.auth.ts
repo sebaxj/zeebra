@@ -113,18 +113,19 @@ export function userSelfAuthenticator(
 
   // else, try to decode the token
   try {
-    const decodedToken = decodeJWT(token) as jwt.JwtPayload;
-    if (decodedToken.username !== req.params.username) {
+    const decodedToken = decodeJWT(token);
+    if ((decodedToken as jwt.JwtPayload).username !== req.params.username) {
       // user is not themselves
       Logger.error(
         createLog(
           VALIDATION_ERROR,
-          `Token Username: ${decodedToken.username}. Request Username: ${req.params.username}.`,
+          `Token Username: ${(decodedToken as jwt.JwtPayload).username}. Request Username: ${req.params.username}.`,
           null,
         ),
       );
       return res.status(HttpStatus.UNAUTHORIZED).json(response(null, ErrorCode.UNAUTHORIZED_ERROR, null));
     }
+    req.body.jwt = decodedToken as string;
     next();
   } catch (err: unknown) {
     // error decoding token

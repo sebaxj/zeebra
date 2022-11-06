@@ -15,7 +15,7 @@ router.post('/register', userController.createUser);
 //--------
 // PUT '/confirm-new'
 //--------
-router.put('/confirm-new', [userAuthenticator], userController.confirmNewUser);
+router.put('/confirm-new', [userSelfAuthenticator], userController.confirmNewUser);
 
 //--------
 // GET '/login'
@@ -39,12 +39,12 @@ router.put(
 //--------
 // PUT '/:username'
 //--------
-router.put('/:username', [userAuthenticator], userController.updateUser);
+router.put('/:username', [userSelfAuthenticator], userController.updateUser);
 
 //--------
 // PUT '/password/:username'
 //--------
-router.put('/:username/password', [userAuthenticator], userController.updatePassword);
+router.put('/:username/password', [userSelfAuthenticator], userController.updatePassword);
 
 //--------
 // PUT '/password-reset'
@@ -89,7 +89,7 @@ router.post('/:username/report', [userAuthenticator], userController.reportUser)
 //--------
 // DELETE '/:username'
 //--------
-router.delete('/:username/delete', [userAuthenticator], userController.deleteUser);
+router.delete('/:username/delete', [userSelfAuthenticator], userController.deleteUser);
 
 // export to make importable by 'app.ts'
 export default router;
