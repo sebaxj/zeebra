@@ -15,7 +15,8 @@ router.post('/register', userController.createUser);
 //--------
 // PUT '/confirm-new'
 //--------
-router.put('/confirm-new', [userSelfAuthenticator], userController.confirmNewUser);
+// TODO: remove
+// router.put('/confirm-new', [userSelfAuthenticator], userController.confirmNewUser);
 
 //--------
 // GET '/login'

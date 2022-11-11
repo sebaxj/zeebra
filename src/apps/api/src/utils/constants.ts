@@ -51,6 +51,7 @@ export enum ErrorCode {
   MONGOOSE_ERROR = 'Mongoose error.',
   BCRYPT_ERROR = 'Bcrypt error.',
   USER_NOT_FOUND = 'User not found.',
+  TOKEN_NOT_FOUND = 'Token not found.',
   POST_NOT_FOUND = 'Post not found.',
   COMMENT_NOT_FOUND = 'Comment not found.',
   SENDGRID_ERROR = 'Sendgrid error.',
@@ -62,7 +63,10 @@ export enum ErrorCode {
   UNABLE_TO_UPDATE_USER = 'Error: Unable to update user.',
   INTERNAL_ERROR = 'Error: Internal server error.',
   INVALID_PASSWORD = 'Warning: Invalid password.',
+  INVALID_TOKEN = 'Warning: Invalid password reset token.',
   DUPLICATE_PASSWORD = 'Warning: Duplicate password.',
+  BLOCKED_USER = 'Warning: Blocked user.',
+  TWILIO_ERROR = 'Error: Twilio error.',
 }
 
 /**

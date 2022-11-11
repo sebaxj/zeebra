@@ -1,4 +1,6 @@
+import { IReportedUser } from '../models/reportedUser.model';
 import { IUser } from '../models/user.model';
+import { ObjectId } from 'mongoose';
 
 export class UserMapper {
   /**
@@ -107,6 +109,93 @@ export class UserMapper {
       phoneCountryCode: userDomain.phoneCountryCode,
       phoneNumber: userDomain.phoneNumber,
       previousUsernames: userDomain.previousUsernames,
+    };
+  }
+
+  /**
+   * Map from UserPasswordResetRequestDto to UserPasswordResetRequestDomain
+   */
+  public userPasswordResetRequestDtoToDomain(
+    userPasswordResetRequestDto: UserTypes.UserPasswordResetRequestDto,
+  ): UserTypes.UserPasswordResetRequestDomain {
+    return {
+      _id: userPasswordResetRequestDto._id,
+      password: userPasswordResetRequestDto.password,
+      token: userPasswordResetRequestDto.token,
+    };
+  }
+
+  /**
+   * Map from FollowUserRequestDto to FollowUserRequestDomain
+   */
+  public followUserRequestDtoToDomain(
+    followUserRequestDto: UserTypes.FollowUserRequestDto,
+  ): UserTypes.FollowUserRequestDomain {
+    return {
+      _id: followUserRequestDto._id,
+      followUsername: followUserRequestDto.followUsername,
+    };
+  }
+
+  /**
+   * Map from UserRelationshipResponseDomain to UserRelationshipResponseDto
+   */
+  public userRelationshipResponseDomainToDto(
+    userRelationshipResponseDomain: UserTypes.UserRelationshipResponseDomain,
+  ): UserTypes.UserRelationshipResponseDto {
+    return {
+      primaryUserId: userRelationshipResponseDomain.primaryUserId,
+      secondaryUserId: userRelationshipResponseDomain.secondaryUserId,
+      pending: userRelationshipResponseDomain.pending,
+      following: userRelationshipResponseDomain.following,
+      blocked: userRelationshipResponseDomain.blocked,
+    };
+  }
+
+  /**
+   * Map from blockUserRequestDto to blockUserRequestDomain
+   */
+  public blockUserRequestDtoToDomain(
+    blockUserRequestDto: UserTypes.BlockUserRequestDto,
+  ): UserTypes.BlockUserRequestDomain {
+    return {
+      _id: blockUserRequestDto._id,
+      blockUsername: blockUserRequestDto.blockUsername,
+    };
+  }
+
+  /**
+   * Map from ReportUserResponseDomain to ReportUserResponseDto
+   */
+  public reportUserResponseDomainToDto(
+    reportUserResponseDomain: UserTypes.ReportUserResponseDomain,
+  ): UserTypes.ReportUserResponseDto {
+    return {
+      userId: reportUserResponseDomain.userId,
+      reportedById: reportUserResponseDomain.reportedById,
+    };
+  }
+
+  /**
+   * Map from ReportUserRequestDto to ReportUserRequestDomain
+   */
+  public reportUserRequestDtoToDomain(
+    reportUserRequestDto: UserTypes.ReportUserRequestDto,
+  ): UserTypes.ReportUserRequestDomain {
+    return {
+      username: reportUserRequestDto.username,
+      reportedById: reportUserRequestDto.reportedById,
+    };
+  }
+
+  /**
+   * Map from IReportedUser to ReportUserResponseDomain
+   */
+  public reportedUserDocumentToDomain(reportedUserDocument: IReportedUser): UserTypes.ReportUserResponseDomain {
+    return {
+      _id: reportedUserDocument._id.toString(),
+      userId: reportedUserDocument.userId.toString(),
+      reportedById: reportedUserDocument.reportedById.toString(),
     };
   }
 }

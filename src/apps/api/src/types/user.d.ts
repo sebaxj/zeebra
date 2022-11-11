@@ -18,6 +18,8 @@ namespace UserTypes {
     email: string;
     firstName: string;
     lastName: string;
+    phoneCountryCode: string;
+    phoneNumber: string;
     private?: nullOrBoolean;
   }
 
@@ -33,6 +35,7 @@ namespace UserTypes {
     _id?: nullOrString;
     password?: nullOrString;
     username?: nullOrString;
+    email?: nullOrString;
   }
 
   /**
@@ -42,6 +45,100 @@ namespace UserTypes {
     _id?: nullOrString;
     password?: nullOrString;
     username?: nullOrString;
+    email?: nullOrString;
+  }
+
+  /**
+   * FollowUserRequestDto interface
+   */
+  interface FollowUserRequestDto {
+    _id: string;
+    followUsername: string;
+  }
+
+  /**
+   * FollowUserRequestDomain interface
+   */
+  interface FollowUserRequestDomain extends FollowUserRequestDto {}
+
+  /**
+   * BlockUserRequestDto interface
+   */
+  interface BlockUserRequestDto {
+    _id: string;
+    blockUsername: string;
+  }
+
+  /**
+   * BlockUserRequestDomain interface
+   */
+  interface BlockUserRequestDomain extends BlockUserRequestDto {}
+
+  /**
+   * ReportUserRequestDto interface
+   */
+  interface ReportUserRequestDto {
+    username: string;
+    reportedById: string;
+  }
+
+  /**
+   * ReportUserRequestDomain interface
+   */
+  interface ReportUserRequestDomain extends ReportUserRequestDto {
+    userId?: string;
+  }
+
+  /**
+   * ReportUserResponseDto interface
+   */
+  interface ReportUserResponseDto {
+    userId: string;
+    reportedById: string;
+  }
+
+  /**
+   * ReportUserResponseDomain interface
+   */
+  interface ReportUserResponseDomain extends ReportUserResponseDto {
+    _id: string;
+  }
+
+  /**
+   * UserRelationshipResponseDto interface
+   */
+  interface UserRelationshipResponseDto extends UserRelationshipResponseDomain {}
+
+  /**
+   * UserRelationshipResponseDomain interface
+   */
+  interface UserRelationshipResponseDomain {
+    primaryUserId: string;
+    secondaryUserId: string;
+    pending: boolean;
+    following: boolean;
+    blocked: boolean;
+  }
+
+  /**
+   * UserPasswordResetRequestDomain interface
+   */
+  interface UserPasswordResetRequestDomain {
+    _id: string;
+    token: string;
+    password: string;
+  }
+
+  /**
+   * UserPasswordResetResponseDomain interface
+   */
+  interface UserPasswordResetResponseDomain {
+    _id: string;
+    username: string;
+    email: string;
+    firstName: string;
+    lastName: string;
+    token: string;
   }
 
   /**

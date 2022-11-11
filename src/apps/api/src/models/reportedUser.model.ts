@@ -8,7 +8,7 @@ import { User } from './user.model';
 
 // Liked Post interface
 export interface IReportedUser {
-  _id?: Schema.Types.ObjectId;
+  _id: Schema.Types.ObjectId;
   userId: Schema.Types.ObjectId;
   reportedById: Schema.Types.ObjectId;
   createdAt?: Date;

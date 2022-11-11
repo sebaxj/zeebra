@@ -28,11 +28,13 @@ import { UserService } from '../services/user.service';
 import { UserMapper } from '../mappers/user.mapper';
 import { JwtService } from '../services/jwt.service';
 import { EmailService } from '../services/email.service';
+import { SmsService } from '../services/sms.service';
 
 const userService = new UserService();
 const userMapper = new UserMapper();
 const jwtService = new JwtService();
 const emailService = new EmailService();
+const smsService = new SmsService();
 
 //--------
 // POST '/register'
@@ -46,6 +48,8 @@ export const createUser = async (req: Request, res: Response) => {
       email: req.body.email,
       firstName: req.body.firstName,
       lastName: req.body.lastName,
+      phoneCountryCode: req.body.phoneCountryCode,
+      phoneNumber: req.body.phoneNumber,
       private: req.body.private || null,
     });
 
@@ -61,8 +65,10 @@ export const createUser = async (req: Request, res: Response) => {
       maxAge: MAX_COOKIE_AGE,
     });
 
-    // send email to user
-    await emailService.sendEmailToNewUser(savedUserDomain);
+    // send sms to user
+    await smsService.sendSmsToNewUser(
+      ((savedUserDomain.phoneCountryCode as string) + savedUserDomain.phoneNumber) as string,
+    );
 
     // return OK response
     return res
@@ -207,7 +213,7 @@ export const updatePassword = async (req: Request, res: Response) => {
     const userResponseDomain: UserTypes.UserResponseDomain = await userService.updateUserPassword(
       userMapper.userRequestDtoToDomain({
         _id: req.body.jwt.id,
-        username: req.body.username,
+        username: req.params.username as string,
         password: req.body.password,
       }),
       req.body.oldPassword,
@@ -223,547 +229,166 @@ export const updatePassword = async (req: Request, res: Response) => {
 };
 
 //--------
-// PUT '/password-reset/reset?id=<userId>&token=<resetToken>'
+// POST '/password-reset/request'
 //--------
-// TODO: why can't TypedRequestBody be used here?
-export const userResetPassword = (req: Request, res: Response) => {
-  // get hashed token from the database
-  Token.findOne({ userId: req.query.id }, ' token ')
-    .lean()
-    .exec()
-    .then((token: IToken | null) => {
-      if (token === null) {
-        // token not found
-        Logger.error(createLog('Password reset token not found.', `User ID: ${req.query.id}.`, null));
-        return res.status(HttpStatus.UNAUTHORIZED).json(response(null, 'Token not found.', null));
-      }
+export const requestPasswordReset = async (req: Request, res: Response) => {
+  try {
+    // get password reset token
+    const userPasswordResetDomain: UserTypes.UserPasswordResetResponseDomain = await userService.requestPasswordReset(
+      userMapper.userRequestDtoToDomain({ email: req.body.email }),
+    );
 
-      // check that the token is valid
-      bcrypt
-        .compare(req.query.token as string, token.token.toString())
-        .then(async (validated: boolean) => {
-          if (validated === false) {
-            // token not validated
-            Logger.error(createLog(ErrorCode.VALIDATION_ERROR, `User ID: ${req.query.id}.`, null));
-            return res.status(HttpStatus.UNAUTHORIZED).json(response(null, 'Token not validated.', null));
-          }
+    // send email to user
+    await emailService.sendPasswordResetEmail(userPasswordResetDomain);
 
-          // update password
-          const password: string = await bcrypt.hash(req.body.password, SALT_WORK_FACTOR);
-          User.findOneAndUpdate(
-            { _id: req.query.id },
-            { $set: { password: password } },
-            { runValidators: true, new: true },
-          )
-            .lean()
-            .exec()
-            .then((savedUser: IUser | null) => {
-              // password updated successfully
-              // TODO: redirect('/user/login')
-              return res.status(HttpStatus.OK).json(response(savedUser, null, null));
-            })
-            .catch((UserUpdateErr: MongooseError) => {
-              // error updating the user
-              Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `User ID: ${req.query.id}.`, UserUpdateErr));
-              return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, UserUpdateErr, null));
-            });
-        })
-        .catch((bcryptErr: unknown) => {
-          // bcrypt returned an error
-          Logger.error(createLog(ErrorCode.BCRYPT_ERROR, `User ID: ${req.query.id}.`, bcryptErr));
-          return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, bcryptErr, null));
-        });
-    })
-    .catch((tokenErr: MongooseError) => {
-      // error retrieving the token
-      Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `User ID: ${req.query.id}.`, tokenErr));
-      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, tokenErr, null));
-    });
+    // return OK response
+    return res.status(HttpStatus.OK).json(response('OK', null, null));
+  } catch (err: unknown) {
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+  }
 };
 
 //--------
-// POST '/password-reset/request'
+// PUT '/password-reset/reset?id=<userId>&token=<resetToken>'
 //--------
-export const requestPasswordReset = (req: TypedRequestBody<{ email: string }>, res: Response) => {
-  // check if user exists
-  User.findOne({ email: req.body.email }, ' _id firstName ')
-    .lean()
-    .exec()
-    .then((user: IUser | null) => {
-      if (user === null) {
-        // user not found
-        Logger.error(createLog(ErrorCode.USER_NOT_FOUND, `User email: ${req.body.email}.`, null));
-        return res.status(HttpStatus.NOT_FOUND).json(response(null, 'User not found.', null));
-      }
-      // create token
-      const token: string = crypto.randomBytes(36).toString('hex');
-      Token.findOneAndUpdate(
-        { userId: user._id },
-        { $set: { token: token } },
-        { upsert: true, runValidators: true, new: true },
-      )
-        .exec()
-        .then(async (tokenResponse: unknown) => {
-          // send email
-          try {
-            await sendEmail(
-              req.body.email,
-              'Pasword Reset Requested',
-              `<strong>${user.firstName}, reset your password here: ${
-                process.env.BASE_URL + '/user/password-reset/reset?id=' + user._id + '&token=' + token
-              }</strong><br><br>`,
-            );
-            return res.status(HttpStatus.OK).json(response(tokenResponse, null, null));
-          } catch (err: unknown) {
-            // error sending email
-            Logger.error(createLog(ErrorCode.SENDGRID_ERROR, `User email: ${req.body.email}.`, err));
-            return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
-          }
-        })
-        .catch((tokenErr: MongooseError) => {
-          // error storing the token in the database
-          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `User ID: ${user._id}.`, tokenErr));
-          return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, tokenErr, null));
-        });
-    })
-    .catch((userErr: MongooseError) => {
-      // error finding the user in the database
-      Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `User email: ${req.body.email}.`, userErr));
-      return res.status(HttpStatus.NOT_FOUND).json(response(null, userErr, null));
-    });
+export const userResetPassword = async (req: Request, res: Response) => {
+  try {
+    // reset user password
+    await userService.resetPassword(
+      userMapper.userPasswordResetRequestDtoToDomain({
+        _id: req.query.id as string,
+        token: req.query.token as string,
+        password: req.body.password,
+      }),
+    );
+
+    // return OK response
+    return res.status(HttpStatus.OK).json(response('OK', null, null));
+  } catch (err: unknown) {
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+  }
 };
 
 //--------
 // GET '/:username'
 //--------
-// TODO: why can't TypedRequestBody be used here?
-export const getUser = (req: Request, res: Response) => {
-  if (req.body.jwt.username === req.params.username) {
-    // return own profile
-    const labelsToReturn =
-      '_id profilePicture username email firstName lastName location private phoneCountryCode phoneNumber previousUsernames';
-    User.findOne({ username: req.params.username }, labelsToReturn)
-      .lean()
-      .exec()
-      .then((currentUser: IUser | null) => {
-        if (currentUser === null) {
-          // user not found
-          Logger.error(createLog(ErrorCode.USER_NOT_FOUND, `Username: ${req.params.username}.`, null));
-          return res.status(HttpStatus.NOT_FOUND).json(response(null, 'User not found.', null));
-        }
-        // user found successfully
-        return res.status(HttpStatus.OK).json(response(currentUser, null, null));
-      })
-      .catch((err: MongooseError) => {
-        // error retrieving user document
-        Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Username: ${req.params.username}.`, err));
-        return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
-      });
-  } else {
-    // first get the requested user id
-    const labelsToReturn = '_id profilePicture username email firstName lastName location private';
-    User.findOne({ username: req.params.username }, labelsToReturn)
-      .lean()
-      .exec()
-      .then(async (requestedUser: IUser | null) => {
-        if (requestedUser === null) {
-          // user not found
-          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Username: ${req.params.username}.`, null));
-          return res.status(HttpStatus.NOT_FOUND).json(response(null, 'User not found.', null));
-        }
+export const getUser = async (req: Request, res: Response) => {
+  try {
+    // get user
+    const userResponseDto: UserTypes.UserResponseFullDto | UserTypes.UserResponseRestrictedDto | null =
+      await userService.getUserAndReturn(
+        userMapper.userRequestDtoToDomain({ username: req.params.username as string }),
+        req.body.jwt.id,
+      );
 
-        try {
-          // check for user relationship
-          const requestedUserRelationship: IUser | any = await UserRelationship.findOne({
-            primaryUserId: req.body.jwt.id,
-            secondaryUserId: requestedUser._id,
-          }).lean();
-          if (requestedUserRelationship !== null && requestedUserRelationship.following === true) {
-            // requested user has follower/following relationship with the current user
-            return res.status(HttpStatus.OK).json(
-              response(
-                {
-                  _id: requestedUser._id,
-                  profilePicture: requestedUser.profilePicture,
-                  username: requestedUser.username,
-                  firstName: requestedUser.firstName,
-                  lastName: requestedUser.lastName,
-                  location: requestedUser.location,
-                },
-                null,
-                null,
-              ),
-            );
-          }
-        } catch (requestedUserRelationshipErr: unknown) {
-          // error retrieving user relationship
-          Logger.error(
-            createLog(
-              ErrorCode.MONGOOSE_ERROR,
-              `Current user ID: ${req.body.jwt.id}. Requested user ID: ${requestedUser._id}.`,
-              requestedUserRelationshipErr,
-            ),
-          );
-          return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, requestedUserRelationshipErr, null));
-        }
-
-        // check if the requested user has blocked the current user
-        try {
-          const userRelationship: IUser | any = await UserRelationship.findOne({
-            primaryUserId: req.body.jwt.id,
-            secondaryUserId: requestedUser._id,
-          }).lean();
-          if (userRelationship !== null && userRelationship.blocked === true) {
-            return res.status(HttpStatus.FORBIDDEN).json(response(null, 'User has blocked you.', null));
-          }
-        } catch (userRelationshipErr: unknown) {
-          // error retrieving user relationship document
-          Logger.error(
-            createLog(
-              ErrorCode.MONGOOSE_ERROR,
-              `Current user ID: ${req.body.jwt.id}. Requested user ID: ${requestedUser._id}.`,
-              userRelationshipErr,
-            ),
-          );
-          return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, userRelationshipErr, null));
-        }
-
-        // requested user is a stranger to the current user
-        return res.status(HttpStatus.OK).json(
-          response(
-            {
-              _id: requestedUser._id,
-              profilePicture: requestedUser.profilePicture,
-              username: requestedUser.username,
-              firstName: requestedUser.firstName,
-              lastName: requestedUser.lastName,
-              private: requestedUser.private,
-            },
-            null,
-            null,
-          ),
-        );
-      })
-      .catch((err: MongooseError) => {
-        // error retrieving user document
-        Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Username: ${req.params.username}.`, err));
-        return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
-      });
+    // return OK response
+    return res.status(HttpStatus.OK).json(response(userResponseDto, null, null));
+  } catch (err: unknown) {
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
   }
 };
 
 //--------
 // POST '/:username/follow'
 //--------
-// TODO: why can't TypedRequestBody be used here?
 export const followUser = async (req: Request, res: Response) => {
-  // check that user is logged in
-  if (req.body.jwt.username !== req.params.username) {
-    // user not logged in
-    Logger.error(createLog(ErrorCode.VALIDATION_ERROR, `Username: ${req.params.username}`, null));
-    return res.status(HttpStatus.UNAUTHORIZED).json(response(null, ErrorCode.UNAUTHORIZED_ERROR, null));
-  } else {
-    // check that the two usernames don't match
-    if (req.body.followUser === req.params.username) {
-      Logger.error(`User ${req.params.username} cannot follow themselves.`);
-      return res.status(HttpStatus.BAD_REQUEST).json(response(null, 'Users cannot match.', null));
-    }
+  try {
+    // follow user
+    const userRelationshipResponseDomain: UserTypes.UserRelationshipResponseDomain = await userService.followUser(
+      userMapper.followUserRequestDtoToDomain({ _id: req.body.jwt.id, followUsername: req.params.username as string }),
+    );
 
-    // pull the requested user document
-    User.findOne({ username: req.body.followUser }, '_id private')
-      .lean()
-      .exec()
-      .then(async (requestedUser: IUser | null) => {
-        if (requestedUser === null) {
-          // requested user couldn't be found
-          Logger.error(createLog(ErrorCode.USER_NOT_FOUND, `Username ${req.body.followUser}.`, null));
-          return res.status(HttpStatus.NOT_FOUND).json(response(null, 'User not found.', null));
-        } else {
-          // check if the requested user has blocked the current user
-          const requestedUserRelationship = await UserRelationship.find({
-            $or: [
-              { primaryUserId: req.body.jwt.id, secondaryUserId: requestedUser._id },
-              { primaryUserId: requestedUser._id, secondaryUserId: req.body.jwt.id },
-            ],
-          })
-            .lean()
-            .exec();
-          if (requestedUserRelationship.some((doc) => doc.blocked === true)) {
-            // requested user has blocked the current user or vice versa
-            Logger.error(
-              `Requested user ${req.body.followUser} has blocked the current user ${req.params.username} or vice versa.`,
-            );
-            return res
-              .status(HttpStatus.FORBIDDEN)
-              .json(response(null, 'User has blocked you or you have blocked them.', null));
-          } else {
-            // else, create a relationship or (update pre-existing relationship)
-            // between the current user and the requested user
-            let setPending = false,
-              setFollowing = false;
-            requestedUser.private === true ? (setPending = true) : (setFollowing = true);
-            UserRelationship.findOneAndUpdate(
-              { primaryUserId: req.body.jwt.id, secondaryUserId: requestedUser._id },
-              {
-                $set: { pending: setPending, following: setFollowing },
-              },
-              { runValidators: true, new: true, upsert: true },
-            )
-              .exec()
-              .then((currentUserRelationship: IUser | any) => {
-                // return the updated or created user relationship
-                return res.status(HttpStatus.OK).json(response(currentUserRelationship, null, null));
-              })
-              .catch((currentUserRelationshipErr: MongooseError) => {
-                // error updating or creating user relationship
-                Logger.error(
-                  createLog(
-                    ErrorCode.MONGOOSE_ERROR,
-                    `Current user ID: ${req.body.jwt.id}. Requested user ID: ${requestedUser._id}.`,
-                    currentUserRelationshipErr,
-                  ),
-                );
-                return res
-                  .status(HttpStatus.INTERNAL_SERVER_ERROR)
-                  .json(response(null, currentUserRelationshipErr, null));
-              });
-          }
-        }
-      })
-      .catch((requestedUserErr: MongooseError) => {
-        // error retrieving requested user document
-        Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Username: ${req.params.username}.`, requestedUserErr));
-        return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, requestedUserErr, null));
-      });
+    // return OK response
+    return res
+      .status(HttpStatus.OK)
+      .json(response(userMapper.userRelationshipResponseDomainToDto(userRelationshipResponseDomain), null, null));
+  } catch (err: unknown) {
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
   }
 };
 
 //--------
 // PUT '/:username/unfollow'
 //--------
-// TODO: why can't TypedRequestBody be used here?
 export const unfollowUser = async (req: Request, res: Response) => {
-  // check that user is logged in
-  if (req.body.jwt.username !== req.params.username) {
-    // user not logged in
-    Logger.error(createLog(ErrorCode.VALIDATION_ERROR, `Username: ${req.params.username}`, null));
-    return res.status(HttpStatus.UNAUTHORIZED).json(response(null, ErrorCode.UNAUTHORIZED_ERROR, null));
-  } else {
-    // check that the two usernames don't match
-    if (req.body.unfollowUser === req.params.username) {
-      Logger.error(`User ${req.params.username} cannot unfollow themselves.`);
-      return res.status(HttpStatus.BAD_REQUEST).json(response(null, 'Users cannot match.', null));
-    }
+  try {
+    // unfollow user
+    const userRelationshipResponseDomain: UserTypes.UserRelationshipResponseDomain = await userService.unfollowUser(
+      userMapper.followUserRequestDtoToDomain({ _id: req.body.jwt.id, followUsername: req.params.username as string }),
+    );
 
-    // pull the requested user document
-    User.findOne({ username: req.body.unfollowUser }, '_id')
-      .lean()
-      .exec()
-      .then((requestedUser: IUser | null) => {
-        if (requestedUser === null) {
-          // requested user couldn't be found
-          Logger.error(createLog(ErrorCode.USER_NOT_FOUND, `Username: ${req.body.unfollowUser}.`, null));
-          return res.status(HttpStatus.NOT_FOUND).json(response(null, 'User not found.', null));
-        }
-        // find the user relationship
-        UserRelationship.findOneAndUpdate(
-          { primaryUserId: req.body.jwt.id, secondaryUserId: requestedUser._id },
-          { $set: { following: false } },
-          { runValidators: true, new: true },
-        )
-          .exec()
-          .then((currentUserRelationship: IUser | any) => {
-            if (currentUserRelationship === null) {
-              // relationship couldn't be found
-              Logger.error(`Relationship not found for user ${req.body.jwt.id} and user ${requestedUser._id}.`);
-              return res.status(HttpStatus.NOT_FOUND).json(response(null, 'Relationship not found.', null));
-            } else {
-              // return the updated (friendship deleted) relationship
-              return res.status(HttpStatus.OK).json(response(currentUserRelationship, null, null));
-            }
-          })
-          .catch((requestedUserRelationshipErr: MongooseError) => {
-            // error finding the requested user relationship
-            Logger.error(
-              createLog(
-                ErrorCode.MONGOOSE_ERROR,
-                `Current user ID: ${req.body.jwt.id}. Requested user ID: ${requestedUser._id}.`,
-                requestedUserRelationshipErr,
-              ),
-            );
-            return res
-              .status(HttpStatus.INTERNAL_SERVER_ERROR)
-              .json(response(null, requestedUserRelationshipErr, null));
-          });
-      })
-      .catch((requestedUserErr: MongooseError) => {
-        // error retrieving requested user document
-        Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Username: ${req.body.unfollowUser}.`, requestedUserErr));
-        return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, requestedUserErr, null));
-      });
+    // return OK response
+    return res
+      .status(HttpStatus.OK)
+      .json(response(userMapper.userRelationshipResponseDomainToDto(userRelationshipResponseDomain), null, null));
+  } catch (err: unknown) {
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
   }
 };
 
 //--------
 // POST '/:username/block'
 //--------
-// TODO: why can't TypedRequestBody be used here?
 export const blockUser = async (req: Request, res: Response) => {
-  // check that user is logged in
-  if (req.body.jwt.username !== req.params.username) {
-    // user not logged in
-    Logger.error(createLog(ErrorCode.VALIDATION_ERROR, `Username: ${req.params.username}`, null));
-    return res.status(HttpStatus.UNAUTHORIZED).json(response(null, ErrorCode.UNAUTHORIZED_ERROR, null));
-  } else {
-    // pull the requested user document
-    User.findOne({ username: req.body.blockUser }, '_id')
-      .lean()
-      .exec()
-      .then(async (requestedUser: IUser | any) => {
-        if (requestedUser === null) {
-          // requested user couldn't be found
-          Logger.error(createLog(ErrorCode.USER_NOT_FOUND, `Username: ${req.body.blockUser}.`, null));
-          return res.status(HttpStatus.NOT_FOUND).json(response(null, 'User not found.', null));
-        } else {
-          // check if the requested user and current user already have a relationship
-          // if yes, update. If no, create
-          UserRelationship.findOneAndUpdate(
-            { primaryUserId: req.body.jwt.id, secondaryUserId: requestedUser._id },
-            { $set: { following: false, blocked: true } },
-            { upsert: true, runValidators: true, new: true },
-          )
-            .exec()
-            .then((currentUserRelationship: IUser | any) => {
-              // return the updated (friendship deleted) relationship
-              return res.status(HttpStatus.OK).json(response(currentUserRelationship, null, null));
-            })
-            .catch((currentUserRelationshipErr: MongooseError) => {
-              // error updating or creating the user relationship
-              Logger.error(
-                createLog(
-                  ErrorCode.MONGOOSE_ERROR,
-                  `Current user ID: ${req.body.jwt.id}. Requested user ID: ${requestedUser._id}.`,
-                  currentUserRelationshipErr,
-                ),
-              );
-              return res
-                .status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .json(response(null, currentUserRelationshipErr, null));
-            });
-        }
-      })
-      .catch((requestedUserErr: MongooseError) => {
-        // error retrieving requested user document
-        Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Username: ${req.body.unfollowUser}.`, requestedUserErr));
-        return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, requestedUserErr, null));
-      });
+  try {
+    // block user
+    const userRelationshipResponseDomain: UserTypes.UserRelationshipResponseDomain = await userService.blockUser(
+      userMapper.blockUserRequestDtoToDomain({ _id: req.body.jwt.id, blockUsername: req.params.username as string }),
+    );
+
+    // return OK response
+    return res
+      .status(HttpStatus.OK)
+      .json(response(userMapper.userRelationshipResponseDomainToDto(userRelationshipResponseDomain), null, null));
+  } catch (err: unknown) {
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
   }
 };
 
 //--------
 // PUT '/:username/unblock'
 //--------
-// TODO: why can't TypedRequestBody be used here?
 export const unblockUser = async (req: Request, res: Response) => {
-  // check that user is logged in
-  if (req.body.jwt.username !== req.params.username) {
-    // user not logged in
-    Logger.error(createLog(ErrorCode.VALIDATION_ERROR, `Username: ${req.params.username}`, null));
-    return res.status(HttpStatus.UNAUTHORIZED).json(response(null, ErrorCode.UNAUTHORIZED_ERROR, null));
-  } else {
-    // pull the requested user document
-    User.findOne({ username: req.body.unblockUser }, '_id')
-      .lean()
-      .exec()
-      .then((requestedUser: IUser | null) => {
-        if (requestedUser === null) {
-          // requested user couldn't be found
-          Logger.error(createLog(ErrorCode.USER_NOT_FOUND, `Username: ${req.body.unblockUser}.`, null));
-          return res.status(HttpStatus.NOT_FOUND).json(response(null, 'User not found.', null));
-        }
-        // unblock the user relationship between the current user and requested user
-        UserRelationship.findOneAndUpdate(
-          { primaryUserId: req.body.jwt.id, secondaryUserId: requestedUser._id },
-          { $set: { blocked: false } },
-          { runValidators: true, new: true },
-        )
-          .exec()
-          .then((currentUserRelationship: IUser | any) => {
-            if (currentUserRelationship === null) {
-              // relationship couldn't be found
-              Logger.error(`relationship not found for user ${req.body.jwt.id} and user ${requestedUser._id}.`);
-              return res.status(HttpStatus.NOT_FOUND).json(response(null, 'Relationship not found.', null));
-            } else {
-              // return the updated (friendship deleted) relationship
-              return res.status(HttpStatus.OK).json(response(currentUserRelationship, null, null));
-            }
-          })
-          .catch((requestedUserRelationshipErr: MongooseError) => {
-            // error finding the requested user relationship
-            Logger.error(
-              createLog(
-                ErrorCode.MONGOOSE_ERROR,
-                `Current user ID: ${req.body.jwt.id}. Requested user ID: ${requestedUser._id}.`,
-                requestedUserRelationshipErr,
-              ),
-            );
-            return res
-              .status(HttpStatus.INTERNAL_SERVER_ERROR)
-              .json(response(null, requestedUserRelationshipErr, null));
-          });
-      })
-      .catch((requestedUserErr: MongooseError) => {
-        // error retrieving requested user document
-        Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Username: ${req.body.unfollowUser}.`, requestedUserErr));
-        return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, requestedUserErr, null));
-      });
+  try {
+    // unblock user
+    const userRelationshipResponseDomain: UserTypes.UserRelationshipResponseDomain = await userService.unblockUser(
+      userMapper.blockUserRequestDtoToDomain({ _id: req.body.jwt.id, blockUsername: req.params.username as string }),
+    );
+
+    // return OK response
+    return res
+      .status(HttpStatus.OK)
+      .json(response(userMapper.userRelationshipResponseDomainToDto(userRelationshipResponseDomain), null, null));
+  } catch (err: unknown) {
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
   }
 };
 
 //--------
 // POST '/:username/report'
 //--------
-export const reportUser = (req: Request, res: Response) => {
-  // get user id from username
-  User.findOne({ username: req.params.username }, '_id')
-    .lean()
-    .exec()
-    .then((user: IUser | null) => {
-      if (user === null) {
-        // user not found
-        Logger.error(createLog(ErrorCode.USER_NOT_FOUND, `Username: ${req.params.username}`, null));
-        return res.status(HttpStatus.NOT_FOUND).json(response(null, 'User not found.', null));
-      }
-      // create new reported user object
-      const newReportedUser: HydratedDocument<IReportedUser> = new ReportedUser({
-        userId: user._id,
+export const reportUser = async (req: Request, res: Response) => {
+  try {
+    // report user
+    const userReportResponseDomain: UserTypes.ReportUserResponseDomain = await userService.reportUser(
+      userMapper.reportUserRequestDtoToDomain({
+        username: req.params.username as string,
         reportedById: req.body.jwt.id,
-      });
+      }),
+    );
 
-      // save reported user document to database
-      newReportedUser
-        .save()
-        .then((reportedUser: IReportedUser) => {
-          // return the saved reported user document
-          return res.status(HttpStatus.CREATED).json(response(reportedUser, null, null));
-        })
-        .catch((reportedUserErr: MongooseError) => {
-          // error saving reported user document
-          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `User ID: ${req.params.reportedUserId}.`, reportedUserErr));
-          return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, reportedUserErr.message, null));
-        });
-    })
-    .catch((userErr: MongooseError) => {
-      // error retrieving user document
-      Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Username: ${req.params.username}.`, userErr));
-      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, userErr.message, null));
-    });
+    // return OK response
+    return res
+      .status(HttpStatus.OK)
+      .json(response(userMapper.reportUserResponseDomainToDto(userReportResponseDomain), null, null));
+  } catch (err: unknown) {
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+  }
 };
 
 //--------
 // DELETE '/:username/delete'
 //--------
-// TODO: why can't TypedRequestBody be used here?
 export const deleteUser = async (req: Request, res: Response) => {
   // check that user is logged in
   if (req.body.jwt.username !== req.params.username) {

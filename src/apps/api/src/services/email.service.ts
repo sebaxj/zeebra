@@ -32,4 +32,35 @@ export class EmailService {
       return Promise.reject(err);
     }
   }
+
+  /**
+   * Send an email to a user
+   * @param {UserPasswordResetDomain} userPasswordResetDomain - user password reset domain object
+   * @returns {Promise<void>} - promise that resolves when email is sent
+   */
+  async sendPasswordResetEmail(userPasswordResetDomain: UserTypes.UserPasswordResetResponseDomain): Promise<void> {
+    const msg: { to: string; from: string; subject: string; html: string } = {
+      to: userPasswordResetDomain.email,
+      from: SENDGRID_FROM_ADDRESS,
+      subject: 'Password Reset Request',
+      html: `Hello ${
+        userPasswordResetDomain.firstName
+      },<br> We've received a request to reset the password for the account associated with the email ${
+        userPasswordResetDomain.email
+      }. Reset your password here:<br> ${
+        process.env.BASE_URL +
+        '/user/password-reset/reset?id=' +
+        userPasswordResetDomain._id +
+        '&token=' +
+        userPasswordResetDomain.token
+      }`,
+    };
+    try {
+      await sgMail.send(msg);
+      return Promise.resolve();
+    } catch (err: unknown) {
+      Logger.error(createLog(ErrorCode.SENDGRID_ERROR, `User ID: ${userPasswordResetDomain._id}`, err));
+      return Promise.reject(err);
+    }
+  }
 }
