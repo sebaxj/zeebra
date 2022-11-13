@@ -7,7 +7,7 @@ import { HttpStatus, ErrorCode, AWS_REGION, AWS_S3_BUCKET } from '../utils/const
 import { Request, Response } from 'express';
 import { response } from '../interfaces/responseDto.interface';
 import { IPost, Post } from '../models/post.model';
-import { HydratedDocument, MongooseError, Schema } from 'mongoose';
+import { MongooseError, Schema } from 'mongoose';
 import { Logger, createLog } from '../utils/logger';
 import AWS from 'aws-sdk';
 import { IUserRelationship, UserRelationship } from '../models/userRelationship.model';
@@ -17,9 +17,13 @@ import { ISavedPost, SavedPost } from '../models/savedPost.model';
 import { IReportedPost, ReportedPost } from '../models/reportedPost.model';
 import { CloudfrontService } from '../services/cloudfront.service';
 import { PromiseResult } from 'aws-sdk/lib/request';
+import { PostMapper } from '../mappers/post.mapper';
+import { PostService } from '../services/post.service';
 
-// initialize CloudFront Service
+// initialize Services
 const cloudFrontService: CloudfrontService = new CloudfrontService();
+const postMapper: PostMapper = new PostMapper();
+const postService: PostService = new PostService(postMapper);
 
 /**
  * Check for a blocked relationhsip either way between the post owner and the current user.
@@ -91,34 +95,29 @@ async function checkForBlockedRelationship(
 //--------
 // POST '/create'
 //--------
-// TODO: why can't the TypedRequestBody be used here?
-export const createPost = (req: any, res: Response) => {
-  if (req.file === undefined) {
-    Logger.error(createLog(ErrorCode.AWS_ERROR, `Post Owner: ${req.body.owner}.`, null));
-    return res.status(HttpStatus.BAD_REQUEST).json(response(null, 'Error uploading the post to S3.', null));
+export const createPost = async (req: any, res: Response) => {
+  try {
+    if (req.file === undefined) {
+      Logger.error(createLog(ErrorCode.AWS_ERROR, `Post Owner: ${req.body.owner}.`, null));
+      return res.status(HttpStatus.BAD_REQUEST).json(response(null, 'Error uploading the post to S3.', null));
+    }
+
+    // create the new post
+    const postResponseDomain: PostTypes.PostResponseDomain = await postService.createPost(
+      postMapper.createPostRequestDtoToDomain({
+        mediaKey: req.file.location,
+        owner: req.body.owner,
+        location: req.body.location,
+        tags: req.body.tags,
+        taggedUsers: req.body.taggedUsers,
+      }),
+    );
+
+    // return OK response
+    res.status(HttpStatus.CREATED).json(response(postMapper.postResponseDomainToDto(postResponseDomain), null, null));
+  } catch (err: unknown) {
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
   }
-
-  // else, create a new post
-  const newPost: HydratedDocument<IPost> = new Post({
-    mediaKey: req.file.location,
-    owner: req.body.owner,
-    location: req.body.location,
-    tags: req.body.tags,
-    taggedUsers: req.body.taggedUsers,
-  });
-
-  // save the post to the Post collection
-  newPost
-    .save()
-    .then((savedPost: IPost) => {
-      // return the saved post
-      res.status(HttpStatus.CREATED).json(response(savedPost, null, null));
-    })
-    .catch((err: MongooseError) => {
-      // error saving the post
-      Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Owner: ${newPost.owner}.`, err));
-      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err.message, null));
-    });
 };
 
 //--------
@@ -616,6 +615,5 @@ export const deletePost = (req: Request, res: Response) => {
     .catch((userErr: MongooseError) => {
       // eror finding the post
       Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Owner: ${req.body.jwt.id}.`, userErr));
-      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, userErr.message, null));
     });
 };

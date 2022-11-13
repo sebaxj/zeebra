@@ -1,4 +1,4 @@
-import { MongooseError } from 'mongoose';
+import { HydratedDocument, MongooseError } from 'mongoose';
 import { PostMapper } from '../mappers/post.mapper';
 import { LikedPost } from '../models/likedPost.model';
 import { IPost, Post } from '../models/post.model';
@@ -119,6 +119,27 @@ export class PostService {
         })
         .catch((err: MongooseError | string) => {
           // error retrieving the posts
+          reject(err);
+        });
+    });
+  }
+
+  /**
+   * Function to create a post
+   * @param {CreatePostRequestDomain} createPostRequestDomain - the create post request domain
+   * @returns {Promise<PostResponseDomain>} - the post response domain
+   */
+  public createPost(createPostRequestDomain: PostTypes.CreatePostRequestDomain): Promise<PostTypes.PostResponseDomain> {
+    return new Promise((resolve, reject) => {
+      const newPost: HydratedDocument<IPost> = new Post(createPostRequestDomain);
+      newPost
+        .save()
+        .then((post: IPost) => {
+          resolve(this.postMapper.IPostToPostResponseDomain(post));
+        })
+        .catch((err: MongooseError) => {
+          // error creating post
+          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, createPostRequestDomain.toString(), err.message));
           reject(err);
         });
     });

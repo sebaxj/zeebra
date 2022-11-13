@@ -9,6 +9,15 @@ export class PostMapper {
   }
 
   /**
+   * Map from CreatePostRequestDto to CreatePostRequestDomain
+   */
+  public createPostRequestDtoToDomain(
+    createPostRequestDto: PostTypes.CreatePostRequestDto,
+  ): PostTypes.CreatePostRequestDomain {
+    return createPostRequestDto;
+  }
+
+  /**
    * Map from IPost to PostResponseDomain
    */
   public IPostToPostResponseDomain(postDocument: IPost): PostTypes.PostResponseDomain {
