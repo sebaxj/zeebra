@@ -19,6 +19,7 @@ import { SmsService } from '../services/sms.service';
 import { PostService } from '../services/post.service';
 import { PostMapper } from '../mappers/post.mapper';
 import { PromiseResult } from 'aws-sdk/lib/request';
+import { CommentService } from './comment.service';
 
 const userService = new UserService();
 const userMapper = new UserMapper();
@@ -27,6 +28,7 @@ const emailService = new EmailService();
 const smsService = new SmsService();
 const postMapper = new PostMapper();
 const postService = new PostService(postMapper);
+const commentService = new CommentService();
 
 //--------
 // POST '/register'
@@ -395,6 +397,7 @@ export const deleteUser = async (req: Request, res: Response) => {
 
     // asynchronously delete the user's posts, comments, comment replies, likes, saved posts, user relationships, s3 posts, and s3 profile pictures
     const deleteAllPosts: object = postService.deleteAllPostsByOwner(userResponseDomain._id);
+    const deleteAllComments: object = commentService.deleteAllCommentsByOwner(userResponseDomain._id);
 
     // delete the posts and profile picture from AWS
     AWS.config.update({
@@ -440,7 +443,7 @@ export const deleteUser = async (req: Request, res: Response) => {
       });
 
     // wait for all promises to resolve
-    Promise.all([deleteAllPosts, deletedPostsAndProfilePictureResponse]).then((responses) => {
+    Promise.all([deleteAllPosts, deleteAllComments, deletedPostsAndProfilePictureResponse]).then((deleteResults) => {
       // return OK response
       return res
         .status(HttpStatus.OK)

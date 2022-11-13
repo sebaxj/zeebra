@@ -131,12 +131,13 @@ export class PostService {
    */
   public deleteAllPostsByOwner(owner: string): Promise<object> {
     return new Promise((resolve, reject) => {
-      const deletedPostDocumentsResponse = this.deleteAllPostsByOwnerFromDatabase(owner);
-      const deletedLikedPostDocumentsResponse = this.deleteAllLikedPostsByOwnerFromDatabase(owner);
-      const deletedSavedPostDocumentsResponse = this.deleteAllSavedPostsByOwnerFromDatabase(owner);
-      Promise.all([deletedPostDocumentsResponse, deletedLikedPostDocumentsResponse, deletedSavedPostDocumentsResponse])
-        .then((responses) => {
-          resolve(responses);
+      Promise.all([
+        this.deleteAllPostsByOwnerFromDatabase(owner),
+        this.deleteAllLikedPostsByOwnerFromDatabase(owner),
+        this.deleteAllSavedPostsByOwnerFromDatabase(owner),
+      ])
+        .then((deleteResults: object[]) => {
+          resolve(deleteResults);
         })
         .catch((err: MongooseError) => {
           // error deleting the posts
