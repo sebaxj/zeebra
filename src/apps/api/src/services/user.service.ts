@@ -12,7 +12,6 @@ import { UserMapper } from '../mappers/user.mapper';
 import AWS from 'aws-sdk';
 import { PasswordResetService } from './passwordReset.service';
 import { IUserRelationship, UserRelationship } from '../models/userRelationship.model';
-import { abort } from 'process';
 import { IReportedUser, ReportedUser } from '../models/reportedUser.model';
 
 export class UserService {
@@ -154,6 +153,31 @@ export class UserService {
         })
         .catch((err: MongooseError) => {
           Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, relationshipIdentifiers.toString(), err.message));
+          reject(err);
+        });
+    });
+  }
+
+  /**
+   * Private method to delete a user document
+   * @param {UserRequestDomain} userRequestDomain - the user to be deleted
+   * @returns {Promise<UserResponseDomain>} - the deleted user
+   */
+  private deleteUserAndReturn(userRequestDomain: UserTypes.UserRequestDomain): Promise<UserTypes.UserResponseDomain> {
+    return new Promise((resolve, reject) => {
+      User.findOneAndDelete({ _id: userRequestDomain._id, username: userRequestDomain.username })
+        .lean()
+        .exec()
+        .then((user: IUser | null) => {
+          if (user === null) {
+            // error deleting user
+            Logger.error(createLog(ErrorCode.USER_NOT_FOUND, `User ID: ${userRequestDomain._id}.`, 'User not found'));
+            reject(ErrorCode.USER_NOT_FOUND);
+          }
+          resolve(this.userMapper.userEntityToDomain(user as IUser));
+        })
+        .catch((err: MongooseError) => {
+          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, userRequestDomain.toString(), err.message));
           reject(err);
         });
     });
@@ -691,5 +715,33 @@ export class UserService {
 
   /**
    * Function to delete a user
+   * @param {UserRequestDomain} userRequestDomain
+   * @returns {Promise<UserResponseDomain>} the user response domain
    */
+  deleteUser(userRequestDomain: UserTypes.UserRequestDomain): Promise<UserTypes.UserResponseDomain> {
+    return new Promise((resolve, reject) => {
+      this.getUser({ _id: userRequestDomain._id as string, username: userRequestDomain.username as string })
+        .then((userResponseDomain: UserTypes.UserResponseDomain) => {
+          // check if the password is validated
+          bcrypt
+            .compare(userRequestDomain.password as string, userResponseDomain.password as string)
+            .then((passwordValidated: boolean) => {
+              if (passwordValidated === false) {
+                // incorrect old password
+                Logger.warn(createLog(ErrorCode.INVALID_PASSWORD, userRequestDomain._id as string, null));
+                reject(ErrorCode.INVALID_PASSWORD);
+              }
+
+              // delete the user from database
+              this.deleteUserAndReturn(userRequestDomain).then((userResponseDomain: UserTypes.UserResponseDomain) => {
+                resolve(userResponseDomain);
+              });
+            });
+        })
+        .catch((err: MongooseError | string) => {
+          Logger.error(createLog(ErrorCode.INTERNAL_ERROR, `User ID: ${userRequestDomain._id}`, err));
+          reject(err);
+        });
+    });
+  }
 }

@@ -121,6 +121,15 @@ namespace UserTypes {
   }
 
   /**
+   * UserPasswordResetRequestDto interface
+   */
+  interface UserPasswordResetRequestDto {
+    _id: string;
+    token: string;
+    password: string;
+  }
+
+  /**
    * UserPasswordResetRequestDomain interface
    */
   interface UserPasswordResetRequestDomain {

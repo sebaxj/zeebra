@@ -1,6 +1,5 @@
 import { IReportedUser } from '../models/reportedUser.model';
 import { IUser } from '../models/user.model';
-import { ObjectId } from 'mongoose';
 
 export class UserMapper {
   /**
@@ -14,6 +13,8 @@ export class UserMapper {
       firstName: userDto.firstName,
       lastName: userDto.lastName,
       private: userDto.private || null,
+      phoneCountryCode: userDto.phoneCountryCode as string,
+      phoneNumber: userDto.phoneNumber as string,
     };
   }
 
