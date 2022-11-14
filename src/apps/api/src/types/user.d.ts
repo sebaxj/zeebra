@@ -3,13 +3,6 @@
  */
 namespace UserTypes {
   /**
-   * Type which represents a field which may contain a value of may be undefined
-   */
-  type nullOrString = string | null;
-  type nullOrBoolean = boolean | null;
-  type nullOrDate = Date | null;
-
-  /**
    * CreateNewUserDto interface
    */
   interface CreateNewUserDto {
@@ -86,8 +79,28 @@ namespace UserTypes {
    * ReportUserRequestDomain interface
    */
   interface ReportUserRequestDomain extends ReportUserRequestDto {
-    userId?: string;
+    userId: string;
   }
+
+  /**
+   * UpdateUserRequestDto interface
+   */
+  interface UpdateUserRequestDto {
+    username?: string;
+    email?: string;
+    firstName?: string;
+    lastName?: string;
+    location?: string;
+    private?: boolean;
+    phoneCountryCode?: string;
+    phoneNumber?: string;
+    previousUsernames?: string[];
+  }
+
+  /**
+   * UpdateUserRequestDomain interface
+   */
+  interface UpdateUserRequestDomain extends UpdateUserRequestDto {}
 
   /**
    * ReportUserResponseDto interface

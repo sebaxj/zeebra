@@ -19,78 +19,13 @@ import { CloudfrontService } from '../services/cloudfront.service';
 import { PromiseResult } from 'aws-sdk/lib/request';
 import { PostMapper } from '../mappers/post.mapper';
 import { PostService } from '../services/post.service';
+import { UserService } from '../services/user.service';
 
 // initialize Services
 const cloudFrontService: CloudfrontService = new CloudfrontService();
 const postMapper: PostMapper = new PostMapper();
 const postService: PostService = new PostService(postMapper);
-
-/**
- * Check for a blocked relationhsip either way between the post owner and the current user.
- * @param ownerId The post owner.
- * @param currentUserId The current user.
- * @returns True if the relationship is blocked, false otherwise.
- * @throws Mongoose error.
- */
-async function checkForBlockedRelationship(
-  ownerId: Schema.Types.ObjectId,
-  currentUserId: Schema.Types.ObjectId,
-): Promise<boolean> {
-  return new Promise<boolean>((resolve, reject) => {
-    User.findById(ownerId, 'private')
-      .lean()
-      .exec()
-      .then((owner: IUser | null) => {
-        if (owner === null) {
-          // no owner found
-          reject(new Error('Owner not found.'));
-        }
-
-        // check for blocked relationship
-        UserRelationship.find({
-          $or: [
-            { primaryUserId: ownerId, secondaryUserId: currentUserId },
-            { primaryUserId: currentUserId, secondaryUserId: ownerId },
-          ],
-        })
-          .lean()
-          .exec()
-          .then((userRelationship: IUserRelationship[] | null) => {
-            if (userRelationship === null && owner?.private === true) {
-              // no relationship found and owner is private
-              resolve(true);
-            }
-            // else, check for a blocked relationship or private owner
-            userRelationship?.forEach((doc) => {
-              if (
-                (doc.primaryUserId.toString() === ownerId.toString() &&
-                  doc.secondaryUserId.toString() === currentUserId.toString() &&
-                  doc.blocked === true) ||
-                (owner?.private === true &&
-                  doc.primaryUserId.toString() === currentUserId.toString() &&
-                  doc.secondaryUserId.toString() === ownerId.toString() &&
-                  doc.following === false)
-              ) {
-                resolve(true);
-              }
-            });
-
-            // else, no blocked relationship found
-            resolve(false);
-          })
-          .catch((userRelationshipErr: MongooseError) => {
-            // error finding user relationship
-            Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, userRelationshipErr.message, userRelationshipErr.stack));
-            reject(userRelationshipErr);
-          });
-      })
-      .catch((ownerErr: MongooseError) => {
-        // error finding owner
-        Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, ownerErr.message, ownerErr.stack));
-        reject(ownerErr);
-      });
-  });
-}
+const userService: UserService = new UserService();
 
 //--------
 // POST '/create'
@@ -123,67 +58,62 @@ export const createPost = async (req: any, res: Response) => {
 //--------
 // PUT '/:id'
 //--------
-export const updatePost = (req: Request, res: Response) => {
-  // check that the post exists and that the user is the owner of the post
-  Post.findOneAndUpdate(
-    { _id: req.params.id, owner: req.body.jwt.id },
-    { $set: req.body },
-    { runValidators: true, new: true },
-  )
-    .lean()
-    .exec()
-    .then((updatedPost: IPost | any) => {
-      if (updatedPost === undefined) {
-        // post not found
-        Logger.error(createLog(ErrorCode.POST_NOT_FOUND, `Post ID: ${req.params.id}.`, null));
-        return res.status(HttpStatus.NOT_FOUND).json(response(null, ErrorCode.POST_NOT_FOUND, null));
-      }
+export const updatePost = async (req: Request, res: Response) => {
+  try {
+    // make sure the post owner is the current user
+    const postDomain: PostTypes.PostResponseDomain = await postService.getPostById(req.params.id as string);
+    if (postDomain.owner.toString() !== req.body.jwt.id) {
+      Logger.error(
+        createLog(
+          ErrorCode.UNAUTHORIZED_ERROR,
+          `Post Owner: ${postDomain.owner} Requester ID: ${req.body.jwt.id}`,
+          null,
+        ),
+      );
+      return res.status(HttpStatus.UNAUTHORIZED).json(response(null, 'Unauthorized.', null));
+    }
 
-      return res.status(HttpStatus.OK).json(response(updatedPost, null, null));
-    })
-    .catch((err: MongooseError) => {
-      // error updating the post
-      Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Post ID: ${req.params.id}.`, err));
-      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err.message, null));
-    });
+    // update the post
+    const postResponseDomain: PostTypes.PostResponseDomain = await postService.updatePost(
+      req.params.id as string,
+      postMapper.updatePostRequestDtoToDomain({
+        location: req.body.location,
+        caption: req.body.location,
+        tags: req.body.tags,
+        taggedUsers: req.body.taggedUsers,
+      }),
+    );
+
+    // return OK response
+    res.status(HttpStatus.OK).json(response(postMapper.postResponseDomainToDto(postResponseDomain), null, null));
+  } catch (err: unknown) {
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+  }
 };
 
 //--------
 // GET '/:id'
 //--------
-export const getPost = (req: Request, res: Response) => {
-  Post.findById(req.params.id)
-    .lean()
-    .exec()
-    .then(async (post: IPost | any) => {
-      if (post === null) {
-        // post not found
-        Logger.error(createLog(ErrorCode.POST_NOT_FOUND, `Post ID: ${req.params.id}.`, null));
-        return res.status(HttpStatus.NOT_FOUND).json(response(null, ErrorCode.POST_NOT_FOUND, null));
-      } else if (post.owner === req.body.jwt.id) {
-        // post found and owner is the current user
-        return res.status(HttpStatus.OK).json(response(post, null, null));
-      }
+export const getPost = async (req: Request, res: Response) => {
+  try {
+    // get the post
+    const postResponseDomain: PostTypes.PostResponseDomain = await postService.getPostById(req.params.id as string);
 
-      // else, find the user relationship between the current user and the owner of the post
-      try {
-        const blockedRelationship = await checkForBlockedRelationship(post.owner, req.body.jwt.id);
-        if (blockedRelationship === true) {
-          // user relationship not found or is blocked
-          Logger.error(createLog(ErrorCode.BLOCKED_ERROR, `Post ID: ${req.params.id}.`, null));
-          return res.status(HttpStatus.FORBIDDEN).json(response(null, ErrorCode.BLOCKED_ERROR, null));
-        }
-        return res.status(HttpStatus.OK).json(response(post, null, null));
-      } catch (userRelationshipErr: unknown | MongooseError) {
-        // error finding the user relationship
-        return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, userRelationshipErr, null));
-      }
-    })
-    .catch((postErr: MongooseError) => {
-      // error finding the post
-      Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Post ID: ${req.params.id}.`, postErr));
-      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, postErr.message, null));
-    });
+    // check for blocked relationship
+    const blockedUserRelationship: boolean = await userService.checkBlockedOrPrivateUser(
+      req.body.jwt.id,
+      postResponseDomain.owner,
+    );
+    if (blockedUserRelationship === true) {
+      // return FORBIDDEN response
+      return res.status(HttpStatus.FORBIDDEN).json(response(null, ErrorCode.USER_UNAVAILABLE, null));
+    }
+
+    // return OK response
+    return res.status(HttpStatus.OK).json(response(postMapper.postResponseDomainToDto(postResponseDomain), null, null));
+  } catch (err: unknown) {
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+  }
 };
 
 //--------

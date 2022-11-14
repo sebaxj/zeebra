@@ -107,6 +107,78 @@ export class PostService {
   }
 
   /**
+   * Private method to update a post and return
+   * @param {string} postId - the post Id
+   * @param {updatePostRequestDomain} updatePostRequestDomain - the update post request domain
+   * @param {boolean} returnNew - whether to return the new post or not
+   * @returns {Promise<PostResponseDomain>} - the post response domain
+   */
+  private updatePostAndReturn(
+    postId: string,
+    updatePostRequestDomain: PostTypes.UpdatePostRequestDomain,
+    returnNew: boolean,
+  ): Promise<PostTypes.PostResponseDomain> {
+    return new Promise((resolve, reject) => {
+      Post.findByIdAndUpdate(postId, updatePostRequestDomain, { runValidators: true, new: returnNew })
+        .lean()
+        .exec()
+        .then((updatedPost: IPost | unknown) => {
+          if (updatedPost === null) {
+            Logger.error(createLog(ErrorCode.POST_NOT_FOUND, postId, null));
+            reject(ErrorCode.POST_NOT_FOUND);
+          }
+
+          resolve(this.postMapper.IPostToPostResponseDomain(updatedPost as IPost));
+        })
+        .catch((err: MongooseError) => {
+          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Post ID: ${postId}.`, err));
+          reject(err);
+        });
+    });
+  }
+
+  /**
+   * Private method to get a post by id from database
+   * @param {string} postId - the post id
+   * @returns {Promise<PostResponseDomain>} - the post response domain
+   */
+  private getPostByIdFromDatabase(postId: string): Promise<PostTypes.PostResponseDomain> {
+    return new Promise((resolve, reject) => {
+      Post.findById(postId)
+        .lean()
+        .exec()
+        .then((post: IPost | unknown) => {
+          if (post === null) {
+            Logger.error(createLog(ErrorCode.POST_NOT_FOUND, postId, null));
+            reject(ErrorCode.POST_NOT_FOUND);
+          }
+          resolve(this.postMapper.IPostToPostResponseDomain(post as IPost));
+        })
+        .catch((err: MongooseError) => {
+          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Post ID: ${postId}.`, err));
+          reject(err);
+        });
+    });
+  }
+
+  /**
+   * Function to get a single post by id
+   * @param {string} postId - the post id
+   * @returns {Promise<PostResponseDomain>} - the post response domain
+   */
+  public getPostById(postId: string): Promise<PostTypes.PostResponseDomain> {
+    return new Promise((resolve, reject) => {
+      this.getPostByIdFromDatabase(postId)
+        .then((post: PostTypes.PostResponseDomain) => {
+          resolve(post);
+        })
+        .catch((err: MongooseError | string) => {
+          reject(err);
+        });
+    });
+  }
+
+  /**
    * Function to get all posts by filters, sorted by descending createdAt date
    * @param {PostRequestDomain} postRequestDomain - the post request domain
    * @returns {Promise<PostResponseDomain[]>} - the post response domain
@@ -140,6 +212,27 @@ export class PostService {
         .catch((err: MongooseError) => {
           // error creating post
           Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, createPostRequestDomain.toString(), err.message));
+          reject(err);
+        });
+    });
+  }
+
+  /**
+   * Function to update a post
+   * @param {string} postId - the post Id
+   * @param {UpdatePostRequestDomain} updatePostRequestDomain - the update post request domain
+   * @returns {Promise<PostResponseDomain>} - the post response domain
+   */
+  public updatePost(
+    postId: string,
+    updatePostRequestDomain: PostTypes.UpdatePostRequestDomain,
+  ): Promise<PostTypes.PostResponseDomain> {
+    return new Promise((resolve, reject) => {
+      this.updatePostAndReturn(postId, updatePostRequestDomain, true)
+        .then((post: PostTypes.PostResponseDomain) => {
+          resolve(post);
+        })
+        .catch((err: MongooseError | string) => {
           reject(err);
         });
     });

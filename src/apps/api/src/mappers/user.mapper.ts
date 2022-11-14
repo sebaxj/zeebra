@@ -3,6 +3,18 @@ import { IUser } from '../models/user.model';
 
 export class UserMapper {
   /**
+   * Private helper method to delete null or undefined values in an object
+   * @param {object} obj - the object to delete null or undefined values from
+   * @returns {object} - the object with null or undefined values deleted
+   */
+  private deleteNullUndefinedValues(obj: object): object {
+    Object.keys(obj).forEach((key: string) => {
+      obj[key as keyof typeof obj] ? {} : delete obj[key as keyof typeof obj];
+    });
+    return obj;
+  }
+
+  /**
    * Map from CreateNewUserDto to CreateNewUserDomain
    */
   public createNewUserDtoToDomain(userDto: UserTypes.CreateNewUserDto): UserTypes.CreateNewUserDomain {
@@ -12,7 +24,7 @@ export class UserMapper {
       email: userDto.email,
       firstName: userDto.firstName,
       lastName: userDto.lastName,
-      private: userDto.private || null,
+      private: userDto.private || true,
       phoneCountryCode: userDto.phoneCountryCode as string,
       phoneNumber: userDto.phoneNumber as string,
     };
@@ -22,11 +34,16 @@ export class UserMapper {
    * Map from UserRequestDto to UserRequestDomain
    */
   public userRequestDtoToDomain(userDto: UserTypes.UserRequestDto): UserTypes.UserRequestDomain {
-    return {
-      _id: userDto._id || null,
-      username: userDto.username || null,
-      password: userDto.password || null,
-    };
+    return this.deleteNullUndefinedValues(userDto);
+  }
+
+  /**
+   * Map from UpdateUserRequestDto to UpdateUserRequestDomain
+   */
+  public updateUserRequestDtoToDomain(
+    updateUserRequestDto: UserTypes.UpdateUserRequestDto,
+  ): UserTypes.UpdateUserRequestDomain {
+    return this.deleteNullUndefinedValues(updateUserRequestDto);
   }
 
   /**
@@ -35,21 +52,21 @@ export class UserMapper {
   public IUserToEntity(userDocument: IUser): UserTypes.UserEntity {
     return {
       _id: userDocument._id.toString(),
-      profilePicture: userDocument.profilePicture || null,
-      username: userDocument.username || null,
-      email: userDocument.email || null,
-      password: userDocument.password || null,
-      firstName: userDocument.firstName || null,
-      lastName: userDocument.lastName || null,
-      location: userDocument.location || null,
-      private: userDocument.private || null,
-      verified: userDocument.verified || null,
-      confirmed: userDocument.confirmed || null,
-      phoneCountryCode: userDocument.phoneCountryCode || null,
-      phoneNumber: userDocument.phoneNumber || null,
-      previousUsernames: userDocument.previousUsernames || null,
-      createdAt: userDocument.createdAt || null,
-      updatedAt: userDocument.updatedAt || null,
+      profilePicture: userDocument.profilePicture as string,
+      username: userDocument.username as string,
+      email: userDocument.email as string,
+      password: userDocument.password as string,
+      firstName: userDocument.firstName as string,
+      lastName: userDocument.lastName as string,
+      location: userDocument.location as string,
+      private: userDocument.private as boolean,
+      verified: userDocument.verified as boolean,
+      confirmed: userDocument.confirmed as boolean,
+      phoneCountryCode: userDocument.phoneCountryCode as string,
+      phoneNumber: userDocument.phoneNumber as string,
+      previousUsernames: userDocument.previousUsernames as string[],
+      createdAt: userDocument.createdAt as Date,
+      updatedAt: userDocument.updatedAt as Date,
     };
   }
 
@@ -59,19 +76,19 @@ export class UserMapper {
   public userEntityToDomain(userEntity: IUser): UserTypes.UserResponseDomain {
     return {
       _id: userEntity._id.toString(),
-      profilePicture: userEntity.profilePicture || null,
-      username: userEntity.username || null,
-      email: userEntity.email || null,
-      password: userEntity.password || null,
-      firstName: userEntity.firstName || null,
-      lastName: userEntity.lastName || null,
-      location: userEntity.location || null,
-      private: userEntity.private || null,
-      verified: userEntity.verified || null,
-      confirmed: userEntity.confirmed || null,
-      phoneCountryCode: userEntity.phoneCountryCode || null,
-      phoneNumber: userEntity.phoneNumber || null,
-      previousUsernames: userEntity.previousUsernames || null,
+      profilePicture: userEntity.profilePicture as string,
+      username: userEntity.username as string,
+      email: userEntity.email as string,
+      password: userEntity.password as string,
+      firstName: userEntity.firstName as string,
+      lastName: userEntity.lastName as string,
+      location: userEntity.location as string,
+      private: userEntity.private as boolean,
+      verified: userEntity.verified as boolean,
+      confirmed: userEntity.confirmed as boolean,
+      phoneCountryCode: userEntity.phoneCountryCode as string,
+      phoneNumber: userEntity.phoneNumber as string,
+      previousUsernames: userEntity.previousUsernames as string[],
     };
   }
 
@@ -186,6 +203,7 @@ export class UserMapper {
     return {
       username: reportUserRequestDto.username,
       reportedById: reportUserRequestDto.reportedById,
+      userId: '',
     };
   }
 

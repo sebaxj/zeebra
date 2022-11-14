@@ -67,6 +67,8 @@ export enum ErrorCode {
   DUPLICATE_PASSWORD = 'Warning: Duplicate password.',
   BLOCKED_USER = 'Warning: Blocked user.',
   TWILIO_ERROR = 'Error: Twilio error.',
+  USER_UNAVAILABLE = 'Error: User blocked or is private and not followed.',
+  USER_PRIVATE = 'Error: User is private and not followed.',
 }
 
 /**

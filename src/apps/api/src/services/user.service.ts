@@ -87,11 +87,68 @@ export class UserService {
 
   /**
    * Private method to check if any blocked relationship exists between two users
+   * or if the requested user is private and not followed
    * @param {string} requesterId - the id of the user making the request
    * @param {string} requestedId - the id of the user being requested
-   * @returns {Promise<IUserRelationship[]>} - the list of blocked relationships
+   * @returns {Promise<boolean>} - true if the requested user is unavailable to the requesting user
    */
-  private getBlockedRelationships(requesterId: string, requestedId: string): Promise<IUserRelationship[]> {
+  public checkBlockedOrPrivateUser(requesterId: string, requestedId: string): Promise<boolean> {
+    return new Promise((resolve, reject) => {
+      Promise.all([
+        this.getUser({ _id: requestedId }),
+        UserRelationship.find({
+          $or: [
+            { primaryUserId: requesterId, secondaryUserId: requestedId },
+            { primaryUserId: requestedId, secondaryUserId: requesterId },
+          ],
+        })
+          .lean()
+          .exec(),
+      ])
+        .then((results) => {
+          // check if user is private and there is no relationship
+          if (results[0].private === true && results[1].length === 0) {
+            Logger.warn(
+              createLog(
+                ErrorCode.USER_PRIVATE,
+                `Requester ID: ${requesterId} Requested ID: ${requestedId}.`,
+                'User is private',
+              ),
+            );
+            resolve(true);
+          }
+
+          // check if there is a blocked relationship
+          results[1].forEach((relationship: IUserRelationship) => {
+            if (relationship.blocked === true) {
+              Logger.warn(
+                createLog(
+                  ErrorCode.BLOCKED_USER,
+                  `Requester ID: ${requesterId} Requested ID: ${requestedId}.`,
+                  'User is blocked.',
+                ),
+              );
+              resolve(true);
+            }
+          });
+
+          // else, no blocked relationship and requester is not private requester is following them
+          resolve(false);
+        })
+        .catch((err: MongooseError | string) => {
+          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, requestedId, err.message));
+          reject(err);
+        });
+    });
+  }
+
+  /**
+   * Private method to check if any blocked relationship exists between two users
+   * @param {string} requesterId - the id of the user making the request
+   * @param {string} requestedId - the id of the user being requested
+   * @returns {Promise<boolean>} - true if a blocked relationship exists
+   */
+  public checkBlockedRelationship(requesterId: string, requestedId: string): Promise<boolean> {
     return new Promise((resolve, reject) => {
       UserRelationship.find({
         $or: [
@@ -102,15 +159,27 @@ export class UserService {
       })
         .lean()
         .exec()
-        .then((userRelationships: IUserRelationship[] | null) => {
-          if (userRelationships === null) {
-            resolve([]);
-          } else {
-            resolve(userRelationships);
+        .then((userRelationships: IUserRelationship[]) => {
+          if (userRelationships.length !== 0) {
+            Logger.warn(
+              createLog(
+                ErrorCode.BLOCKED_USER,
+                `Requester ID: ${requesterId} Requested ID: ${requestedId}.`,
+                'User is blocked.',
+              ),
+            );
+            resolve(true);
           }
+          resolve(false);
         })
         .catch((err: MongooseError) => {
-          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, requestedId, err.message));
+          Logger.error(
+            createLog(
+              ErrorCode.MONGOOSE_ERROR,
+              `Requester ID: ${requesterId} Requested ID: ${requestedId}`,
+              err.message,
+            ),
+          );
           reject(err);
         });
     });
@@ -536,18 +605,11 @@ export class UserService {
           }
 
           // check if the requesting user has blocked the requested user
-          this.getBlockedRelationships(userRequestDomain._id as string, userResponseDomain._id).then(
-            (blockedUserRelationships: IUserRelationship[]) => {
-              if (blockedUserRelationships.length !== 0) {
-                // a blocked relationship exists
-                Logger.warn(
-                  createLog(
-                    ErrorCode.BLOCKED_USER,
-                    `Requester ID: ${_id} Requested ID: ${userRequestDomain._id as string}`,
-                    null,
-                  ),
-                );
-                reject(ErrorCode.BLOCKED_USER);
+          this.checkBlockedOrPrivateUser(userRequestDomain._id as string, userResponseDomain._id).then(
+            (unavailableRequestedUser: boolean) => {
+              if (unavailableRequestedUser === true) {
+                // a blocked relationship exists or requested user is private and not followed
+                reject(ErrorCode.USER_UNAVAILABLE);
               }
 
               // user is not the requester user, return restricted user
@@ -571,18 +633,10 @@ export class UserService {
     return new Promise((resolve, reject) => {
       this.getUser({ username: followUserDomain.followUsername })
         .then((followUser: UserTypes.UserResponseDomain) => {
-          this.getBlockedRelationships(followUserDomain._id, followUser._id).then(
-            (blockedUserRelationships: IUserRelationship[]) => {
-              if (blockedUserRelationships.length !== 0) {
-                // a blocked relationship exists
-                Logger.warn(
-                  createLog(
-                    ErrorCode.BLOCKED_USER,
-                    `Requester ID: ${followUserDomain._id} Requested ID: ${followUserDomain.followUsername}`,
-                    null,
-                  ),
-                );
-                reject(ErrorCode.BLOCKED_USER);
+          this.checkBlockedRelationship(followUserDomain._id, followUser._id).then(
+            (unavailableRequestedUser: boolean) => {
+              if (unavailableRequestedUser === true) {
+                reject(ErrorCode.USER_UNAVAILABLE);
               }
 
               // update and return the user relationship
@@ -634,30 +688,21 @@ export class UserService {
     return new Promise((resolve, reject) => {
       this.getUser({ username: blockUserDomain.blockUsername })
         .then((blockUser: UserTypes.UserResponseDomain) => {
-          this.getBlockedRelationships(blockUserDomain._id, blockUser._id).then(
-            (blockedUserRelationships: IUserRelationship[]) => {
-              if (blockedUserRelationships.length !== 0) {
-                // a blocked relationship exists
-                Logger.warn(
-                  createLog(
-                    ErrorCode.BLOCKED_USER,
-                    `Requester ID: ${blockUserDomain._id} Requested ID: ${blockUserDomain.blockUsername}`,
-                    null,
-                  ),
-                );
-                reject(ErrorCode.BLOCKED_USER);
-              }
+          this.checkBlockedRelationship(blockUserDomain._id, blockUser._id).then((blockedRelationship: boolean) => {
+            if (blockedRelationship === true) {
+              // a blocked relationship exists
+              reject(ErrorCode.BLOCKED_USER);
+            }
 
-              // update and return the user relationship
-              this.updateUserRelationshipAndReturn(
-                { primaryUserId: blockUserDomain._id, secondaryUserId: blockUser._id },
-                { following: false, blocked: true, pending: false },
-                true,
-              ).then((userRelationshipResponseDomain: UserTypes.UserRelationshipResponseDomain) => {
-                resolve(userRelationshipResponseDomain);
-              });
-            },
-          );
+            // update and return the user relationship
+            this.updateUserRelationshipAndReturn(
+              { primaryUserId: blockUserDomain._id, secondaryUserId: blockUser._id },
+              { following: false, blocked: true, pending: false },
+              true,
+            ).then((userRelationshipResponseDomain: UserTypes.UserRelationshipResponseDomain) => {
+              resolve(userRelationshipResponseDomain);
+            });
+          });
         })
         .catch((err: MongooseError | string) => {
           Logger.error(createLog(ErrorCode.INTERNAL_ERROR, blockUserDomain.toString(), err));

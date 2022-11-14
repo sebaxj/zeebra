@@ -2,10 +2,22 @@ import { IPost } from '../models/post.model';
 
 export class PostMapper {
   /**
+   * Private helper method to delete null or undefined values in an object
+   * @param {object} obj - the object to delete null or undefined values from
+   * @returns {object} - the object with null or undefined values deleted
+   */
+  private deleteNullUndefinedValues(obj: object): object {
+    Object.keys(obj).forEach((key: string) => {
+      obj[key as keyof typeof obj] ? {} : delete obj[key as keyof typeof obj];
+    });
+    return obj;
+  }
+
+  /**
    * Map from PostRequestDto to PostRequestDomain
    */
   public postRequestDtoToDomain(postDto: PostTypes.PostRequestDto): PostTypes.PostRequestDomain {
-    return postDto;
+    return this.deleteNullUndefinedValues(postDto);
   }
 
   /**
@@ -15,6 +27,15 @@ export class PostMapper {
     createPostRequestDto: PostTypes.CreatePostRequestDto,
   ): PostTypes.CreatePostRequestDomain {
     return createPostRequestDto;
+  }
+
+  /**
+   * Map from UpdatePostRequestDto to UpdatePostRequestDomain
+   */
+  public updatePostRequestDtoToDomain(
+    updatePostRequestDto: PostTypes.UpdatePostRequestDto,
+  ): PostTypes.UpdatePostRequestDomain {
+    return this.deleteNullUndefinedValues(updatePostRequestDto);
   }
 
   /**

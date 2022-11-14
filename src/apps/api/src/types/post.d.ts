@@ -34,6 +34,21 @@ declare namespace PostTypes {
   interface CreatePostRequestDomain extends CreatePostRequestDto {}
 
   /**
+   * UpdatePostRequestDto interface
+   */
+  interface UpdatePostRequestDto {
+    location?: string;
+    caption?: string;
+    tags?: string[];
+    taggedUsers?: string[];
+  }
+
+  /**
+   * UpdatePostRequestDomain interface
+   */
+  interface UpdatePostRequestDomain extends UpdatePostRequestDto {}
+
+  /**
    * Post Response DTO interface
    */
   interface PostResponseDto {

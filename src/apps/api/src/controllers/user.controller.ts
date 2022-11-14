@@ -178,7 +178,17 @@ export const updateUser = async (req: Request, res: Response) => {
     // update user
     const userResponseDomain: UserTypes.UserResponseDomain = await userService.updateUser(
       userMapper.userRequestDtoToDomain({ _id: req.body.jwt.id as string, username: req.params.username as string }),
-      req.body,
+      userMapper.updateUserRequestDtoToDomain({
+        username: req.body.username,
+        email: req.body.email,
+        firstName: req.body.firstName,
+        lastName: req.body.lastName,
+        location: req.body.location,
+        private: req.body.private,
+        phoneCountryCode: req.body.phoneCountryCode,
+        phoneNumber: req.body.phoneNumber,
+        previousUsernames: req.body.previousUsernames,
+      }),
     );
 
     // create new JWT
