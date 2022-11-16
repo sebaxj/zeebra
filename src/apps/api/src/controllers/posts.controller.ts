@@ -24,8 +24,8 @@ import { UserService } from '../services/user.service';
 // initialize Services
 const cloudFrontService: CloudfrontService = new CloudfrontService();
 const postMapper: PostMapper = new PostMapper();
-const postService: PostService = new PostService(postMapper);
 const userService: UserService = new UserService();
+const postService: PostService = new PostService(postMapper, userService);
 
 //--------
 // POST '/create'
@@ -119,90 +119,32 @@ export const getPost = async (req: Request, res: Response) => {
 //--------
 // GET '/p/all?user=user&filter=filter&location=location'
 //--------
-// FIX: slow, can we remove the post filtering stage and replace it with a query?
-export const getAllPosts = (req: Request, res: Response) => {
-  // extract the query parameters
-  const queryParameters = {
-    owner: req.query.user as string,
-    tags: (req.query.filter as string) ? { $in: (req.query.filter as string).split(' ') } : null,
-    location: req.query.location as string,
-  };
+export const getAllPosts = async (req: Request, res: Response) => {
+  try {
+    // get all filtered posts
+    const postResponsesDomain: PostTypes.PopulatedPostResponseDomain[] = await postService.getAllPostsByFilters(
+      postMapper.postRequestDtoToDomain({
+        owner: req.query.user !== undefined ? (req.query.user as string) : undefined,
+        tags: req.query.filter !== undefined ? (req.query.filter as string).split(' ') : undefined,
+        taggedUsers: req.query.taggedUsers !== undefined ? (req.query.taggedUsers as string).split(' ') : undefined,
+        location: req.query.location !== undefined ? (req.query.location as string).toUpperCase() : undefined,
+      }),
+      req.body.jwt.id,
+    );
 
-  // filter out null or undefined values
-  Object.keys(queryParameters).forEach((key: string) => {
-    queryParameters[key as keyof typeof queryParameters]
-      ? {}
-      : delete queryParameters[key as keyof typeof queryParameters];
-  });
-
-  if (queryParameters.location !== undefined) queryParameters.location = queryParameters.location.toUpperCase();
-
-  // get posts
-  Post.find(queryParameters)
-    .sort({ createdAt: -1 })
-    .populate('owner', 'private')
-    .lean()
-    .exec()
-    .then((posts: IPost[] | any) => {
-      if (posts === null) {
-        // posts not found
-        Logger.error(createLog(ErrorCode.POST_NOT_FOUND, `Query: ${queryParameters}.`, null));
-        return res.status(HttpStatus.NOT_FOUND).json(response(null, ErrorCode.POST_NOT_FOUND, null));
-      } else if (queryParameters.owner === req.body.jwt.id) {
-        // posts found and owner is the current user
-        return res.status(HttpStatus.OK).json(response(posts, null, null));
-      }
-      // extract owner IDs
-      const ownerIDs: string[] = posts.map((post: IPost | any) => {
-        return post.owner._id.toString();
-      });
-
-      // check for blocked relationships or private posts
-      UserRelationship.find({
-        $or: [
-          { primaryUserId: req.body.jwt.id, secondaryUserId: { $in: ownerIDs } },
-          { primaryUserId: { $in: ownerIDs }, secondaryUserId: req.body.jwt.id },
-        ],
-      })
-        .lean()
-        .exec()
-        .then((userRelationships: IUserRelationship[] | any) => {
-          // remove posts that are blocked or private
-          posts = posts.filter((post: IPost | any) => {
-            for (let i = 0; i < userRelationships.length; i++) {
-              if (
-                post.owner.private === true &&
-                userRelationships[i].secondaryUserId.toString() === post.owner._id.toString() &&
-                userRelationships[i].following === true
-              ) {
-                return true;
-              } else if (
-                post.owner.private === false &&
-                post.owner._id.toString() !== req.body.jwt.id &&
-                userRelationships[i].blocked === true &&
-                (userRelationships[i].primaryUserId.toString() === post.owner._id.toString() ||
-                  userRelationships[i].secondaryUserId.toString() === post.owner._id.toString())
-              ) {
-                return false;
-              }
-            }
-            return true;
-          });
-
-          // return filtered posts
-          return res.status(HttpStatus.OK).json(response(posts, null, null));
-        })
-        .catch((userRelationshipErr: MongooseError) => {
-          // error finding user relationship
-          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, userRelationshipErr.message, userRelationshipErr.stack));
-          return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, userRelationshipErr.message, null));
-        });
-    })
-    .catch((postsErr: MongooseError) => {
-      // error finding the posts
-      Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Query: ${queryParameters}.`, postsErr));
-      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, postsErr.message, null));
-    });
+    // return OK response
+    return res.status(HttpStatus.OK).json(
+      response(
+        postResponsesDomain.map((post: PostTypes.PopulatedPostResponseDomain) => {
+          return postMapper.populatedPostResponseDomainToDto(post);
+        }),
+        null,
+        null,
+      ),
+    );
+  } catch (err: unknown) {
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+  }
 };
 
 //--------

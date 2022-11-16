@@ -1,5 +1,6 @@
 import { IReportedUser } from '../models/reportedUser.model';
 import { IUser } from '../models/user.model';
+import { IUserRelationship } from '../models/userRelationship.model';
 
 export class UserMapper {
   /**
@@ -152,6 +153,21 @@ export class UserMapper {
     return {
       _id: followUserRequestDto._id,
       followUsername: followUserRequestDto.followUsername,
+    };
+  }
+
+  /**
+   * Map from IUserRelationship to UserRelationshipResponseDomain
+   */
+  public userRelationshipEntityToDomain(
+    userRelationshipEntity: IUserRelationship,
+  ): UserTypes.UserRelationshipResponseDomain {
+    return {
+      primaryUserId: userRelationshipEntity.primaryUserId.toString(),
+      secondaryUserId: userRelationshipEntity.secondaryUserId.toString(),
+      pending: userRelationshipEntity.pending as boolean,
+      following: userRelationshipEntity.following as boolean,
+      blocked: userRelationshipEntity.blocked as boolean,
     };
   }
 

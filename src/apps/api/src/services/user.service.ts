@@ -143,6 +143,33 @@ export class UserService {
   }
 
   /**
+   * Private method to get all relationships for a single user
+   * @param {string} - userId
+   * @returns {Promise<UserRelationshipResponseDomain[]>} - array of user relationships
+   */
+  public getAllUserRelationshipsForSingleUserFromDatabase(
+    userId: string,
+  ): Promise<UserTypes.UserRelationshipResponseDomain[]> {
+    return new Promise((resolve, reject) => {
+      UserRelationship.find({ $or: [{ primaryUserId: userId }, { secondaryUserId: userId }] })
+        .lean()
+        .exec()
+        .then((userRelationships: IUserRelationship[]) => {
+          const userRelationshipsResponseDomain: UserTypes.UserRelationshipResponseDomain[] = userRelationships.map(
+            (userRelationship: IUserRelationship) => {
+              return this.userMapper.userRelationshipEntityToDomain(userRelationship);
+            },
+          );
+          resolve(userRelationshipsResponseDomain);
+        })
+        .catch((err: MongooseError) => {
+          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `User ID: ${userId}`, err.message));
+          reject(err);
+        });
+    });
+  }
+
+  /**
    * Private method to check if any blocked relationship exists between two users
    * @param {string} requesterId - the id of the user making the request
    * @param {string} requestedId - the id of the user being requested

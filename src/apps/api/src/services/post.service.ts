@@ -1,21 +1,25 @@
-import { HydratedDocument, MongooseError } from 'mongoose';
+import { HydratedDocument, MongooseError, Types } from 'mongoose';
 import { PostMapper } from '../mappers/post.mapper';
 import { LikedPost } from '../models/likedPost.model';
 import { IPost, Post } from '../models/post.model';
 import { SavedPost } from '../models/savedPost.model';
 import { ErrorCode } from '../utils/constants';
 import { createLog, Logger } from '../utils/logger';
+import { UserService } from './user.service';
 
 export class PostService {
   postMapper: PostMapper;
+  userService: UserService | undefined;
 
-  constructor(postMapper: PostMapper) {
-    this.postMapper = postMapper;
+  constructor(postmapper: PostMapper, userService?: UserService) {
+    this.postMapper = postmapper;
+    this.userService = userService;
   }
 
   /**
    * Private method to get all posts by filters, sorted by descending createdAt date
-   * @param {PostRequestDomain} postRequestDomain - the post request domain
+   * @param {Promise<PostRequestDomain[]>} postRequestDomain - the post request domain
+   * @returns {Promise<PostResponseDomain[]>} - the post response domain
    */
   private getAllPostsByFiltersFromDatabase(
     postRequestDomain: PostTypes.PostRequestDomain,
@@ -35,6 +39,41 @@ export class PostService {
           resolve(
             posts.map((post: IPost) => {
               return this.postMapper.IPostToPostResponseDomain(post);
+            }),
+          );
+        })
+        .catch((err: MongooseError) => {
+          // error retrieving posts
+          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, postRequestDomain.toString(), err.message));
+          reject(err);
+        });
+    });
+  }
+
+  /**
+   * Private method to get all posts by filters, sorted by descending createdAt date, and populate owner with private field
+   * @param {Promise<PostRequestDomain[]>} postRequestDomain - the post request domain
+   * @returns {Promise<PopulatedPostResponseDomain[]>} - the populated post response domain
+   */
+  private getAllPostsByFiltersFromDatabaseAndPopulate(
+    postRequestDomain: PostTypes.PostRequestDomain,
+  ): Promise<PostTypes.PopulatedPostResponseDomain[]> {
+    return new Promise((resolve, reject) => {
+      Post.find(postRequestDomain)
+        .sort({ createdAt: -1 })
+        .populate('owner', 'private')
+        .lean()
+        .exec()
+        .then((posts: IPost[] | any) => {
+          if (posts === null) {
+            Logger.error(
+              createLog(ErrorCode.POST_NOT_FOUND, `postRequestDomain: ${postRequestDomain.toString()}.`, null),
+            );
+            reject(ErrorCode.POST_NOT_FOUND);
+          }
+          resolve(
+            posts.map((post: IPost) => {
+              return this.postMapper.IPostToPopulatedPostResponseDomain(post);
             }),
           );
         })
@@ -255,6 +294,49 @@ export class PostService {
         })
         .catch((err: MongooseError) => {
           // error deleting the posts
+          reject(err);
+        });
+    });
+  }
+
+  /**
+   * Function to get all posts by filters
+   * @param {PostRequestDomain} - postRequestDomain - the post request domain
+   * @param {string} - userId - the requesting user id
+   * @returns {Promise<PopulatedPostResponseDomain>} - an array of post response domains
+   */
+  public getAllPostsByFilters(
+    postRequestDomain: PostTypes.PostRequestDomain,
+    userId: string,
+  ): Promise<PostTypes.PopulatedPostResponseDomain[]> {
+    return new Promise((resolve, reject) => {
+      if (this.userService == undefined) reject('userService is undefined');
+      const postResponseDomains: Promise<PostTypes.PopulatedPostResponseDomain[]> =
+        this.getAllPostsByFiltersFromDatabaseAndPopulate(postRequestDomain);
+      const userRelationshipDomains: Promise<UserTypes.UserRelationshipResponseDomain[]> =
+        this.userService!.getAllUserRelationshipsForSingleUserFromDatabase(userId);
+      Promise.all([postResponseDomains, userRelationshipDomains])
+        .then((results: [PostTypes.PopulatedPostResponseDomain[], UserTypes.UserRelationshipResponseDomain[]]) => {
+          const populatedPostsResponseDomain: PostTypes.PopulatedPostResponseDomain[] = results[0].filter(
+            (post: PostTypes.PopulatedPostResponseDomain) => {
+              // only return posts where the owner hasn't blocked the requesting user
+              // or the requesting user hasn't blocked the owner
+              // TODO: filter out posts from private users who aren't followed
+              // TODO: allow posts from friends of friends when that privacy selection is used on a post
+              if (post.owner._id === userId) return true;
+              const userRelationship: UserTypes.UserRelationshipResponseDomain | undefined = results[1].find(
+                (userRelationship: UserTypes.UserRelationshipResponseDomain) =>
+                  (userRelationship.primaryUserId === post.owner._id ||
+                    userRelationship.secondaryUserId === post.owner._id) &&
+                  userRelationship.blocked === true,
+              );
+              return userRelationship ? false : true;
+            },
+          );
+          resolve(populatedPostsResponseDomain);
+        })
+        .catch((err: MongooseError) => {
+          // error retrieving the posts or user relationships
           reject(err);
         });
     });
