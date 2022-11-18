@@ -180,35 +180,31 @@ export const getLikedPosts = async (req: Request, res: Response) => {
 //--------
 // GET '/p/saved?filter=filter&location=location'
 //--------
-export const getSavedPosts = (req: Request, res: Response) => {
-  // extract the query parameters
-  const queryParameters: any = {
-    path: 'postId',
-    match: {},
-  };
-  (req.query.filter as string) ? (queryParameters.match.tags = { $in: (req.query.filter as string).split(' ') }) : {};
-  (req.query.location as string) ? (queryParameters.match.location = (req.query.location as string).toUpperCase()) : {};
-  if (Object.keys(queryParameters.match).length === 0) delete queryParameters.match;
+export const getSavedPosts = async (req: Request, res: Response) => {
+  try {
+    // get all filtered liked posts
+    const postResponsesDomain: PostTypes.PopulatedPostResponseDomain[] = await postService.getAllSavedPostsByFilters(
+      postMapper.postRequestDtoToDomain({
+        tags: req.query.filter !== undefined ? (req.query.filter as string).split(' ') : undefined,
+        taggedUsers: req.query.taggedUsers !== undefined ? (req.query.taggedUsers as string).split(' ') : undefined,
+        location: req.query.location !== undefined ? (req.query.location as string).toUpperCase() : undefined,
+      }),
+      req.body.jwt.id,
+    );
 
-  // get the saved posts for the current user with filters
-  SavedPost.find({ savedById: req.body.jwt.id })
-    .populate(queryParameters)
-    .lean()
-    .exec()
-    .then((posts: ISavedPost[] | any) => {
-      // extract the post documents
-      posts = posts
-        .map((post: ISavedPost) => {
-          return post.postId;
-        })
-        .filter(Boolean);
-      return res.status(HttpStatus.OK).json(response(posts, null, null));
-    })
-    .catch((err: MongooseError) => {
-      // error finding the liked posts
-      Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `User ID: ${req.body.jwt.id}.`, err));
-      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err.message, null));
-    });
+    // return OK response
+    return res.status(HttpStatus.OK).json(
+      response(
+        postResponsesDomain.map((post: PostTypes.PopulatedPostResponseDomain) => {
+          return postMapper.populatedPostResponseDomainToDto(post);
+        }),
+        null,
+        null,
+      ),
+    );
+  } catch (err: unknown) {
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+  }
 };
 
 //--------

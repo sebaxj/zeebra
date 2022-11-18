@@ -2,7 +2,7 @@ import { HydratedDocument, MongooseError, Types } from 'mongoose';
 import { PostMapper } from '../mappers/post.mapper';
 import { ILikedPost, LikedPost } from '../models/likedPost.model';
 import { IPost, Post } from '../models/post.model';
-import { SavedPost } from '../models/savedPost.model';
+import { ISavedPost, SavedPost } from '../models/savedPost.model';
 import { ErrorCode } from '../utils/constants';
 import { createLog, Logger } from '../utils/logger';
 import { UserService } from './user.service';
@@ -74,6 +74,48 @@ export class PostService {
           resolve(
             posts.map((post: IPost) => {
               return this.postMapper.IPostToPopulatedPostResponseDomain(post);
+            }),
+          );
+        })
+        .catch((err: MongooseError) => {
+          // error retrieving posts
+          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, postRequestDomain.toString(), err.message));
+          reject(err);
+        });
+    });
+  }
+
+  /**
+   * Private method to get all saved posts by filters, sorted by descending createdAt date, and populate owner with private field
+   * @param {PostRequestDomain} postRequestDomain - the post request domain
+   * @param {string} requestingId - the requesting user
+   * @returns {Promise<PopulatedPostResponseDomain[]>} - the populated post response domain
+   */
+  private getAllSavedPostsByFiltersFromDatabaseAndPopulate(
+    postRequestDomain: PostTypes.PostRequestDomain,
+    requestingId: string,
+  ): Promise<PostTypes.PopulatedPostResponseDomain[]> {
+    return new Promise((resolve, reject) => {
+      SavedPost.find({ savedById: requestingId })
+        .populate({ path: 'postId', match: postRequestDomain })
+        .populate('owner', 'private')
+        .sort({ createdAt: -1 })
+        .lean()
+        .exec()
+        .then((posts: ISavedPost[] | any) => {
+          if (posts === null) {
+            Logger.error(
+              createLog(
+                ErrorCode.POST_NOT_FOUND,
+                `Requesting ID: ${requestingId} postRequestDomain: ${postRequestDomain.toString()}.`,
+                null,
+              ),
+            );
+            reject(ErrorCode.POST_NOT_FOUND);
+          }
+          resolve(
+            posts.map((post: ISavedPost) => {
+              return this.postMapper.IPostToPopulatedPostResponseDomain(post.postId as unknown as IPost);
             }),
           );
         })
@@ -425,5 +467,110 @@ export class PostService {
           reject(err);
         });
     });
+  }
+
+  /**
+   * Function to get all saved posts by filters
+   * @param {PostRequestDomain} postRequestDomain - the post request domain
+   * @param {string} userId - the requesting user id
+   * @returns {Promise<PopulatedPostResponseDomain>} - an array of post response domains
+   */
+  public getAllSavedPostsByFilters(
+    postRequestDomain: PostTypes.PostRequestDomain,
+    userId: string,
+  ): Promise<PostTypes.PopulatedPostResponseDomain[]> {
+    return new Promise((resolve, reject) => {
+      if (this.userService == undefined) reject('userService is undefined');
+      const postResponseDomains: Promise<PostTypes.PopulatedPostResponseDomain[]> =
+        this.getAllSavedPostsByFiltersFromDatabaseAndPopulate(postRequestDomain, userId);
+      const userRelationshipDomains: Promise<UserTypes.UserRelationshipResponseDomain[]> =
+        this.userService!.getAllUserRelationshipsForSingleUserFromDatabase(userId);
+      Promise.all([postResponseDomains, userRelationshipDomains])
+        .then((results: [PostTypes.PopulatedPostResponseDomain[], UserTypes.UserRelationshipResponseDomain[]]) => {
+          const populatedPostsResponseDomain: PostTypes.PopulatedPostResponseDomain[] = results[0].filter(
+            (post: PostTypes.PopulatedPostResponseDomain) => {
+              // only return posts where the owner hasn't blocked the requesting user
+              // or the requesting user hasn't blocked the owner
+              // TODO: filter out posts from private users who aren't followed
+              // TODO: allow posts from friends of friends when that privacy selection is used on a post
+              if (post.owner._id === userId) return true;
+              const userRelationship: UserTypes.UserRelationshipResponseDomain | undefined = results[1].find(
+                (userRelationship: UserTypes.UserRelationshipResponseDomain) =>
+                  (userRelationship.primaryUserId === post.owner._id ||
+                    userRelationship.secondaryUserId === post.owner._id) &&
+                  userRelationship.blocked === true,
+              );
+              return userRelationship ? false : true;
+            },
+          );
+          resolve(populatedPostsResponseDomain);
+        })
+        .catch((err: MongooseError) => {
+          // error retrieving the posts or user relationships
+          reject(err);
+        });
+    });
+  }
+
+  /**
+   * Function to like a post
+   * @param {CreateLikedPostDomain} createLikedPostDomain
+   * @returns {Promise<LikedPostResponseDomain>} - the newly created liked post document
+   */
+  public likePost(createLikedPostDomain: PostTypes.CreateLikedPostDomain): Promise<PostTypes.LikedPostResponseDomain> {
+    return new Promise((resolve, reject) => {});
+  }
+
+  /**
+   * Function to unlike a post
+   * @param {UnlikePostRequestDomain} unlikePostRequestDomain
+   * @returns {Promise<LikedPostResponseDomain>} - the newly deleted liked post document
+   */
+  public unlikePost(
+    unlikePostRequestDomain: PostTypes.UnlikePostRequestDomain,
+  ): Promise<PostTypes.LikedPostResponseDomain> {
+    return new Promise((resolve, reject) => {});
+  }
+
+  /**
+   * Function to save a post
+   * @param {CreateSavedPostDomain} createSavedPostDomain
+   * @returns {Promise<SavedPostResponseDomain>} - the newly created saved post document
+   */
+  public savePost(createSavedPostDomain: PostTypes.CreateSavedPostDomain): Promise<PostTypes.SavedPostResponseDomain> {
+    return new Promise((resolve, reject) => {});
+  }
+
+  /**
+   * Function to unsave a post
+   * @param {UnsavePostRequestDomain} unsavePostRequestDomain
+   * @returns {Promise<SavedPostResponseDomain>} - the newly deleted saved post document
+   */
+  public unsavePost(
+    unsavePostRequestDomain: PostTypes.UnsavePostRequestDomain,
+  ): Promise<PostTypes.SavedPostResponseDomain> {
+    return new Promise((resolve, reject) => {});
+  }
+
+  /**
+   * Function to report a post
+   * @param {ReportPostRequestDomain} reportPostRequestDomain
+   * @returns {Promise<ReportPostResponseDomain>} - the newly created repor post document
+   */
+  public reportPost(
+    reportPostRequestDomain: PostTypes.ReportPostRequestDomain,
+  ): Promise<PostTypes.ReportPostResponseDomain> {
+    return new Promise((resolve, reject) => {});
+  }
+
+  /**
+   * Function to delete a post
+   * @param {DeletePostRequestDomain} deletePostRequestDomain
+   * @returns {Promise<DeletePostResponseDomain>} - the deleted post document
+   */
+  public deletePost(
+    deletePostRequestDomain: PostTypes.DeletePostRequestDomain,
+  ): Promise<PostTypes.DeletePostResponseDomain> {
+    return new Promise((resolve, reject) => {});
   }
 }
