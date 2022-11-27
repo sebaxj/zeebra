@@ -37,6 +37,76 @@ declare namespace PostTypes {
   interface CreatePostRequestDomain extends CreatePostRequestDto {}
 
   /**
+   * CreateLikedPostRequestDto interface
+   */
+  interface CreateLikedPostRequestDto {
+    postId: string;
+    likedById: string;
+  }
+
+  /**
+   * CreateLikedPostRequestDomain interface
+   */
+  interface CreateLikedPostRequestDomain extends CreateLikedPostRequestDto {}
+
+  /**
+   * LikedPostResponseDto interface
+   */
+  interface LikedPostResponseDto extends CreateLikedPostRequestDto {
+    _id: string;
+  }
+
+  /**
+   * LikedPostResponseDomain interface
+   */
+  interface LikedPostResponseDomain extends LikedPostResponseDto {}
+
+  /**
+   * UnlikedPostRequestDto interface
+   */
+  interface UnlikePostRequestDto extends CreateLikedPostRequestDto {}
+
+  /**
+   * UnlikePostRequestDomain interface
+   */
+  interface UnlikePostRequestDomain extends UnlikePostRequestDto {}
+
+  /**
+   * CreateSavedPostRequestDto interface
+   */
+  interface CreateSavedPostRequestDto {
+    postId: string;
+    savedById: string;
+  }
+
+  /**
+   * CreateSavedPostRequestDomain interface
+   */
+  interface CreateSavedPostRequestDomain extends CreateSavedPostRequestDto {}
+
+  /**
+   * SavedPostResponseDto interface
+   */
+  interface SavedPostResponseDto extends CreateSavedPostRequestDto {
+    _id: string;
+  }
+
+  /**
+   * SavedPostResponseDomain interface
+   */
+  interface SavedPostResponseDomain extends SavedPostResponseDto {}
+
+  /**
+   * UnsavePostRequestDto interface
+   */
+  interface UnsavePostRequestDto extends CreateSavedPostRequestDto {}
+
+  /**
+   * UnsavePostRequestDomain interface
+   */
+  interface UnsavePostRequestDomain extends UnsavePostRequestDto {}
+
+  /**
    * UpdatePostRequestDto interface
    */
   interface UpdatePostRequestDto {

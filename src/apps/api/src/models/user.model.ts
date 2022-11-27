@@ -5,21 +5,20 @@
 // import packages
 import { Schema, model, Model, CallbackError } from 'mongoose';
 import * as bcrypt from 'bcrypt';
-const SALT_WORK_FACTOR = 14;
+import { DEFAULT_PROFILE_PICTURE_URL, SALT_WORK_FACTOR } from '../utils/constants';
 
 // User interface
 export interface IUser {
-  _id: Schema.Types.ObjectId;
+  _id: string;
   profilePicture?: string;
   username?: string;
   password?: string;
   email?: string;
   firstName?: string;
   lastName?: string;
-  location?: string;
   private?: boolean;
   verified?: boolean;
-  confirmed?: boolean;
+  googleAuth?: boolean;
   phoneCountryCode?: string;
   phoneNumber?: string;
   previousUsernames?: string[];
@@ -30,78 +29,91 @@ export interface IUser {
 
 const userSchema: Schema<IUser> = new Schema<IUser>(
   {
-    profilePicture: { type: String, default: 'https://the-map-project-profile-picture.s3.amazonaws.com/default' },
+    profilePicture: { type: String, default: DEFAULT_PROFILE_PICTURE_URL },
     username: { type: String, lowercase: true, minlength: 3, required: true, index: { unique: true } },
     password: { type: String, minlength: 8, required: true },
-    email: { type: String, lowercase: true, required: true, unique: true },
+    email: { type: String, lowercase: true, required: false, unique: true },
     firstName: { type: String, required: true },
     lastName: { type: String, required: true },
-    location: { type: String, required: false },
     private: { type: Boolean, default: false },
     verified: { type: Boolean, default: false },
-    confirmed: { type: Boolean, default: false },
-    phoneCountryCode: { type: String, required: false },
-    phoneNumber: { type: String, required: false },
+    googleAuth: { type: Boolean, default: false },
+    phoneCountryCode: { type: String, required: true },
+    phoneNumber: { type: String, required: true },
     previousUsernames: { type: [String], default: [] },
   },
   { timestamps: true },
 );
 
-// username validators
-// username must contains atleast 3 characters and atleast one letter
-userSchema.path('username').validate(async (username: string) => {
+/*
+ * username validators
+ * username must contain at least 3 characters and at least one letter
+ */
+userSchema.path('username').validate(async (username: string): Promise<boolean> => {
   const usernameRegex = /(?=.{3,})(?=.*[a-zA-Z])/;
   return usernameRegex.test(username);
-}, 'Username must contains atleast 3 characters and atleast one letter');
+}, 'Username must contains atleast 3 characters and atleast one letter.');
 
-// password validators
-// password must contains atleast 8 characters
-// Additionally, the password must contain atleast
-// one lowercase letter, one uppercase number,
-// one special character, and one number
-userSchema.path('password').validate(async (password: string) => {
+/*
+ * password validators
+ * password must contains at least 8 characters, at least 1 lowercase letter,
+ * 1 uppercase letter, 1 special character, and 1 number
+ */
+userSchema.path('password').validate(async (password: string): Promise<boolean> => {
   const passwordRegex = /(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[!@#\$%\^&\*])(?=.{8,})/;
   return passwordRegex.test(password);
-}, 'Password must contains atleast 8 characters and atleast one letter and special character and number');
+}, 'Password must contain at least 8 characters, 1 lowercase letter, 1 uppercase letter, 1 special character, 1 number.');
 
-// email validators
-// email must be valid
-userSchema.path('email').validate(async (email: string) => {
+/*
+ * email validators
+ * must be a valid email
+ */
+userSchema.path('email').validate(async (email: string): Promise<boolean> => {
   const emailRegex = /^\w+([\.-]?\w+)*@\w+([\.-]?\w+)*(\.\w{2,3})+$/;
   return emailRegex.test(email);
-}, 'Email must be valid');
+}, 'Email must be valid.');
 
-// firstName validators
-// firstName must contain all letters
-userSchema.path('firstName').validate(async (firstName: string) => {
+/*
+ * first name validators
+ * first name must contain all letters
+ */
+userSchema.path('firstName').validate(async (firstName: string): Promise<boolean> => {
   const firstNameRegex = /(?=.{1,})^[a-zA-Z]+$/;
   return firstNameRegex.test(firstName);
-}, 'First name must contain all letters');
+}, 'First name must contain all letters.');
 
-// lastName validators
-// lastName must contain all letters
-userSchema.path('lastName').validate(async (lastName: string) => {
+/*
+ * last name validators
+ * last name must contain all letters
+ */
+userSchema.path('lastName').validate(async (lastName: string): Promise<boolean> => {
   const lastNameRegex = /(?=.{1,})^[a-zA-Z]+$/;
   return lastNameRegex.test(lastName);
-}, 'Last name must contain all letters');
+}, 'Last name must contain all letters.');
 
-// phoneCountryCode validators
-// phoneCountryCode must contain one + sign and all numbers
-userSchema.path('phoneCountryCode').validate(async (phoneCountryCode: string) => {
+/*
+ * phone country code validators
+ * phone country code must contain a + sign and then all numbers
+ */
+userSchema.path('phoneCountryCode').validate(async (phoneCountryCode: string): Promise<boolean> => {
   const phoneCountryCodeRegex = /^\+[0-9]+$/;
   return phoneCountryCodeRegex.test(phoneCountryCode);
-}, 'Phone country code must contain one + sign and all numbers');
+}, 'Phone country code must contain one + sign and all numbers.');
 
-// phoneNumber validators
-// phoneNumber must contain all numbers
-userSchema.path('phoneNumber').validate(async (phoneNumber: string) => {
+/*
+ * phone number validators
+ * phone number must contain all numbers
+ */
+userSchema.path('phoneNumber').validate(async (phoneNumber: string): Promise<boolean> => {
   const phoneNumberRegex = /^[0-9]+$/;
   return phoneNumberRegex.test(phoneNumber);
-}, 'Phone number must contain all numbers');
+}, 'Phone number must contain all numbers.');
 
-// pre-save Mongoose Hook to salt and hash the user password
+/*
+ * pre-save mongoose hook to salt and hash the user password
+ */
 userSchema.pre<IUser>('save', function (next) {
-  let user: any = this;
+  const user: any = this;
 
   // only hash the password if it has been modified (or is new)
   if (user.isModified('password') === true || user.isNew === true) {
@@ -109,7 +121,7 @@ userSchema.pre<IUser>('save', function (next) {
       if (err) {
         return next(err);
       }
-      // override the cleartext password with the hashed one
+      // override the clear-text password with the hashed one
       user.password = hash;
       next();
     });

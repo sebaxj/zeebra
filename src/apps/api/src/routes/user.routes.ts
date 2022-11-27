@@ -13,12 +13,6 @@ const router = Router();
 router.post('/register', userController.createUser);
 
 //--------
-// PUT '/confirm-new'
-//--------
-// TODO: remove
-// router.put('/confirm-new', [userSelfAuthenticator], userController.confirmNewUser);
-
-//--------
 // GET '/login'
 //--------
 router.get('/login', userController.loginUser);

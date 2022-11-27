@@ -261,6 +261,139 @@ export class PostService {
   }
 
   /**
+   * Private method to create a liked post
+   * @param {CreateLikedPostRequestDomain} createLikedPostRequestDomain
+   * @returns {Promise<LikedPostResponseDomain>} promise which resolves to a liked post response domain object
+   */
+  private createLikedPostInDatabase(
+    createLikedPostRequestDomain: PostTypes.CreateLikedPostRequestDomain,
+  ): Promise<PostTypes.LikedPostResponseDomain> {
+    return new Promise((resolve, reject) => {
+      LikedPost.findOneAndUpdate(
+        createLikedPostRequestDomain,
+        { $set: createLikedPostRequestDomain },
+        { upsert: true, new: true, runValidators: true },
+      )
+        .lean()
+        .exec()
+        .then((likedPostDocument: ILikedPost) => {
+          resolve(this.postMapper.ILikedPostToLikedPostResponseDomain(likedPostDocument));
+        })
+        .catch((err: MongooseError) => {
+          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, createLikedPostRequestDomain.toString(), err));
+          reject(err);
+        });
+    });
+  }
+
+  /**
+   * Private method to delete a liked post
+   * @param {UnlikePostRequestDomain} unlikePostRequestDomain
+   * @returns {Promise<LikedPostResponseDomain>} promise which resolves to a liked post response domain object
+   */
+  private deleteLikedPostInDatabase(
+    unlikePostRequestDomain: PostTypes.UnlikePostRequestDomain,
+  ): Promise<PostTypes.LikedPostResponseDomain> {
+    return new Promise((resolve, reject) => {
+      LikedPost.findOneAndDelete(unlikePostRequestDomain)
+        .lean()
+        .exec()
+        .then((likedPostDocument: ILikedPost | null) => {
+          if (likedPostDocument == null) {
+            Logger.error(
+              createLog(
+                ErrorCode.POST_NOT_FOUND,
+                `Post ID: ${unlikePostRequestDomain.postId} Liked By: ${unlikePostRequestDomain.likedById}.`,
+                null,
+              ),
+            );
+            reject(ErrorCode.POST_NOT_FOUND);
+          }
+
+          resolve(this.postMapper.ILikedPostToLikedPostResponseDomain(likedPostDocument as ILikedPost));
+        })
+        .catch((err: MongooseError) => {
+          Logger.error(
+            createLog(
+              ErrorCode.MONGOOSE_ERROR,
+              `Post ID: ${unlikePostRequestDomain.postId} Liked By: ${unlikePostRequestDomain.likedById}`,
+              err,
+            ),
+          );
+          reject(err);
+        });
+    });
+  }
+
+  /**
+   * Private method to create a saved post
+   * @param {CreateSavedPostRequestDomain} createSavedPostRequestDomain
+   * @returns {Promise<SavedPostResponseDomain>} promise which resolves to a saved post response domain object
+   */
+  private createSavedPostInDatabase(
+    createSavedPostRequestDomain: PostTypes.CreateSavedPostRequestDomain,
+  ): Promise<PostTypes.SavedPostResponseDomain> {
+    return new Promise((resolve, reject) => {
+      SavedPost.findOneAndUpdate(
+        createSavedPostRequestDomain,
+        { $set: createSavedPostRequestDomain },
+        { upsert: true, new: true, runValidators: true },
+      )
+        .lean()
+        .exec()
+        .then((savedPostDocument: ISavedPost) => {
+          resolve(this.postMapper.ISavedPostToSavedPostResponseDomain(savedPostDocument));
+        })
+        .catch((err: MongooseError) => {
+          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, createSavedPostRequestDomain.toString(), err));
+          reject(err);
+        });
+    });
+  }
+
+  /**
+   * Private method to delete a saved post
+   * @param {UnsavePostResponseDomain} unsavedPostResponseDomain
+   * @returns {Promise<SavedPostResponseDomain>} promise which resolves to a saved post response domain object
+   */
+  private deleteSavedPostInDatabase(
+    unsavedPostResponseDomain: PostTypes.UnsavedPostResponseDomain,
+  ): Promise<PostTypes.SavedPostResponseDomain> {
+    return new Promise((resolve, reject) => {
+      SavedPost.findOneAndDelete({
+        postId: unsavedPostResponseDomain.postId,
+        savedById: unsavedPostResponseDomain.savedById,
+      })
+        .lean()
+        .exec()
+        .then((savedPostDocument: ISavedPost | null) => {
+          if (savedPostDocument == null) {
+            Logger.error(
+              createLog(
+                ErrorCode.POST_NOT_FOUND,
+                `Post ID: ${unsavedPostResponseDomain.postId} Saved By: ${unsavedPostResponseDomain.savedById}.`,
+                null,
+              ),
+            );
+            reject(ErrorCode.POST_NOT_FOUND);
+          }
+
+          resolve(this.postMapper.ISavedPostToSavedPostResponseDomain(savedPostDocument as ISavedPost));
+        })
+        .catch((err: MongooseError) => {
+          Logger.error(
+            createLog(
+              ErrorCode.MONGOOSE_ERROR,
+              `Post ID: ${unsavedPostResponseDomain.postId} Saved By: ${unsavedPostResponseDomain.savedById}`,
+              err,
+            ),
+          );
+          reject(err);
+        });
+    });
+  }
+
+  /**
    * Private method to get a post by id from database
    * @param {string} postId - the post id
    * @returns {Promise<PostResponseDomain>} - the post response domain
@@ -514,11 +647,32 @@ export class PostService {
 
   /**
    * Function to like a post
-   * @param {CreateLikedPostDomain} createLikedPostDomain
+   * @param {CreateLikedPostRequestDomain} createLikedPostRequestDomain
+   * @param {PostResponseDomain} postResponseDomain
    * @returns {Promise<LikedPostResponseDomain>} - the newly created liked post document
    */
-  public likePost(createLikedPostDomain: PostTypes.CreateLikedPostDomain): Promise<PostTypes.LikedPostResponseDomain> {
-    return new Promise((resolve, reject) => {});
+  public likePost(
+    createLikedPostRequestDomain: PostTypes.CreateLikedPostRequestDomain,
+    postResponseDomain: PostTypes.PostResponseDomain,
+  ): Promise<PostTypes.LikedPostResponseDomain> {
+    return new Promise((resolve, reject) => {
+      this.userService!.checkBlockedOrPrivateUser(createLikedPostRequestDomain.likedById, postResponseDomain.owner)
+        .then((userRelationshipExists: boolean) => {
+          if (userRelationshipExists) {
+            reject(`${ErrorCode.BLOCKED_USER} or ${ErrorCode.USER_PRIVATE}`);
+          }
+
+          // create liked post document
+          this.createLikedPostInDatabase(createLikedPostRequestDomain).then(
+            (likedPostResponseDomain: PostTypes.LikedPostResponseDomain) => {
+              resolve(likedPostResponseDomain);
+            },
+          );
+        })
+        .catch((err: MongooseError) => {
+          reject(err);
+        });
+    });
   }
 
   /**
@@ -529,16 +683,45 @@ export class PostService {
   public unlikePost(
     unlikePostRequestDomain: PostTypes.UnlikePostRequestDomain,
   ): Promise<PostTypes.LikedPostResponseDomain> {
-    return new Promise((resolve, reject) => {});
+    return new Promise((resolve, reject) => {
+      this.deleteLikedPostInDatabase(unlikePostRequestDomain)
+        .then((likedPostResponseDomain: PostTypes.LikedPostResponseDomain) => {
+          resolve(likedPostResponseDomain);
+        })
+        .catch((err: MongooseError | string) => {
+          reject(err);
+        });
+    });
   }
 
   /**
    * Function to save a post
    * @param {CreateSavedPostDomain} createSavedPostDomain
+   * @param {PostResponseDomain} postResponseDomain
    * @returns {Promise<SavedPostResponseDomain>} - the newly created saved post document
    */
-  public savePost(createSavedPostDomain: PostTypes.CreateSavedPostDomain): Promise<PostTypes.SavedPostResponseDomain> {
-    return new Promise((resolve, reject) => {});
+  public savePost(
+    createSavedPostDomain: PostTypes.CreateSavedPostRequestDomain,
+    postResponseDomain: PostTypes.PostResponseDomain,
+  ): Promise<PostTypes.SavedPostResponseDomain> {
+    return new Promise((resolve, reject) => {
+      this.userService!.checkBlockedOrPrivateUser(createSavedPostDomain.savedById, postResponseDomain.owner)
+        .then((userRelationshipExists: boolean) => {
+          if (userRelationshipExists) {
+            reject(`${ErrorCode.BLOCKED_USER} or ${ErrorCode.USER_PRIVATE}`);
+          }
+
+          // create liked post document
+          this.createSavedPostInDatabase(createSavedPostDomain).then(
+            (savedPostResponseDomain: PostTypes.SavedPostResponseDomain) => {
+              resolve(savedPostResponseDomain);
+            },
+          );
+        })
+        .catch((err: MongooseError) => {
+          reject(err);
+        });
+    });
   }
 
   /**
@@ -549,7 +732,15 @@ export class PostService {
   public unsavePost(
     unsavePostRequestDomain: PostTypes.UnsavePostRequestDomain,
   ): Promise<PostTypes.SavedPostResponseDomain> {
-    return new Promise((resolve, reject) => {});
+    return new Promise((resolve, reject) => {
+      this.deleteSavedPostInDatabase(unsavePostRequestDomain)
+        .then((savedPostResponseDomain: PostTypes.SavedPostResponseDomain) => {
+          resolve(savedPostResponseDomain);
+        })
+        .catch((err: MongooseError | string) => {
+          reject(err);
+        });
+    });
   }
 
   /**

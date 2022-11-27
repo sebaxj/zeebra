@@ -8,12 +8,10 @@ namespace UserTypes {
   interface CreateNewUserDto {
     username: string;
     password: string;
-    email: string;
     firstName: string;
     lastName: string;
     phoneCountryCode: string;
     phoneNumber: string;
-    private?: nullOrBoolean;
   }
 
   /**
@@ -90,7 +88,6 @@ namespace UserTypes {
     email?: string;
     firstName?: string;
     lastName?: string;
-    location?: string;
     private?: boolean;
     phoneCountryCode?: string;
     phoneNumber?: string;
@@ -157,9 +154,10 @@ namespace UserTypes {
   interface UserPasswordResetResponseDomain {
     _id: string;
     username: string;
-    email: string;
     firstName: string;
     lastName: string;
+    phoneCountryCode: string;
+    phoneNumber: string;
     token: string;
   }
 
@@ -180,9 +178,8 @@ namespace UserTypes {
    * UserResponseFullDto interface
    */
   interface UserResponseFullDto extends UserResponseRestrictedDto {
-    location: nullOrString;
     email: nullOrString;
-    confirmed: nullOrBoolean;
+    googleAuth: nullOrBoolean;
     phoneCountryCode: nullOrString;
     phoneNumber: nullOrString;
     previousUsernames: string[] | null;

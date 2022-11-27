@@ -1,4 +1,6 @@
+import { ILikedPost } from '../models/likedPost.model';
 import { IPost } from '../models/post.model';
+import { ISavedPost } from '../models/savedPost.model';
 
 export class PostMapper {
   /**
@@ -34,6 +36,82 @@ export class PostMapper {
     createPostRequestDto: PostTypes.CreatePostRequestDto,
   ): PostTypes.CreatePostRequestDomain {
     return createPostRequestDto;
+  }
+
+  /**
+   * Map from CreateLikedPostRequestDto to CreateLikedPostRequestDomain
+   */
+  public createLikedPostRequestDtoToDomain(
+    createLikedPostRequestDto: PostTypes.CreateLikedPostRequestDto,
+  ): PostTypes.CreateLikedPostRequestDomain {
+    return createLikedPostRequestDto;
+  }
+
+  /**
+   * Map from ILikedPost to LikedPostResponseDomain
+   */
+  public ILikedPostToLikedPostResponseDomain(likedPostDocument: ILikedPost): PostTypes.LikedPostResponseDomain {
+    return {
+      _id: likedPostDocument._id.toString(),
+      postId: likedPostDocument.postId.toString(),
+      likedById: likedPostDocument.likedById.toString(),
+    };
+  }
+
+  /**
+   * Map from LikedPostResponseDomain to LikedPostResponseDto
+   */
+  public likedPostResponseDomainToDto(
+    likedPostResponseDomain: PostTypes.LikedPostResponseDomain,
+  ): PostTypes.LikedPostResponseDto {
+    return likedPostResponseDomain;
+  }
+
+  /**
+   * Map from UnlikePostRequestDto to UnlikePostRequestDomain
+   */
+  public unlikePostRequestDtoToDomain(
+    unlikedPostRequestDto: PostTypes.UnlikePostRequestDto,
+  ): PostTypes.UnlikePostRequestDomain {
+    return unlikedPostRequestDto;
+  }
+
+  /**
+   * Map from CreateSavedPostRequestDto to CreateSavedPostRequestDomain
+   */
+  public createSavedPostRequestDtoToDomain(
+    createSavedPostRequestDto: PostTypes.CreateSavedPostRequestDto,
+  ): PostTypes.CreateSavedPostRequestDomain {
+    return createSavedPostRequestDto;
+  }
+
+  /**
+   * Map from ISavedPost to SavedPostResponseDomain
+   */
+  public ISavedPostToSavedPostResponseDomain(savedPostDocument: ISavedPost): PostTypes.SavedPostResponseDomain {
+    return {
+      _id: savedPostDocument._id.toString(),
+      postId: savedPostDocument.postId.toString(),
+      savedById: savedPostDocument.savedById.toString(),
+    };
+  }
+
+  /**
+   * Map from SavedPostResponseDomain to SavedPostResponseDto
+   */
+  public savedPostResponseDomainToDto(
+    savedPostResponseDomain: PostTypes.SavedPostResponseDomain,
+  ): PostTypes.SavedPostResponseDto {
+    return savedPostResponseDomain;
+  }
+
+  /**
+   * Map from UnsavePostRequestDto to UnsavePostRequestDomain
+   */
+  public unsavePostRequestDtoToDomain(
+    unsavePostRequestDto: PostTypes.UnsavePostRequestDto,
+  ): PostTypes.UnsavePostRequestDomain {
+    return unsavePostRequestDto;
   }
 
   /**

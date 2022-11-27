@@ -39,12 +39,10 @@ export const createUser = async (req: Request, res: Response) => {
     const newUserDomain: UserTypes.CreateNewUserDomain = userMapper.createNewUserDtoToDomain({
       username: req.body.username,
       password: req.body.password,
-      email: req.body.email,
       firstName: req.body.firstName,
       lastName: req.body.lastName,
       phoneCountryCode: req.body.phoneCountryCode,
       phoneNumber: req.body.phoneNumber,
-      private: req.body.private || null,
     });
 
     // create the user
@@ -69,32 +67,6 @@ export const createUser = async (req: Request, res: Response) => {
       .status(HttpStatus.CREATED)
       .json(response(userMapper.UserResponseDomainToFullDto(savedUserDomain), null, null));
   } catch (err: unknown) {
-    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
-  }
-};
-
-//--------
-// PUT: '/confirm-new'
-//--------
-export const confirmNewUser = async (req: Request, res: Response) => {
-  try {
-    if (req.body.jwt.id !== req.query.id) {
-      // current user and user id in query do not match
-      Logger.error(`Query user ID: ${req.query.id} does not match JWT ID: ${req.body.jwt.id}.`);
-      return res.status(HttpStatus.UNAUTHORIZED).json(response(null, ErrorCode.UNAUTHORIZED_ERROR, null));
-    }
-
-    // update user
-    const userResponseDomain: UserTypes.UserResponseDomain = await userService.confirmNewUserEmail(
-      userMapper.userRequestDtoToDomain({ _id: req.body.jwt.id }),
-    );
-
-    // user found and updated
-    return res
-      .status(HttpStatus.OK)
-      .json(response(userMapper.UserResponseDomainToFullDto(userResponseDomain), null, null));
-  } catch (err: unknown) {
-    // error updating user
     return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
   }
 };
@@ -131,10 +103,7 @@ export const loginUser = async (req: Request, res: Response) => {
 // GET '/logout'
 //--------
 export const logoutUser = async (req: Request, res: Response) => {
-  // clear JWT cookie
-  res.clearCookie('jwt');
-  // TODO: res.redirect('/user/login');
-  return res.status(HttpStatus.OK).json(response(null, null, null));
+  return res.status(HttpStatus.OK).json(response(null, null, null)).clearCookie('jwt').redirect('/user/login');
 };
 
 //--------
@@ -175,20 +144,33 @@ export const updateUser = async (req: Request, res: Response) => {
       req.body.previousUsernames = [req.params.username];
     }
 
-    // update user
-    const userResponseDomain: UserTypes.UserResponseDomain = await userService.updateUser(
-      userMapper.userRequestDtoToDomain({ _id: req.body.jwt.id as string, username: req.params.username as string }),
-      userMapper.updateUserRequestDtoToDomain({
+    // if user is authorized with Google, only allow username and phone number update
+    let updateUserRequestDomain: UserTypes.UpdateUserRequestDomain;
+    if (req.body.jwt.googleAuth === true) {
+      updateUserRequestDomain = userMapper.updateUserRequestDtoToDomain({
         username: req.body.username,
-        email: req.body.email,
-        firstName: req.body.firstName,
-        lastName: req.body.lastName,
-        location: req.body.location,
         private: req.body.private,
         phoneCountryCode: req.body.phoneCountryCode,
         phoneNumber: req.body.phoneNumber,
         previousUsernames: req.body.previousUsernames,
-      }),
+      });
+    } else {
+      updateUserRequestDomain = userMapper.updateUserRequestDtoToDomain({
+        username: req.body.username,
+        email: req.body.email,
+        firstName: req.body.firstName,
+        lastName: req.body.lastName,
+        private: req.body.private,
+        phoneCountryCode: req.body.phoneCountryCode,
+        phoneNumber: req.body.phoneNumber,
+        previousUsernames: req.body.previousUsernames,
+      });
+    }
+
+    // update user
+    const userResponseDomain: UserTypes.UserResponseDomain = await userService.updateUser(
+      userMapper.userRequestDtoToDomain({ _id: req.body.jwt.id as string, username: req.params.username as string }),
+      updateUserRequestDomain,
     );
 
     // create new JWT
@@ -213,6 +195,13 @@ export const updateUser = async (req: Request, res: Response) => {
 //--------
 export const updatePassword = async (req: Request, res: Response) => {
   try {
+    // if user is authorized with Google, return unauthorized
+    if (req.body.jwt.googleAuth === true) {
+      return res
+        .status(HttpStatus.UNAUTHORIZED)
+        .json(response(null, 'Error: cannot update password if logged-in with Google.', null));
+    }
+
     // update new password
     const userResponseDomain: UserTypes.UserResponseDomain = await userService.updateUserPassword(
       userMapper.userRequestDtoToDomain({
@@ -242,8 +231,8 @@ export const requestPasswordReset = async (req: Request, res: Response) => {
       userMapper.userRequestDtoToDomain({ email: req.body.email }),
     );
 
-    // send email to user
-    await emailService.sendPasswordResetEmail(userPasswordResetDomain);
+    // send text to user
+    await smsService.sendPasswordResetSms(userPasswordResetDomain);
 
     // return OK response
     return res.status(HttpStatus.OK).json(response('OK', null, null));

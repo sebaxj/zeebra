@@ -8,13 +8,13 @@ import { User } from './user.model';
 
 // Post interface
 export interface IPost {
-  _id?: Schema.Types.ObjectId;
-  mediaKey?: string;
+  _id: Schema.Types.ObjectId;
+  mediaKey: string;
   owner: Schema.Types.ObjectId;
   caption?: string;
   location: string;
   tags: string[];
-  taggedUsers: Schema.Types.ObjectId[];
+  taggedUsers?: Schema.Types.ObjectId[];
   createdAt?: Date;
   updatedAt?: Date;
   __v?: number;
@@ -26,7 +26,7 @@ export const postSchema: Schema<IPost> = new Schema<IPost>(
     owner: { type: Schema.Types.ObjectId, ref: 'users', required: true, index: { unique: false } },
     caption: { type: String, required: false },
     location: { type: String, required: true, uppercase: true, index: true },
-    tags: { type: [String], required: true, lowercase: true, index: true },
+    tags: { type: [String], required: true, min: 1, lowercase: true, index: true },
     taggedUsers: { type: [Schema.Types.ObjectId], ref: 'users', required: false, index: { unique: false } },
   },
   { timestamps: true },

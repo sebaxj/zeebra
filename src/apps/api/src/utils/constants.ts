@@ -69,19 +69,23 @@ export enum ErrorCode {
   TWILIO_ERROR = 'Error: Twilio error.',
   USER_UNAVAILABLE = 'Error: User blocked or is private and not followed.',
   USER_PRIVATE = 'Error: User is private and not followed.',
+  GOOGLE_AUTH_ERROR = "Error: Can't complete task because Google is used for authentication.",
 }
 
 /**
  * AWS S3 region
+ * @type {string}
  */
 export const AWS_REGION = 'us-east-1';
 
 /**
- * AWS S3 ACL permissions
+ * AWS S3 bucket name
+ * @type {string}
  */
-export const AWS_ACL = 'public-read';
+export const AWS_S3_BUCKET = 'zeebra-production';
 
 /**
- * AWS S3 bucket name
+ * Default profile picture URL
+ * @type {string}
  */
-export const AWS_S3_BUCKET = 'the-map-project-production';
+export const DEFAULT_PROFILE_PICTURE_URL = 'https://www.content.zeebra.app/default';

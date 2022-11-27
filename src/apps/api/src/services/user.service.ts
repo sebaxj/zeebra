@@ -337,19 +337,19 @@ export class UserService {
 
   /**
    * Function to create a new user
-   * @param {CreateNewUserDomain} newUserDomain - the domain for a user API request
+   * @param {CreateNewUserDomain} createNewUserDomain - the domain for a user API request
    * @returns {Promise<UserEntity>} - the created user
    */
-  createNewUser(createNewUserDomain: UserTypes.CreateNewUserDomain): Promise<UserTypes.UserResponseDomain> {
+  public createNewUser(createNewUserDomain: UserTypes.CreateNewUserDomain): Promise<UserTypes.UserResponseDomain> {
     return new Promise((resolve, reject) => {
       // create new user object
       const newUser: HydratedDocument<IUser> = new User({
         username: createNewUserDomain.username,
         password: createNewUserDomain.password,
-        email: createNewUserDomain.email,
         firstName: createNewUserDomain.firstName,
         lastName: createNewUserDomain.lastName,
-        private: createNewUserDomain.private,
+        phoneCountryCode: createNewUserDomain.phoneCountryCode,
+        phoneNumber: createNewUserDomain.phoneNumber,
       });
 
       // save new user document to User collection
@@ -368,31 +368,11 @@ export class UserService {
   }
 
   /**
-   * Function to confirm a new user
-   * @param {UserRequestDomain} userRequestDomain - the domain for a user API request
-   * @returns {Promise<UserResponseDomain>} - the confirmed user
-   */
-  confirmNewUserEmail(userDomain: UserTypes.UserRequestDomain): Promise<UserTypes.UserResponseDomain> {
-    return new Promise((resolve, reject) => {
-      // toggle "cofirmed" field to true
-      this.updateUserAndReturn({ _id: userDomain._id as string }, { confirmed: true }, true)
-        .then((updatedUserDomain: UserTypes.UserResponseDomain) => {
-          resolve(updatedUserDomain);
-        })
-        .catch((err: MongooseError | string) => {
-          // error updating user
-          Logger.error(createLog(ErrorCode.UNABLE_TO_UPDATE_USER, `User ID: ${userDomain._id}.`, err));
-          reject(err);
-        });
-    });
-  }
-
-  /**
    * Function to login a user
-   * @param {UserRequestDomain} userDomain - the domain for a user API request
+   * @param {UserRequestDomain} userRequestDomain - the domain for a user API request
    * @returns {Promise<UserResponseDomain>}
    */
-  loginUser(userRequestDomain: UserTypes.UserRequestDomain): Promise<UserTypes.UserResponseDomain> {
+  public loginUser(userRequestDomain: UserTypes.UserRequestDomain): Promise<UserTypes.UserResponseDomain> {
     return new Promise((resolve, reject) => {
       this.getUser({ username: userRequestDomain.username as string })
         .then((user: UserTypes.UserResponseDomain) => {
@@ -423,11 +403,11 @@ export class UserService {
 
   /**
    * Function to change a user's profile picture
-   * @param {UserRequestDomain} userDomain - the domain for a user API request
+   * @param {UserRequestDomain} userRequestDomain - the domain for a user API request
    * @param {string} fileKey - the key of the file in S3
    * @returns {Promise<UserResponseDomain>}
    */
-  updateProfilePicture(
+  public updateProfilePicture(
     userRequestDomain: UserTypes.UserRequestDomain,
     fileKey: string,
   ): Promise<UserTypes.UserResponseDomain> {
@@ -476,15 +456,18 @@ export class UserService {
 
   /**
    * Function to update a user
-   * @param {UserRequestDomain} userDomain - the domain for a user API request
+   * @param {UserRequestDomain} userRequestDomain - the domain for a user API request
    * @param {} updates - the updates to be made to the user
    * @returns {Promise<UserResponseDomain>}
    */
-  updateUser(userDomain: UserTypes.UserRequestDomain, updates: object): Promise<UserTypes.UserResponseDomain> {
+  public updateUser(
+    userRequestDomain: UserTypes.UserRequestDomain,
+    updates: object,
+  ): Promise<UserTypes.UserResponseDomain> {
     return new Promise((resolve, reject) => {
       // update user and return the result
       this.updateUserAndReturn(
-        { _id: userDomain._id as string, username: userDomain.username as string },
+        { _id: userRequestDomain._id as string, username: userRequestDomain.username as string },
         updates,
         true,
       )
@@ -505,7 +488,7 @@ export class UserService {
    * @param {string} newPassword
    * @returns {Promise<UserResponseDomain>}
    */
-  updateUserPassword(
+  public updateUserPassword(
     userRequestDomain: UserTypes.UserRequestDto,
     newPassword: string,
   ): Promise<UserTypes.UserResponseDomain> {
@@ -551,12 +534,18 @@ export class UserService {
    * @param {UserRequestDomain} userRequestDomain
    * @returns {Promise<UserPasswordResetResponseDomain>} token
    */
-  requestPasswordReset(
+  public requestPasswordReset(
     userRequestDomain: UserTypes.UserRequestDomain,
   ): Promise<UserTypes.UserPasswordResetResponseDomain> {
     return new Promise((resolve, reject) => {
       this.getUser({ email: userRequestDomain.email as string })
         .then((userResponseDomain: UserTypes.UserResponseDomain) => {
+          if (userResponseDomain.googleAuth === true) {
+            // can't reset password if using google auth
+            Logger.error(createLog(ErrorCode.GOOGLE_AUTH_ERROR, `User ID: ${userResponseDomain._id}`, null));
+            reject(ErrorCode.GOOGLE_AUTH_ERROR);
+          }
+
           // create token
           const token: string = crypto.randomBytes(36).toString('hex');
           PasswordResetService.updateTokenAndReturn(userResponseDomain._id, token).then((updatedToken: string) => {
@@ -564,9 +553,10 @@ export class UserService {
             resolve({
               _id: userResponseDomain._id,
               username: userResponseDomain.username as string,
-              email: userResponseDomain.email as string,
               firstName: userResponseDomain.firstName as string,
               lastName: userResponseDomain.lastName as string,
+              phoneCountryCode: userResponseDomain.phoneCountryCode as string,
+              phoneNumber: userResponseDomain.phoneNumber as string,
               token: updatedToken,
             });
           });
@@ -583,7 +573,7 @@ export class UserService {
    * @param {UserPasswordResetRequestDomain} userPasswordResetRequestDomain
    * @returns {Promise<void>} void
    */
-  resetPassword(userPasswordResetRequestDomain: UserTypes.UserPasswordResetRequestDomain): Promise<void> {
+  public resetPassword(userPasswordResetRequestDomain: UserTypes.UserPasswordResetRequestDomain): Promise<void> {
     return new Promise((resolve, reject) => {
       PasswordResetService.getToken(userPasswordResetRequestDomain.token)
         .then((token: string) => {
@@ -619,7 +609,7 @@ export class UserService {
    * @param {string} _id - the user ID
    * @returns {Promise<UserResponseFullDto | UserResponseRestrictedDto | null>}
    */
-  getUserAndReturn(
+  public getUserAndReturn(
     userRequestDomain: UserTypes.UserRequestDomain,
     _id: string,
   ): Promise<UserTypes.UserResponseFullDto | UserTypes.UserResponseRestrictedDto> {
@@ -656,7 +646,9 @@ export class UserService {
    * @param {FollowUserRequestDomain} followUserDomain
    * @returns {Promise<UserRelationshipResponseDomain>} the user relationship response domain
    */
-  followUser(followUserDomain: UserTypes.FollowUserRequestDomain): Promise<UserTypes.UserRelationshipResponseDomain> {
+  public followUser(
+    followUserDomain: UserTypes.FollowUserRequestDomain,
+  ): Promise<UserTypes.UserRelationshipResponseDomain> {
     return new Promise((resolve, reject) => {
       this.getUser({ username: followUserDomain.followUsername })
         .then((followUser: UserTypes.UserResponseDomain) => {
@@ -689,7 +681,9 @@ export class UserService {
    * @param {FollowUserRequestDomain} followUserDomain
    * @returns {Promise<UserRelationshipResponseDomain>} the user relationship response domain
    */
-  unfollowUser(followUserDomain: UserTypes.FollowUserRequestDomain): Promise<UserTypes.UserRelationshipResponseDomain> {
+  public unfollowUser(
+    followUserDomain: UserTypes.FollowUserRequestDomain,
+  ): Promise<UserTypes.UserRelationshipResponseDomain> {
     return new Promise((resolve, reject) => {
       this.getUser({ username: followUserDomain.followUsername })
         .then((followUser: UserTypes.UserResponseDomain) => {
@@ -711,7 +705,9 @@ export class UserService {
    * @param {BlockUserRequestDomain} blockUserDomain
    * @returns {Promise<UserRelationshipResponseDomain>} the user relationship response domain
    */
-  blockUser(blockUserDomain: UserTypes.BlockUserRequestDomain): Promise<UserTypes.UserRelationshipResponseDomain> {
+  public blockUser(
+    blockUserDomain: UserTypes.BlockUserRequestDomain,
+  ): Promise<UserTypes.UserRelationshipResponseDomain> {
     return new Promise((resolve, reject) => {
       this.getUser({ username: blockUserDomain.blockUsername })
         .then((blockUser: UserTypes.UserResponseDomain) => {
@@ -743,7 +739,9 @@ export class UserService {
    * @param {BlockUserRequestDomain} blockUserDomain
    * @returns {Promise<UserRelationshipResponseDomain>} the user relationship response domain
    */
-  unblockUser(blockUserDomain: UserTypes.BlockUserRequestDomain): Promise<UserTypes.UserRelationshipResponseDomain> {
+  public unblockUser(
+    blockUserDomain: UserTypes.BlockUserRequestDomain,
+  ): Promise<UserTypes.UserRelationshipResponseDomain> {
     return new Promise((resolve, reject) => {
       this.getUser({ username: blockUserDomain.blockUsername })
         .then((unblockUser: UserTypes.UserResponseDomain) => {
@@ -766,15 +764,25 @@ export class UserService {
    * @param {string} _id of the user reporting
    * @returns {Promise<ReportUserResponseDomain>} the user report response domain
    */
-  reportUser(reportUserRequestDomain: UserTypes.ReportUserRequestDomain): Promise<UserTypes.ReportUserResponseDomain> {
+  public reportUser(
+    reportUserRequestDomain: UserTypes.ReportUserRequestDomain,
+  ): Promise<UserTypes.ReportUserResponseDomain> {
     return new Promise((resolve, reject) => {
       this.getUser({ username: reportUserRequestDomain.username })
         .then((user: UserTypes.UserResponseDomain) => {
           // create new reported user object
           reportUserRequestDomain.userId = user._id;
-          this.createReportedUserDocument(reportUserRequestDomain).then(
-            (reportUserResponseDomain: UserTypes.ReportUserResponseDomain) => {
-              resolve(reportUserResponseDomain);
+          this.checkBlockedRelationship(reportUserRequestDomain.reportedById, reportUserRequestDomain.userId).then(
+            (blockedRelationship: boolean) => {
+              if (blockedRelationship === true) {
+                // a blocked relationship exists
+                reject(ErrorCode.BLOCKED_USER);
+              }
+              this.createReportedUserDocument(reportUserRequestDomain).then(
+                (reportUserResponseDomain: UserTypes.ReportUserResponseDomain) => {
+                  resolve(reportUserResponseDomain);
+                },
+              );
             },
           );
         })
@@ -790,7 +798,7 @@ export class UserService {
    * @param {UserRequestDomain} userRequestDomain
    * @returns {Promise<UserResponseDomain>} the user response domain
    */
-  deleteUser(userRequestDomain: UserTypes.UserRequestDomain): Promise<UserTypes.UserResponseDomain> {
+  public deleteUser(userRequestDomain: UserTypes.UserRequestDomain): Promise<UserTypes.UserResponseDomain> {
     return new Promise((resolve, reject) => {
       this.getUser({ _id: userRequestDomain._id as string, username: userRequestDomain.username as string })
         .then((userResponseDomain: UserTypes.UserResponseDomain) => {
