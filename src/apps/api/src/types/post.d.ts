@@ -29,6 +29,7 @@ declare namespace PostTypes {
     location: string;
     tags: string[];
     taggedUsers: string[];
+    privacy: string;
   }
 
   /**
@@ -139,6 +140,7 @@ declare namespace PostTypes {
     caption?: string;
     tags?: string[];
     taggedUsers?: string[];
+    privacy?: string;
   }
 
   /**
@@ -157,6 +159,7 @@ declare namespace PostTypes {
     location: string;
     tags: string[];
     taggedUsers: string[];
+    privacy: string;
   }
 
   /**

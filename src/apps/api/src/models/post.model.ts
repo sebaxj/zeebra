@@ -15,6 +15,7 @@ export interface IPost {
   location: string;
   tags: string[];
   taggedUsers?: Schema.Types.ObjectId[];
+  privacy: string;
   createdAt?: Date;
   updatedAt?: Date;
   __v?: number;
@@ -28,6 +29,12 @@ export const postSchema: Schema<IPost> = new Schema<IPost>(
     location: { type: String, required: true, uppercase: true, index: true },
     tags: { type: [String], required: true, min: 1, lowercase: true, index: true },
     taggedUsers: { type: [Schema.Types.ObjectId], ref: 'users', required: false, index: { unique: false } },
+    privacy: {
+      type: String,
+      required: true,
+      enum: ['public', 'private', 'draft', 'friends-of-friends'],
+      default: 'public',
+    },
   },
   { timestamps: true },
 );

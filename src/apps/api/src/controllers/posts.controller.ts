@@ -5,7 +5,7 @@
  */
 import { HttpStatus, ErrorCode, AWS_REGION, AWS_S3_BUCKET } from '../utils/constants';
 import { Request, Response } from 'express';
-import { response } from '../interfaces/responseDto.interface';
+import { response } from '../types/responseDto.interface';
 import { Logger, createLog } from '../utils/logger';
 import AWS from 'aws-sdk';
 import { CloudfrontService } from '../services/cloudfront.service';
@@ -38,6 +38,7 @@ export const createPost = async (req: any, res: Response) => {
         location: req.body.location,
         tags: req.body.tags,
         taggedUsers: req.body.taggedUsers,
+        privacy: req.body.privacy,
       }),
     );
 
@@ -321,6 +322,19 @@ export const reportPost = async (req: Request, res: Response) => {
 //--------
 export const deletePost = async (req: Request, res: Response) => {
   try {
+    // make sure the post owner is the current user
+    const postDomain: PostTypes.PostResponseDomain = await postService.getPostById(req.params.id as string);
+    if (postDomain.owner.toString() !== req.body.jwt.id) {
+      Logger.error(
+        createLog(
+          ErrorCode.UNAUTHORIZED_ERROR,
+          `Post Owner: ${postDomain.owner} Requester ID: ${req.body.jwt.id}`,
+          null,
+        ),
+      );
+      return res.status(HttpStatus.UNAUTHORIZED).json(response(null, 'Unauthorized.', null));
+    }
+
     // delete post, liked post, saved post, and reported post documents
     const deletedPostResponseDomain: PostTypes.DeletedPostResponseDomain = await postService.deletePost(
       req.params.id as string,

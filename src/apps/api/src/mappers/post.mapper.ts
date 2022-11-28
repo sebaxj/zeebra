@@ -167,6 +167,7 @@ export class PostMapper {
       location: postDocument.location,
       tags: postDocument.tags,
       taggedUsers: postDocument.taggedUsers as unknown as string[],
+      privacy: postDocument.privacy as string,
     };
   }
 
@@ -185,6 +186,7 @@ export class PostMapper {
       location: postDocument.location,
       tags: postDocument.tags,
       taggedUsers: postDocument.taggedUsers as unknown as string[],
+      privacy: postDocument.privacy as string,
     };
   }
 
@@ -200,6 +202,7 @@ export class PostMapper {
       location: postResponseDomain.location,
       tags: postResponseDomain.tags,
       taggedUsers: postResponseDomain.taggedUsers,
+      privacy: postResponseDomain.privacy,
     };
   }
 
@@ -217,6 +220,7 @@ export class PostMapper {
       location: populatedPostResponseDomain.location,
       tags: populatedPostResponseDomain.tags,
       taggedUsers: populatedPostResponseDomain.taggedUsers,
+      privacy: populatedPostResponseDomain.privacy,
     };
   }
 }

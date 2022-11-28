@@ -5,7 +5,7 @@
  */
 import { Request, Response } from 'express';
 import { MongooseError } from 'mongoose';
-import { response } from '../interfaces/responseDto.interface';
+import { response } from '../types/responseDto.interface';
 import { PostMapper } from '../mappers/post.mapper';
 import { IPost, Post } from '../models/post.model';
 import { IUserRelationship, UserRelationship } from '../models/userRelationship.model';

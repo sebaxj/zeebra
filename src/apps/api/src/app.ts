@@ -13,7 +13,7 @@ import hpp from 'hpp';
 // import csurf from 'csurf';
 import tooBusy from 'toobusy-js';
 import { ErrorCode, HttpStatus, MONGO_CONN_TIMEOUT } from './utils/constants';
-import { response } from './interfaces/responseDto.interface';
+import { response } from './types/responseDto.interface';
 
 // Express instance: 'app'
 export const app = express();

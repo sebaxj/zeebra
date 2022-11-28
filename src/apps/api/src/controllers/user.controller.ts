@@ -6,7 +6,7 @@
 
 // import user model
 import { Request, Response } from 'express';
-import { response } from '../interfaces/responseDto.interface';
+import { response } from '../types/responseDto.interface';
 import 'dotenv/config';
 import { HttpStatus, MAX_COOKIE_AGE, ErrorCode, AWS_REGION, AWS_S3_BUCKET } from '../utils/constants';
 import { Logger, createLog } from '../utils/logger';
@@ -288,6 +288,52 @@ export const followUser = async (req: Request, res: Response) => {
     const userRelationshipResponseDomain: UserTypes.UserRelationshipResponseDomain = await userService.followUser(
       userMapper.followUserRequestDtoToDomain({ _id: req.body.jwt.id, followUsername: req.params.username as string }),
     );
+
+    // return OK response
+    return res
+      .status(HttpStatus.OK)
+      .json(response(userMapper.userRelationshipResponseDomainToDto(userRelationshipResponseDomain), null, null));
+  } catch (err: unknown) {
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+  }
+};
+
+//--------
+// POST '/:username/follow/accept'
+//--------
+export const acceptFollowUser = async (req: Request, res: Response) => {
+  try {
+    // accept follow request
+    const userRelationshipResponseDomains: UserTypes.UserRelationshipResponseDomain[] =
+      await userService.acceptFollowRequest(
+        userMapper.followUserRequestDtoToDomain({
+          _id: req.body.jwt.id,
+          followUsername: req.params.username as string,
+        }),
+      );
+
+    // return OK response
+    return res
+      .status(HttpStatus.OK)
+      .json(response(userRelationshipResponseDomains.map(userMapper.userRelationshipResponseDomainToDto), null, null));
+  } catch (err: unknown) {
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+  }
+};
+
+//--------
+// POST '/:username/follow/reject'
+//--------
+export const rejectFollowUser = async (req: Request, res: Response) => {
+  try {
+    // reject follow request
+    const userRelationshipResponseDomain: UserTypes.UserRelationshipResponseDomain =
+      await userService.rejectFollowRequest(
+        userMapper.followUserRequestDtoToDomain({
+          _id: req.body.jwt.id,
+          followUsername: req.params.username as string,
+        }),
+      );
 
     // return OK response
     return res

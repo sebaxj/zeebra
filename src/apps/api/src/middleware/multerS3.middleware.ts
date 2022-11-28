@@ -3,7 +3,7 @@ import dotenv from 'dotenv';
 import { createLog, Logger } from '../utils/logger';
 import multer from 'multer';
 import { AWS_S3_BUCKET, ErrorCode, HttpStatus } from '../utils/constants';
-import { response } from '../interfaces/responseDto.interface';
+import { response } from '../types/responseDto.interface';
 import { Response } from 'express';
 import { AWSError } from 'aws-sdk';
 import { S3Service } from '../services/s3.service';

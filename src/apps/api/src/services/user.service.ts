@@ -661,13 +661,78 @@ export class UserService {
               // update and return the user relationship
               this.updateUserRelationshipAndReturn(
                 { primaryUserId: followUserDomain._id, secondaryUserId: followUser._id },
-                { following: true, pending: followUser.private },
+                { following: !followUser.private, pending: followUser.private },
                 true,
               ).then((userRelationshipResponseDomain: UserTypes.UserRelationshipResponseDomain) => {
                 resolve(userRelationshipResponseDomain);
               });
             },
           );
+        })
+        .catch((err: MongooseError | string) => {
+          Logger.error(createLog(ErrorCode.INTERNAL_ERROR, followUserDomain.toString(), err));
+          reject(err);
+        });
+    });
+  }
+
+  /**
+   * Public function to accept a follow request
+   * @param {FollowUserRequestDomain} followUserDomain
+   * @returns {Promise<UserRelationshipResponseDomain>} promise which resolves with a user relationship object
+   */
+  public acceptFollowRequest(
+    followUserDomain: UserTypes.FollowUserRequestDomain,
+  ): Promise<UserTypes.UserRelationshipResponseDomain[]> {
+    return new Promise((resolve, reject) => {
+      this.getUser({ _id: followUserDomain._id })
+        .then((userResponseDomain: UserTypes.UserResponseDomain) => {
+          if (userResponseDomain.private === true) {
+            Promise.all([
+              this.updateUserRelationshipAndReturn(
+                { primaryUserId: followUserDomain.followUsername, secondaryUserId: followUserDomain._id },
+                { following: true, pending: false, blocked: false },
+                true,
+              ),
+              this.updateUserRelationshipAndReturn(
+                { primaryUserId: followUserDomain._id, secondaryUserId: followUserDomain.followUsername },
+                { following: true, pending: false, blocked: false },
+                true,
+              ),
+            ]).then((userRelationshipResponseDomains: UserTypes.UserRelationshipResponseDomain[]) => {
+              resolve(userRelationshipResponseDomains);
+            });
+          }
+          this.updateUserRelationshipAndReturn(
+            { primaryUserId: followUserDomain.followUsername, secondaryUserId: followUserDomain._id },
+            { following: true, pending: false, blocked: false },
+            true,
+          ).then((userRelationshipResponseDomain: UserTypes.UserRelationshipResponseDomain) => {
+            resolve([userRelationshipResponseDomain]);
+          });
+        })
+        .catch((err: MongooseError | string) => {
+          Logger.error(createLog(ErrorCode.INTERNAL_ERROR, followUserDomain.toString(), err));
+          reject(err);
+        });
+    });
+  }
+
+  /**
+   * Public method to reject a follow request
+   * @param {FollowUserRequestDomain} followUserDomain
+   * @returns {Promise<UserRelationshipResponseDomain>} promise which resolves with a user relationship object
+   */
+  public rejectFollowRequest(
+    followUserDomain: UserTypes.FollowUserRequestDomain,
+  ): Promise<UserTypes.UserRelationshipResponseDomain> {
+    return new Promise((resolve, reject) => {
+      this.deleteUserRelationship({
+        primaryUserId: followUserDomain.followUsername,
+        secondaryUserId: followUserDomain._id,
+      })
+        .then((deletedUserRelationship: UserTypes.UserRelationshipResponseDomain) => {
+          resolve(deletedUserRelationship);
         })
         .catch((err: MongooseError | string) => {
           Logger.error(createLog(ErrorCode.INTERNAL_ERROR, followUserDomain.toString(), err));
