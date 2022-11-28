@@ -1,14 +1,16 @@
-name: dev-ebs
+name: prod-ebs
 
 on: 
   push:
     branches:
       - dev
+      - main
     paths:
       - 'src/apps/api/**'
   pull_request:
     branches:
       - dev
+      - main
     paths:
       - 'src/apps/api/**'
 
@@ -21,7 +23,7 @@ jobs:
         node-version: [16]
 
     env:
-      NODE_ENV: "development"
+      NODE_ENV: "production"
 
     steps:
       - name: Checkout source code 🛎
@@ -76,8 +78,8 @@ jobs:
         with:
           aws_access_key: ${{ secrets.AWS_DEV_ACCESS_KEY }}
           aws_secret_key: ${{ secrets.AWS_DEV_SECRET_ACCESS_KEY }}
-          application_name: the-map-project-dev
-          environment_name: Themapprojectdev-env
+          application_name: Zeebra
+          environment_name: zeebra-api-prod-env
           version_label: "version-${{ steps.format-time.outputs.replaced }}"
           region: us-east-1
           deployment_package: src/apps/api/deploy.zip

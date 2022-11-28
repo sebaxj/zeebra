@@ -88,7 +88,7 @@ export const AWS_S3_BUCKET = 'zeebra-production';
  * Default profile picture URL
  * @type {string}
  */
-export const DEFAULT_PROFILE_PICTURE_URL = 'https://www.content.zeebra.app/default';
+export const DEFAULT_PROFILE_PICTURE_URL = 'https://www.cdn.zeebra.app/profile-pictures/default';
 
 /**
  * MongoDB conntection timeout in milliseconds

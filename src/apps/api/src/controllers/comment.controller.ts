@@ -5,7 +5,7 @@
  */
 import { HttpStatus, ErrorCode } from '../utils/constants';
 import { Request, Response } from 'express';
-import { response } from '../interfaces/responseDto.interface';
+import { response } from '../types/responseDto.interface';
 import { IPost, Post } from '../models/post.model';
 import { HydratedDocument, MongooseError, Schema } from 'mongoose';
 import { Logger, createLog } from '../utils/logger';

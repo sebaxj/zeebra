@@ -1,4 +1,4 @@
-# the-map-project
+# Zeebra
 
 ## Instructions:
 
@@ -22,8 +22,6 @@ $ cd src/apps/api/ && npm run start:local
 
 ## Table on Contents:
 
-I.[`Design`](./docs/design/CONTENTS.md)  
-II.[`API`](./docs/api/CONTENTS.md)  
-III.[`eslint`](./src/packages/config/README.md)  
-IV.[`tsconfig`](./src/packages/tsconfig/README.md)  
-V.[`UI Library`](./src/packages/ui/README.md)
+I.[`eslint`](./src/packages/config/README.md)  
+II.[`tsconfig`](./src/packages/tsconfig/README.md)  
+III.[`UI Library`](./src/packages/ui/README.md)
