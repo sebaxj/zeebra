@@ -1,5 +1,6 @@
 import { ILikedPost } from '../models/likedPost.model';
 import { IPost } from '../models/post.model';
+import { IReportedPost } from '../models/reportedPost.model';
 import { ISavedPost } from '../models/savedPost.model';
 
 export class PostMapper {
@@ -103,6 +104,37 @@ export class PostMapper {
     savedPostResponseDomain: PostTypes.SavedPostResponseDomain,
   ): PostTypes.SavedPostResponseDto {
     return savedPostResponseDomain;
+  }
+
+  /**
+   * Map from CreateReportedPostRequestDto to CreateReportedPostRequestDomain
+   */
+  public createReportedPostRequestDtoToDomain(
+    createReportedPostRequestDto: PostTypes.CreateReportedPostRequestDto,
+  ): PostTypes.CreateReportedPostRequestDomain {
+    return createReportedPostRequestDto;
+  }
+
+  /**
+   * Map from IReportedPost to ReportedPostResponseDomain
+   */
+  public IReportedPostToReportedPostResponseDomain(
+    reportedPostDocument: IReportedPost,
+  ): PostTypes.ReportedPostResponseDomain {
+    return {
+      _id: reportedPostDocument._id.toString(),
+      postId: reportedPostDocument.postId.toString(),
+      reportedById: reportedPostDocument.reportedById.toString(),
+    };
+  }
+
+  /**
+   * Map from ReportedPostResponseDomain to ReportedPostResponseDto
+   */
+  public reportedPostResponseDomainToDto(
+    reportedPostResponseDomain: PostTypes.ReportedPostResponseDomain,
+  ): PostTypes.ReportedPostResponseDto {
+    return reportedPostResponseDomain;
   }
 
   /**

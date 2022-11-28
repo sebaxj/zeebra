@@ -6,15 +6,8 @@
 import { HttpStatus, ErrorCode, AWS_REGION, AWS_S3_BUCKET } from '../utils/constants';
 import { Request, Response } from 'express';
 import { response } from '../interfaces/responseDto.interface';
-import { IPost, Post } from '../models/post.model';
-import { MongooseError, Schema } from 'mongoose';
 import { Logger, createLog } from '../utils/logger';
 import AWS from 'aws-sdk';
-import { IUserRelationship, UserRelationship } from '../models/userRelationship.model';
-import { IUser, User } from '../models/user.model';
-import { ILikedPost, LikedPost } from '../models/likedPost.model';
-import { ISavedPost, SavedPost } from '../models/savedPost.model';
-import { IReportedPost, ReportedPost } from '../models/reportedPost.model';
 import { CloudfrontService } from '../services/cloudfront.service';
 import { PromiseResult } from 'aws-sdk/lib/request';
 import { PostMapper } from '../mappers/post.mapper';
@@ -300,138 +293,114 @@ export const unsavePost = async (req: Request, res: Response) => {
 //--------
 // POST '/:id/report'
 //--------
-export const reportPost = (req: Request, res: Response) => {
-  Post.findById(req.params.id)
-    .lean()
-    .exec()
-    .then(async (post: IPost | any) => {
-      if (post === null) {
-        // post not found
-        Logger.error(createLog(ErrorCode.POST_NOT_FOUND, `Post ID: ${req.params.id}.`, null));
-        return res.status(HttpStatus.NOT_FOUND).json(response(null, ErrorCode.POST_NOT_FOUND, null));
-      }
+export const reportPost = async (req: Request, res: Response) => {
+  try {
+    // get post by id
+    const postResponseDomain: PostTypes.PostResponseDomain = await postService.getPostById(req.params.id as string);
 
-      // else, find the user relationship between the current user and the owner of the post
-      try {
-        const blockedRelationship = await checkForBlockedRelationship(post.owner, req.body.jwt.id);
-        if (blockedRelationship === true) {
-          // user relationship not found or is blocked
-          Logger.error(createLog(ErrorCode.BLOCKED_ERROR, `Post ID: ${req.params.id}.`, null));
-          return res.status(HttpStatus.FORBIDDEN).json(response(null, ErrorCode.BLOCKED_ERROR, null));
-        }
+    // report the post
+    const reportedPostResponseDomain: PostTypes.ReportedPostResponseDomain = await postService.reportPost(
+      postMapper.createReportedPostRequestDtoToDomain({
+        postId: postResponseDomain._id,
+        reportedById: req.body.jwt.id,
+      }),
+      postResponseDomain,
+    );
 
-        // create reportedPost document
-        ReportedPost.findOneAndUpdate(
-          { postId: post._id, reportedById: req.body.jwt.id },
-          { postId: post._id, reportedById: req.body.jwt.id },
-          { upsert: true, new: true, runValidators: true },
-        )
-          .lean()
-          .exec()
-          .then((reportedPost: IReportedPost | unknown) => {
-            return res.status(HttpStatus.OK).json(response(reportedPost, null, null));
-          })
-          .catch((reportedPostErr: MongooseError) => {
-            // error creating the reported post document
-            Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Post Owner: ${post.owner}.`, reportedPostErr));
-            return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, reportedPostErr.message, null));
-          });
-      } catch (userRelationshipErr: unknown | MongooseError) {
-        // error finding the user relationship
-        return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, userRelationshipErr, null));
-      }
-    })
-    .catch((userErr: MongooseError) => {
-      // error finding the post
-      Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Post ID: ${req.params.id}.`, userErr));
-      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, userErr.message, null));
-    });
+    // return OK response
+    return res
+      .status(HttpStatus.OK)
+      .json(response(postMapper.reportedPostResponseDomainToDto(reportedPostResponseDomain), null, null));
+  } catch (err: unknown) {
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+  }
 };
 
 //--------
 // DELETE '/:id/delete'
 //--------
-export const deletePost = (req: Request, res: Response) => {
-  // check if post exists and is owned by the user
-  Post.findOneAndDelete({ _id: req.params.id, owner: req.body.jwt.id })
-    .lean()
-    .exec()
-    .then(async (post: IPost | any) => {
-      if (post === undefined) {
-        // post not found
-        return res.status(HttpStatus.NOT_FOUND).json(response(null, HttpStatus.NOT_FOUND, null));
-      }
+export const deletePost = async (req: Request, res: Response) => {
+  try {
+    // delete post, liked post, saved post, and reported post documents
+    const deletedPostResponseDomain: PostTypes.DeletedPostResponseDomain = await postService.deletePost(
+      req.params.id as string,
+    );
 
-      // delete all interactions with the post
-      const numLikedPostDocumentsDeleted = await LikedPost.deleteMany({ postId: post._id }).exec();
-      const numSavedPostDocumentsDeleted = await SavedPost.deleteMany({ postId: post._id }).exec();
-      const numReportedPostDocumentsDeleted = await ReportedPost.deleteMany({ postId: post._id }).exec();
+    // extract post media keys
+    const postKeys: string[] = [
+      deletedPostResponseDomain.deletedPost.mediaKey + '-50',
+      deletedPostResponseDomain.deletedPost.mediaKey + '-250',
+      deletedPostResponseDomain.deletedPost.mediaKey + '-500',
+      deletedPostResponseDomain.deletedPost.mediaKey + '-1000',
+    ];
 
-      // delete the post from AWS
-      const postKeys: string[] = [
-        post.mediaKey + '-50',
-        post.mediaKey + '-250',
-        post.mediaKey + '-500',
-        post.mediaKey + '-1000',
-      ];
-      AWS.config.update({
-        region: AWS_REGION,
-        accessKeyId: process.env.AWS_ACCESS_KEY_ID as string,
-        secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY as string,
+    AWS.config.update({
+      region: AWS_REGION,
+      accessKeyId: process.env.AWS_ACCESS_KEY_ID as string,
+      secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY as string,
+    });
+
+    const s3 = new AWS.S3();
+    const params: AWS.S3.DeleteObjectsRequest = {
+      Bucket: AWS_S3_BUCKET,
+      Delete: {
+        Objects: [
+          { Key: 'posts/' + postKeys[0] },
+          { Key: 'posts/' + postKeys[1] },
+          { Key: 'posts/' + postKeys[2] },
+          { Key: 'posts/' + postKeys[3] },
+        ],
+      },
+    };
+
+    // delete objects from S3 and CloudFront concurrently
+    const deletedPostResponse: Promise<
+      PromiseResult<AWS.S3.DeleteObjectsOutput, AWS.AWSError> | Response<any, Record<string, any>>
+    > = s3
+      .deleteObjects(params)
+      .promise()
+      .catch((S3DeletingErr: unknown) => {
+        // error deleting the post in S3
+        Logger.error(
+          createLog(ErrorCode.AWS_ERROR, `Post: ${deletedPostResponseDomain.deletedPost.mediaKey}.`, S3DeletingErr),
+        );
+        return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, S3DeletingErr, null));
       });
-      const s3 = new AWS.S3();
-      const params: AWS.S3.DeleteObjectsRequest = {
-        Bucket: AWS_S3_BUCKET,
-        Delete: {
-          Objects: [
-            { Key: ('posts/' + postKeys[0]) as string },
-            { Key: ('posts/' + postKeys[1]) as string },
-            { Key: ('posts/' + postKeys[2]) as string },
-            { Key: ('posts/' + postKeys[3]) as string },
-          ],
-        },
-      };
 
-      // delete objects from S3 and CloudFront concurrently
-      const deletedPostResponse: Promise<
-        PromiseResult<AWS.S3.DeleteObjectsOutput, AWS.AWSError> | Response<any, Record<string, any>>
-      > = s3
-        .deleteObjects(params)
-        .promise()
-        .catch((S3DeletingErr: unknown) => {
-          // error deleting the post in S3
-          Logger.error(createLog(ErrorCode.AWS_ERROR, `Post: ${post.mediaKey}.`, S3DeletingErr));
-          return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, S3DeletingErr, null));
+    // delete the post from CloudFront
+    const cloudFrontResponse: Promise<AWS.CloudFront.CreateInvalidationResult | Response<any, Record<string, any>>> =
+      cloudFrontService
+        .invalidateFiles(process.env.AWS_CLOUDFRONT_POSTS_PROD_ID as string, postKeys)
+        .catch((cloudFrontErr: unknown) => {
+          // error deleting the post in CloudFront
+          Logger.error(
+            createLog(ErrorCode.AWS_ERROR, `Post: ${deletedPostResponseDomain.deletedPost.mediaKey}.`, cloudFrontErr),
+          );
+          return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, cloudFrontErr, null));
         });
 
-      // delete the post from CloudFront
-      const cloudFrontResponse: Promise<AWS.CloudFront.CreateInvalidationResult | Response<any, Record<string, any>>> =
-        cloudFrontService
-          .invalidateFiles(process.env.AWS_CLOUDFRONT_POSTS_PROD_ID as string, postKeys)
-          .catch((cloudFrontErr: unknown) => {
-            // error deleting the post in CloudFront
-            Logger.error(createLog(ErrorCode.AWS_ERROR, `Post: ${post.mediaKey}.`, cloudFrontErr));
-            return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, cloudFrontErr, null));
-          });
-
-      // wait for both promises to resolve
-      Promise.all([deletedPostResponse, cloudFrontResponse]).then((values) => {
+    // wait for both promises to resolve
+    Promise.all([deletedPostResponse, cloudFrontResponse]).then(
+      (
+        values: [
+          PromiseResult<AWS.S3.DeleteObjectsOutput, AWS.AWSError> | Response<any, Record<string, any>>,
+          AWS.CloudFront.CreateInvalidationResult | Response<any, Record<string, any>>,
+        ],
+      ) => {
+        // return OK response
         return res.status(HttpStatus.OK).json(
           response(
             {
+              deletedPostResponseDomain,
               values,
-              numLikedPostDocumentsDeleted,
-              numSavedPostDocumentsDeleted,
-              numReportedPostDocumentsDeleted,
             },
             null,
             null,
           ),
         );
-      });
-    })
-    .catch((userErr: MongooseError) => {
-      // eror finding the post
-      Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Owner: ${req.body.jwt.id}.`, userErr));
-    });
+      },
+    );
+  } catch (err: unknown) {
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+  }
 };

@@ -1,7 +1,8 @@
-import { HydratedDocument, MongooseError, Types } from 'mongoose';
+import { HydratedDocument, MongooseError } from 'mongoose';
 import { PostMapper } from '../mappers/post.mapper';
 import { ILikedPost, LikedPost } from '../models/likedPost.model';
 import { IPost, Post } from '../models/post.model';
+import { IReportedPost, ReportedPost } from '../models/reportedPost.model';
 import { ISavedPost, SavedPost } from '../models/savedPost.model';
 import { ErrorCode } from '../utils/constants';
 import { createLog, Logger } from '../utils/logger';
@@ -14,6 +15,104 @@ export class PostService {
   constructor(postmapper: PostMapper, userService?: UserService) {
     this.postMapper = postmapper;
     this.userService = userService;
+  }
+
+  /**
+   * Private method to delete a post by id
+   * @param {string} postId
+   * @returns {Promise<PostReponseDomain>} promise which resolves to the deleted post
+   */
+  private deletePostById(postId: string): Promise<PostTypes.PostResponseDomain> {
+    return new Promise((resolve, reject) => {
+      Post.findByIdAndDelete(postId)
+        .lean()
+        .exec()
+        .then((post: IPost | any) => {
+          if (post == null) {
+            Logger.error(createLog(ErrorCode.POST_NOT_FOUND, `Post ID: ${postId}.`, null));
+            reject(ErrorCode.POST_NOT_FOUND);
+          }
+
+          resolve(this.postMapper.IPostToPostResponseDomain(post));
+        })
+        .catch((err: MongooseError) => {
+          // error deleting post
+          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, postId, err.message));
+          reject(err);
+        });
+    });
+  }
+
+  /**
+   * Private method to delete all liked post document for a post
+   * @param {string} postId
+   * @returns {Promise<boolean>} promise which resolves to true if successful
+   */
+  private deleteAllLikedByPostId(postId: string): Promise<boolean> {
+    return new Promise((resolve, reject) => {
+      LikedPost.deleteMany({ postId: postId })
+        .exec()
+        .then((result: any) => {
+          if (result == null) {
+            Logger.error(createLog(ErrorCode.POST_NOT_FOUND, `Post ID: ${postId}.`, null));
+            reject(ErrorCode.POST_NOT_FOUND);
+          }
+          resolve(true);
+        })
+        .catch((err: MongooseError) => {
+          // error deleting liked post
+          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, postId, err.message));
+          reject(err);
+        });
+    });
+  }
+
+  /**
+   * Private method to delete all saved post document for a post
+   * @param {string} postId
+   * @returns {Promise<boolean>} promise which resolves to true if successful
+   */
+  private deleteAllSavedByPostId(postId: string): Promise<boolean> {
+    return new Promise((resolve, reject) => {
+      SavedPost.deleteMany({ postId: postId })
+        .exec()
+        .then((result: any) => {
+          if (result == null) {
+            Logger.error(createLog(ErrorCode.POST_NOT_FOUND, `Post ID: ${postId}.`, null));
+            reject(ErrorCode.POST_NOT_FOUND);
+          }
+          resolve(true);
+        })
+        .catch((err: MongooseError) => {
+          // error deleting liked post
+          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, postId, err.message));
+          reject(err);
+        });
+    });
+  }
+
+  /**
+   * Private method to delete all reported post document for a post
+   * @param {string} postId
+   * @returns {Promise<boolean>} promise which resolves to true if successful
+   */
+  private deleteAllReportedByPostId(postId: string): Promise<boolean> {
+    return new Promise((resolve, reject) => {
+      ReportedPost.deleteMany({ postId: postId })
+        .exec()
+        .then((result: any) => {
+          if (result == null) {
+            Logger.error(createLog(ErrorCode.POST_NOT_FOUND, `Post ID: ${postId}.`, null));
+            reject(ErrorCode.POST_NOT_FOUND);
+          }
+          resolve(true);
+        })
+        .catch((err: MongooseError) => {
+          // error deleting liked post
+          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, postId, err.message));
+          reject(err);
+        });
+    });
   }
 
   /**
@@ -353,16 +452,16 @@ export class PostService {
 
   /**
    * Private method to delete a saved post
-   * @param {UnsavePostResponseDomain} unsavedPostResponseDomain
+   * @param {UnsavePostRequestDomain} unsavePostRequestDomain
    * @returns {Promise<SavedPostResponseDomain>} promise which resolves to a saved post response domain object
    */
   private deleteSavedPostInDatabase(
-    unsavedPostResponseDomain: PostTypes.UnsavedPostResponseDomain,
+    unsavePostRequestDomain: PostTypes.UnsavePostRequestDomain,
   ): Promise<PostTypes.SavedPostResponseDomain> {
     return new Promise((resolve, reject) => {
       SavedPost.findOneAndDelete({
-        postId: unsavedPostResponseDomain.postId,
-        savedById: unsavedPostResponseDomain.savedById,
+        postId: unsavePostRequestDomain.postId,
+        savedById: unsavePostRequestDomain.savedById,
       })
         .lean()
         .exec()
@@ -371,7 +470,7 @@ export class PostService {
             Logger.error(
               createLog(
                 ErrorCode.POST_NOT_FOUND,
-                `Post ID: ${unsavedPostResponseDomain.postId} Saved By: ${unsavedPostResponseDomain.savedById}.`,
+                `Post ID: ${unsavePostRequestDomain.postId} Saved By: ${unsavePostRequestDomain.savedById}.`,
                 null,
               ),
             );
@@ -384,10 +483,36 @@ export class PostService {
           Logger.error(
             createLog(
               ErrorCode.MONGOOSE_ERROR,
-              `Post ID: ${unsavedPostResponseDomain.postId} Saved By: ${unsavedPostResponseDomain.savedById}`,
+              `Post ID: ${unsavePostRequestDomain.postId} Saved By: ${unsavePostRequestDomain.savedById}`,
               err,
             ),
           );
+          reject(err);
+        });
+    });
+  }
+
+  /**
+   * Private method to create a reported post
+   * @param {CreateReportedPostRequestDomain} createReportedPostRequestDomain
+   * @returns {Promise<ReportedPostResponseDomain>} promise which resolves to a reported post response domain object
+   */
+  private createReportedPostInDatabase(
+    createReportedPostRequestDomain: PostTypes.CreateReportedPostRequestDomain,
+  ): Promise<PostTypes.ReportedPostResponseDomain> {
+    return new Promise((resolve, reject) => {
+      ReportedPost.findOneAndUpdate(
+        createReportedPostRequestDomain,
+        { $set: createReportedPostRequestDomain },
+        { upsert: true, new: true, runValidators: true },
+      )
+        .lean()
+        .exec()
+        .then((reportedPostDocument: IReportedPost) => {
+          resolve(this.postMapper.IReportedPostToReportedPostResponseDomain(reportedPostDocument));
+        })
+        .catch((err: MongooseError) => {
+          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, createReportedPostRequestDomain.toString(), err));
           reject(err);
         });
     });
@@ -745,23 +870,63 @@ export class PostService {
 
   /**
    * Function to report a post
-   * @param {ReportPostRequestDomain} reportPostRequestDomain
+   * @param {CreateReportedPostRequestDomain} createReportedPostRequestDomain
+   * @param {PostResponseDomain} postResponseDomain
    * @returns {Promise<ReportPostResponseDomain>} - the newly created repor post document
    */
   public reportPost(
-    reportPostRequestDomain: PostTypes.ReportPostRequestDomain,
-  ): Promise<PostTypes.ReportPostResponseDomain> {
-    return new Promise((resolve, reject) => {});
+    createReportedPostRequestDomain: PostTypes.CreateReportedPostRequestDomain,
+    postResponseDomain: PostTypes.PostResponseDomain,
+  ): Promise<PostTypes.ReportedPostResponseDomain> {
+    return new Promise((resolve, reject) => {
+      this.userService!.checkBlockedOrPrivateUser(
+        createReportedPostRequestDomain.reportedById,
+        postResponseDomain.owner,
+      )
+        .then((userRelationshipExists: boolean) => {
+          if (userRelationshipExists) {
+            reject(`${ErrorCode.BLOCKED_USER} or ${ErrorCode.USER_PRIVATE}`);
+          }
+
+          // create reported post document
+          this.createReportedPostInDatabase(createReportedPostRequestDomain).then(
+            (reportedPostResponseDomain: PostTypes.ReportedPostResponseDomain) => {
+              resolve(reportedPostResponseDomain);
+            },
+          );
+        })
+        .catch((err: MongooseError) => {
+          reject(err);
+        });
+    });
   }
 
   /**
    * Function to delete a post
-   * @param {DeletePostRequestDomain} deletePostRequestDomain
-   * @returns {Promise<DeletePostResponseDomain>} - the deleted post document
+   * @param {string} postId
+   * @returns {Promise<DeletedPostResponseDomain>} - the deleted post document
    */
-  public deletePost(
-    deletePostRequestDomain: PostTypes.DeletePostRequestDomain,
-  ): Promise<PostTypes.DeletePostResponseDomain> {
-    return new Promise((resolve, reject) => {});
+  public deletePost(postId: string): Promise<PostTypes.DeletedPostResponseDomain> {
+    return new Promise((resolve, reject) => {
+      // TODO: once comments are implemented, delete all comments, liked comments, reported comment, comment replies, liked comment replies, and reported comment replies
+      // asynchronously delete post, likes, saves, and reports
+      Promise.all([
+        this.deletePostById(postId),
+        this.deleteAllLikedByPostId(postId),
+        this.deleteAllSavedByPostId(postId),
+        this.deleteAllReportedByPostId(postId),
+      ])
+        .then((values: [PostTypes.PostResponseDomain, boolean, boolean, boolean]) => {
+          resolve({
+            deletedPost: values[0],
+            deletedAllLiked: values[1],
+            deletedAllSaved: values[2],
+            deletedAllReported: values[3],
+          });
+        })
+        .catch((err: MongooseError | string) => {
+          reject(err);
+        });
+    });
   }
 }

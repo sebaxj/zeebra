@@ -136,7 +136,7 @@ export class UserService {
           resolve(false);
         })
         .catch((err: MongooseError | string) => {
-          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, requestedId, err.message));
+          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, requestedId, err));
           reject(err);
         });
     });
@@ -476,7 +476,7 @@ export class UserService {
         })
         .catch((err: MongooseError) => {
           // error updating the user
-          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `User ID: ${userDomain._id}.`, err));
+          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `User ID: ${userRequestDomain._id}.`, err));
           reject(err);
         });
     });

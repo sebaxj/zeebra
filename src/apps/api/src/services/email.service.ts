@@ -34,10 +34,10 @@ export class EmailService {
   }
 
   /**
+* TODO: still need this since sms service is used instead?
    * Send an email to a user
    * @param {UserPasswordResetDomain} userPasswordResetDomain - user password reset domain object
    * @returns {Promise<void>} - promise that resolves when email is sent
-   */
   async sendPasswordResetEmail(userPasswordResetDomain: UserTypes.UserPasswordResetResponseDomain): Promise<void> {
     const msg: { to: string; from: string; subject: string; html: string } = {
       to: userPasswordResetDomain.email,
@@ -63,4 +63,5 @@ export class EmailService {
       return Promise.reject(err);
     }
   }
+   */
 }

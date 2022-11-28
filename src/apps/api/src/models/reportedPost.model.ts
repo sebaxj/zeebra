@@ -4,12 +4,11 @@
 
 // import packages
 import { Schema, model, Model } from 'mongoose';
-import { Post } from './post.model';
 import { User } from './user.model';
 
 // Liked Post interface
 export interface IReportedPost {
-  _id?: Schema.Types.ObjectId;
+  _id: Schema.Types.ObjectId;
   postId: Schema.Types.ObjectId;
   reportedById: Schema.Types.ObjectId;
   createdAt?: Date;
@@ -27,12 +26,6 @@ export const reportedPostSchema: Schema<IReportedPost> = new Schema<IReportedPos
 
 // Liked Post compound indexes
 reportedPostSchema.index({ postId: 1, reportedById: 1 }, { unique: true });
-
-// validate that the post exists
-reportedPostSchema.path('postId').validate(async (postId: Schema.Types.ObjectId) => {
-  const post = await Post.findById(postId);
-  return post !== null;
-});
 
 // validate that the username exists
 reportedPostSchema.path('reportedById').validate(async (reportedById: Schema.Types.ObjectId) => {

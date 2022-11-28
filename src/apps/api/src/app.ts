@@ -12,7 +12,7 @@ import helment from 'helmet';
 import hpp from 'hpp';
 // import csurf from 'csurf';
 import tooBusy from 'toobusy-js';
-import { ErrorCode, HttpStatus } from './utils/constants';
+import { ErrorCode, HttpStatus, MONGO_CONN_TIMEOUT } from './utils/constants';
 import { response } from './interfaces/responseDto.interface';
 
 // Express instance: 'app'
@@ -20,7 +20,7 @@ export const app = express();
 
 // body parser to parse requests and responses
 // parse requests of content-type - application/x-www-form-urlencoded
-app.use(bodyParser.urlencoded({ extended: true, limit: '1mb' }));
+app.use(bodyParser.urlencoded({ extended: true, limit: '1kb' }));
 // parse requests of content-type - application/json
 app.use(express.json({ limit: '1kb' }));
 
@@ -53,7 +53,7 @@ app.use(cors(corsOptions));
 import indexRoutes from './routes/index.routes';
 import userRoutes from './routes/user.routes';
 import postRoutes from './routes/posts.routes';
-import commentRoutes from './routes/comment.routes';
+// import commentRoutes from './routes/comment.routes';
 
 // middleware which blocks requests when we're too busy
 app.use(function (req: Request, res: Response, next) {
@@ -70,12 +70,12 @@ app.use('/', indexRoutes);
 app.use('/filter', indexRoutes);
 app.use('/user', userRoutes);
 app.use('/p', postRoutes);
-app.use('/comment', commentRoutes);
+// app.use('/comment', commentRoutes);
 
 // create mongoose connection to MongoDB
 mongoose
   .connect(process.env.MONGO_CONN_URL as string, {
-    connectTimeoutMS: 3000, // timeout after 3 seconds TODO: fix magic number
+    connectTimeoutMS: MONGO_CONN_TIMEOUT, // timeout after 3 seconds
   })
   .then(() => {
     // check for successful connection to db

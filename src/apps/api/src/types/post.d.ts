@@ -107,6 +107,31 @@ declare namespace PostTypes {
   interface UnsavePostRequestDomain extends UnsavePostRequestDto {}
 
   /**
+   * CreateReportedPostRequestDto interface
+   */
+  interface CreateReportedPostRequestDto {
+    postId: string;
+    reportedById: string;
+  }
+
+  /**
+   * CreateReportedPostRequestDomain interface
+   */
+  interface CreateReportedPostRequestDomain extends CreateReportedPostRequestDto {}
+
+  /**
+   * ReportedPostResponseDto interface
+   */
+  interface ReportedPostResponseDto extends CreateReportedPostRequestDto {
+    _id: string;
+  }
+
+  /**
+   * ReportedPostResponseDomain interface
+   */
+  interface ReportedPostResponseDomain extends ReportedPostResponseDto {}
+
+  /**
    * UpdatePostRequestDto interface
    */
   interface UpdatePostRequestDto {
@@ -139,10 +164,20 @@ declare namespace PostTypes {
    */
   interface PostResponseDomain extends PostResponseDto {}
 
-  /*
+  /**
    * Post Response Domain interface with a populated owner field with _id and private
    */
   interface PopulatedPostResponseDomain extends Omit<PostResponseDomain, 'owner'> {
     owner: { _id: string; private: boolean };
+  }
+
+  /**
+   * DeletedPostResponseDomain interface
+   */
+  interface DeletedPostResponseDomain {
+    deletedPost: PostResponseDomain;
+    deletedAllLiked: boolean;
+    deletedAllSaved: boolean;
+    deletedAllReported: boolean;
   }
 }
