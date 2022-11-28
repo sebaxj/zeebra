@@ -67,7 +67,6 @@ app.use(function (req: Request, res: Response, next) {
 
 // send fetch requests to the router
 app.use('/', indexRoutes);
-app.use('/filter', indexRoutes);
 app.use('/user', userRoutes);
 app.use('/p', postRoutes);
 // app.use('/comment', commentRoutes);

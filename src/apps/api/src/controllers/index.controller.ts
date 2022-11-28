@@ -6,15 +6,65 @@
 import { Request, Response } from 'express';
 import { MongooseError } from 'mongoose';
 import { response } from '../interfaces/responseDto.interface';
+import { PostMapper } from '../mappers/post.mapper';
 import { IPost, Post } from '../models/post.model';
 import { IUserRelationship, UserRelationship } from '../models/userRelationship.model';
+import { PostService } from '../services/post.service';
 import { ErrorCode, HttpStatus } from '../utils/constants';
 import { createLog, Logger } from '../utils/logger';
 
+const postMapper = new PostMapper();
+const postService = new PostService(postMapper);
+
 //--------
-// GET '/'
+// Healthcheck
+//--------
+export const healthCheck = (req: Request, res: Response) => {
+  const healthcheck = {
+    uptime: process.uptime(),
+    message: 'OK',
+    timestamp: Date.now(),
+  };
+  try {
+    return res.status(HttpStatus.OK).json(response(healthcheck, null, null));
+  } catch (err: unknown) {
+    healthcheck.message = err as string;
+    res.status(HttpStatus.SERVER_UNAVAILABLE).json(response(null, healthcheck, null));
+  }
+};
+
+//--------
+// GET '/feed'
 //--------
 export const getFeed = async (req: Request, res: Response) => {
+  try {
+    // get all filtered posts
+    const postResponsesDomain: PostTypes.PopulatedPostResponseDomain[] = await postService.getAllPostsByFilters(
+      postMapper.postRequestDtoToDomain({
+        owner: req.query.user !== undefined ? (req.query.user as string) : undefined,
+        tags: req.query.filter !== undefined ? (req.query.filter as string).split(' ') : undefined,
+        taggedUsers: req.query.taggedUsers !== undefined ? (req.query.taggedUsers as string).split(' ') : undefined,
+        location: req.query.location !== undefined ? (req.query.location as string).toUpperCase() : undefined,
+      }),
+      req.body.jwt.id,
+    );
+
+    // return OK response
+    return res.status(HttpStatus.OK).json(
+      response(
+        postResponsesDomain.map((post: PostTypes.PopulatedPostResponseDomain) => {
+          return postMapper.populatedPostResponseDomainToDto(post);
+        }),
+        null,
+        null,
+      ),
+    );
+  } catch (err: unknown) {
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+  }
+};
+
+export const deprecatedGetFeed = async (req: Request, res: Response) => {
   // get following ids (if any)
   let followingIds: string[] = [];
   if (req.query.scope === 'friends') {
