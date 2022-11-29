@@ -12,7 +12,11 @@ export class PasswordResetService {
    */
   public static updateTokenAndReturn(userId: string, token: string): Promise<string> {
     return new Promise((resolve, reject) => {
-      Token.findOneAndUpdate({ userId: userId }, { $set: { token: token } }, { runValidators: true, new: true })
+      Token.findOneAndUpdate(
+        { userId: userId },
+        { $set: { token: token } },
+        { runValidators: true, new: true, upsert: true },
+      )
         .lean()
         .exec()
         .then((updatedToken: IToken | null) => {
@@ -32,24 +36,25 @@ export class PasswordResetService {
 
   /**
    * Public static method to retrieve a token from the database
-   * @param {string} tokenId - the id of the token
-   * @returns {Promise<string>} - the token value
+   * @param {string} userId - the identity of the user
+   * @param {string} token - the id of the token
+   * @returns {Promise<boolean>} - if the token is found or not
    */
-  public static getToken(tokenId: string): Promise<string> {
+  public static getToken(userId: string, token: string): Promise<boolean> {
     return new Promise((resolve, reject) => {
-      Token.findById(tokenId)
+      Token.findOneAndDelete({ userId: userId, token: token })
         .lean()
         .exec()
         .then((token: IToken | null) => {
           if (token === null) {
-            Logger.error(createLog(ErrorCode.TOKEN_NOT_FOUND, `tokenId: ${tokenId}.`, null));
+            Logger.error(createLog(ErrorCode.TOKEN_NOT_FOUND, `token: ${token}.`, null));
             reject(ErrorCode.TOKEN_NOT_FOUND);
           }
-          resolve(token?.token as string);
+          resolve(true);
         })
         .catch((err: MongooseError) => {
           // error retireving token
-          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, tokenId, err.message));
+          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, token, err.message));
           reject(err);
         });
     });

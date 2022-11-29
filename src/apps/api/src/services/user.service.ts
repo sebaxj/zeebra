@@ -413,7 +413,7 @@ export class UserService {
   ): Promise<UserTypes.UserResponseDomain> {
     return new Promise((resolve, reject) => {
       // update user profile picture
-      this.updateUserAndReturn({ _id: userRequestDomain._id as string }, { profilePicture: fileKey }, false)
+      this.updateUserAndReturn({ username: userRequestDomain.username as string }, { profilePicture: fileKey }, false)
         .then((oldUserDomain: UserTypes.UserResponseDomain) => {
           // delete old profile picture
           if (oldUserDomain.profilePicture === 'default') {
@@ -538,7 +538,7 @@ export class UserService {
     userRequestDomain: UserTypes.UserRequestDomain,
   ): Promise<UserTypes.UserPasswordResetResponseDomain> {
     return new Promise((resolve, reject) => {
-      this.getUser({ email: userRequestDomain.email as string })
+      this.getUser({ username: userRequestDomain.username as string })
         .then((userResponseDomain: UserTypes.UserResponseDomain) => {
           if (userResponseDomain.googleAuth === true) {
             // can't reset password if using google auth
@@ -562,7 +562,7 @@ export class UserService {
           });
         })
         .catch((err: MongooseError | string) => {
-          Logger.error(createLog(ErrorCode.INTERNAL_ERROR, `User Email: ${userRequestDomain.email}`, err));
+          Logger.error(createLog(ErrorCode.INTERNAL_ERROR, `Username: ${userRequestDomain.username}`, err));
           reject(err);
         });
     });
@@ -575,25 +575,22 @@ export class UserService {
    */
   public resetPassword(userPasswordResetRequestDomain: UserTypes.UserPasswordResetRequestDomain): Promise<void> {
     return new Promise((resolve, reject) => {
-      PasswordResetService.getToken(userPasswordResetRequestDomain.token)
-        .then((token: string) => {
+      PasswordResetService.getToken(userPasswordResetRequestDomain._id, userPasswordResetRequestDomain.token)
+        .then((tokenValidated: boolean) => {
           // check if token is valid
-          bcrypt.compare(userPasswordResetRequestDomain.token, token).then((tokenValidated: boolean) => {
-            if (tokenValidated === false) {
-              // incorrect token
-              Logger.warn(createLog(ErrorCode.INVALID_TOKEN, userPasswordResetRequestDomain.token, null));
-              reject(ErrorCode.INVALID_TOKEN);
-            }
+          if (tokenValidated === false) {
+            // incorrect token
+            Logger.warn(createLog(ErrorCode.INVALID_TOKEN, userPasswordResetRequestDomain.token, null));
+            reject(ErrorCode.INVALID_TOKEN);
+          }
 
-            // update user password
-            // update the password
-            this.updateUserAndReturn(
-              { _id: userPasswordResetRequestDomain._id },
-              { password: userPasswordResetRequestDomain.password },
-              true,
-            ).then(() => {
-              resolve();
-            });
+          // update user password
+          this.updateUserAndReturn(
+            { _id: userPasswordResetRequestDomain._id },
+            { password: userPasswordResetRequestDomain.password },
+            true,
+          ).then(() => {
+            resolve();
           });
         })
         .catch((err: MongooseError | string) => {

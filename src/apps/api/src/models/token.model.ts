@@ -34,6 +34,9 @@ const tokenSchema: Schema<IToken> = new Schema<IToken>(
   { timestamps: true },
 );
 
+// token compound indexes
+tokenSchema.index({ userId: 1, token: 1 }, { unique: false });
+
 // userId validator
 // userId must be an existing user
 tokenSchema.path('userId').validate(async (userId: Schema.Types.ObjectId) => {

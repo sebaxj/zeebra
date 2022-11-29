@@ -32,14 +32,14 @@ const userSchema: Schema<IUser> = new Schema<IUser>(
     profilePicture: { type: String, default: DEFAULT_PROFILE_PICTURE_URL },
     username: { type: String, lowercase: true, minlength: 3, required: true, index: { unique: true } },
     password: { type: String, minlength: 8, required: true },
-    email: { type: String, lowercase: true, required: false, unique: true },
+    email: { type: String, lowercase: true, required: false, unique: false },
     firstName: { type: String, required: true },
     lastName: { type: String, required: true },
     private: { type: Boolean, default: false },
     verified: { type: Boolean, default: false },
     googleAuth: { type: Boolean, default: false },
     phoneCountryCode: { type: String, required: true },
-    phoneNumber: { type: String, required: true },
+    phoneNumber: { type: String, required: true, unique: true },
     previousUsernames: { type: [String], default: [] },
   },
   { timestamps: true },
@@ -123,6 +123,25 @@ userSchema.pre<IUser>('save', function (next) {
       }
       // override the clear-text password with the hashed one
       user.password = hash;
+      next();
+    });
+  } else {
+    return next();
+  }
+});
+
+// hash password before saving
+userSchema.pre<IUser>(/^findOneAndUpdate$/, function (next) {
+  const user: IUser | any = this;
+
+  if (user._update.$set.password !== null) {
+    bcrypt.hash(user._update.$set.password, SALT_WORK_FACTOR, (err: CallbackError | undefined, hash: string) => {
+      if (err) {
+        // error hashing the token
+        return next(err);
+      }
+      // overwrite the plain text token with the hashed token
+      user._update.$set.password = hash;
       next();
     });
   } else {

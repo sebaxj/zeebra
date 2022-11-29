@@ -101,7 +101,8 @@ export const loginUser = async (req: Request, res: Response) => {
 // GET '/logout'
 //--------
 export const logoutUser = async (req: Request, res: Response) => {
-  return res.status(HttpStatus.OK).json(response(null, null, null)).clearCookie('jwt').redirect('/user/login');
+  res.clearCookie('jwt');
+  return res.status(HttpStatus.OK).json(response(null, null, null));
 };
 
 //--------
@@ -118,9 +119,18 @@ export const updateProfilePicture = async (req: Request, res: Response) => {
 
     // update user profile picture
     const userResponseDomain: UserTypes.UserResponseDomain = await userService.updateProfilePicture(
-      userMapper.userRequestDtoToDomain({ _id: req.body.jwt.id }),
+      userMapper.userRequestDtoToDomain({ username: req.params.username as string }),
       (req.file as any).location,
     );
+
+    // create JWT
+    const jwtToken: string = jwtService.signJWT(userResponseDomain);
+    res.cookie('jwt', jwtToken, {
+      httpOnly: true,
+      secure: true,
+      sameSite: 'strict',
+      maxAge: MAX_COOKIE_AGE,
+    });
 
     // return OK response
     return res
@@ -207,7 +217,7 @@ export const updatePassword = async (req: Request, res: Response) => {
         username: req.params.username as string,
         password: req.body.password,
       }),
-      req.body.oldPassword,
+      req.body.newPassword,
     );
 
     // return OK response
@@ -226,7 +236,7 @@ export const requestPasswordReset = async (req: Request, res: Response) => {
   try {
     // get password reset token
     const userPasswordResetDomain: UserTypes.UserPasswordResetResponseDomain = await userService.requestPasswordReset(
-      userMapper.userRequestDtoToDomain({ email: req.body.email }),
+      userMapper.userRequestDtoToDomain({ username: req.body.username }),
     );
 
     // send text to user
@@ -286,7 +296,7 @@ export const followUser = async (req: Request, res: Response) => {
   try {
     // follow user
     const userRelationshipResponseDomain: UserTypes.UserRelationshipResponseDomain = await userService.followUser(
-      userMapper.followUserRequestDtoToDomain({ _id: req.body.jwt.id, followUsername: req.params.username as string }),
+      userMapper.followUserRequestDtoToDomain({ _id: req.body.jwt.id, followUsername: req.body.followUser as string }),
     );
 
     // return OK response
@@ -308,7 +318,7 @@ export const acceptFollowUser = async (req: Request, res: Response) => {
       await userService.acceptFollowRequest(
         userMapper.followUserRequestDtoToDomain({
           _id: req.body.jwt.id,
-          followUsername: req.params.username as string,
+          followUsername: req.body.acceptUser as string,
         }),
       );
 
@@ -331,7 +341,7 @@ export const rejectFollowUser = async (req: Request, res: Response) => {
       await userService.rejectFollowRequest(
         userMapper.followUserRequestDtoToDomain({
           _id: req.body.jwt.id,
-          followUsername: req.params.username as string,
+          followUsername: req.body.rejectUser as string,
         }),
       );
 
@@ -351,7 +361,10 @@ export const unfollowUser = async (req: Request, res: Response) => {
   try {
     // unfollow user
     const userRelationshipResponseDomain: UserTypes.UserRelationshipResponseDomain = await userService.unfollowUser(
-      userMapper.followUserRequestDtoToDomain({ _id: req.body.jwt.id, followUsername: req.params.username as string }),
+      userMapper.followUserRequestDtoToDomain({
+        _id: req.body.jwt.id,
+        followUsername: req.body.unfollowUser as string,
+      }),
     );
 
     // return OK response
@@ -430,7 +443,11 @@ export const deleteUser = async (req: Request, res: Response) => {
   try {
     // delete the user
     const userResponseDomain: UserTypes.UserResponseDomain = await userService.deleteUser(
-      userMapper.userRequestDtoToDomain({ _id: req.body.jwt.id, username: req.params.username as string }),
+      userMapper.userRequestDtoToDomain({
+        _id: req.body.jwt.id,
+        username: req.params.username as string,
+        password: req.body.password,
+      }),
     );
 
     // get post keys
@@ -460,10 +477,12 @@ export const deleteUser = async (req: Request, res: Response) => {
     }
 
     // add profile picture key to delete
-    postKeys.push({ Key: 'profile-pictures/' + userResponseDomain.profilePicture + '-50' });
-    postKeys.push({ Key: 'profile-pictures/' + userResponseDomain.profilePicture + '-250' });
-    postKeys.push({ Key: 'profile-pictures/' + userResponseDomain.profilePicture + '-500' });
-    postKeys.push({ Key: 'profile-pictures/' + userResponseDomain.profilePicture + '-1000' });
+    if (userResponseDomain.profilePicture !== 'default') {
+      postKeys.push({ Key: 'profile-pictures/' + userResponseDomain.profilePicture + '-50' });
+      postKeys.push({ Key: 'profile-pictures/' + userResponseDomain.profilePicture + '-250' });
+      postKeys.push({ Key: 'profile-pictures/' + userResponseDomain.profilePicture + '-500' });
+      postKeys.push({ Key: 'profile-pictures/' + userResponseDomain.profilePicture + '-1000' });
+    }
 
     // paramaters for deleting posts
     const deletePostsParams: AWS.S3.DeleteObjectsRequest = {

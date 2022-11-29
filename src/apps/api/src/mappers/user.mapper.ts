@@ -10,7 +10,7 @@ export class UserMapper {
    */
   private deleteNullUndefinedValues(obj: object): object {
     Object.keys(obj).forEach((key: string) => {
-      obj[key as keyof typeof obj] ? {} : delete obj[key as keyof typeof obj];
+      obj[key as keyof typeof obj] != null ? {} : delete obj[key as keyof typeof obj];
     });
     return obj;
   }

@@ -1,5 +1,4 @@
 import twilio from 'twilio';
-import crypto from 'crypto';
 import { ErrorCode } from '../utils/constants';
 import { createLog, Logger } from '../utils/logger';
 
@@ -17,7 +16,7 @@ export class SmsService {
    */
   public sendSmsToNewUser(phoneNumber: string): Promise<void> {
     return new Promise((resolve, reject) => {
-      const code: string = crypto.randomBytes(6).toString('hex');
+      const code: string = Math.floor(100000 + Math.random() * 900000).toString();
       this.smsClient.messages
         .create({
           body: `Welcome to Zeebra! Your verification code is ${code}`,
