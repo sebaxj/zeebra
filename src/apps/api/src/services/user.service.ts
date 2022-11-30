@@ -488,7 +488,7 @@ export class UserService {
    */
   public updateUser(
     userRequestDomain: UserTypes.UserRequestDomain,
-    updates: any,
+    updates: UserTypes.UpdateUserRequestDomain,
   ): Promise<UserTypes.UserResponseDomain> {
     return new Promise((resolve, reject) => {
       if (updates.private === false) {
