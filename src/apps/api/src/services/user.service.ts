@@ -336,6 +336,32 @@ export class UserService {
   }
 
   /**
+   * Private method to accept all pending user relationships
+   * @param {string} secondaryUserId - the secondary user id
+   * @returns {Promise<boolean>} promise which resolves to true if everything went okay
+   */
+  private acceptAllFollowRequests(secondaryUserId: string): Promise<boolean> {
+    return new Promise((resolve, reject) => {
+      UserRelationship.updateMany(
+        { secondaryUserId: secondaryUserId, following: false, blocked: false, pending: true },
+        { pending: false, following: true },
+      )
+        .exec()
+        .then((response) => {
+          if (!response.acknowledged) {
+            Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, secondaryUserId, 'Error accepting all follow requests'));
+            reject("Couldn't accept all follow requests");
+          }
+          resolve(true);
+        })
+        .catch((err: MongooseError) => {
+          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, secondaryUserId, err.message));
+          reject(err);
+        });
+    });
+  }
+
+  /**
    * Function to create a new user
    * @param {CreateNewUserDomain} createNewUserDomain - the domain for a user API request
    * @returns {Promise<UserEntity>} - the created user
@@ -462,9 +488,13 @@ export class UserService {
    */
   public updateUser(
     userRequestDomain: UserTypes.UserRequestDomain,
-    updates: object,
+    updates: any,
   ): Promise<UserTypes.UserResponseDomain> {
     return new Promise((resolve, reject) => {
+      if (updates.private === false) {
+        // accept all pending follow requests
+        this.acceptAllFollowRequests(userRequestDomain._id as string).then();
+      }
       // update user and return the result
       this.updateUserAndReturn(
         { _id: userRequestDomain._id as string, username: userRequestDomain.username as string },

@@ -147,11 +147,6 @@ export const updateProfilePicture = async (req: Request, res: Response) => {
 //--------
 export const updateUser = async (req: Request, res: Response) => {
   try {
-    // if username is not null, add the current username to list of previous usernames
-    if (req.body.username != null && req.body.username !== req.params.username) {
-      req.body.previousUsernames = [req.params.username];
-    }
-
     // if user is authorized with Google, only allow username and phone number update
     let updateUserRequestDomain: UserTypes.UpdateUserRequestDomain;
     if (req.body.jwt.googleAuth === true) {
@@ -160,7 +155,6 @@ export const updateUser = async (req: Request, res: Response) => {
         private: req.body.private,
         phoneCountryCode: req.body.phoneCountryCode,
         phoneNumber: req.body.phoneNumber,
-        previousUsernames: req.body.previousUsernames,
       });
     } else {
       updateUserRequestDomain = userMapper.updateUserRequestDtoToDomain({
@@ -171,7 +165,6 @@ export const updateUser = async (req: Request, res: Response) => {
         private: req.body.private,
         phoneCountryCode: req.body.phoneCountryCode,
         phoneNumber: req.body.phoneNumber,
-        previousUsernames: req.body.previousUsernames,
       });
     }
 

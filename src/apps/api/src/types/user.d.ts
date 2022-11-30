@@ -91,7 +91,6 @@ namespace UserTypes {
     private?: boolean;
     phoneCountryCode?: string;
     phoneNumber?: string;
-    previousUsernames?: string[];
   }
 
   /**
@@ -182,7 +181,6 @@ namespace UserTypes {
     googleAuth: nullOrBoolean;
     phoneCountryCode: nullOrString;
     phoneNumber: nullOrString;
-    previousUsernames: string[] | null;
   }
 
   /**

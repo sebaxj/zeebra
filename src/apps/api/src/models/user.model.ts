@@ -21,7 +21,6 @@ export interface IUser {
   googleAuth?: boolean;
   phoneCountryCode?: string;
   phoneNumber?: string;
-  previousUsernames?: string[];
   createdAt?: Date;
   updatedAt?: Date;
   __v?: number;
@@ -40,7 +39,6 @@ const userSchema: Schema<IUser> = new Schema<IUser>(
     googleAuth: { type: Boolean, default: false },
     phoneCountryCode: { type: String, required: true },
     phoneNumber: { type: String, required: true, unique: true },
-    previousUsernames: { type: [String], default: [] },
   },
   { timestamps: true },
 );

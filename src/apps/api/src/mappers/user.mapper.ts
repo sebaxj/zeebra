@@ -62,7 +62,6 @@ export class UserMapper {
       googleAuth: userDocument.googleAuth as boolean,
       phoneCountryCode: userDocument.phoneCountryCode as string,
       phoneNumber: userDocument.phoneNumber as string,
-      previousUsernames: userDocument.previousUsernames as string[],
       createdAt: userDocument.createdAt as Date,
       updatedAt: userDocument.updatedAt as Date,
     };
@@ -85,7 +84,6 @@ export class UserMapper {
       googleAuth: userEntity.googleAuth as boolean,
       phoneCountryCode: userEntity.phoneCountryCode as string,
       phoneNumber: userEntity.phoneNumber as string,
-      previousUsernames: userEntity.previousUsernames as string[],
     };
   }
 
@@ -122,7 +120,6 @@ export class UserMapper {
       email: userDomain.email,
       phoneCountryCode: userDomain.phoneCountryCode,
       phoneNumber: userDomain.phoneNumber,
-      previousUsernames: userDomain.previousUsernames,
     };
   }
 
