@@ -800,11 +800,15 @@ export class UserService {
     return new Promise((resolve, reject) => {
       this.getUser({ username: followUserDomain.followUsername })
         .then((followUser: UserTypes.UserResponseDomain) => {
-          this.deleteUserRelationship({ primaryUserId: followUserDomain._id, secondaryUserId: followUser._id }).then(
-            (userRelationshipResponseDomain: UserTypes.UserRelationshipResponseDomain) => {
-              resolve(userRelationshipResponseDomain);
-            },
-          );
+          this.deleteUserRelationship({
+            primaryUserId: followUserDomain._id,
+            secondaryUserId: followUser._id,
+            pending: false,
+            following: true,
+            blocked: false,
+          }).then((userRelationshipResponseDomain: UserTypes.UserRelationshipResponseDomain) => {
+            resolve(userRelationshipResponseDomain);
+          });
         })
         .catch((err: MongooseError | string) => {
           Logger.error(createLog(ErrorCode.INTERNAL_ERROR, followUserDomain.toString(), err));
