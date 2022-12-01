@@ -220,7 +220,13 @@ export class UserService {
    * @returns {Promise<UserRelationshipResponseDomain>} - the updated user relationship
    */
   private updateUserRelationshipAndReturn(
-    relationshipIdentifiers: { primaryUserId: string; secondaryUserId: string },
+    relationshipIdentifiers: {
+      primaryUserId: string;
+      secondaryUserId: string;
+      pending?: boolean;
+      following?: boolean;
+      blocked?: boolean;
+    },
     update: object,
     returnNew: boolean,
   ): Promise<UserTypes.UserRelationshipResponseDomain> {
@@ -287,6 +293,9 @@ export class UserService {
   private deleteUserRelationship(relationshipIdentifiers: {
     primaryUserId: string;
     secondaryUserId: string;
+    pending?: boolean;
+    following?: boolean;
+    blocked?: boolean;
   }): Promise<UserTypes.UserRelationshipResponseDomain> {
     return new Promise((resolve, reject) => {
       UserRelationship.findOneAndDelete(relationshipIdentifiers)
@@ -443,6 +452,7 @@ export class UserService {
         .then((oldUserDomain: UserTypes.UserResponseDomain) => {
           // delete old profile picture
           if (oldUserDomain.profilePicture === 'default') {
+            oldUserDomain.profilePicture = fileKey;
             resolve(oldUserDomain);
           }
 
@@ -474,7 +484,7 @@ export class UserService {
         })
         .catch((err: MongooseError | string) => {
           // error retirieving user from the database or doesn't exist
-          Logger.error(createLog(ErrorCode.UNABLE_TO_UPDATE_USER, `User ID ${userRequestDomain._id}.`, err));
+          Logger.error(createLog(ErrorCode.UNABLE_TO_UPDATE_USER, `User ${userRequestDomain}.`, err));
           reject(err);
         });
     });
@@ -712,17 +722,17 @@ export class UserService {
     followUserDomain: UserTypes.FollowUserRequestDomain,
   ): Promise<UserTypes.UserRelationshipResponseDomain[]> {
     return new Promise((resolve, reject) => {
-      this.getUser({ _id: followUserDomain._id })
+      this.getUser({ username: followUserDomain.followUsername as string })
         .then((userResponseDomain: UserTypes.UserResponseDomain) => {
           if (userResponseDomain.private === true) {
             Promise.all([
               this.updateUserRelationshipAndReturn(
-                { primaryUserId: followUserDomain.followUsername, secondaryUserId: followUserDomain._id },
+                { primaryUserId: userResponseDomain._id, secondaryUserId: followUserDomain._id },
                 { following: true, pending: false, blocked: false },
                 true,
               ),
               this.updateUserRelationshipAndReturn(
-                { primaryUserId: followUserDomain._id, secondaryUserId: followUserDomain.followUsername },
+                { primaryUserId: followUserDomain._id, secondaryUserId: userResponseDomain._id },
                 { following: true, pending: false, blocked: false },
                 true,
               ),
@@ -731,7 +741,13 @@ export class UserService {
             });
           }
           this.updateUserRelationshipAndReturn(
-            { primaryUserId: followUserDomain.followUsername, secondaryUserId: followUserDomain._id },
+            {
+              primaryUserId: userResponseDomain._id,
+              secondaryUserId: followUserDomain._id,
+              pending: true,
+              following: false,
+              blocked: false,
+            },
             { following: true, pending: false, blocked: false },
             true,
           ).then((userRelationshipResponseDomain: UserTypes.UserRelationshipResponseDomain) => {
@@ -754,12 +770,17 @@ export class UserService {
     followUserDomain: UserTypes.FollowUserRequestDomain,
   ): Promise<UserTypes.UserRelationshipResponseDomain> {
     return new Promise((resolve, reject) => {
-      this.deleteUserRelationship({
-        primaryUserId: followUserDomain.followUsername,
-        secondaryUserId: followUserDomain._id,
-      })
-        .then((deletedUserRelationship: UserTypes.UserRelationshipResponseDomain) => {
-          resolve(deletedUserRelationship);
+      this.getUser({ username: followUserDomain.followUsername as string })
+        .then((userResponseDomain: UserTypes.UserResponseDomain) => {
+          this.deleteUserRelationship({
+            primaryUserId: userResponseDomain._id,
+            secondaryUserId: followUserDomain._id,
+            pending: true,
+            following: false,
+            blocked: false,
+          }).then((deletedUserRelationship: UserTypes.UserRelationshipResponseDomain) => {
+            resolve(deletedUserRelationship);
+          });
         })
         .catch((err: MongooseError | string) => {
           Logger.error(createLog(ErrorCode.INTERNAL_ERROR, followUserDomain.toString(), err));

@@ -132,7 +132,7 @@ userSchema.pre<IUser>('save', function (next) {
 userSchema.pre<IUser>(/^findOneAndUpdate$/, function (next) {
   const user: IUser | any = this;
 
-  if (user._update.$set.password !== null) {
+  if (user._update.$set.password != null) {
     bcrypt.hash(user._update.$set.password, SALT_WORK_FACTOR, (err: CallbackError | undefined, hash: string) => {
       if (err) {
         // error hashing the token
