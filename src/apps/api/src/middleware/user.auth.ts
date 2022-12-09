@@ -1,10 +1,9 @@
 /**
  * User Authentication middleware
  */
-import { MAX_TOKEN_AGE, ErrorCode, HttpStatus } from '../utils/constants';
+import { ErrorCode, HttpStatus } from '../utils/constants';
 import { Request, Response } from 'express';
 import * as jwt from 'jsonwebtoken';
-import { IUser } from '../models/user.model';
 import 'dotenv/config';
 import { response } from '../types/responseDto.interface';
 import { createLog, Logger } from '../utils/logger';
@@ -12,27 +11,6 @@ import { createLog, Logger } from '../utils/logger';
 // log constants
 const JWT_ERROR = 'Error decoding JWT.';
 const VALIDATION_ERROR = 'User not signed in or JWT has expired.';
-
-/**
- * Sign a JWT token
- * @param {IUser} user - user to sign token for
- * @returns {string} - signed token
- */
-export function signJWT(user: IUser): string {
-  return jwt.sign(
-    {
-      id: user._id,
-      username: user.username,
-      email: user.email,
-      firstName: user.firstName,
-      lastName: user.lastName,
-    },
-    process.env.JWT_SECRET as string,
-    {
-      expiresIn: MAX_TOKEN_AGE, // 6 hours
-    },
-  );
-}
 
 /**
  * Decode a JWT token
@@ -57,7 +35,7 @@ function decodeJWT(encodedToken: string): jwt.JwtPayload | string {
  */
 export function userAuthenticator(req: Request, res: Response, next: () => void): void | Response {
   const token: string = req.cookies.jwt;
-  if (token === undefined) {
+  if (token == undefined) {
     // no token found
     Logger.info(createLog(VALIDATION_ERROR, 'No token found in session cookie.', null));
     return res.status(HttpStatus.UNAUTHORIZED).json(response(null, ErrorCode.UNAUTHORIZED_ERROR, null));
@@ -85,7 +63,7 @@ export function userAuthenticator(req: Request, res: Response, next: () => void)
  */
 export function userSelfAuthenticator(req: Request, res: Response, next: () => void): void | Response {
   const token: string = req.cookies.jwt;
-  if (token === undefined) {
+  if (token == undefined) {
     // no token found
     Logger.info(createLog(VALIDATION_ERROR, 'No token found in session cookie.', null));
     return res.status(HttpStatus.UNAUTHORIZED).json(response(null, ErrorCode.UNAUTHORIZED_ERROR, null));

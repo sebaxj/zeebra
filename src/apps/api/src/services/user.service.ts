@@ -45,14 +45,14 @@ export class UserService {
         .then((updatedUser: IUser | null) => {
           if (updatedUser === null) {
             Logger.error(createLog(ErrorCode.USER_NOT_FOUND, `Username ${userIdentifiers.username}.`, null));
-            reject(ErrorCode.USER_NOT_FOUND);
+            return reject(ErrorCode.USER_NOT_FOUND);
           }
-          resolve(this.userMapper.userEntityToDomain(updatedUser as IUser));
+          return resolve(this.userMapper.userEntityToDomain(updatedUser as IUser));
         })
         .catch((err: MongooseError) => {
           // error updating user
           Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, userIdentifiers.toString(), err.message));
-          reject(err);
+          return reject(err);
         });
     });
   }
@@ -74,13 +74,37 @@ export class UserService {
         .then((user: IUser | null) => {
           if (user === null) {
             Logger.error(createLog(ErrorCode.USER_NOT_FOUND, userIdentifiers.toString(), 'User not found'));
-            reject(ErrorCode.USER_NOT_FOUND);
+            return reject(ErrorCode.USER_NOT_FOUND);
           }
-          resolve(this.userMapper.userEntityToDomain(user as IUser));
+          return resolve(this.userMapper.userEntityToDomain(user as IUser));
         })
         .catch((err: MongooseError) => {
           Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, userIdentifiers.toString(), err.message));
-          reject(err);
+          return reject(err);
+        });
+    });
+  }
+
+  /**
+   * Private method to find multiple users
+   * @param {object} userQuery - the database query
+   * @returns {Promise<UserResponseDomain[]>} - the user domains
+   */
+  private getManyUsers(userQuery: object): Promise<UserTypes.UserResponseDomain[]> {
+    return new Promise((resolve, reject) => {
+      User.find(userQuery)
+        .lean()
+        .exec()
+        .then((user: IUser[]) => {
+          if (user.length === 0) {
+            Logger.error(createLog(ErrorCode.USER_NOT_FOUND, userQuery.toString(), 'User not found'));
+            return reject(ErrorCode.USER_NOT_FOUND);
+          }
+          return resolve(user.map((user: IUser) => this.userMapper.userEntityToDomain(user)));
+        })
+        .catch((err: MongooseError) => {
+          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, userQuery.toString(), err.message));
+          return reject(err);
         });
     });
   }
@@ -115,7 +139,7 @@ export class UserService {
                 'User is private',
               ),
             );
-            resolve(true);
+            return resolve(true);
           }
 
           // check if there is a blocked relationship
@@ -128,16 +152,16 @@ export class UserService {
                   'User is blocked.',
                 ),
               );
-              resolve(true);
+              return resolve(true);
             }
           });
 
           // else, no blocked relationship and requester is not private requester is following them
-          resolve(false);
+          return resolve(false);
         })
         .catch((err: MongooseError | string) => {
           Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, requestedId, err));
-          reject(err);
+          return reject(err);
         });
     });
   }
@@ -160,11 +184,11 @@ export class UserService {
               return this.userMapper.userRelationshipEntityToDomain(userRelationship);
             },
           );
-          resolve(userRelationshipsResponseDomain);
+          return resolve(userRelationshipsResponseDomain);
         })
         .catch((err: MongooseError) => {
           Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `User ID: ${userId}`, err.message));
-          reject(err);
+          return reject(err);
         });
     });
   }
@@ -195,9 +219,9 @@ export class UserService {
                 'User is blocked.',
               ),
             );
-            resolve(true);
+            return resolve(true);
           }
-          resolve(false);
+          return resolve(false);
         })
         .catch((err: MongooseError) => {
           Logger.error(
@@ -207,7 +231,7 @@ export class UserService {
               err.message,
             ),
           );
-          reject(err);
+          return reject(err);
         });
     });
   }
@@ -243,9 +267,9 @@ export class UserService {
             Logger.error(
               createLog(ErrorCode.USER_NOT_FOUND, relationshipIdentifiers.toString(), 'Relationship not found'),
             );
-            reject(ErrorCode.USER_NOT_FOUND);
+            return reject(ErrorCode.USER_NOT_FOUND);
           }
-          resolve({
+          return resolve({
             primaryUserId: updatedRelationship?.primaryUserId.toString() as string,
             secondaryUserId: updatedRelationship?.secondaryUserId.toString() as string,
             following: updatedRelationship?.following as boolean,
@@ -255,7 +279,7 @@ export class UserService {
         })
         .catch((err: MongooseError) => {
           Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, relationshipIdentifiers.toString(), err.message));
-          reject(err);
+          return reject(err);
         });
     });
   }
@@ -274,13 +298,13 @@ export class UserService {
           if (user === null) {
             // error deleting user
             Logger.error(createLog(ErrorCode.USER_NOT_FOUND, `User ID: ${userRequestDomain._id}.`, 'User not found'));
-            reject(ErrorCode.USER_NOT_FOUND);
+            return reject(ErrorCode.USER_NOT_FOUND);
           }
-          resolve(this.userMapper.userEntityToDomain(user as IUser));
+          return resolve(this.userMapper.userEntityToDomain(user as IUser));
         })
         .catch((err: MongooseError) => {
           Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, userRequestDomain.toString(), err.message));
-          reject(err);
+          return reject(err);
         });
     });
   }
@@ -306,15 +330,13 @@ export class UserService {
             Logger.error(
               createLog(ErrorCode.USER_NOT_FOUND, relationshipIdentifiers.toString(), 'Relationship not found'),
             );
-            reject(ErrorCode.USER_NOT_FOUND);
+            return resolve(relationshipIdentifiers as UserTypes.UserRelationshipResponseDomain);
           }
-          resolve({
-            primaryUserId: deletedRelationship?.primaryUserId.toString() as string,
-            secondaryUserId: deletedRelationship?.secondaryUserId.toString() as string,
-            following: deletedRelationship?.following as boolean,
-            blocked: deletedRelationship?.blocked as boolean,
-            pending: deletedRelationship?.pending as boolean,
-          });
+          return resolve(this.userMapper.userRelationshipEntityToDomain(deletedRelationship));
+        })
+        .catch((err: MongooseError) => {
+          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, relationshipIdentifiers.toString(), err.message));
+          return reject(err);
         });
     });
   }
@@ -328,18 +350,19 @@ export class UserService {
     reportUserRequestDomain: UserTypes.ReportUserRequestDomain,
   ): Promise<UserTypes.ReportUserResponseDomain> {
     return new Promise((resolve, reject) => {
-      const reportedUser: HydratedDocument<IReportedUser> = new ReportedUser({
-        userId: reportUserRequestDomain.userId,
-        reportedById: reportUserRequestDomain.reportedById,
-      });
-      reportedUser
-        .save()
-        .then((createdReportedUser: IReportedUser) => {
-          resolve(this.userMapper.reportedUserDocumentToDomain(createdReportedUser));
+      ReportedUser.findOneAndUpdate(
+        {
+          userId: reportUserRequestDomain.userId,
+          reportedById: reportUserRequestDomain.reportedById,
+        },
+        { upsert: true, runValidators: true, new: true },
+      )
+        .then((createdReportedUser: IReportedUser | null) => {
+          return resolve(this.userMapper.reportedUserDocumentToDomain(createdReportedUser as IReportedUser));
         })
         .catch((err: MongooseError) => {
           Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, reportUserRequestDomain.toString(), err.message));
-          reject(err);
+          return reject(err);
         });
     });
   }
@@ -359,13 +382,13 @@ export class UserService {
         .then((response) => {
           if (!response.acknowledged) {
             Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, secondaryUserId, 'Error accepting all follow requests'));
-            reject("Couldn't accept all follow requests");
+            return reject("Couldn't accept all follow requests");
           }
-          resolve(true);
+          return resolve(true);
         })
         .catch((err: MongooseError) => {
           Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, secondaryUserId, err.message));
-          reject(err);
+          return reject(err);
         });
     });
   }
@@ -392,12 +415,12 @@ export class UserService {
         .save()
         .then((savedUser: IUser) => {
           // map the saved user back to the domain
-          resolve(this.userMapper.userEntityToDomain(savedUser));
+          return resolve(this.userMapper.userEntityToDomain(savedUser));
         })
         .catch((err: MongooseError) => {
           // error saving the user
           Logger.error(createLog(ErrorCode.UNABLE_TO_CREATE_USER, `Username: ${newUser.username}.`, err));
-          reject(err);
+          return reject(err);
         });
     });
   }
@@ -419,7 +442,7 @@ export class UserService {
                 Logger.warn(createLog(ErrorCode.INVALID_PASSWORD, user._id, null));
                 reject(ErrorCode.INVALID_PASSWORD);
               }
-              resolve(user);
+              return resolve(user);
             });
         })
         .catch((err: MongooseError | string) => {
@@ -431,7 +454,7 @@ export class UserService {
               err,
             ),
           );
-          reject(err);
+          return reject(err);
         });
     });
   }
@@ -453,7 +476,7 @@ export class UserService {
           // delete old profile picture
           if (oldUserDomain.profilePicture === 'default') {
             oldUserDomain.profilePicture = fileKey;
-            resolve(oldUserDomain);
+            return resolve(oldUserDomain);
           }
 
           // setup S3 client
@@ -475,17 +498,17 @@ export class UserService {
             .catch((S3err: unknown) => {
               // error deleting the profile picture in S3
               Logger.error(createLog(ErrorCode.AWS_ERROR, `Profile Picture: ${oldUserDomain.profilePicture}.`, S3err));
-              reject(S3err);
+              return reject(S3err);
             });
 
           // old profile picture deleted successfully
           oldUserDomain.profilePicture = fileKey;
-          resolve(oldUserDomain);
+          return resolve(oldUserDomain);
         })
         .catch((err: MongooseError | string) => {
           // error retirieving user from the database or doesn't exist
           Logger.error(createLog(ErrorCode.UNABLE_TO_UPDATE_USER, `User ${userRequestDomain}.`, err));
-          reject(err);
+          return reject(err);
         });
     });
   }
@@ -512,12 +535,12 @@ export class UserService {
         true,
       )
         .then((updatedUserDomain: UserTypes.UserResponseDomain) => {
-          resolve(updatedUserDomain);
+          return resolve(updatedUserDomain);
         })
         .catch((err: MongooseError) => {
           // error updating the user
           Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `User ID: ${userRequestDomain._id}.`, err));
-          reject(err);
+          return reject(err);
         });
     });
   }
@@ -543,13 +566,13 @@ export class UserService {
               if (passwordValidated === false) {
                 // incorrect old password
                 Logger.warn(createLog(ErrorCode.INVALID_PASSWORD, userRequestDomain._id as string, null));
-                reject(ErrorCode.INVALID_PASSWORD);
+                return reject(ErrorCode.INVALID_PASSWORD);
               }
 
               if (userRequestDomain.password === newPassword) {
                 // new password cannot be the same as the old password
                 Logger.warn(createLog(ErrorCode.DUPLICATE_PASSWORD, userRequestDomain._id as string, null));
-                reject(ErrorCode.DUPLICATE_PASSWORD);
+                return reject(ErrorCode.DUPLICATE_PASSWORD);
               }
 
               // update the password
@@ -558,13 +581,13 @@ export class UserService {
                 { password: newPassword },
                 true,
               ).then((updatedUserDomain: UserTypes.UserResponseDomain) => {
-                resolve(updatedUserDomain);
+                return resolve(updatedUserDomain);
               });
             });
         })
         .catch((err: MongooseError | string) => {
           Logger.error(createLog(ErrorCode.INTERNAL_ERROR, `User ID: ${userRequestDomain._id}`, err));
-          reject(err);
+          return reject(err);
         });
     });
   }
@@ -583,14 +606,14 @@ export class UserService {
           if (userResponseDomain.googleAuth === true) {
             // can't reset password if using google auth
             Logger.error(createLog(ErrorCode.GOOGLE_AUTH_ERROR, `User ID: ${userResponseDomain._id}`, null));
-            reject(ErrorCode.GOOGLE_AUTH_ERROR);
+            return reject(ErrorCode.GOOGLE_AUTH_ERROR);
           }
 
           // create token
           const token: string = crypto.randomBytes(36).toString('hex');
           PasswordResetService.updateTokenAndReturn(userResponseDomain._id, token).then((updatedToken: string) => {
             // return token
-            resolve({
+            return resolve({
               _id: userResponseDomain._id,
               username: userResponseDomain.username as string,
               firstName: userResponseDomain.firstName as string,
@@ -603,7 +626,7 @@ export class UserService {
         })
         .catch((err: MongooseError | string) => {
           Logger.error(createLog(ErrorCode.INTERNAL_ERROR, `Username: ${userRequestDomain.username}`, err));
-          reject(err);
+          return reject(err);
         });
     });
   }
@@ -621,7 +644,7 @@ export class UserService {
           if (tokenValidated === false) {
             // incorrect token
             Logger.warn(createLog(ErrorCode.INVALID_TOKEN, userPasswordResetRequestDomain.token, null));
-            reject(ErrorCode.INVALID_TOKEN);
+            return reject(ErrorCode.INVALID_TOKEN);
           }
 
           // update user password
@@ -630,12 +653,12 @@ export class UserService {
             { password: userPasswordResetRequestDomain.password },
             true,
           ).then(() => {
-            resolve();
+            return resolve();
           });
         })
         .catch((err: MongooseError | string) => {
           Logger.error(createLog(ErrorCode.INTERNAL_ERROR, `User ID: ${userPasswordResetRequestDomain._id}`, err));
-          reject(err);
+          return reject(err);
         });
     });
   }
@@ -655,7 +678,7 @@ export class UserService {
         .then((userResponseDomain: UserTypes.UserResponseDomain) => {
           if (userResponseDomain._id === _id) {
             // return full user
-            resolve(this.userMapper.UserResponseDomainToFullDto(userResponseDomain));
+            return resolve(this.userMapper.UserResponseDomainToFullDto(userResponseDomain));
           }
 
           // check if the requesting user has blocked the requested user
@@ -663,17 +686,17 @@ export class UserService {
             (unavailableRequestedUser: boolean) => {
               if (unavailableRequestedUser === true) {
                 // a blocked relationship exists or requested user is private and not followed
-                reject(ErrorCode.USER_UNAVAILABLE);
+                return reject(ErrorCode.USER_UNAVAILABLE);
               }
 
               // user is not the requester user, return restricted user
-              resolve(this.userMapper.UserResponseDomainToRestrictedDto(userResponseDomain));
+              return resolve(this.userMapper.UserResponseDomainToRestrictedDto(userResponseDomain));
             },
           );
         })
         .catch((err: MongooseError | string) => {
           Logger.error(createLog(ErrorCode.INTERNAL_ERROR, userRequestDomain.toString(), err));
-          reject(err);
+          return reject(err);
         });
     });
   }
@@ -692,7 +715,7 @@ export class UserService {
           this.checkBlockedRelationship(followUserDomain._id, followUser._id).then(
             (unavailableRequestedUser: boolean) => {
               if (unavailableRequestedUser === true) {
-                reject(ErrorCode.USER_UNAVAILABLE);
+                return reject(ErrorCode.USER_UNAVAILABLE);
               }
 
               // update and return the user relationship
@@ -701,14 +724,14 @@ export class UserService {
                 { following: !followUser.private, pending: followUser.private },
                 true,
               ).then((userRelationshipResponseDomain: UserTypes.UserRelationshipResponseDomain) => {
-                resolve(userRelationshipResponseDomain);
+                return resolve(userRelationshipResponseDomain);
               });
             },
           );
         })
         .catch((err: MongooseError | string) => {
           Logger.error(createLog(ErrorCode.INTERNAL_ERROR, followUserDomain.toString(), err));
-          reject(err);
+          return reject(err);
         });
     });
   }
@@ -722,41 +745,66 @@ export class UserService {
     followUserDomain: UserTypes.FollowUserRequestDomain,
   ): Promise<UserTypes.UserRelationshipResponseDomain[]> {
     return new Promise((resolve, reject) => {
-      this.getUser({ username: followUserDomain.followUsername as string })
-        .then((userResponseDomain: UserTypes.UserResponseDomain) => {
-          if (userResponseDomain.private === true) {
+      // get both users
+      this.getManyUsers({ $or: [{ username: followUserDomain.followUsername }, { _id: followUserDomain._id }] })
+        .then((userDomains: UserTypes.UserResponseDomain[]) => {
+          if (userDomains.length !== 2) {
+            Logger.error(createLog(ErrorCode.USER_NOT_FOUND, followUserDomain.toString(), null));
+            return reject(ErrorCode.USER_NOT_FOUND);
+          }
+
+          // extract users
+          let requestedUser!: UserTypes.UserResponseDomain;
+          let requestingUser!: UserTypes.UserResponseDomain;
+          userDomains.forEach((userDomain: UserTypes.UserResponseDomain) => {
+            if (userDomain._id === followUserDomain._id) {
+              requestedUser = userDomain;
+            } else if (userDomain.username === followUserDomain.followUsername) {
+              requestingUser = userDomain;
+            }
+          });
+
+          if (requestedUser === undefined || requestingUser === undefined) {
+            Logger.error(createLog(ErrorCode.USER_NOT_FOUND, followUserDomain.toString(), null));
+            return reject(ErrorCode.USER_NOT_FOUND);
+          }
+
+          // if active user is private, make two relationships
+          if (requestedUser.private === true) {
             Promise.all([
               this.updateUserRelationshipAndReturn(
-                { primaryUserId: userResponseDomain._id, secondaryUserId: followUserDomain._id },
+                { primaryUserId: requestedUser._id, secondaryUserId: requestingUser._id },
                 { following: true, pending: false, blocked: false },
                 true,
               ),
               this.updateUserRelationshipAndReturn(
-                { primaryUserId: followUserDomain._id, secondaryUserId: userResponseDomain._id },
+                { primaryUserId: requestingUser._id, secondaryUserId: requestedUser._id },
                 { following: true, pending: false, blocked: false },
                 true,
               ),
             ]).then((userRelationshipResponseDomains: UserTypes.UserRelationshipResponseDomain[]) => {
-              resolve(userRelationshipResponseDomains);
+              return resolve(userRelationshipResponseDomains);
+            });
+          } else {
+            // else, update relationship to not pending
+            this.updateUserRelationshipAndReturn(
+              {
+                primaryUserId: requestingUser._id,
+                secondaryUserId: requestedUser._id,
+                pending: true,
+                following: false,
+                blocked: false,
+              },
+              { following: true, pending: false, blocked: false },
+              true,
+            ).then((userRelationshipResponseDomain: UserTypes.UserRelationshipResponseDomain) => {
+              return resolve([userRelationshipResponseDomain]);
             });
           }
-          this.updateUserRelationshipAndReturn(
-            {
-              primaryUserId: userResponseDomain._id,
-              secondaryUserId: followUserDomain._id,
-              pending: true,
-              following: false,
-              blocked: false,
-            },
-            { following: true, pending: false, blocked: false },
-            true,
-          ).then((userRelationshipResponseDomain: UserTypes.UserRelationshipResponseDomain) => {
-            resolve([userRelationshipResponseDomain]);
-          });
         })
         .catch((err: MongooseError | string) => {
           Logger.error(createLog(ErrorCode.INTERNAL_ERROR, followUserDomain.toString(), err));
-          reject(err);
+          return reject(err);
         });
     });
   }
@@ -779,12 +827,12 @@ export class UserService {
             following: false,
             blocked: false,
           }).then((deletedUserRelationship: UserTypes.UserRelationshipResponseDomain) => {
-            resolve(deletedUserRelationship);
+            return resolve(deletedUserRelationship);
           });
         })
         .catch((err: MongooseError | string) => {
           Logger.error(createLog(ErrorCode.INTERNAL_ERROR, followUserDomain.toString(), err));
-          reject(err);
+          return reject(err);
         });
     });
   }
@@ -807,12 +855,12 @@ export class UserService {
             following: true,
             blocked: false,
           }).then((userRelationshipResponseDomain: UserTypes.UserRelationshipResponseDomain) => {
-            resolve(userRelationshipResponseDomain);
+            return resolve(userRelationshipResponseDomain);
           });
         })
         .catch((err: MongooseError | string) => {
           Logger.error(createLog(ErrorCode.INTERNAL_ERROR, followUserDomain.toString(), err));
-          reject(err);
+          return reject(err);
         });
     });
   }
@@ -831,22 +879,29 @@ export class UserService {
           this.checkBlockedRelationship(blockUserDomain._id, blockUser._id).then((blockedRelationship: boolean) => {
             if (blockedRelationship === true) {
               // a blocked relationship exists
-              reject(ErrorCode.BLOCKED_USER);
+              return reject(ErrorCode.BLOCKED_USER);
             }
 
             // update and return the user relationship
-            this.updateUserRelationshipAndReturn(
-              { primaryUserId: blockUserDomain._id, secondaryUserId: blockUser._id },
-              { following: false, blocked: true, pending: false },
-              true,
-            ).then((userRelationshipResponseDomain: UserTypes.UserRelationshipResponseDomain) => {
-              resolve(userRelationshipResponseDomain);
+            Promise.all([
+              this.updateUserRelationshipAndReturn(
+                { primaryUserId: blockUserDomain._id, secondaryUserId: blockUser._id },
+                { following: false, blocked: true, pending: false },
+                true,
+              ),
+              this.deleteUserRelationship({
+                primaryUserId: blockUser._id,
+                secondaryUserId: blockUserDomain._id,
+                blocked: false,
+              }),
+            ]).then((userRelationshipResponseDomains: UserTypes.UserRelationshipResponseDomain[]) => {
+              return resolve(userRelationshipResponseDomains[0] as UserTypes.UserRelationshipResponseDomain);
             });
           });
         })
         .catch((err: MongooseError | string) => {
           Logger.error(createLog(ErrorCode.INTERNAL_ERROR, blockUserDomain.toString(), err));
-          reject(err);
+          return reject(err);
         });
     });
   }
@@ -864,21 +919,20 @@ export class UserService {
         .then((unblockUser: UserTypes.UserResponseDomain) => {
           this.deleteUserRelationship({ primaryUserId: blockUserDomain._id, secondaryUserId: unblockUser._id }).then(
             (userRelationshipResponseDomain: UserTypes.UserRelationshipResponseDomain) => {
-              resolve(userRelationshipResponseDomain);
+              return resolve(userRelationshipResponseDomain);
             },
           );
         })
         .catch((err: MongooseError | string) => {
           Logger.error(createLog(ErrorCode.INTERNAL_ERROR, blockUserDomain.toString(), err));
-          reject(err);
+          return reject(err);
         });
     });
   }
 
   /**
    * Function to report a user
-   * @param {UserRequestDomain} userRequestDomain
-   * @param {string} _id of the user reporting
+   * @param {UserRequestDomain} reportUserRequestDomain
    * @returns {Promise<ReportUserResponseDomain>} the user report response domain
    */
   public reportUser(
@@ -893,11 +947,11 @@ export class UserService {
             (blockedRelationship: boolean) => {
               if (blockedRelationship === true) {
                 // a blocked relationship exists
-                reject(ErrorCode.BLOCKED_USER);
+                return reject(ErrorCode.BLOCKED_USER);
               }
               this.createReportedUserDocument(reportUserRequestDomain).then(
                 (reportUserResponseDomain: UserTypes.ReportUserResponseDomain) => {
-                  resolve(reportUserResponseDomain);
+                  return resolve(reportUserResponseDomain);
                 },
               );
             },
@@ -905,7 +959,7 @@ export class UserService {
         })
         .catch((err: MongooseError | string) => {
           Logger.error(createLog(ErrorCode.INTERNAL_ERROR, reportUserRequestDomain.toString(), err));
-          reject(err);
+          return reject(err);
         });
     });
   }
@@ -926,18 +980,18 @@ export class UserService {
               if (passwordValidated === false) {
                 // incorrect old password
                 Logger.warn(createLog(ErrorCode.INVALID_PASSWORD, userRequestDomain._id as string, null));
-                reject(ErrorCode.INVALID_PASSWORD);
+                return reject(ErrorCode.INVALID_PASSWORD);
               }
 
               // delete the user from database
               this.deleteUserAndReturn(userRequestDomain).then((userResponseDomain: UserTypes.UserResponseDomain) => {
-                resolve(userResponseDomain);
+                return resolve(userResponseDomain);
               });
             });
         })
         .catch((err: MongooseError | string) => {
           Logger.error(createLog(ErrorCode.INTERNAL_ERROR, `User ID: ${userRequestDomain._id}`, err));
-          reject(err);
+          return reject(err);
         });
     });
   }

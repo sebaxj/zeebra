@@ -52,34 +52,34 @@ router.put('/password-reset/reset', userController.userResetPassword);
 router.post('/password-reset/request', userController.requestPasswordReset);
 
 //--------
-// POST '/:username/follow'
+// POST '/:username/follow/:followUser'
 //--------
-router.post('/:username/follow', [userSelfAuthenticator], userController.followUser);
+router.post('/:username/follow/:followUser', [userSelfAuthenticator], userController.followUser);
 
 //--------
-// POST '/:username/follow/accept'
+// POST '/:username/follow/accept/:acceptUser'
 //--------
-router.post('/:username/follow/accept', [userSelfAuthenticator], userController.acceptFollowUser);
+router.post('/:username/follow/accept/:acceptUser', [userSelfAuthenticator], userController.acceptFollowUser);
 
 //--------
-// POST '/:username/follow/reject'
+// POST '/:username/follow/reject/:rejectUser'
 //--------
-router.post('/:username/follow/reject', [userSelfAuthenticator], userController.rejectFollowUser);
+router.post('/:username/follow/reject/:rejectUser', [userSelfAuthenticator], userController.rejectFollowUser);
 
 //--------
-// PUT '/:username/unfollow'
+// POST '/:username/unfollow/:unfollowUser'
 //--------
-router.put('/:username/unfollow', [userSelfAuthenticator], userController.unfollowUser);
+router.post('/:username/unfollow/:unfollowUser', [userSelfAuthenticator], userController.unfollowUser);
 
 //--------
-// POST '/block/:username'
+// POST '/block/:username/:blockUser'
 //--------
-router.put('/:username/block', [userSelfAuthenticator], userController.blockUser);
+router.post('/:username/block/:blockUser', [userSelfAuthenticator], userController.blockUser);
 
 //--------
-// PUT '/unblock/:username'
+// POST '/unblock/:username/:unblockUser'
 //--------
-router.put('/:username/unblock', [userSelfAuthenticator], userController.unblockUser);
+router.post('/:username/unblock/:unblockUser', [userSelfAuthenticator], userController.unblockUser);
 
 //--------
 // GET '/:username'
@@ -87,9 +87,9 @@ router.put('/:username/unblock', [userSelfAuthenticator], userController.unblock
 router.get('/:username', [userAuthenticator], userController.getUser);
 
 //--------
-// POST '/:username/report'
+// POST '/:username/report/:reportUser'
 //--------
-router.post('/:username/report', [userSelfAuthenticator], userController.reportUser);
+router.post('/:username/report/:reportUser', [userSelfAuthenticator], userController.reportUser);
 
 //--------
 // DELETE '/:username'

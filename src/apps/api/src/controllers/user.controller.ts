@@ -283,80 +283,15 @@ export const getUser = async (req: Request, res: Response) => {
 };
 
 //--------
-// POST '/:username/follow'
+// POST '/:username/follow/:followUser'
 //--------
 export const followUser = async (req: Request, res: Response) => {
   try {
     // follow user
     const userRelationshipResponseDomain: UserTypes.UserRelationshipResponseDomain = await userService.followUser(
-      userMapper.followUserRequestDtoToDomain({ _id: req.body.jwt.id, followUsername: req.body.followUser as string }),
-    );
-
-    // return OK response
-    return res
-      .status(HttpStatus.OK)
-      .json(response(userMapper.userRelationshipResponseDomainToDto(userRelationshipResponseDomain), null, null));
-  } catch (err: unknown) {
-    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
-  }
-};
-
-//--------
-// POST '/:username/follow/accept'
-//--------
-export const acceptFollowUser = async (req: Request, res: Response) => {
-  try {
-    // accept follow request
-    const userRelationshipResponseDomains: UserTypes.UserRelationshipResponseDomain[] =
-      await userService.acceptFollowRequest(
-        userMapper.followUserRequestDtoToDomain({
-          _id: req.body.jwt.id,
-          followUsername: req.body.acceptUser as string,
-        }),
-      );
-
-    // return OK response
-    return res
-      .status(HttpStatus.OK)
-      .json(response(userRelationshipResponseDomains.map(userMapper.userRelationshipResponseDomainToDto), null, null));
-  } catch (err: unknown) {
-    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
-  }
-};
-
-//--------
-// POST '/:username/follow/reject'
-//--------
-export const rejectFollowUser = async (req: Request, res: Response) => {
-  try {
-    // reject follow request
-    const userRelationshipResponseDomain: UserTypes.UserRelationshipResponseDomain =
-      await userService.rejectFollowRequest(
-        userMapper.followUserRequestDtoToDomain({
-          _id: req.body.jwt.id,
-          followUsername: req.body.rejectUser as string,
-        }),
-      );
-
-    // return OK response
-    return res
-      .status(HttpStatus.OK)
-      .json(response(userMapper.userRelationshipResponseDomainToDto(userRelationshipResponseDomain), null, null));
-  } catch (err: unknown) {
-    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
-  }
-};
-
-//--------
-// PUT '/:username/unfollow'
-//--------
-export const unfollowUser = async (req: Request, res: Response) => {
-  try {
-    // unfollow user
-    const userRelationshipResponseDomain: UserTypes.UserRelationshipResponseDomain = await userService.unfollowUser(
       userMapper.followUserRequestDtoToDomain({
         _id: req.body.jwt.id,
-        followUsername: req.body.unfollowUser as string,
+        followUsername: req.params.followUser as string,
       }),
     );
 
@@ -370,13 +305,81 @@ export const unfollowUser = async (req: Request, res: Response) => {
 };
 
 //--------
-// POST '/:username/block'
+// POST '/:username/follow/accept/:accetUser'
+//--------
+export const acceptFollowUser = async (req: Request, res: Response) => {
+  try {
+    // accept follow request
+    const userRelationshipResponseDomains: UserTypes.UserRelationshipResponseDomain[] =
+      await userService.acceptFollowRequest(
+        userMapper.followUserRequestDtoToDomain({
+          _id: req.body.jwt.id,
+          followUsername: req.params.acceptUser as string,
+        }),
+      );
+
+    // return OK response
+    return res
+      .status(HttpStatus.OK)
+      .json(response(userRelationshipResponseDomains.map(userMapper.userRelationshipResponseDomainToDto), null, null));
+  } catch (err: unknown) {
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+  }
+};
+
+//--------
+// POST '/:username/follow/reject/:rejectUser'
+//--------
+export const rejectFollowUser = async (req: Request, res: Response) => {
+  try {
+    // reject follow request
+    const userRelationshipResponseDomain: UserTypes.UserRelationshipResponseDomain =
+      await userService.rejectFollowRequest(
+        userMapper.followUserRequestDtoToDomain({
+          _id: req.body.jwt.id,
+          followUsername: req.params.rejectUser as string,
+        }),
+      );
+
+    // return OK response
+    return res
+      .status(HttpStatus.OK)
+      .json(response(userMapper.userRelationshipResponseDomainToDto(userRelationshipResponseDomain), null, null));
+  } catch (err: unknown) {
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+  }
+};
+
+//--------
+// post '/:username/unfollow/:unfollowUser'
+//--------
+export const unfollowUser = async (req: Request, res: Response) => {
+  try {
+    // unfollow user
+    const userRelationshipResponseDomain: UserTypes.UserRelationshipResponseDomain = await userService.unfollowUser(
+      userMapper.followUserRequestDtoToDomain({
+        _id: req.body.jwt.id,
+        followUsername: req.params.unfollowUser as string,
+      }),
+    );
+
+    // return OK response
+    return res
+      .status(HttpStatus.OK)
+      .json(response(userMapper.userRelationshipResponseDomainToDto(userRelationshipResponseDomain), null, null));
+  } catch (err: unknown) {
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+  }
+};
+
+//--------
+// POST '/:username/block/:blockUser'
 //--------
 export const blockUser = async (req: Request, res: Response) => {
   try {
     // block user
     const userRelationshipResponseDomain: UserTypes.UserRelationshipResponseDomain = await userService.blockUser(
-      userMapper.blockUserRequestDtoToDomain({ _id: req.body.jwt.id, blockUsername: req.params.username as string }),
+      userMapper.blockUserRequestDtoToDomain({ _id: req.body.jwt.id, blockUsername: req.params.blockUser as string }),
     );
 
     // return OK response
@@ -389,13 +392,13 @@ export const blockUser = async (req: Request, res: Response) => {
 };
 
 //--------
-// PUT '/:username/unblock'
+// POST '/:username/unblock/:unblockUser'
 //--------
 export const unblockUser = async (req: Request, res: Response) => {
   try {
     // unblock user
     const userRelationshipResponseDomain: UserTypes.UserRelationshipResponseDomain = await userService.unblockUser(
-      userMapper.blockUserRequestDtoToDomain({ _id: req.body.jwt.id, blockUsername: req.params.username as string }),
+      userMapper.blockUserRequestDtoToDomain({ _id: req.body.jwt.id, blockUsername: req.params.unblockUser as string }),
     );
 
     // return OK response
@@ -408,14 +411,14 @@ export const unblockUser = async (req: Request, res: Response) => {
 };
 
 //--------
-// POST '/:username/report'
+// POST '/:username/report/:reportUser'
 //--------
 export const reportUser = async (req: Request, res: Response) => {
   try {
     // report user
     const userReportResponseDomain: UserTypes.ReportUserResponseDomain = await userService.reportUser(
       userMapper.reportUserRequestDtoToDomain({
-        username: req.params.username as string,
+        username: req.params.reportUser as string,
         reportedById: req.body.jwt.id,
       }),
     );
@@ -463,10 +466,10 @@ export const deleteUser = async (req: Request, res: Response) => {
     // construct array of post keys to delete
     const postKeys: AWS.S3.ObjectIdentifier[] = [];
     for (let i = 0; i < postResponseDomains.length; i++) {
-      postKeys.push({ Key: 'posts/' + (postResponseDomains as any)[i].mediaKey + '-50' });
-      postKeys.push({ Key: 'posts/' + (postResponseDomains as any)[i].mediaKey + '-250' });
-      postKeys.push({ Key: 'posts/' + (postResponseDomains as any)[i].mediaKey + '-500' });
-      postKeys.push({ Key: 'posts/' + (postResponseDomains as any)[i].mediaKey + '-1000' });
+      postKeys.push({ Key: 'posts/' + postResponseDomains[i]?.mediaKey + '-50' });
+      postKeys.push({ Key: 'posts/' + postResponseDomains[i]?.mediaKey + '-250' });
+      postKeys.push({ Key: 'posts/' + postResponseDomains[i]?.mediaKey + '-500' });
+      postKeys.push({ Key: 'posts/' + postResponseDomains[i]?.mediaKey + '-1000' });
     }
 
     // add profile picture key to delete
