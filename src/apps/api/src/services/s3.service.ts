@@ -23,14 +23,16 @@ export class S3Service {
 
   /**
    * Upload a buffer to AWS S3 bucket
-   * @param bucket - AWS bucket name
-   * @param key - AWS key name
-   * @param buffer - buffer to upload
-   * @param contentType - content type of buffer
+   * @param {Bucket: string, Key: string, ContentType: string, Body: Buffer} bucketParams - S3 Bucket parameters
    * @return Promise with signed url
    * @throws Error if upload fails
    */
-  uploadToS3(bucketParams: { Bucket: string; Key: string; ContentType: string; Body: Buffer }): Promise<AxiosResponse> {
+  public uploadToS3(bucketParams: {
+    Bucket: string;
+    Key: string;
+    ContentType: string;
+    Body: Buffer;
+  }): Promise<AxiosResponse> {
     return new Promise((resolve, reject) => {
       // Create a command to put the object in the S3 bucket.
       const command: PutObjectCommand = new PutObjectCommand(bucketParams);
@@ -41,18 +43,18 @@ export class S3Service {
       })
         .then(async (signedUrl: string) => {
           axios
-            .put(signedUrl, bucketParams.Body, {headers: {'Content-Type': bucketParams.ContentType}})
+            .put(signedUrl, bucketParams.Body, { headers: { 'Content-Type': bucketParams.ContentType } })
             .then((axiosResponse: AxiosResponse) => {
-              resolve(axiosResponse.data);
+              return resolve(axiosResponse.data);
             })
             .catch((axiosError: AxiosError) => {
               Logger.error(createLog('Error uploading the image with Axios.', axiosError.message, null));
-              reject(axiosError);
+              return reject(axiosError);
             });
         })
         .catch((signedUrlErr: AWSError) => {
           Logger.error(createLog('Error getting signed URL.', signedUrlErr.message, null));
-          reject(signedUrlErr);
+          return reject(signedUrlErr);
         });
     });
   }

@@ -22,14 +22,14 @@ export class PasswordResetService {
         .then((updatedToken: IToken | null) => {
           if (updatedToken === null) {
             Logger.error(createLog(ErrorCode.TOKEN_NOT_FOUND, `userId: ${userId}.`, null));
-            reject(ErrorCode.TOKEN_NOT_FOUND);
+            return reject(ErrorCode.TOKEN_NOT_FOUND);
           }
-          resolve(updatedToken?.token as string);
+          return resolve(updatedToken?.token as string);
         })
         .catch((err: MongooseError) => {
           // error updating token
           Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, userId, err.message));
-          reject(err);
+          return reject(err);
         });
     });
   }
@@ -48,14 +48,14 @@ export class PasswordResetService {
         .then((token: IToken | null) => {
           if (token === null) {
             Logger.error(createLog(ErrorCode.TOKEN_NOT_FOUND, `token: ${token}.`, null));
-            reject(ErrorCode.TOKEN_NOT_FOUND);
+            return reject(ErrorCode.TOKEN_NOT_FOUND);
           }
-          resolve(true);
+          return resolve(true);
         })
         .catch((err: MongooseError) => {
           // error retireving token
           Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, token, err.message));
-          reject(err);
+          return reject(err);
         });
     });
   }

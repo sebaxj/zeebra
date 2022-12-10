@@ -30,15 +30,15 @@ export class PostService {
         .then((post: IPost | any) => {
           if (post == null) {
             Logger.error(createLog(ErrorCode.POST_NOT_FOUND, `Post ID: ${postId}.`, null));
-            reject(ErrorCode.POST_NOT_FOUND);
+            return reject(ErrorCode.POST_NOT_FOUND);
           }
 
-          resolve(this.postMapper.IPostToPostResponseDomain(post));
+          return resolve(this.postMapper.IPostToPostResponseDomain(post));
         })
         .catch((err: MongooseError) => {
           // error deleting post
           Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, postId, err.message));
-          reject(err);
+          return reject(err);
         });
     });
   }
@@ -55,14 +55,14 @@ export class PostService {
         .then((result: any) => {
           if (result == null) {
             Logger.error(createLog(ErrorCode.POST_NOT_FOUND, `Post ID: ${postId}.`, null));
-            reject(ErrorCode.POST_NOT_FOUND);
+            return reject(ErrorCode.POST_NOT_FOUND);
           }
-          resolve(true);
+          return resolve(true);
         })
         .catch((err: MongooseError) => {
           // error deleting liked post
           Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, postId, err.message));
-          reject(err);
+          return reject(err);
         });
     });
   }
@@ -81,12 +81,12 @@ export class PostService {
             Logger.error(createLog(ErrorCode.POST_NOT_FOUND, `Post ID: ${postId}.`, null));
             reject(ErrorCode.POST_NOT_FOUND);
           }
-          resolve(true);
+          return resolve(true);
         })
         .catch((err: MongooseError) => {
           // error deleting liked post
           Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, postId, err.message));
-          reject(err);
+          return reject(err);
         });
     });
   }
@@ -103,14 +103,14 @@ export class PostService {
         .then((result: any) => {
           if (result == null) {
             Logger.error(createLog(ErrorCode.POST_NOT_FOUND, `Post ID: ${postId}.`, null));
-            reject(ErrorCode.POST_NOT_FOUND);
+            return reject(ErrorCode.POST_NOT_FOUND);
           }
-          resolve(true);
+          return resolve(true);
         })
         .catch((err: MongooseError) => {
           // error deleting liked post
           Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, postId, err.message));
-          reject(err);
+          return reject(err);
         });
     });
   }
@@ -133,9 +133,9 @@ export class PostService {
             Logger.error(
               createLog(ErrorCode.POST_NOT_FOUND, `postRequestDomain: ${postRequestDomain.toString()}.`, null),
             );
-            reject(ErrorCode.POST_NOT_FOUND);
+            return reject(ErrorCode.POST_NOT_FOUND);
           }
-          resolve(
+          return resolve(
             posts.map((post: IPost) => {
               return this.postMapper.IPostToPostResponseDomain(post);
             }),
@@ -144,7 +144,7 @@ export class PostService {
         .catch((err: MongooseError) => {
           // error retrieving posts
           Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, postRequestDomain.toString(), err.message));
-          reject(err);
+          return reject(err);
         });
     });
   }
@@ -168,9 +168,9 @@ export class PostService {
             Logger.error(
               createLog(ErrorCode.POST_NOT_FOUND, `postRequestDomain: ${postRequestDomain.toString()}.`, null),
             );
-            reject(ErrorCode.POST_NOT_FOUND);
+            return reject(ErrorCode.POST_NOT_FOUND);
           }
-          resolve(
+          return resolve(
             posts.map((post: IPost) => {
               return this.postMapper.IPostToPopulatedPostResponseDomain(post);
             }),
@@ -179,7 +179,7 @@ export class PostService {
         .catch((err: MongooseError) => {
           // error retrieving posts
           Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, postRequestDomain.toString(), err.message));
-          reject(err);
+          return reject(err);
         });
     });
   }
@@ -210,9 +210,9 @@ export class PostService {
                 null,
               ),
             );
-            reject(ErrorCode.POST_NOT_FOUND);
+            return reject(ErrorCode.POST_NOT_FOUND);
           }
-          resolve(
+          return resolve(
             posts.map((post: ISavedPost) => {
               return this.postMapper.IPostToPopulatedPostResponseDomain(post.postId as unknown as IPost);
             }),
@@ -221,7 +221,7 @@ export class PostService {
         .catch((err: MongooseError) => {
           // error retrieving posts
           Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, postRequestDomain.toString(), err.message));
-          reject(err);
+          return reject(err);
         });
     });
   }
@@ -252,9 +252,9 @@ export class PostService {
                 null,
               ),
             );
-            reject(ErrorCode.POST_NOT_FOUND);
+            return reject(ErrorCode.POST_NOT_FOUND);
           }
-          resolve(
+          return resolve(
             posts.map((post: ILikedPost) => {
               return this.postMapper.IPostToPopulatedPostResponseDomain(post.postId as unknown as IPost);
             }),
@@ -263,7 +263,7 @@ export class PostService {
         .catch((err: MongooseError) => {
           // error retrieving posts
           Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, postRequestDomain.toString(), err.message));
-          reject(err);
+          return reject(err);
         });
     });
   }
@@ -278,12 +278,12 @@ export class PostService {
       Post.deleteMany({ owner: owner })
         .exec()
         .then((deleteResult: object) => {
-          resolve(deleteResult);
+          return resolve(deleteResult);
         })
         .catch((err: MongooseError) => {
           // error deleting posts
           Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, owner, err.message));
-          reject(err);
+          return reject(err);
         });
     });
   }
@@ -298,12 +298,12 @@ export class PostService {
       LikedPost.deleteMany({ likedById: requestingId })
         .exec()
         .then((deleteResult: object) => {
-          resolve(deleteResult);
+          return resolve(deleteResult);
         })
         .catch((err: MongooseError) => {
           // error deleting posts
           Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, requestingId, err.message));
-          reject(err);
+          return reject(err);
         });
     });
   }
@@ -318,12 +318,12 @@ export class PostService {
       SavedPost.deleteMany({ savedById: requestingId })
         .exec()
         .then((deleteResult: object) => {
-          resolve(deleteResult);
+          return resolve(deleteResult);
         })
         .catch((err: MongooseError) => {
           // error deleting posts
           Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, requestingId, err.message));
-          reject(err);
+          return reject(err);
         });
     });
   }
@@ -347,14 +347,14 @@ export class PostService {
         .then((updatedPost: IPost | unknown) => {
           if (updatedPost === null) {
             Logger.error(createLog(ErrorCode.POST_NOT_FOUND, postId, null));
-            reject(ErrorCode.POST_NOT_FOUND);
+            return reject(ErrorCode.POST_NOT_FOUND);
           }
 
-          resolve(this.postMapper.IPostToPostResponseDomain(updatedPost as IPost));
+          return resolve(this.postMapper.IPostToPostResponseDomain(updatedPost as IPost));
         })
         .catch((err: MongooseError) => {
           Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Post ID: ${postId}.`, err));
-          reject(err);
+          return reject(err);
         });
     });
   }
@@ -376,11 +376,11 @@ export class PostService {
         .lean()
         .exec()
         .then((likedPostDocument: ILikedPost) => {
-          resolve(this.postMapper.ILikedPostToLikedPostResponseDomain(likedPostDocument));
+          return resolve(this.postMapper.ILikedPostToLikedPostResponseDomain(likedPostDocument));
         })
         .catch((err: MongooseError) => {
           Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, createLikedPostRequestDomain.toString(), err));
-          reject(err);
+          return reject(err);
         });
     });
   }
@@ -406,10 +406,10 @@ export class PostService {
                 null,
               ),
             );
-            reject(ErrorCode.POST_NOT_FOUND);
+            return reject(ErrorCode.POST_NOT_FOUND);
           }
 
-          resolve(this.postMapper.ILikedPostToLikedPostResponseDomain(likedPostDocument as ILikedPost));
+          return resolve(this.postMapper.ILikedPostToLikedPostResponseDomain(likedPostDocument as ILikedPost));
         })
         .catch((err: MongooseError) => {
           Logger.error(
@@ -419,7 +419,7 @@ export class PostService {
               err,
             ),
           );
-          reject(err);
+          return reject(err);
         });
     });
   }
@@ -441,11 +441,11 @@ export class PostService {
         .lean()
         .exec()
         .then((savedPostDocument: ISavedPost) => {
-          resolve(this.postMapper.ISavedPostToSavedPostResponseDomain(savedPostDocument));
+          return resolve(this.postMapper.ISavedPostToSavedPostResponseDomain(savedPostDocument));
         })
         .catch((err: MongooseError) => {
           Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, createSavedPostRequestDomain.toString(), err));
-          reject(err);
+          return reject(err);
         });
     });
   }
@@ -474,10 +474,10 @@ export class PostService {
                 null,
               ),
             );
-            reject(ErrorCode.POST_NOT_FOUND);
+            return reject(ErrorCode.POST_NOT_FOUND);
           }
 
-          resolve(this.postMapper.ISavedPostToSavedPostResponseDomain(savedPostDocument as ISavedPost));
+          return resolve(this.postMapper.ISavedPostToSavedPostResponseDomain(savedPostDocument as ISavedPost));
         })
         .catch((err: MongooseError) => {
           Logger.error(
@@ -487,7 +487,7 @@ export class PostService {
               err,
             ),
           );
-          reject(err);
+          return reject(err);
         });
     });
   }
@@ -509,11 +509,11 @@ export class PostService {
         .lean()
         .exec()
         .then((reportedPostDocument: IReportedPost) => {
-          resolve(this.postMapper.IReportedPostToReportedPostResponseDomain(reportedPostDocument));
+          return resolve(this.postMapper.IReportedPostToReportedPostResponseDomain(reportedPostDocument));
         })
         .catch((err: MongooseError) => {
           Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, createReportedPostRequestDomain.toString(), err));
-          reject(err);
+          return reject(err);
         });
     });
   }
@@ -531,13 +531,13 @@ export class PostService {
         .then((post: IPost | unknown) => {
           if (post === null) {
             Logger.error(createLog(ErrorCode.POST_NOT_FOUND, postId, null));
-            reject(ErrorCode.POST_NOT_FOUND);
+            return reject(ErrorCode.POST_NOT_FOUND);
           }
-          resolve(this.postMapper.IPostToPostResponseDomain(post as IPost));
+          return resolve(this.postMapper.IPostToPostResponseDomain(post as IPost));
         })
         .catch((err: MongooseError) => {
           Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Post ID: ${postId}.`, err));
-          reject(err);
+          return reject(err);
         });
     });
   }
@@ -551,10 +551,10 @@ export class PostService {
     return new Promise((resolve, reject) => {
       this.getPostByIdFromDatabase(postId)
         .then((post: PostTypes.PostResponseDomain) => {
-          resolve(post);
+          return resolve(post);
         })
         .catch((err: MongooseError | string) => {
-          reject(err);
+          return reject(err);
         });
     });
   }
@@ -568,11 +568,11 @@ export class PostService {
     return new Promise((resolve, reject) => {
       this.getAllPostsByFiltersFromDatabase(postRequestDomain)
         .then((posts: PostTypes.PostResponseDomain[]) => {
-          resolve(posts);
+          return resolve(posts);
         })
         .catch((err: MongooseError | string) => {
           // error retrieving the posts
-          reject(err);
+          return reject(err);
         });
     });
   }
@@ -588,12 +588,12 @@ export class PostService {
       newPost
         .save()
         .then((post: IPost) => {
-          resolve(this.postMapper.IPostToPostResponseDomain(post));
+          return resolve(this.postMapper.IPostToPostResponseDomain(post));
         })
         .catch((err: MongooseError) => {
           // error creating post
           Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, createPostRequestDomain.toString(), err.message));
-          reject(err);
+          return reject(err);
         });
     });
   }
@@ -611,10 +611,10 @@ export class PostService {
     return new Promise((resolve, reject) => {
       this.updatePostAndReturn(postId, updatePostRequestDomain, true)
         .then((post: PostTypes.PostResponseDomain) => {
-          resolve(post);
+          return resolve(post);
         })
         .catch((err: MongooseError | string) => {
-          reject(err);
+          return reject(err);
         });
     });
   }

@@ -12,23 +12,21 @@ export class EmailService {
 
   /**
    * Send an email to a user
-   * @param {UserResponseDomain} userDomain - User domain object
+   * @param {WaitlistedUserDomain} waitlistedUserDomain - new waitlisted user domain object
    * @returns {Promise<void>} - promise that resolves when email is sent
    */
-  async sendEmailToNewUser(userDomain: UserTypes.UserResponseDomain): Promise<void> {
+  public async sendEmailToWaitlistedUser(waitlistedUserDomain): Promise<void> {
     const msg: { to: string; from: string; subject: string; html: string } = {
-      to: userDomain.email as string,
+      to: waitlistedUserDomain.email,
       from: SENDGRID_FROM_ADDRESS,
-      subject: 'Welcome to the Social Network!',
-      html: `Welcome to the Social Network, ${userDomain.firstName}! Confirm your account here:<br> ${
-        process.env.BASE_URL + '/confirm-new?id=' + userDomain._id
-      }`,
+      subject: 'Welcome to Zeebra!',
+      html: `Congratulations, ${waitlistedUserDomain.firstName}! We have added you to the waitlist for Zeebra. Stay tuned for updates!.`,
     };
     try {
       await sgMail.send(msg);
       return Promise.resolve();
     } catch (err: unknown) {
-      Logger.error(createLog(ErrorCode.SENDGRID_ERROR, `Username: ${userDomain.username}`, err));
+      Logger.error(createLog(ErrorCode.SENDGRID_ERROR, `Email: ${waitlistedUserDomain.email}`, err));
       return Promise.reject(err);
     }
   }
@@ -38,7 +36,7 @@ export class EmailService {
    * Send an email to a user
    * @param {UserPasswordResetDomain} userPasswordResetDomain - user password reset domain object
    * @returns {Promise<void>} - promise that resolves when email is sent
-  async sendPasswordResetEmail(userPasswordResetDomain: UserTypes.UserPasswordResetResponseDomain): Promise<void> {
+  public async sendPasswordResetEmail(userPasswordResetDomain: UserTypes.UserPasswordResetResponseDomain): Promise<void> {
     const msg: { to: string; from: string; subject: string; html: string } = {
       to: userPasswordResetDomain.email,
       from: SENDGRID_FROM_ADDRESS,

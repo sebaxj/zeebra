@@ -23,10 +23,11 @@ const postService: PostService = new PostService(postMapper, userService);
 //--------
 // POST '/create'
 //--------
-export const createPost = async (req: any, res: Response) => {
+export const createPost = async (req: Request | any, res: Response) => {
   try {
-    if (req.file === undefined) {
-      Logger.error(createLog(ErrorCode.AWS_ERROR, `Post Owner: ${req.body.owner}.`, null));
+    if (req.file == undefined) {
+      // there was a problem with file upload to s3
+      Logger.error(createLog(ErrorCode.AWS_ERROR, `Post Owner: ${req.jwt.id}.`, null));
       return res.status(HttpStatus.BAD_REQUEST).json(response(null, 'Error uploading the post to S3.', null));
     }
 
@@ -34,8 +35,9 @@ export const createPost = async (req: any, res: Response) => {
     const postResponseDomain: PostTypes.PostResponseDomain = await postService.createPost(
       postMapper.createPostRequestDtoToDomain({
         mediaKey: req.file.location,
-        owner: req.body.owner,
+        owner: req.jwt.id,
         location: req.body.location,
+        caption: req.body.caption,
         tags: req.body.tags,
         taggedUsers: req.body.taggedUsers,
         privacy: req.body.privacy,
@@ -43,7 +45,9 @@ export const createPost = async (req: any, res: Response) => {
     );
 
     // return OK response
-    res.status(HttpStatus.CREATED).json(response(postMapper.postResponseDomainToDto(postResponseDomain), null, null));
+    return res
+      .status(HttpStatus.CREATED)
+      .json(response(postMapper.postResponseDomainToDto(postResponseDomain), null, null));
   } catch (err: unknown) {
     return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
   }
@@ -79,7 +83,7 @@ export const updatePost = async (req: Request, res: Response) => {
     );
 
     // return OK response
-    res.status(HttpStatus.OK).json(response(postMapper.postResponseDomainToDto(postResponseDomain), null, null));
+    return res.status(HttpStatus.OK).json(response(postMapper.postResponseDomainToDto(postResponseDomain), null, null));
   } catch (err: unknown) {
     return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
   }
@@ -324,7 +328,7 @@ export const deletePost = async (req: Request, res: Response) => {
   try {
     // make sure the post owner is the current user
     const postDomain: PostTypes.PostResponseDomain = await postService.getPostById(req.params.id as string);
-    if (postDomain.owner.toString() !== req.body.jwt.id) {
+    if (postDomain.owner.toString() !== (req as Request & { jwt: { id: string } }).jwt.id) {
       Logger.error(
         createLog(
           ErrorCode.UNAUTHORIZED_ERROR,
@@ -348,6 +352,7 @@ export const deletePost = async (req: Request, res: Response) => {
       deletedPostResponseDomain.deletedPost.mediaKey + '-1000',
     ];
 
+    // configure s3 client
     AWS.config.update({
       region: AWS_REGION,
       accessKeyId: process.env.AWS_ACCESS_KEY_ID as string,
@@ -368,9 +373,7 @@ export const deletePost = async (req: Request, res: Response) => {
     };
 
     // delete objects from S3 and CloudFront concurrently
-    const deletedPostResponse: Promise<
-      PromiseResult<AWS.S3.DeleteObjectsOutput, AWS.AWSError> | Response<any, Record<string, any>>
-    > = s3
+    const deletedPostResponse: Promise<void | PromiseResult<AWS.S3.DeleteObjectsOutput, AWS.AWSError>> = s3
       .deleteObjects(params)
       .promise()
       .catch((S3DeletingErr: unknown) => {
@@ -378,27 +381,25 @@ export const deletePost = async (req: Request, res: Response) => {
         Logger.error(
           createLog(ErrorCode.AWS_ERROR, `Post: ${deletedPostResponseDomain.deletedPost.mediaKey}.`, S3DeletingErr),
         );
-        return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, S3DeletingErr, null));
       });
-
-    // delete the post from CloudFront
-    const cloudFrontResponse: Promise<AWS.CloudFront.CreateInvalidationResult | Response<any, Record<string, any>>> =
-      cloudFrontService
-        .invalidateFiles(process.env.AWS_CLOUDFRONT_POSTS_PROD_ID as string, postKeys)
-        .catch((cloudFrontErr: unknown) => {
-          // error deleting the post in CloudFront
-          Logger.error(
-            createLog(ErrorCode.AWS_ERROR, `Post: ${deletedPostResponseDomain.deletedPost.mediaKey}.`, cloudFrontErr),
-          );
-          return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, cloudFrontErr, null));
-        });
+    const cloudFrontResponse: Promise<void | AWS.CloudFront.CreateInvalidationResult> = cloudFrontService
+      .invalidateFiles(
+        process.env.AWS_CLOUDFRONT_POSTS_PROD_ID as string,
+        postKeys.map((key: string) => '/posts/' + key),
+      )
+      .catch((cloudFrontErr: unknown) => {
+        // error deleting the post in CloudFront
+        Logger.error(
+          createLog(ErrorCode.AWS_ERROR, `Post: ${deletedPostResponseDomain.deletedPost.mediaKey}.`, cloudFrontErr),
+        );
+      });
 
     // wait for both promises to resolve
     Promise.all([deletedPostResponse, cloudFrontResponse]).then(
       (
         values: [
-          PromiseResult<AWS.S3.DeleteObjectsOutput, AWS.AWSError> | Response<any, Record<string, any>>,
-          AWS.CloudFront.CreateInvalidationResult | Response<any, Record<string, any>>,
+          void | PromiseResult<AWS.S3.DeleteObjectsOutput, AWS.AWSError>,
+          void | AWS.CloudFront.CreateInvalidationResult,
         ],
       ) => {
         // return OK response

@@ -24,11 +24,11 @@ export class SmsService {
           to: phoneNumber,
         })
         .then(() => {
-          resolve();
+          return resolve();
         })
         .catch((err: unknown) => {
           Logger.error(createLog(ErrorCode.TWILIO_ERROR, `Phone Number: ${phoneNumber}`, err));
-          reject(err);
+          return reject(err);
         });
     });
   }
@@ -49,7 +49,7 @@ export class SmsService {
           to: userPasswordResetResponseDomain.phoneCountryCode + userPasswordResetResponseDomain.phoneNumber,
         })
         .then(() => {
-          resolve();
+          return resolve();
         })
         .catch((err: unknown) => {
           Logger.error(
@@ -61,7 +61,7 @@ export class SmsService {
               err,
             ),
           );
-          reject(err);
+          return reject(err);
         });
     });
   }

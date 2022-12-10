@@ -12,7 +12,7 @@ const router = Router();
 //--------
 router.post(
   '/create',
-  [userAuthenticator, uploadMedia('profilePicture'), sharpifyAndUpload('posts/')],
+  [userAuthenticator, uploadMedia('media'), sharpifyAndUpload('posts/')],
   postsController.createPost,
 );
 

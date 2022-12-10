@@ -19,6 +19,7 @@ import { PostService } from '../services/post.service';
 import { PostMapper } from '../mappers/post.mapper';
 import { PromiseResult } from 'aws-sdk/lib/request';
 import { CommentService } from './comment.service';
+import { CloudfrontService } from '../services/cloudfront.service';
 
 const userService = new UserService();
 const userMapper = new UserMapper();
@@ -27,6 +28,7 @@ const smsService = new SmsService();
 const postMapper = new PostMapper();
 const postService = new PostService(postMapper);
 const commentService = new CommentService();
+const cloudFrontService = new CloudfrontService();
 
 //--------
 // POST '/register'
@@ -465,11 +467,16 @@ export const deleteUser = async (req: Request, res: Response) => {
 
     // construct array of post keys to delete
     const postKeys: AWS.S3.ObjectIdentifier[] = [];
+    const cloudFrontKeys: string[] = [];
     for (let i = 0; i < postResponseDomains.length; i++) {
       postKeys.push({ Key: 'posts/' + postResponseDomains[i]?.mediaKey + '-50' });
       postKeys.push({ Key: 'posts/' + postResponseDomains[i]?.mediaKey + '-250' });
       postKeys.push({ Key: 'posts/' + postResponseDomains[i]?.mediaKey + '-500' });
       postKeys.push({ Key: 'posts/' + postResponseDomains[i]?.mediaKey + '-1000' });
+      cloudFrontKeys.push('/posts/' + postResponseDomains[i]?.mediaKey + '-50');
+      cloudFrontKeys.push('/posts/' + postResponseDomains[i]?.mediaKey + '-250');
+      cloudFrontKeys.push('/posts/' + postResponseDomains[i]?.mediaKey + '-500');
+      cloudFrontKeys.push('/posts/' + postResponseDomains[i]?.mediaKey + '-1000');
     }
 
     // add profile picture key to delete
@@ -478,6 +485,10 @@ export const deleteUser = async (req: Request, res: Response) => {
       postKeys.push({ Key: 'profile-pictures/' + userResponseDomain.profilePicture + '-250' });
       postKeys.push({ Key: 'profile-pictures/' + userResponseDomain.profilePicture + '-500' });
       postKeys.push({ Key: 'profile-pictures/' + userResponseDomain.profilePicture + '-1000' });
+      cloudFrontKeys.push('/profile-pictures/' + userResponseDomain.profilePicture + '-50');
+      cloudFrontKeys.push('/profile-pictures/' + userResponseDomain.profilePicture + '-250');
+      cloudFrontKeys.push('/profile-pictures/' + userResponseDomain.profilePicture + '-500');
+      cloudFrontKeys.push('/profile-pictures/' + userResponseDomain.profilePicture + '-1000');
     }
 
     // paramaters for deleting posts
@@ -496,18 +507,28 @@ export const deleteUser = async (req: Request, res: Response) => {
       .deleteObjects(deletePostsParams)
       .promise()
       .catch((S3DeletePostsErr: unknown) => {
-        // error deleting the user posts in S3
+        // error deleting the user posts and profile picture in S3
         Logger.error(createLog(ErrorCode.AWS_ERROR, `User Posts: ${postResponseDomains}.`, S3DeletePostsErr));
       });
 
+    // invalidate files
+    const cloudFrontResponse: Promise<void | AWS.CloudFront.CreateInvalidationResult> = cloudFrontService
+      .invalidateFiles(process.env.AWS_CLOUDFRONT_POSTS_PROD_ID as string, cloudFrontKeys)
+      .catch((cloudFrontErr: unknown) => {
+        // error deleting the posts and profile picture in CloudFront
+        Logger.error(createLog(ErrorCode.AWS_ERROR, `User ID: ${userResponseDomain._id}.`, cloudFrontErr));
+      });
+
     // wait for all promises to resolve
-    Promise.all([deleteAllPosts, deleteAllComments, deletedPostsAndProfilePictureResponse]).then((deleteResults) => {
-      // return OK response
-      return res
-        .status(HttpStatus.OK)
-        .clearCookie('jwt')
-        .json(response(userMapper.UserResponseDomainToFullDto(userResponseDomain), null, null));
-    });
+    Promise.all([deleteAllPosts, deleteAllComments, deletedPostsAndProfilePictureResponse, cloudFrontResponse]).then(
+      (deleteResults) => {
+        // return OK response
+        return res
+          .status(HttpStatus.OK)
+          .clearCookie('jwt')
+          .json(response(userMapper.UserResponseDomainToFullDto(userResponseDomain), null, null));
+      },
+    );
   } catch (err: unknown) {
     return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
   }

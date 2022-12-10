@@ -33,7 +33,7 @@ function decodeJWT(encodedToken: string): jwt.JwtPayload | string {
  * @return void
  * @throws Error if the JWT is invalid
  */
-export function userAuthenticator(req: Request, res: Response, next: () => void): void | Response {
+export function userAuthenticator(req: Request | any, res: Response, next: () => void): void | Response {
   const token: string = req.cookies.jwt;
   if (token == undefined) {
     // no token found
@@ -45,6 +45,7 @@ export function userAuthenticator(req: Request, res: Response, next: () => void)
   try {
     const decodedToken = decodeJWT(token);
     req.body.jwt = decodedToken as string;
+    (req as Request & { jwt: string }).jwt = decodedToken as string;
     next();
   } catch (err: unknown) {
     // error decoding token
