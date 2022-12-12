@@ -5,7 +5,7 @@
   "scripts": {
     "build": "NODE_ENV=production tsc",
     "start:local": "NODE_ENV=production tsc && node build/start.js",
-    "start": "node build/start.js",
+    "start": "node start.js",
     "dev": "nodemon",
     "lint": "eslint './**/*.{js,jsx,ts,tsx}'",
     "lint-fix": "eslint --fix './**/*.{js,jsx,ts,tsx}'",
