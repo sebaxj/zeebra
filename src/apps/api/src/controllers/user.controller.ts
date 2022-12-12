@@ -513,7 +513,7 @@ export const deleteUser = async (req: Request, res: Response) => {
 
     // invalidate files
     const cloudFrontResponse: Promise<void | AWS.CloudFront.CreateInvalidationResult> = cloudFrontService
-      .invalidateFiles(process.env.AWS_CLOUDFRONT_POSTS_PROD_ID as string, cloudFrontKeys)
+      .invalidateFiles(process.env.AWS_CLOUDFRONT_DIST_ID as string, cloudFrontKeys)
       .catch((cloudFrontErr: unknown) => {
         // error deleting the posts and profile picture in CloudFront
         Logger.error(createLog(ErrorCode.AWS_ERROR, `User ID: ${userResponseDomain._id}.`, cloudFrontErr));

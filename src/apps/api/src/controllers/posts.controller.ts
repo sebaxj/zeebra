@@ -79,6 +79,7 @@ export const updatePost = async (req: Request, res: Response) => {
         caption: req.body.caption,
         tags: req.body.tags,
         taggedUsers: req.body.taggedUsers,
+        privacy: req.body.privacy,
       }),
     );
 
@@ -384,7 +385,7 @@ export const deletePost = async (req: Request, res: Response) => {
       });
     const cloudFrontResponse: Promise<void | AWS.CloudFront.CreateInvalidationResult> = cloudFrontService
       .invalidateFiles(
-        process.env.AWS_CLOUDFRONT_POSTS_PROD_ID as string,
+        process.env.AWS_CLOUDFRONT_DIST_ID as string,
         postKeys.map((key: string) => '/posts/' + key),
       )
       .catch((cloudFrontErr: unknown) => {
