@@ -4,14 +4,12 @@
 
 // import packages
 import { Schema, model, Model } from 'mongoose';
-import { Post } from './post.model';
 import { User } from './user.model';
 
 // Liked Post interface
 export interface ILikedPost {
-  _id?: Schema.Types.ObjectId;
+  _id: Schema.Types.ObjectId;
   postId: Schema.Types.ObjectId;
-  owner: Schema.Types.ObjectId;
   likedById: Schema.Types.ObjectId;
   createdAt?: Date;
   updatedAt?: Date;
@@ -25,12 +23,6 @@ export const likedPostSchema: Schema<ILikedPost> = new Schema<ILikedPost>(
   },
   { timestamps: true },
 );
-
-// validate that the post exists
-likedPostSchema.path('postId').validate(async (postId: Schema.Types.ObjectId) => {
-  const user = await Post.findById(postId);
-  return user !== null;
-});
 
 // validate that the username exists
 likedPostSchema.path('likedById').validate(async (likedById: Schema.Types.ObjectId) => {

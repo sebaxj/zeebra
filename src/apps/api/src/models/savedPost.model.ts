@@ -4,12 +4,11 @@
 
 // import packages
 import { Schema, model, Model } from 'mongoose';
-import { Post } from './post.model';
 import { User } from './user.model';
 
 // Liked Post interface
 export interface ISavedPost {
-  _id?: Schema.Types.ObjectId;
+  _id: Schema.Types.ObjectId;
   postId: Schema.Types.ObjectId;
   savedById: Schema.Types.ObjectId;
   createdAt?: Date;
@@ -24,12 +23,6 @@ export const savedPostSchema: Schema<ISavedPost> = new Schema<ISavedPost>(
   },
   { timestamps: true },
 );
-
-// validate that the post exists
-savedPostSchema.path('postId').validate(async (postId: Schema.Types.ObjectId) => {
-  const user = await Post.findById(postId);
-  return user !== null;
-});
 
 // validate that the username exists
 savedPostSchema.path('savedById').validate(async (savedById: Schema.Types.ObjectId) => {

@@ -3,7 +3,6 @@ import { Router } from 'express';
 import * as userController from '../controllers/user.controller';
 import { userAuthenticator, userSelfAuthenticator } from '../middleware/user.auth';
 import { uploadMedia, sharpifyAndUpload } from '../middleware/multerS3.middleware';
-import { AWS_PROFILE_PICTURE_BUCKET } from '../utils/constants';
 
 // routes
 const router = Router();
@@ -12,11 +11,6 @@ const router = Router();
 // POST '/register'
 //--------
 router.post('/register', userController.createUser);
-
-//--------
-// PUT '/confirm-new'
-//--------
-router.put('/confirm-new', [userAuthenticator], userController.confirmNewUser);
 
 //--------
 // GET '/login'
@@ -33,19 +27,19 @@ router.get('/logout', userController.logoutUser);
 //--------
 router.put(
   '/:username/profile-picture',
-  [userSelfAuthenticator, uploadMedia('profilePicture'), sharpifyAndUpload(AWS_PROFILE_PICTURE_BUCKET)],
+  [userSelfAuthenticator, uploadMedia('profilePicture'), sharpifyAndUpload('profile-pictures/')],
   userController.updateProfilePicture,
 );
 
 //--------
 // PUT '/:username'
 //--------
-router.put('/:username', [userAuthenticator], userController.updateUser);
+router.put('/:username', [userSelfAuthenticator], userController.updateUser);
 
 //--------
 // PUT '/password/:username'
 //--------
-router.put('/:username/password', [userAuthenticator], userController.updatePassword);
+router.put('/:username/password', [userSelfAuthenticator], userController.updatePassword);
 
 //--------
 // PUT '/password-reset'
@@ -58,24 +52,34 @@ router.put('/password-reset/reset', userController.userResetPassword);
 router.post('/password-reset/request', userController.requestPasswordReset);
 
 //--------
-// POST '/:username/follow'
+// POST '/:username/follow/:followUser'
 //--------
-router.post('/:username/follow', [userAuthenticator], userController.followUser);
+router.post('/:username/follow/:followUser', [userSelfAuthenticator], userController.followUser);
 
 //--------
-// PUT '/:username/unfollow'
+// POST '/:username/follow/accept/:acceptUser'
 //--------
-router.put('/:username/unfollow', [userAuthenticator], userController.unfollowUser);
+router.post('/:username/follow/accept/:acceptUser', [userSelfAuthenticator], userController.acceptFollowUser);
 
 //--------
-// POST '/block/:username'
+// POST '/:username/follow/reject/:rejectUser'
 //--------
-router.put('/:username/block', [userAuthenticator], userController.blockUser);
+router.post('/:username/follow/reject/:rejectUser', [userSelfAuthenticator], userController.rejectFollowUser);
 
 //--------
-// PUT '/unblock/:username'
+// POST '/:username/unfollow/:unfollowUser'
 //--------
-router.put('/:username/unblock', [userAuthenticator], userController.unblockUser);
+router.post('/:username/unfollow/:unfollowUser', [userSelfAuthenticator], userController.unfollowUser);
+
+//--------
+// POST '/block/:username/:blockUser'
+//--------
+router.post('/:username/block/:blockUser', [userSelfAuthenticator], userController.blockUser);
+
+//--------
+// POST '/unblock/:username/:unblockUser'
+//--------
+router.post('/:username/unblock/:unblockUser', [userSelfAuthenticator], userController.unblockUser);
 
 //--------
 // GET '/:username'
@@ -83,14 +87,14 @@ router.put('/:username/unblock', [userAuthenticator], userController.unblockUser
 router.get('/:username', [userAuthenticator], userController.getUser);
 
 //--------
-// POST '/:username/report'
+// POST '/:username/report/:reportUser'
 //--------
-router.post('/:username/report', [userAuthenticator], userController.reportUser);
+router.post('/:username/report/:reportUser', [userSelfAuthenticator], userController.reportUser);
 
 //--------
 // DELETE '/:username'
 //--------
-router.delete('/:username/delete', [userAuthenticator], userController.deleteUser);
+router.delete('/:username/delete', [userSelfAuthenticator], userController.deleteUser);
 
 // export to make importable by 'app.ts'
 export default router;

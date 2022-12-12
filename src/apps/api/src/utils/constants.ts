@@ -39,6 +39,7 @@ export enum HttpStatus {
   UNAUTHORIZED = 401,
   FORBIDDEN = 403,
   INTERNAL_SERVER_ERROR = 500,
+  SERVER_UNAVAILABLE = 503,
 }
 
 /**
@@ -50,30 +51,47 @@ export enum ErrorCode {
   MONGOOSE_ERROR = 'Mongoose error.',
   BCRYPT_ERROR = 'Bcrypt error.',
   USER_NOT_FOUND = 'User not found.',
+  TOKEN_NOT_FOUND = 'Token not found.',
   POST_NOT_FOUND = 'Post not found.',
   COMMENT_NOT_FOUND = 'Comment not found.',
   SENDGRID_ERROR = 'Sendgrid error.',
   AWS_ERROR = 'AWS error.',
   UNAUTHORIZED_ERROR = 'Error: Unauthorized. No token found.',
   BLOCKED_ERROR = 'Error: Blocked. User is blocked or private.',
+  SERVER_UNAVAILABLE = 'Error: Server unavailable.',
+  UNABLE_TO_CREATE_USER = 'Error: Unable to create user.',
+  UNABLE_TO_UPDATE_USER = 'Error: Unable to update user.',
+  INTERNAL_ERROR = 'Error: Internal server error.',
+  INVALID_PASSWORD = 'Warning: Invalid password.',
+  INVALID_TOKEN = 'Warning: Invalid password reset token.',
+  DUPLICATE_PASSWORD = 'Warning: Duplicate password.',
+  BLOCKED_USER = 'Warning: Blocked user.',
+  TWILIO_ERROR = 'Error: Twilio error.',
+  USER_UNAVAILABLE = 'Error: User blocked or is private and not followed.',
+  USER_PRIVATE = 'Error: User is private and not followed.',
+  GOOGLE_AUTH_ERROR = "Error: Can't complete task because Google is used for authentication.",
 }
 
 /**
  * AWS S3 region
+ * @type {string}
  */
 export const AWS_REGION = 'us-east-1';
 
 /**
- * AWS S3 ACL permissions
+ * AWS S3 bucket name
+ * @type {string}
  */
-export const AWS_ACL = 'public-read';
+export const AWS_S3_BUCKET = 'zeebra-production';
 
 /**
- * AWS S3 Posts bucket name
+ * Default profile picture URL
+ * @type {string}
  */
-export const AWS_POSTS_BUCKET = 'the-map-project-posts';
+export const DEFAULT_PROFILE_PICTURE_URL = 'default';
 
 /**
- * AWS S3 Profile Picture bucket name
+ * MongoDB conntection timeout in milliseconds
+ * @type {number}
  */
-export const AWS_PROFILE_PICTURE_BUCKET = 'the-map-project-profile-picture';
+export const MONGO_CONN_TIMEOUT = 3000;

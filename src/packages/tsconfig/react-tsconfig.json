@@ -3,6 +3,7 @@
   "display": "React TSConfig",
   "extends": "./base.json",
   "compilerOptions": {
-    "jsx": "preserve" /* Specify what JSX code is generated. */
+    "lib": ["DOM", "es2016"],
+    "jsx": "react-jsx" /* Specify what JSX code is generated. */
   }
 }

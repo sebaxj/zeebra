@@ -3,7 +3,6 @@ import { Router } from 'express';
 import * as postsController from '../controllers/posts.controller';
 import { userAuthenticator } from '../middleware/user.auth';
 import { uploadMedia, sharpifyAndUpload } from '../middleware/multerS3.middleware';
-import { AWS_POSTS_BUCKET } from '../utils/constants';
 
 // routes
 const router = Router();
@@ -13,7 +12,7 @@ const router = Router();
 //--------
 router.post(
   '/create',
-  [userAuthenticator, uploadMedia('profilePicture'), sharpifyAndUpload(AWS_POSTS_BUCKET)],
+  [userAuthenticator, uploadMedia('media'), sharpifyAndUpload('posts/')],
   postsController.createPost,
 );
 

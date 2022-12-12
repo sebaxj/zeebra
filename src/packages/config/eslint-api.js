@@ -14,10 +14,10 @@ module.exports = {
   rules: {
     // TODO: add more rules?
     // 0 = 'off', 1 = 'warn', 2 = 'error'
-    '@typescript-eslint/no-var-requires': 0,
+    '@typescript-eslint/no-var-requires': 1,
     '@typescript-eslint/no-unused-vars': 1,
     '@typescript-eslint/strict-boolean-expressions': [
-      1,
+      0,
       {
         allowString: false,
         allowNumber: false,

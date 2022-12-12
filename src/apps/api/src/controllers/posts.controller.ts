@@ -3,596 +3,420 @@
  * These are used in 'post.router.ts' for the corresponsing functions
  * to each CRUD request.
  */
-import { HttpStatus, ErrorCode, AWS_REGION, AWS_POSTS_BUCKET } from '../utils/constants';
+import { HttpStatus, ErrorCode, AWS_REGION, AWS_S3_BUCKET } from '../utils/constants';
 import { Request, Response } from 'express';
-import { response } from '../interfaces/responseDto.interface';
-import { IPost, Post } from '../models/post.model';
-import { HydratedDocument, MongooseError, Schema } from 'mongoose';
+import { response } from '../types/responseDto.interface';
 import { Logger, createLog } from '../utils/logger';
 import AWS from 'aws-sdk';
-import { IUserRelationship, UserRelationship } from '../models/userRelationship.model';
-import { IUser, User } from '../models/user.model';
-import { ILikedPost, LikedPost } from '../models/likedPost.model';
-import { ISavedPost, SavedPost } from '../models/savedPost.model';
-import { IReportedPost, ReportedPost } from '../models/reportedPost.model';
+import { CloudfrontService } from '../services/cloudfront.service';
+import { PromiseResult } from 'aws-sdk/lib/request';
+import { PostMapper } from '../mappers/post.mapper';
+import { PostService } from '../services/post.service';
+import { UserService } from '../services/user.service';
 
-/**
- * Check for a blocked relationhsip either way between the post owner and the current user.
- * @param ownerId The post owner.
- * @param currentUserId The current user.
- * @returns True if the relationship is blocked, false otherwise.
- * @throws Mongoose error.
- */
-async function checkForBlockedRelationship(
-  ownerId: Schema.Types.ObjectId,
-  currentUserId: Schema.Types.ObjectId,
-): Promise<boolean> {
-  return new Promise<boolean>((resolve, reject) => {
-    User.findById(ownerId, 'private')
-      .lean()
-      .exec()
-      .then((owner: IUser | null) => {
-        if (owner === null) {
-          // no owner found
-          reject(new Error('Owner not found.'));
-        }
-
-        // check for blocked relationship
-        UserRelationship.find({
-          $or: [
-            { primaryUserId: ownerId, secondaryUserId: currentUserId },
-            { primaryUserId: currentUserId, secondaryUserId: ownerId },
-          ],
-        })
-          .lean()
-          .exec()
-          .then((userRelationship: IUserRelationship[] | null) => {
-            if (userRelationship === null && owner?.private === true) {
-              // no relationship found and owner is private
-              resolve(true);
-            }
-            // else, check for a blocked relationship or private owner
-            userRelationship?.forEach((doc) => {
-              if (
-                (doc.primaryUserId.toString() === ownerId.toString() &&
-                  doc.secondaryUserId.toString() === currentUserId.toString() &&
-                  doc.blocked === true) ||
-                (owner?.private === true &&
-                  doc.primaryUserId.toString() === currentUserId.toString() &&
-                  doc.secondaryUserId.toString() === ownerId.toString() &&
-                  doc.following === false)
-              ) {
-                resolve(true);
-              }
-            });
-
-            // else, no blocked relationship found
-            resolve(false);
-          })
-          .catch((userRelationshipErr: MongooseError) => {
-            // error finding user relationship
-            Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, userRelationshipErr.message, userRelationshipErr.stack));
-            reject(userRelationshipErr);
-          });
-      })
-      .catch((ownerErr: MongooseError) => {
-        // error finding owner
-        Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, ownerErr.message, ownerErr.stack));
-        reject(ownerErr);
-      });
-  });
-}
+// initialize Services
+const cloudFrontService: CloudfrontService = new CloudfrontService();
+const postMapper: PostMapper = new PostMapper();
+const userService: UserService = new UserService();
+const postService: PostService = new PostService(postMapper, userService);
 
 //--------
 // POST '/create'
 //--------
-// TODO: why can't the TypedRequestBody be used here?
-export const createPost = (req: any, res: Response) => {
-  if (req.file === undefined) {
-    Logger.error(createLog(ErrorCode.AWS_ERROR, `Post Owner: ${req.body.owner}.`, null));
-    return res.status(HttpStatus.BAD_REQUEST).json(response(null, 'Error uploading the post to S3.', null));
+export const createPost = async (req: Request | any, res: Response) => {
+  try {
+    if (req.file == undefined) {
+      // there was a problem with file upload to s3
+      Logger.error(createLog(ErrorCode.AWS_ERROR, `Post Owner: ${req.jwt.id}.`, null));
+      return res.status(HttpStatus.BAD_REQUEST).json(response(null, 'Error uploading the post to S3.', null));
+    }
+
+    // create the new post
+    const postResponseDomain: PostTypes.PostResponseDomain = await postService.createPost(
+      postMapper.createPostRequestDtoToDomain({
+        mediaKey: req.file.location,
+        owner: req.jwt.id,
+        location: req.body.location,
+        caption: req.body.caption,
+        tags: req.body.tags,
+        taggedUsers: req.body.taggedUsers,
+        privacy: req.body.privacy,
+      }),
+    );
+
+    // return OK response
+    return res
+      .status(HttpStatus.CREATED)
+      .json(response(postMapper.postResponseDomainToDto(postResponseDomain), null, null));
+  } catch (err: unknown) {
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
   }
-
-  // else, create a new post
-  const newPost: HydratedDocument<IPost> = new Post({
-    media: req.file.location,
-    owner: req.body.owner,
-    location: req.body.location,
-    tags: req.body.tags,
-    taggedUsers: req.body.taggedUsers,
-  });
-
-  // save the post to the Post collection
-  newPost
-    .save()
-    .then((savedPost: IPost) => {
-      // return the saved post
-      res.status(HttpStatus.CREATED).json(response(savedPost, null, null));
-    })
-    .catch((err: MongooseError) => {
-      // error saving the post
-      Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Owner: ${newPost.owner}.`, err));
-      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err.message, null));
-    });
 };
 
 //--------
 // PUT '/:id'
 //--------
-export const updatePost = (req: Request, res: Response) => {
-  // check that the post exists and that the user is the owner of the post
-  Post.findOneAndUpdate(
-    { _id: req.params.id, owner: req.body.jwt.id },
-    { $set: req.body },
-    { runValidators: true, new: true },
-  )
-    .lean()
-    .exec()
-    .then((updatedPost: IPost | any) => {
-      if (updatedPost === undefined) {
-        // post not found
-        Logger.error(createLog(ErrorCode.POST_NOT_FOUND, `Post ID: ${req.params.id}.`, null));
-        return res.status(HttpStatus.NOT_FOUND).json(response(null, ErrorCode.POST_NOT_FOUND, null));
-      }
+export const updatePost = async (req: Request, res: Response) => {
+  try {
+    // make sure the post owner is the current user
+    const postDomain: PostTypes.PostResponseDomain = await postService.getPostById(req.params.id as string);
+    if (postDomain.owner.toString() !== req.body.jwt.id) {
+      Logger.error(
+        createLog(
+          ErrorCode.UNAUTHORIZED_ERROR,
+          `Post Owner: ${postDomain.owner} Requester ID: ${req.body.jwt.id}`,
+          null,
+        ),
+      );
+      return res.status(HttpStatus.UNAUTHORIZED).json(response(null, 'Unauthorized.', null));
+    }
 
-      return res.status(HttpStatus.OK).json(response(updatedPost, null, null));
-    })
-    .catch((err: MongooseError) => {
-      // error updating the post
-      Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Post ID: ${req.params.id}.`, err));
-      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err.message, null));
-    });
+    // update the post
+    const postResponseDomain: PostTypes.PostResponseDomain = await postService.updatePost(
+      req.params.id as string,
+      postMapper.updatePostRequestDtoToDomain({
+        location: req.body.location,
+        caption: req.body.caption,
+        tags: req.body.tags,
+        taggedUsers: req.body.taggedUsers,
+        privacy: req.body.privacy,
+      }),
+    );
+
+    // return OK response
+    return res.status(HttpStatus.OK).json(response(postMapper.postResponseDomainToDto(postResponseDomain), null, null));
+  } catch (err: unknown) {
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+  }
 };
 
 //--------
 // GET '/:id'
 //--------
-export const getPost = (req: Request, res: Response) => {
-  Post.findById(req.params.id)
-    .lean()
-    .exec()
-    .then(async (post: IPost | any) => {
-      if (post === null) {
-        // post not found
-        Logger.error(createLog(ErrorCode.POST_NOT_FOUND, `Post ID: ${req.params.id}.`, null));
-        return res.status(HttpStatus.NOT_FOUND).json(response(null, ErrorCode.POST_NOT_FOUND, null));
-      } else if (post.owner === req.body.jwt.id) {
-        // post found and owner is the current user
-        return res.status(HttpStatus.OK).json(response(post, null, null));
-      }
+export const getPost = async (req: Request, res: Response) => {
+  try {
+    // get the post
+    const postResponseDomain: PostTypes.PostResponseDomain = await postService.getPostById(req.params.id as string);
 
-      // else, find the user relationship between the current user and the owner of the post
-      try {
-        const blockedRelationship = await checkForBlockedRelationship(post.owner, req.body.jwt.id);
-        if (blockedRelationship === true) {
-          // user relationship not found or is blocked
-          Logger.error(createLog(ErrorCode.BLOCKED_ERROR, `Post ID: ${req.params.id}.`, null));
-          return res.status(HttpStatus.FORBIDDEN).json(response(null, ErrorCode.BLOCKED_ERROR, null));
-        }
-        return res.status(HttpStatus.OK).json(response(post, null, null));
-      } catch (userRelationshipErr: unknown | MongooseError) {
-        // error finding the user relationship
-        return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, userRelationshipErr, null));
-      }
-    })
-    .catch((postErr: MongooseError) => {
-      // error finding the post
-      Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Post ID: ${req.params.id}.`, postErr));
-      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, postErr.message, null));
-    });
+    // check for blocked relationship
+    const blockedUserRelationship: boolean = await userService.checkBlockedOrPrivateUser(
+      req.body.jwt.id,
+      postResponseDomain.owner,
+    );
+    if (blockedUserRelationship === true) {
+      // return FORBIDDEN response
+      return res.status(HttpStatus.FORBIDDEN).json(response(null, ErrorCode.USER_UNAVAILABLE, null));
+    }
+
+    // return OK response
+    return res.status(HttpStatus.OK).json(response(postMapper.postResponseDomainToDto(postResponseDomain), null, null));
+  } catch (err: unknown) {
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+  }
 };
 
 //--------
 // GET '/p/all?user=user&filter=filter&location=location'
 //--------
-// FIX: slow, can we remove the post filtering stage and replace it with a query?
-export const getAllPosts = (req: Request, res: Response) => {
-  // extract the query parameters
-  const queryParameters = {
-    owner: req.query.user as string,
-    tags: (req.query.filter as string) ? { $in: (req.query.filter as string).split(' ') } : null,
-    location: req.query.location as string,
-  };
+export const getAllPosts = async (req: Request, res: Response) => {
+  try {
+    // get all filtered posts
+    const postResponsesDomain: PostTypes.PopulatedPostResponseDomain[] = await postService.getAllPostsByFilters(
+      postMapper.postRequestDtoToDomain({
+        owner: req.query.user !== undefined ? (req.query.user as string) : undefined,
+        tags: req.query.filter !== undefined ? (req.query.filter as string).split(' ') : undefined,
+        taggedUsers: req.query.taggedUsers !== undefined ? (req.query.taggedUsers as string).split(' ') : undefined,
+        location: req.query.location !== undefined ? (req.query.location as string).toUpperCase() : undefined,
+      }),
+      req.body.jwt.id,
+    );
 
-  // filter out null or undefined values
-  Object.keys(queryParameters).forEach((key: string) => {
-    queryParameters[key as keyof typeof queryParameters]
-      ? {}
-      : delete queryParameters[key as keyof typeof queryParameters];
-  });
-
-  if (queryParameters.location !== undefined) queryParameters.location = queryParameters.location.toUpperCase();
-
-  // get posts
-  Post.find(queryParameters)
-    .sort({ createdAt: -1 })
-    .populate('owner', 'private')
-    .lean()
-    .exec()
-    .then((posts: IPost[] | any) => {
-      if (posts === null) {
-        // posts not found
-        Logger.error(createLog(ErrorCode.POST_NOT_FOUND, `Query: ${queryParameters}.`, null));
-        return res.status(HttpStatus.NOT_FOUND).json(response(null, ErrorCode.POST_NOT_FOUND, null));
-      } else if (queryParameters.owner === req.body.jwt.id) {
-        // posts found and owner is the current user
-        return res.status(HttpStatus.OK).json(response(posts, null, null));
-      }
-      // extract owner IDs
-      const ownerIDs: string[] = posts.map((post: IPost | any) => {
-        return post.owner._id.toString();
-      });
-
-      // check for blocked relationships or private posts
-      UserRelationship.find({
-        $or: [
-          { primaryUserId: req.body.jwt.id, secondaryUserId: { $in: ownerIDs } },
-          { primaryUserId: { $in: ownerIDs }, secondaryUserId: req.body.jwt.id },
-        ],
-      })
-        .lean()
-        .exec()
-        .then((userRelationships: IUserRelationship[] | any) => {
-          // remove posts that are blocked or private
-          posts = posts.filter((post: IPost | any) => {
-            for (let i = 0; i < userRelationships.length; i++) {
-              if (
-                post.owner.private === true &&
-                userRelationships[i].secondaryUserId.toString() === post.owner._id.toString() &&
-                userRelationships[i].following === true
-              ) {
-                return true;
-              } else if (
-                post.owner.private === false &&
-                post.owner._id.toString() !== req.body.jwt.id &&
-                userRelationships[i].blocked === true &&
-                (userRelationships[i].primaryUserId.toString() === post.owner._id.toString() ||
-                  userRelationships[i].secondaryUserId.toString() === post.owner._id.toString())
-              ) {
-                return false;
-              }
-            }
-            return true;
-          });
-
-          // return filtered posts
-          return res.status(HttpStatus.OK).json(response(posts, null, null));
-        })
-        .catch((userRelationshipErr: MongooseError) => {
-          // error finding user relationship
-          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, userRelationshipErr.message, userRelationshipErr.stack));
-          return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, userRelationshipErr.message, null));
-        });
-    })
-    .catch((postsErr: MongooseError) => {
-      // error finding the posts
-      Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Query: ${queryParameters}.`, postsErr));
-      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, postsErr.message, null));
-    });
+    // return OK response
+    return res.status(HttpStatus.OK).json(
+      response(
+        postResponsesDomain.map((post: PostTypes.PopulatedPostResponseDomain) => {
+          return postMapper.populatedPostResponseDomainToDto(post);
+        }),
+        null,
+        null,
+      ),
+    );
+  } catch (err: unknown) {
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+  }
 };
 
 //--------
 // GET '/p/liked?filter=filter&location=location'
 //--------
-export const getLikedPosts = (req: Request, res: Response) => {
-  // extract the query parameters
-  const queryParameters: any = {
-    path: 'postId',
-    match: {},
-  };
-  (req.query.filter as string) ? (queryParameters.match.tags = { $in: (req.query.filter as string).split(' ') }) : {};
-  (req.query.location as string) ? (queryParameters.match.location = (req.query.location as string).toUpperCase()) : {};
-  if (Object.keys(queryParameters.match).length === 0) delete queryParameters.match;
+export const getLikedPosts = async (req: Request, res: Response) => {
+  try {
+    // get all filtered liked posts
+    const postResponsesDomain: PostTypes.PopulatedPostResponseDomain[] = await postService.getAllLikedPostsByFilters(
+      postMapper.postRequestDtoToDomain({
+        tags: req.query.filter !== undefined ? (req.query.filter as string).split(' ') : undefined,
+        taggedUsers: req.query.taggedUsers !== undefined ? (req.query.taggedUsers as string).split(' ') : undefined,
+        location: req.query.location !== undefined ? (req.query.location as string).toUpperCase() : undefined,
+      }),
+      req.body.jwt.id,
+    );
 
-  // get the liked posts for the current user with filters
-  LikedPost.find({ likedById: req.body.jwt.id })
-    .populate(queryParameters)
-    .lean()
-    .exec()
-    .then((posts: ILikedPost[] | any) => {
-      // extract the post documents
-      posts = posts
-        .map((post: ILikedPost) => {
-          return post.postId;
-        })
-        .filter(Boolean);
-      return res.status(HttpStatus.OK).json(response(posts, null, null));
-    })
-    .catch((err: MongooseError) => {
-      // error finding the liked posts
-      Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `User ID: ${req.body.jwt.id}.`, err));
-      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err.message, null));
-    });
+    // return OK response
+    return res.status(HttpStatus.OK).json(
+      response(
+        postResponsesDomain.map((post: PostTypes.PopulatedPostResponseDomain) => {
+          return postMapper.populatedPostResponseDomainToDto(post);
+        }),
+        null,
+        null,
+      ),
+    );
+  } catch (err: unknown) {
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+  }
 };
 
 //--------
 // GET '/p/saved?filter=filter&location=location'
 //--------
-export const getSavedPosts = (req: Request, res: Response) => {
-  // extract the query parameters
-  const queryParameters: any = {
-    path: 'postId',
-    match: {},
-  };
-  (req.query.filter as string) ? (queryParameters.match.tags = { $in: (req.query.filter as string).split(' ') }) : {};
-  (req.query.location as string) ? (queryParameters.match.location = (req.query.location as string).toUpperCase()) : {};
-  if (Object.keys(queryParameters.match).length === 0) delete queryParameters.match;
+export const getSavedPosts = async (req: Request, res: Response) => {
+  try {
+    // get all filtered liked posts
+    const postResponsesDomain: PostTypes.PopulatedPostResponseDomain[] = await postService.getAllSavedPostsByFilters(
+      postMapper.postRequestDtoToDomain({
+        tags: req.query.filter !== undefined ? (req.query.filter as string).split(' ') : undefined,
+        taggedUsers: req.query.taggedUsers !== undefined ? (req.query.taggedUsers as string).split(' ') : undefined,
+        location: req.query.location !== undefined ? (req.query.location as string).toUpperCase() : undefined,
+      }),
+      req.body.jwt.id,
+    );
 
-  // get the saved posts for the current user with filters
-  SavedPost.find({ savedById: req.body.jwt.id })
-    .populate(queryParameters)
-    .lean()
-    .exec()
-    .then((posts: ISavedPost[] | any) => {
-      // extract the post documents
-      posts = posts
-        .map((post: ISavedPost) => {
-          return post.postId;
-        })
-        .filter(Boolean);
-      return res.status(HttpStatus.OK).json(response(posts, null, null));
-    })
-    .catch((err: MongooseError) => {
-      // error finding the liked posts
-      Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `User ID: ${req.body.jwt.id}.`, err));
-      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err.message, null));
-    });
+    // return OK response
+    return res.status(HttpStatus.OK).json(
+      response(
+        postResponsesDomain.map((post: PostTypes.PopulatedPostResponseDomain) => {
+          return postMapper.populatedPostResponseDomainToDto(post);
+        }),
+        null,
+        null,
+      ),
+    );
+  } catch (err: unknown) {
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+  }
 };
 
 //--------
 // POST '/:id/like'
 //--------
-export const likePost = (req: Request, res: Response) => {
-  Post.findById(req.params.id)
-    .lean()
-    .exec()
-    .then(async (post: IPost | any) => {
-      if (post === null) {
-        // post not found
-        Logger.error(createLog(ErrorCode.POST_NOT_FOUND, `Post ID: ${req.params.id}.`, null));
-        return res.status(HttpStatus.NOT_FOUND).json(response(null, ErrorCode.POST_NOT_FOUND, null));
-      }
+export const likePost = async (req: Request, res: Response) => {
+  try {
+    // get post by id
+    const postResponseDomain: PostTypes.PostResponseDomain = await postService.getPostById(req.params.id as string);
 
-      // else, find the user relationship between the current user and the owner of the post
-      try {
-        const blockedRelationship = await checkForBlockedRelationship(post.owner, req.body.jwt.id);
-        if (blockedRelationship === true) {
-          // user relationship not found or is blocked
-          Logger.error(createLog(ErrorCode.BLOCKED_ERROR, `Post ID: ${req.params.id}.`, null));
-          return res.status(HttpStatus.FORBIDDEN).json(response(null, ErrorCode.BLOCKED_ERROR, null));
-        }
+    // like the post
+    const likedPostResponseDomain: PostTypes.LikedPostResponseDomain = await postService.likePost(
+      postMapper.createLikedPostRequestDtoToDomain({
+        postId: postResponseDomain._id,
+        likedById: req.body.jwt.id,
+      }),
+      postResponseDomain,
+    );
 
-        // create likedPost document
-        LikedPost.findOneAndUpdate(
-          { postId: post._id, likedById: req.body.jwt.id },
-          { $set: { postId: post._id, likedById: req.body.jwt.id } },
-          { upsert: true, new: true, runValidators: true },
-        )
-          .lean()
-          .exec()
-          .then((likedPost: ILikedPost | any) => {
-            return res.status(HttpStatus.OK).json(response(likedPost, null, null));
-          })
-          .catch((likedPostErr: MongooseError) => {
-            // error creating the liked post document
-            Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Post Owner: ${post.owner}.`, likedPostErr));
-            return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, likedPostErr.message, null));
-          });
-      } catch (userRelationshipErr: unknown | MongooseError) {
-        // error finding the user relationship
-        return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, userRelationshipErr, null));
-      }
-    })
-    .catch((userErr: MongooseError) => {
-      // error finding the post
-      Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Post ID: ${req.params.id}.`, userErr));
-      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, userErr.message, null));
-    });
+    // return OK response
+    return res
+      .status(HttpStatus.OK)
+      .json(response(postMapper.likedPostResponseDomainToDto(likedPostResponseDomain), null, null));
+  } catch (err: unknown) {
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+  }
 };
 
 //--------
 // DELETE '/:id/unlike'
 //--------
-export const unlikePost = (req: Request, res: Response) => {
-  LikedPost.findOneAndDelete({ postId: req.params._id, likedById: req.body.jwt.id })
-    .lean()
-    .exec()
-    .then((likedPost: ILikedPost | any) => {
-      return res.status(HttpStatus.OK).json(response(likedPost, null, null));
-    })
-    .catch((likedPostErr: MongooseError) => {
-      // error deleting the liked post document
-      Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Post ID: ${req.params.id}.`, likedPostErr));
-      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, likedPostErr.message, null));
-    });
+export const unlikePost = async (req: Request, res: Response) => {
+  try {
+    // unlike the post
+    const postResponseDomain: PostTypes.LikedPostResponseDomain = await postService.unlikePost(
+      postMapper.unlikePostRequestDtoToDomain({ postId: req.params.id as string, likedById: req.body.jwt.id }),
+    );
+
+    // return OK response
+    return res
+      .status(HttpStatus.OK)
+      .json(response(postMapper.likedPostResponseDomainToDto(postResponseDomain), null, null));
+  } catch (err: unknown) {
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+  }
 };
 
 //--------
 // POST '/:id/save'
 //--------
-export const savePost = (req: Request, res: Response) => {
-  Post.findById(req.params.id)
-    .lean()
-    .exec()
-    .then(async (post: IPost | any) => {
-      if (post === null) {
-        // post not found
-        Logger.error(createLog(ErrorCode.POST_NOT_FOUND, `Post ID: ${req.params.id}.`, null));
-        return res.status(HttpStatus.NOT_FOUND).json(response(null, ErrorCode.POST_NOT_FOUND, null));
-      }
+export const savePost = async (req: Request, res: Response) => {
+  try {
+    // get post by id
+    const postResponseDomain: PostTypes.PostResponseDomain = await postService.getPostById(req.params.id as string);
 
-      // else, find the user relationship between the current user and the owner of the post
-      try {
-        const blockedRelationship = await checkForBlockedRelationship(post.owner, req.body.jwt.id);
-        if (blockedRelationship === true) {
-          // user relationship not found or is blocked
-          Logger.error(createLog(ErrorCode.BLOCKED_ERROR, `Post ID: ${req.params.id}.`, null));
-          return res.status(HttpStatus.FORBIDDEN).json(response(null, ErrorCode.BLOCKED_ERROR, null));
-        }
+    // like the post
+    const savedPostResponseDomain: PostTypes.SavedPostResponseDomain = await postService.savePost(
+      postMapper.createSavedPostRequestDtoToDomain({
+        postId: postResponseDomain._id,
+        savedById: req.body.jwt.id,
+      }),
+      postResponseDomain,
+    );
 
-        // create savedPost document
-        SavedPost.findOneAndUpdate(
-          { postId: post._id, savedById: req.body.jwt.id },
-          { $set: { postId: post._id, savedById: req.body.jwt.id } },
-          { upsert: true, new: true, runValidators: true },
-        )
-          .lean()
-          .exec()
-          .then((savedPost: ISavedPost | any) => {
-            return res.status(HttpStatus.OK).json(response(savedPost, null, null));
-          })
-          .catch((savedPostErr: MongooseError) => {
-            // error creating the saved post document
-            Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Post Owner: ${post.owner}.`, savedPostErr));
-            return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, savedPostErr.message, null));
-          });
-      } catch (userRelationshipErr: unknown | MongooseError) {
-        // error finding the user relationship
-        return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, userRelationshipErr, null));
-      }
-    })
-    .catch((userErr: MongooseError) => {
-      // error finding the post
-      Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Post ID: ${req.params.id}.`, userErr));
-      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, userErr.message, null));
-    });
+    // return OK response
+    return res
+      .status(HttpStatus.OK)
+      .json(response(postMapper.savedPostResponseDomainToDto(savedPostResponseDomain), null, null));
+  } catch (err: unknown) {
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+  }
 };
 
 //--------
 // DELETE '/:id/unsave'
 //--------
-export const unsavePost = (req: Request, res: Response) => {
-  SavedPost.findOneAndDelete({ postId: req.params.id, savedById: req.body.jwt.id })
-    .lean()
-    .exec()
-    .then((savedPost: ISavedPost | any) => {
-      return res.status(HttpStatus.OK).json(response(savedPost, null, null));
-    })
-    .catch((savedPostErr: MongooseError) => {
-      // error deleting the saved post document
-      Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Post ID: ${req.params.id}.`, savedPostErr));
-      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, savedPostErr.message, null));
-    });
+export const unsavePost = async (req: Request, res: Response) => {
+  try {
+    // unsave the post
+    const postResponseDomain: PostTypes.SavedPostResponseDomain = await postService.unsavePost(
+      postMapper.unsavePostRequestDtoToDomain({ postId: req.params.id as string, savedById: req.body.jwt.id }),
+    );
+
+    // return OK response
+    return res
+      .status(HttpStatus.OK)
+      .json(response(postMapper.savedPostResponseDomainToDto(postResponseDomain), null, null));
+  } catch (err: unknown) {
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+  }
 };
 
 //--------
 // POST '/:id/report'
 //--------
-export const reportPost = (req: Request, res: Response) => {
-  Post.findById(req.params.id)
-    .lean()
-    .exec()
-    .then(async (post: IPost | any) => {
-      if (post === null) {
-        // post not found
-        Logger.error(createLog(ErrorCode.POST_NOT_FOUND, `Post ID: ${req.params.id}.`, null));
-        return res.status(HttpStatus.NOT_FOUND).json(response(null, ErrorCode.POST_NOT_FOUND, null));
-      }
+export const reportPost = async (req: Request, res: Response) => {
+  try {
+    // get post by id
+    const postResponseDomain: PostTypes.PostResponseDomain = await postService.getPostById(req.params.id as string);
 
-      // else, find the user relationship between the current user and the owner of the post
-      try {
-        const blockedRelationship = await checkForBlockedRelationship(post.owner, req.body.jwt.id);
-        if (blockedRelationship === true) {
-          // user relationship not found or is blocked
-          Logger.error(createLog(ErrorCode.BLOCKED_ERROR, `Post ID: ${req.params.id}.`, null));
-          return res.status(HttpStatus.FORBIDDEN).json(response(null, ErrorCode.BLOCKED_ERROR, null));
-        }
+    // report the post
+    const reportedPostResponseDomain: PostTypes.ReportedPostResponseDomain = await postService.reportPost(
+      postMapper.createReportedPostRequestDtoToDomain({
+        postId: postResponseDomain._id,
+        reportedById: req.body.jwt.id,
+      }),
+      postResponseDomain,
+    );
 
-        // create reportedPost document
-        ReportedPost.findOneAndUpdate(
-          { postId: post._id, reportedById: req.body.jwt.id },
-          { postId: post._id, reportedById: req.body.jwt.id },
-          { upsert: true, new: true, runValidators: true },
-        )
-          .lean()
-          .exec()
-          .then((reportedPost: IReportedPost | unknown) => {
-            return res.status(HttpStatus.OK).json(response(reportedPost, null, null));
-          })
-          .catch((reportedPostErr: MongooseError) => {
-            // error creating the reported post document
-            Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Post Owner: ${post.owner}.`, reportedPostErr));
-            return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, reportedPostErr.message, null));
-          });
-      } catch (userRelationshipErr: unknown | MongooseError) {
-        // error finding the user relationship
-        return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, userRelationshipErr, null));
-      }
-    })
-    .catch((userErr: MongooseError) => {
-      // error finding the post
-      Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Post ID: ${req.params.id}.`, userErr));
-      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, userErr.message, null));
-    });
+    // return OK response
+    return res
+      .status(HttpStatus.OK)
+      .json(response(postMapper.reportedPostResponseDomainToDto(reportedPostResponseDomain), null, null));
+  } catch (err: unknown) {
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+  }
 };
 
 //--------
 // DELETE '/:id/delete'
 //--------
-export const deletePost = (req: Request, res: Response) => {
-  // check if post exists and is owned by the user
-  Post.findOneAndDelete({ _id: req.params.id, owner: req.body.jwt.id })
-    .lean()
-    .exec()
-    .then(async (post: IPost | any) => {
-      if (post === undefined) {
-        // post not found
-        return res.status(HttpStatus.NOT_FOUND).json(response(null, HttpStatus.NOT_FOUND, null));
-      }
+export const deletePost = async (req: Request, res: Response) => {
+  try {
+    // make sure the post owner is the current user
+    const postDomain: PostTypes.PostResponseDomain = await postService.getPostById(req.params.id as string);
+    if (postDomain.owner.toString() !== (req as Request & { jwt: { id: string } }).jwt.id) {
+      Logger.error(
+        createLog(
+          ErrorCode.UNAUTHORIZED_ERROR,
+          `Post Owner: ${postDomain.owner} Requester ID: ${req.body.jwt.id}`,
+          null,
+        ),
+      );
+      return res.status(HttpStatus.UNAUTHORIZED).json(response(null, 'Unauthorized.', null));
+    }
 
-      // delete all interactions with the post
-      const numLikedPostDocumentsDeleted = await LikedPost.deleteMany({ postId: post._id }).exec();
-      const numSavedPostDocumentsDeleted = await SavedPost.deleteMany({ postId: post._id }).exec();
-      const numReportedPostDocumentsDeleted = await ReportedPost.deleteMany({ postId: post._id }).exec();
+    // delete post, liked post, saved post, and reported post documents
+    const deletedPostResponseDomain: PostTypes.DeletedPostResponseDomain = await postService.deletePost(
+      req.params.id as string,
+    );
 
-      // extract post Key for S3
-      const postKey: string = post.media.split('/').pop();
+    // extract post media keys
+    const postKeys: string[] = [
+      deletedPostResponseDomain.deletedPost.mediaKey + '-50',
+      deletedPostResponseDomain.deletedPost.mediaKey + '-250',
+      deletedPostResponseDomain.deletedPost.mediaKey + '-500',
+      deletedPostResponseDomain.deletedPost.mediaKey + '-1000',
+    ];
 
-      // delete the post from AWS
-      AWS.config.update({
-        region: AWS_REGION,
-        accessKeyId: process.env.AWS_ACCESS_KEY_ID as string,
-        secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY as string,
-      });
-      const s3 = new AWS.S3();
-      const params: AWS.S3.DeleteObjectsRequest = {
-        Bucket: AWS_POSTS_BUCKET,
-        Delete: {
-          Objects: [
-            { Key: postKey },
-            { Key: postKey.replace('-50', '-250') },
-            { Key: postKey.replace('-50', '-500') },
-            { Key: postKey.replace('-50', '-1000') },
-          ],
-        },
-      };
-
-      s3.deleteObjects(params)
-        .promise()
-        .then((deletedPostsResponse) => {
-          // post deleted
-          return res.status(HttpStatus.OK).json(
-            response(
-              {
-                deletedPostsResponse,
-                numLikedPostDocumentsDeleted,
-                numSavedPostDocumentsDeleted,
-                numReportedPostDocumentsDeleted,
-              },
-              null,
-              null,
-            ),
-          );
-        })
-        .catch((S3DeletingErr: unknown) => {
-          // error deleting the post in S3
-          Logger.error(createLog(ErrorCode.AWS_ERROR, `Post: ${postKey}.`, S3DeletingErr));
-          return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, S3DeletingErr, null));
-        });
-    })
-    .catch((userErr: MongooseError) => {
-      // eror finding the post
-      Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Owner: ${req.body.jwt.id}.`, userErr));
-      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, userErr.message, null));
+    // configure s3 client
+    AWS.config.update({
+      region: AWS_REGION,
+      accessKeyId: process.env.AWS_ACCESS_KEY_ID as string,
+      secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY as string,
     });
+
+    const s3 = new AWS.S3();
+    const params: AWS.S3.DeleteObjectsRequest = {
+      Bucket: AWS_S3_BUCKET,
+      Delete: {
+        Objects: [
+          { Key: 'posts/' + postKeys[0] },
+          { Key: 'posts/' + postKeys[1] },
+          { Key: 'posts/' + postKeys[2] },
+          { Key: 'posts/' + postKeys[3] },
+        ],
+      },
+    };
+
+    // delete objects from S3 and CloudFront concurrently
+    const deletedPostResponse: Promise<void | PromiseResult<AWS.S3.DeleteObjectsOutput, AWS.AWSError>> = s3
+      .deleteObjects(params)
+      .promise()
+      .catch((S3DeletingErr: unknown) => {
+        // error deleting the post in S3
+        Logger.error(
+          createLog(ErrorCode.AWS_ERROR, `Post: ${deletedPostResponseDomain.deletedPost.mediaKey}.`, S3DeletingErr),
+        );
+      });
+    const cloudFrontResponse: Promise<void | AWS.CloudFront.CreateInvalidationResult> = cloudFrontService
+      .invalidateFiles(
+        process.env.AWS_CLOUDFRONT_DIST_ID as string,
+        postKeys.map((key: string) => '/posts/' + key),
+      )
+      .catch((cloudFrontErr: unknown) => {
+        // error deleting the post in CloudFront
+        Logger.error(
+          createLog(ErrorCode.AWS_ERROR, `Post: ${deletedPostResponseDomain.deletedPost.mediaKey}.`, cloudFrontErr),
+        );
+      });
+
+    // wait for both promises to resolve
+    Promise.all([deletedPostResponse, cloudFrontResponse]).then(
+      (
+        values: [
+          void | PromiseResult<AWS.S3.DeleteObjectsOutput, AWS.AWSError>,
+          void | AWS.CloudFront.CreateInvalidationResult,
+        ],
+      ) => {
+        // return OK response
+        return res.status(HttpStatus.OK).json(
+          response(
+            {
+              deletedPostResponseDomain,
+              values,
+            },
+            null,
+            null,
+          ),
+        );
+      },
+    );
+  } catch (err: unknown) {
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+  }
 };

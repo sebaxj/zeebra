@@ -1,32 +1,51 @@
 // import packages
 import dotenv from 'dotenv';
 dotenv.config();
-import express from 'express';
+import express, { Request, Response } from 'express';
 import mongoose, { MongooseError } from 'mongoose';
 import bodyParser from 'body-parser';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import morganMiddleware from './middleware/morgan.middleware';
-import { Logger } from './utils/logger';
+import { createLog, Logger } from './utils/logger';
+import helment from 'helmet';
+import hpp from 'hpp';
+// import csurf from 'csurf';
+import tooBusy from 'toobusy-js';
+import { ErrorCode, HttpStatus, MONGO_CONN_TIMEOUT } from './utils/constants';
+import { response } from './types/responseDto.interface';
 
 // Express instance: 'app'
 export const app = express();
 
 // body parser to parse requests and responses
 // parse requests of content-type - application/x-www-form-urlencoded
-app.use(bodyParser.urlencoded({ extended: true }));
+app.use(bodyParser.urlencoded({ extended: true, limit: '1mb' }));
 // parse requests of content-type - application/json
-app.use(express.json());
-
-// use morgan to log requests
-app.use(morganMiddleware);
+app.use(express.json({ limit: '1kb' }));
 
 // use cookie-parser to parse cookies
 app.use(cookieParser());
 
+// secure HTTP headers
+app.use(helment());
+
+// prevent HTTP parameter pollution
+app.use(hpp());
+
+// TODO: enable this
+// use csurf to protect against CSFR attacks
+// app.use(csurf({ cookie: { httpOnly: true, sameSite: 'strict', secure: true } }));
+
+// use morgan to log requests
+app.use(morganMiddleware);
+
+// reduce fingerprinting
+app.disable('x-powered-by');
+
 // cors options and initialization
 const corsOptions = {
-  origin: 'http://localhost:8080',
+  origin: process.env.BASE_URL,
 };
 app.use(cors(corsOptions));
 
@@ -34,19 +53,30 @@ app.use(cors(corsOptions));
 import indexRoutes from './routes/index.routes';
 import userRoutes from './routes/user.routes';
 import postRoutes from './routes/posts.routes';
-import commentRoutes from './routes/comment.routes';
+import waitlistRoutes from './routes/waitlist.routes';
+// import commentRoutes from './routes/comment.routes';
+
+// middleware which blocks requests when we're too busy
+app.use(function (req: Request, res: Response, next) {
+  if (tooBusy()) {
+    Logger.error(createLog(ErrorCode.SERVER_UNAVAILABLE, req.body, null));
+    return res.status(HttpStatus.SERVER_UNAVAILABLE).json(response(null, ErrorCode.SERVER_UNAVAILABLE, null));
+  } else {
+    next();
+  }
+});
 
 // send fetch requests to the router
 app.use('/', indexRoutes);
-app.use('/filter', indexRoutes);
 app.use('/user', userRoutes);
 app.use('/p', postRoutes);
-app.use('/comment', commentRoutes);
+app.use('/waitlist', waitlistRoutes);
+// app.use('/comment', commentRoutes);
 
 // create mongoose connection to MongoDB
 mongoose
   .connect(process.env.MONGO_CONN_URL as string, {
-    connectTimeoutMS: 3000, // timeout after 3 seconds
+    connectTimeoutMS: MONGO_CONN_TIMEOUT, // timeout after 3 seconds
   })
   .then(() => {
     // check for successful connection to db

@@ -7,16 +7,14 @@ import { userAuthenticator } from '../middleware/user.auth';
 const router = Router();
 
 //--------
-// Temp route to return a healthy response
+// Base Healthcheck route
 //--------
-router.get('/', (req: any, res: any) => {
-  return res.status(200).send('Healthy');
-});
+router.get('/', indexController.healthCheck);
 
 //--------
-// GET '/?filter=filter&location=location&scope=scope'
+// GET '/feed?filter=filter&location=location&scope=scope'
 //--------
-router.get('/tmp', [userAuthenticator], indexController.getFeed);
+router.get('/feed', [userAuthenticator], indexController.getFeed);
 
 // export to make importable by 'app.ts'
 export default router;
