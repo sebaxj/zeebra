@@ -45,7 +45,7 @@ app.disable('x-powered-by');
 
 // cors options and initialization
 const corsOptions = {
-  origin: process.env.BASE_URL,
+  origin: '*',
 };
 app.use(cors(corsOptions));
 
