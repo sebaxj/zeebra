@@ -76,7 +76,7 @@ export const updatePost = async (req: Request, res: Response) => {
       req.params.id as string,
       postMapper.updatePostRequestDtoToDomain({
         location: req.body.location,
-        caption: req.body.location,
+        caption: req.body.caption,
         tags: req.body.tags,
         taggedUsers: req.body.taggedUsers,
       }),

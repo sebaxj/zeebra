@@ -143,7 +143,7 @@ export class PostService {
         })
         .catch((err: MongooseError) => {
           // error retrieving posts
-          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, postRequestDomain.toString(), err.message));
+          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Post Request Domain: ${postRequestDomain}`, err.message));
           return reject(err);
         });
     });
@@ -165,9 +165,7 @@ export class PostService {
         .exec()
         .then((posts: IPost[] | any) => {
           if (posts === null) {
-            Logger.error(
-              createLog(ErrorCode.POST_NOT_FOUND, `postRequestDomain: ${postRequestDomain.toString()}.`, null),
-            );
+            Logger.error(createLog(ErrorCode.POST_NOT_FOUND, `Post Request Domain: ${postRequestDomain}`, null));
             return reject(ErrorCode.POST_NOT_FOUND);
           }
           return resolve(
@@ -178,8 +176,8 @@ export class PostService {
         })
         .catch((err: MongooseError) => {
           // error retrieving posts
-          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, postRequestDomain.toString(), err.message));
-          return reject(err);
+          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Post Request Domain: ${postRequestDomain}`, err.message));
+          return resolve([]);
         });
     });
   }
@@ -196,8 +194,7 @@ export class PostService {
   ): Promise<PostTypes.PopulatedPostResponseDomain[]> {
     return new Promise((resolve, reject) => {
       SavedPost.find({ savedById: requestingId })
-        .populate({ path: 'postId', match: postRequestDomain })
-        .populate('owner', 'private')
+        .populate({ path: 'postId', match: postRequestDomain, populate: { path: 'owner', select: 'private' } })
         .sort({ createdAt: -1 })
         .lean()
         .exec()
@@ -220,8 +217,8 @@ export class PostService {
         })
         .catch((err: MongooseError) => {
           // error retrieving posts
-          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, postRequestDomain.toString(), err.message));
-          return reject(err);
+          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Requesting ID: ${requestingId}`, err.message));
+          return resolve([]);
         });
     });
   }
@@ -238,8 +235,7 @@ export class PostService {
   ): Promise<PostTypes.PopulatedPostResponseDomain[]> {
     return new Promise((resolve, reject) => {
       LikedPost.find({ likedById: requestingId })
-        .populate({ path: 'postId', match: postRequestDomain })
-        .populate('owner', 'private')
+        .populate({ path: 'postId', match: postRequestDomain, populate: { path: 'owner', select: 'private' } })
         .sort({ createdAt: -1 })
         .lean()
         .exec()
@@ -262,8 +258,8 @@ export class PostService {
         })
         .catch((err: MongooseError) => {
           // error retrieving posts
-          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, postRequestDomain.toString(), err.message));
-          return reject(err);
+          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Requesting ID: ${requestingId}`, err.message));
+          return resolve([]);
         });
     });
   }
@@ -353,7 +349,7 @@ export class PostService {
           return resolve(this.postMapper.IPostToPostResponseDomain(updatedPost as IPost));
         })
         .catch((err: MongooseError) => {
-          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Post ID: ${postId}.`, err));
+          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Post ID: ${postId}.`, err.message));
           return reject(err);
         });
     });
@@ -379,7 +375,9 @@ export class PostService {
           return resolve(this.postMapper.ILikedPostToLikedPostResponseDomain(likedPostDocument));
         })
         .catch((err: MongooseError) => {
-          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, createLikedPostRequestDomain.toString(), err));
+          Logger.error(
+            createLog(ErrorCode.MONGOOSE_ERROR, `Liked By ID: ${createLikedPostRequestDomain.likedById}`, err.message),
+          );
           return reject(err);
         });
     });
@@ -416,7 +414,7 @@ export class PostService {
             createLog(
               ErrorCode.MONGOOSE_ERROR,
               `Post ID: ${unlikePostRequestDomain.postId} Liked By: ${unlikePostRequestDomain.likedById}`,
-              err,
+              err.message,
             ),
           );
           return reject(err);
@@ -444,7 +442,9 @@ export class PostService {
           return resolve(this.postMapper.ISavedPostToSavedPostResponseDomain(savedPostDocument));
         })
         .catch((err: MongooseError) => {
-          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, createSavedPostRequestDomain.toString(), err));
+          Logger.error(
+            createLog(ErrorCode.MONGOOSE_ERROR, `Saved By ID: ${createSavedPostRequestDomain.savedById}`, err.message),
+          );
           return reject(err);
         });
     });
@@ -484,7 +484,7 @@ export class PostService {
             createLog(
               ErrorCode.MONGOOSE_ERROR,
               `Post ID: ${unsavePostRequestDomain.postId} Saved By: ${unsavePostRequestDomain.savedById}`,
-              err,
+              err.message,
             ),
           );
           return reject(err);
@@ -512,7 +512,13 @@ export class PostService {
           return resolve(this.postMapper.IReportedPostToReportedPostResponseDomain(reportedPostDocument));
         })
         .catch((err: MongooseError) => {
-          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, createReportedPostRequestDomain.toString(), err));
+          Logger.error(
+            createLog(
+              ErrorCode.MONGOOSE_ERROR,
+              `Reported By ID: ${createReportedPostRequestDomain.reportedById}`,
+              err.message,
+            ),
+          );
           return reject(err);
         });
     });
@@ -536,7 +542,7 @@ export class PostService {
           return resolve(this.postMapper.IPostToPostResponseDomain(post as IPost));
         })
         .catch((err: MongooseError) => {
-          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Post ID: ${postId}.`, err));
+          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Post ID: ${postId}.`, err.message));
           return reject(err);
         });
     });
@@ -592,8 +598,10 @@ export class PostService {
         })
         .catch((err: MongooseError) => {
           // error creating post
-          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, createPostRequestDomain.toString(), err.message));
-          return reject(err);
+          Logger.error(
+            createLog(ErrorCode.MONGOOSE_ERROR, `Post Owner ID: ${createPostRequestDomain.owner}`, err.message),
+          );
+          return reject(err.name);
         });
     });
   }
@@ -632,11 +640,11 @@ export class PostService {
         this.deleteAllSavedPostsByOwnerFromDatabase(owner),
       ])
         .then((deleteResults: object[]) => {
-          resolve(deleteResults);
+          return resolve(deleteResults);
         })
         .catch((err: MongooseError) => {
           // error deleting the posts
-          reject(err);
+          return reject(err.name);
         });
     });
   }
@@ -652,7 +660,7 @@ export class PostService {
     userId: string,
   ): Promise<PostTypes.PopulatedPostResponseDomain[]> {
     return new Promise((resolve, reject) => {
-      if (this.userService == undefined) reject('userService is undefined');
+      if (this.userService == undefined) return reject('userService is undefined');
       const postResponseDomains: Promise<PostTypes.PopulatedPostResponseDomain[]> =
         this.getAllPostsByFiltersFromDatabaseAndPopulate(postRequestDomain);
       const userRelationshipDomains: Promise<UserTypes.UserRelationshipResponseDomain[]> =
@@ -675,11 +683,11 @@ export class PostService {
               return userRelationship ? false : true;
             },
           );
-          resolve(populatedPostsResponseDomain);
+          return resolve(populatedPostsResponseDomain);
         })
         .catch((err: MongooseError) => {
           // error retrieving the posts or user relationships
-          reject(err);
+          return reject(err.name);
         });
     });
   }
@@ -695,7 +703,7 @@ export class PostService {
     userId: string,
   ): Promise<PostTypes.PopulatedPostResponseDomain[]> {
     return new Promise((resolve, reject) => {
-      if (this.userService == undefined) reject('userService is undefined');
+      if (this.userService == undefined) return reject('userService is undefined');
       const postResponseDomains: Promise<PostTypes.PopulatedPostResponseDomain[]> =
         this.getAllLikedPostsByFiltersFromDatabaseAndPopulate(postRequestDomain, userId);
       const userRelationshipDomains: Promise<UserTypes.UserRelationshipResponseDomain[]> =
@@ -718,11 +726,11 @@ export class PostService {
               return userRelationship ? false : true;
             },
           );
-          resolve(populatedPostsResponseDomain);
+          return resolve(populatedPostsResponseDomain);
         })
         .catch((err: MongooseError) => {
           // error retrieving the posts or user relationships
-          reject(err);
+          return reject(err.name);
         });
     });
   }
@@ -738,7 +746,7 @@ export class PostService {
     userId: string,
   ): Promise<PostTypes.PopulatedPostResponseDomain[]> {
     return new Promise((resolve, reject) => {
-      if (this.userService == undefined) reject('userService is undefined');
+      if (this.userService == undefined) return reject('userService is undefined');
       const postResponseDomains: Promise<PostTypes.PopulatedPostResponseDomain[]> =
         this.getAllSavedPostsByFiltersFromDatabaseAndPopulate(postRequestDomain, userId);
       const userRelationshipDomains: Promise<UserTypes.UserRelationshipResponseDomain[]> =
@@ -761,11 +769,11 @@ export class PostService {
               return userRelationship ? false : true;
             },
           );
-          resolve(populatedPostsResponseDomain);
+          return resolve(populatedPostsResponseDomain);
         })
         .catch((err: MongooseError) => {
           // error retrieving the posts or user relationships
-          reject(err);
+          return reject(err.name);
         });
     });
   }
@@ -781,21 +789,22 @@ export class PostService {
     postResponseDomain: PostTypes.PostResponseDomain,
   ): Promise<PostTypes.LikedPostResponseDomain> {
     return new Promise((resolve, reject) => {
+      if (this.userService == undefined) return reject('userService is undefined');
       this.userService!.checkBlockedOrPrivateUser(createLikedPostRequestDomain.likedById, postResponseDomain.owner)
         .then((userRelationshipExists: boolean) => {
           if (userRelationshipExists) {
-            reject(`${ErrorCode.BLOCKED_USER} or ${ErrorCode.USER_PRIVATE}`);
+            return reject(`${ErrorCode.BLOCKED_USER} or ${ErrorCode.USER_PRIVATE}`);
           }
 
           // create liked post document
           this.createLikedPostInDatabase(createLikedPostRequestDomain).then(
             (likedPostResponseDomain: PostTypes.LikedPostResponseDomain) => {
-              resolve(likedPostResponseDomain);
+              return resolve(likedPostResponseDomain);
             },
           );
         })
         .catch((err: MongooseError) => {
-          reject(err);
+          return reject(err.name);
         });
     });
   }
@@ -809,12 +818,13 @@ export class PostService {
     unlikePostRequestDomain: PostTypes.UnlikePostRequestDomain,
   ): Promise<PostTypes.LikedPostResponseDomain> {
     return new Promise((resolve, reject) => {
+      if (this.userService == undefined) return reject('userService is undefined');
       this.deleteLikedPostInDatabase(unlikePostRequestDomain)
         .then((likedPostResponseDomain: PostTypes.LikedPostResponseDomain) => {
-          resolve(likedPostResponseDomain);
+          return resolve(likedPostResponseDomain);
         })
         .catch((err: MongooseError | string) => {
-          reject(err);
+          return reject(err);
         });
     });
   }
@@ -830,6 +840,7 @@ export class PostService {
     postResponseDomain: PostTypes.PostResponseDomain,
   ): Promise<PostTypes.SavedPostResponseDomain> {
     return new Promise((resolve, reject) => {
+      if (this.userService == undefined) return reject('userService is undefined');
       this.userService!.checkBlockedOrPrivateUser(createSavedPostDomain.savedById, postResponseDomain.owner)
         .then((userRelationshipExists: boolean) => {
           if (userRelationshipExists) {
@@ -844,7 +855,7 @@ export class PostService {
           );
         })
         .catch((err: MongooseError) => {
-          reject(err);
+          reject(err.name);
         });
     });
   }
@@ -879,6 +890,7 @@ export class PostService {
     postResponseDomain: PostTypes.PostResponseDomain,
   ): Promise<PostTypes.ReportedPostResponseDomain> {
     return new Promise((resolve, reject) => {
+      if (this.userService == undefined) return reject('userService is undefined');
       this.userService!.checkBlockedOrPrivateUser(
         createReportedPostRequestDomain.reportedById,
         postResponseDomain.owner,
