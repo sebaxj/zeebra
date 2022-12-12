@@ -1,4 +1,5 @@
 import styles from '../styles/Home.module.css';
+import axios from 'axios';
 
 function Home({ response: json }): JSX.Element {
   const data = json.data;
@@ -13,12 +14,9 @@ function Home({ response: json }): JSX.Element {
  */
 export async function getServerSideProps(context) {
   try {
-    const res = await fetch(`http://localhost:8081`, {
-      method: 'GET',
-      mode: 'cors',
-      headers: { 'Content-Type': 'application/json' },
-    });
-    const json = await res.json();
+    const res = await axios.get(`http://localhost:8081`);
+    const json = res.data;
+    if (res.status !== 200) throw new Error(res.statusText);
     return {
       props: { response: json || 'No data' },
     };
