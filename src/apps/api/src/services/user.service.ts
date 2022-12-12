@@ -419,8 +419,8 @@ export class UserService {
         })
         .catch((err: MongooseError) => {
           // error saving the user
-          Logger.error(createLog(ErrorCode.UNABLE_TO_CREATE_USER, `Username: ${newUser.username}.`, err));
-          return reject(err);
+          Logger.error(createLog(ErrorCode.UNABLE_TO_CREATE_USER, `Username: ${newUser.username}.`, err.message));
+          return reject(err.message);
         });
     });
   }

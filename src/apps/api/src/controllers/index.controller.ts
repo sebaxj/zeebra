@@ -12,9 +12,11 @@ import { IUserRelationship, UserRelationship } from '../models/userRelationship.
 import { PostService } from '../services/post.service';
 import { ErrorCode, HttpStatus } from '../utils/constants';
 import { createLog, Logger } from '../utils/logger';
+import { UserService } from '../services/user.service';
 
 const postMapper = new PostMapper();
-const postService = new PostService(postMapper);
+const userService = new UserService();
+const postService = new PostService(postMapper, userService);
 
 //--------
 // Healthcheck

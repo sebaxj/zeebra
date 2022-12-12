@@ -3,6 +3,44 @@
  */
 namespace UserTypes {
   /**
+   * CreateWaitlistUserDto
+   */
+  interface CreateWaitlistUserDto {
+    email: string;
+    firstName: string;
+    lastName: string;
+    howDidYouHear: string;
+  }
+
+  /**
+   * CreateWaitlistUserDomain
+   */
+  interface CreateWaitlistUserDomain extends CreateWaitlistUserDto {}
+
+  /**
+   * interface WaitlistUserResponseDomain
+   */
+  interface WaitlistUserResponseDomain {
+    _id: string;
+    email: string;
+    firstName: string;
+    lastName: string;
+    howDidYouHear: string;
+    createdAt: Date;
+    updatedAt: Date;
+  }
+
+  /**
+   * interface WaitlistUserResponseDto
+   */
+  interface WaitlistUserResponseDto {
+    email: string;
+    firstName: string;
+    lastName: string;
+    howDidYouHear: string;
+  }
+
+  /**
    * CreateNewUserDto interface
    */
   interface CreateNewUserDto {

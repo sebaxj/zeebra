@@ -53,6 +53,7 @@ app.use(cors(corsOptions));
 import indexRoutes from './routes/index.routes';
 import userRoutes from './routes/user.routes';
 import postRoutes from './routes/posts.routes';
+import waitlistRoutes from './routes/waitlist.routes';
 // import commentRoutes from './routes/comment.routes';
 
 // middleware which blocks requests when we're too busy
@@ -69,6 +70,7 @@ app.use(function (req: Request, res: Response, next) {
 app.use('/', indexRoutes);
 app.use('/user', userRoutes);
 app.use('/p', postRoutes);
+app.use('/waitlist', waitlistRoutes);
 // app.use('/comment', commentRoutes);
 
 // create mongoose connection to MongoDB

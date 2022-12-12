@@ -40,9 +40,12 @@ export const postSchema: Schema<IPost> = new Schema<IPost>(
 );
 
 // Post compound indexes
-postSchema.index({ owner: 1, createdAt: -1 }, { unique: false });
 postSchema.index({ owner: 1, location: 1 }, { unique: false });
 postSchema.index({ owner: 1, location: 1, tags: 1 }, { unique: false });
+postSchema.index({ owner: 1, location: 1, tags: 1, taggedUsers: 1 }, { unique: false });
+postSchema.index({ owner: 1, tags: 1 }, { unique: false });
+postSchema.index({ owner: 1, tags: 1, taggedUsers: 1 }, { unique: false });
+postSchema.index({ owner: 1, location: 1, taggedUsers: 1 }, { unique: false });
 
 // validate that the owner exists
 postSchema.path('owner').validate(async (owner: Schema.Types.ObjectId) => {

@@ -1,6 +1,7 @@
 import { IReportedUser } from '../models/reportedUser.model';
 import { IUser } from '../models/user.model';
 import { IUserRelationship } from '../models/userRelationship.model';
+import { IWaitlistUser } from '../models/waitlistUser.model';
 
 export class UserMapper {
   /**
@@ -13,6 +14,44 @@ export class UserMapper {
       obj[key as keyof typeof obj] != null ? {} : delete obj[key as keyof typeof obj];
     });
     return obj;
+  }
+
+  /**
+   * Map from CreateWaitlistUserDto to CreateWaitlistUserDomain
+   */
+  public createWaitlistUserDtoToDomain(
+    createWaitlistUserDto: UserTypes.CreateWaitlistUserDto,
+  ): UserTypes.CreateWaitlistUserDomain {
+    return createWaitlistUserDto;
+  }
+
+  /**
+   * Map from IWaitlistUser to WaitlistUserResponseDomain
+   */
+  public IWaitlistUserToDomain(waitlistUserDocument: IWaitlistUser): UserTypes.WaitlistUserResponseDomain {
+    return {
+      _id: waitlistUserDocument._id.toString(),
+      email: waitlistUserDocument.email,
+      firstName: waitlistUserDocument.firstName,
+      lastName: waitlistUserDocument.lastName,
+      howDidYouHear: waitlistUserDocument.howDidYouHear,
+      createdAt: waitlistUserDocument.createdAt as Date,
+      updatedAt: waitlistUserDocument.updatedAt as Date,
+    };
+  }
+
+  /**
+   * Map from WaitlistUserResponseDomain to WaitlistUserResponseDto
+   */
+  public waitlistUserResponseDomainToDto(
+    waitlistUserDomain: UserTypes.WaitlistUserResponseDomain,
+  ): UserTypes.WaitlistUserResponseDto {
+    return {
+      email: waitlistUserDomain.email,
+      firstName: waitlistUserDomain.firstName,
+      lastName: waitlistUserDomain.lastName,
+      howDidYouHear: waitlistUserDomain.howDidYouHear,
+    };
   }
 
   /**

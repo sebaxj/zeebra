@@ -18,7 +18,7 @@ import { SmsService } from '../services/sms.service';
 import { PostService } from '../services/post.service';
 import { PostMapper } from '../mappers/post.mapper';
 import { PromiseResult } from 'aws-sdk/lib/request';
-import { CommentService } from './comment.service';
+import { CommentService } from '../services/comment.service';
 import { CloudfrontService } from '../services/cloudfront.service';
 
 const userService = new UserService();

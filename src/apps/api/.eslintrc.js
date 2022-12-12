@@ -2,11 +2,11 @@
  * Local tsconfig file for the API application
  */
 module.exports = {
-    ...require('config/eslint-api.js'),
+  ...require('config/eslint-api.js'),
 
-    // parser options for typescript
-    parserOptions: {
-        tsconfigRootDir: __dirname,
-        project: './tsconfig.json',
-    },
+  // parser options for typescript
+  parserOptions: {
+    tsconfigRootDir: __dirname,
+    project: './tsconfig.json',
+  },
 };
