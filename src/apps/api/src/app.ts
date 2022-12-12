@@ -20,7 +20,7 @@ export const app = express();
 
 // body parser to parse requests and responses
 // parse requests of content-type - application/x-www-form-urlencoded
-app.use(bodyParser.urlencoded({ extended: true, limit: '1mb' }));
+app.use(bodyParser.urlencoded({ extended: true, limit: '4mb' }));
 // parse requests of content-type - application/json
 app.use(express.json({ limit: '1kb' }));
 
