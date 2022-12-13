@@ -1,10 +1,20 @@
-import styles from '../styles/Home.module.css';
+import styles from '../styles/index.module.css';
 import axios from 'axios';
+import Header from '../components/Header';
+import { Button } from 'ui';
+
+function printHello() {
+  console.log('hello');
+}
 
 function Home({ response: json }): JSX.Element {
-  const data = json.data;
-  const message = data.message;
-  return <div>{message}</div>;
+  const numUsers: number = json.data;
+  return (
+    <div className={styles.center}>
+      <Header numUsers={numUsers} />
+      <Button onClick={printHello}>Sign up</Button>
+    </div>
+  );
 }
 
 /**
@@ -14,7 +24,7 @@ function Home({ response: json }): JSX.Element {
  */
 export async function getServerSideProps(context) {
   try {
-    const res = await axios.get(`http://localhost:8081`);
+    const res = await axios.get(`http://localhost:8081/waitlist`);
     const json = res.data;
     if (res.status !== 200) throw new Error(res.statusText);
     return {

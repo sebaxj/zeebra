@@ -39,3 +39,18 @@ export const createWaitlistUser = async (req: Request, res: Response) => {
     return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
   }
 };
+
+//--------
+// GET '/waitlist'
+//--------
+export const getWaitlistCount = async (req: Request, res: Response) => {
+  try {
+    // get number of waitlisted users
+    const waitlistCount: number = await waitlistService.getWaitlistCount();
+
+    // return OK response
+    return res.status(HttpStatus.OK).json(response(waitlistCount, null, null));
+  } catch (err: unknown) {
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+  }
+};
