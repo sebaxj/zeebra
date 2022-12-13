@@ -6,3 +6,25 @@
   -ms-transform: translate(-50%, -50%);
   transform: translate(-50%, -50%);
 }
+
+.transform {
+  transform: perspective(800px) rotateY(25deg) scale(0.9) rotateX(10deg);
+  filter: blur(2px);
+  opacity: 0.5;
+  transition: 0.6s ease all;
+  border-radius: 30px;
+  border: 1px solid #808080;
+  box-shadow: -10px -10px 40px 20px #808080;
+}
+
+.image {
+  width: 300px;
+  height: 300px;
+  border-radius: 30px;
+}
+
+.transform:hover {
+  transform: perspective(800px) rotateY(-0deg) translateY(-50px) rotateX(0deg) scale(1);
+  filter: blur(0);
+  opacity: 1;
+}

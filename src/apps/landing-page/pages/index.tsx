@@ -11,6 +11,9 @@ function Home({ response: json }): JSX.Element {
   const numUsers: number = json.data;
   return (
     <div className={styles.center}>
+      <div className={styles.transform}>
+        <img src="/zeebra.png" alt="Zeebra Logo" className={styles.image} />
+      </div>
       <Header numUsers={numUsers} />
       <Button onClick={printHello}>Sign up</Button>
     </div>
