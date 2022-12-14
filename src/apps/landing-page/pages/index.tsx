@@ -1,11 +1,6 @@
 import styles from '../styles/index.module.css';
 import axios from 'axios';
 import Header from '../components/Header';
-import { Button } from 'ui';
-
-function printHello() {
-  console.log('hello');
-}
 
 function Home({ response: json }): JSX.Element {
   const numUsers: number = json.data;
@@ -15,7 +10,6 @@ function Home({ response: json }): JSX.Element {
         <img src="/zeebra.png" alt="Zeebra Logo" className={styles.image} />
       </div>
       <Header numUsers={numUsers} />
-      <Button onClick={printHello}>Sign up</Button>
     </div>
   );
 }

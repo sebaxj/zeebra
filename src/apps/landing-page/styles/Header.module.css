@@ -9,27 +9,52 @@
 }
 
 .header {
-  color: red;
-  font-size: 24px;
+  color: white;
+  font-size: 48px;
   /* font-weight: bold; */
   font-family: 'Montserrat', sans-serif;
-  padding: 2px;
+  padding: 4px;
   border: 0;
   margin: 1px;
   flex: 1;
-}
-
-.header:hover {
-  color: white;
 }
 
 .numUsers {
   color: white;
   font-size: 14px;
-  font-weight: italic;
   font-family: 'Montserrat', sans-serif;
   padding: 1px;
   border: 0;
   margin: 1px;
   flex: 1;
+}
+
+.button {
+  align-items: center;
+  background-color: #000;
+  border-radius: 24px;
+  border: 2px solid #000;
+  box-shadow: -2px -2px 20px 2px #808080;
+  color: #fff;
+  cursor: pointer;
+  font-family: 'Montserrat', sans-serif;
+  font-size: 14px;
+  height: 48px;
+  letter-spacing: 0.25px;
+  max-width: 100%;
+  overflow: visible;
+  padding: 2px 24px;
+  position: relative;
+  text-align: center;
+  width: auto;
+  will-change: transform, opacity;
+  filter: blur(0);
+}
+
+.button:hover {
+  background: #faf9f6;
+  color: #808080;
+  border: none;
+  box-shadow: 0px 0px 0px 0px #808080;
+  filter: blur(1px);
 }
