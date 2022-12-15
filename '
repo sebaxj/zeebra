@@ -1,0 +1,18 @@
+/* Import Montserrat Light 300 */
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;1,100&display=swap');
+
+.container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.footer {
+  color: white;
+  font-size: 14px;
+  padding: 12px;
+  border: 0;
+  margin: 1px;
+  flex: 1;
+}

@@ -22,7 +22,7 @@ function Home({ response: json }): JSX.Element {
         <Header setTrigger={setTrigger} />
         <Footer numUsers={numUsers} />
         <Popup trigger={trigger} setTrigger={setTrigger}>
-          Sign up for the waitlist!
+          <h3>Sign up for the waitlist!</h3>
         </Popup>
       </div>
     </div>
