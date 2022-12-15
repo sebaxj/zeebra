@@ -1,7 +1,6 @@
 import styles from '../styles/index.module.css';
 import axios from 'axios';
 import Header from '../components/Header';
-import { Popup } from 'ui';
 
 function Home({ response: json }): JSX.Element {
   const numUsers: number = json.data;
