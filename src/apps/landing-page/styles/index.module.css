@@ -1,3 +1,6 @@
+/* Import Montserrat Light 300 */
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;1,100&display=swap');
+
 .center {
   margin: 0;
   position: absolute;
@@ -19,8 +22,6 @@
 }
 
 .image {
-  width: 300px;
-  height: 300px;
   border-radius: 30px;
 }
 
@@ -28,4 +29,20 @@
   transform: perspective(800px) rotateY(-0deg) translateY(-50px) rotateX(0deg) scale(1);
   filter: blur(0);
   opacity: 1;
+}
+
+.container {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: 'Montserrat', sans-serif;
+}
+
+.flex {
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
 }

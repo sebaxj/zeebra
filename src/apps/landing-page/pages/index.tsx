@@ -1,15 +1,30 @@
 import styles from '../styles/index.module.css';
 import axios from 'axios';
 import Header from '../components/Header';
+import Footer from '../components/Footer';
+import Image from 'next/image';
+import { Popup } from 'ui';
+import { useState } from 'react';
 
 function Home({ response: json }): JSX.Element {
+  // trigger controls the sign-up popup
+  const [trigger, setTrigger] = useState(false);
+
+  // num users who have signed up on the waitlist
   const numUsers: number = json.data;
+
   return (
-    <div className={styles.center}>
-      <div className={styles.transform}>
-        <img src="/zeebra.png" alt="Zeebra Logo" className={styles.image} />
+    <div className={styles.container}>
+      <div className={styles.flex}>
+        <div className={styles.transform}>
+          <Image src="/zeebra.png" alt="Zeebra Logo" width={300} height={300} className={styles.image} />
+        </div>
+        <Header setTrigger={setTrigger} />
+        <Footer numUsers={numUsers} />
+        <Popup trigger={trigger} setTrigger={setTrigger}>
+          Sign up for the waitlist!
+        </Popup>
       </div>
-      <Header numUsers={numUsers} />
     </div>
   );
 }
