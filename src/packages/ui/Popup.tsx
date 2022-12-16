@@ -1,3 +1,5 @@
+import { Button } from './index';
+
 type PopupProps = {
   children: React.ReactNode;
   trigger: boolean;
@@ -36,7 +38,7 @@ export const Popup = (props: PopupProps): JSX.Element | '' => {
           borderRadius: '16px',
         }}
       >
-        <button onClick={() => props.setTrigger(false)}>close</button>
+        <Button onClick={() => props.setTrigger(false)}>Close</Button>
         {props.children}
       </div>
     </div>
