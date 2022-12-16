@@ -5,6 +5,7 @@ import Footer from '../components/Footer';
 import Image from 'next/image';
 import { Popup } from 'ui';
 import { useState } from 'react';
+import { GetServerSideProps } from 'next';
 
 function Home({ response: json }): JSX.Element {
   // trigger controls the sign-up popup
@@ -34,7 +35,7 @@ function Home({ response: json }): JSX.Element {
  * @param {unknown} context - request context
  * @returns {props: {response: data: object}} return data
  */
-export async function getServerSideProps(context) {
+export const getServerSideProps: GetServerSideProps = async (context) => {
   try {
     const res = await axios.get(`http://localhost:8081/waitlist`);
     const json = res.data;
@@ -48,6 +49,6 @@ export async function getServerSideProps(context) {
       props: { response: 'Bad' },
     };
   }
-}
+};
 
 export default Home;
