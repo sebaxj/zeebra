@@ -1,4 +1,5 @@
 import { Button } from './index';
+import './styles/Popup.css';
 
 type PopupProps = {
   children: React.ReactNode;
@@ -15,31 +16,13 @@ type PopupProps = {
  */
 export const Popup = (props: PopupProps): JSX.Element | '' => {
   return props.trigger ? (
-    <div
-      style={{
-        position: 'fixed',
-        top: '0',
-        left: '0',
-        width: '100%',
-        height: '100vh',
-        backgroundColor: 'rgba(0, 0, 0, 0.5)',
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
-      }}
-    >
-      <div
-        style={{
-          position: 'relative',
-          padding: '32px',
-          width: '100%',
-          maxWidth: '640px',
-          backgroundColor: '#fff',
-          borderRadius: '16px',
-        }}
-      >
-        <Button onClick={() => props.setTrigger(false)}>Close</Button>
+    <div className="container">
+      <div className="inner">
         {props.children}
+        <div className="footer">
+          <Button onClick={() => props.setTrigger(false)}>Cancel</Button>
+          <Button onClick={() => props.setTrigger(true)}>Sign Up</Button>
+        </div>
       </div>
     </div>
   ) : (
