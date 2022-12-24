@@ -1,4 +1,15 @@
 import * as React from 'react';
-export const Button = () => {
-    return <button>Boop</button>;
+import './styles/Button.css';
+
+type ButtonProps = {
+  children: React.ReactNode;
+  onClick: () => void;
+};
+
+export const Button = (props: ButtonProps) => {
+  return (
+    <button className="button" onClick={props.onClick}>
+      {props.children}
+    </button>
+  );
 };

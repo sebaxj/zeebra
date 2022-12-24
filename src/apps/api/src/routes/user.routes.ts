@@ -15,12 +15,12 @@ router.post('/register', userController.createUser);
 //--------
 // GET '/login'
 //--------
-router.get('/login', userController.loginUser);
+router.post('/login', userController.loginUser);
 
 //--------
 // GET '/logout'
 //--------
-router.get('/logout', userController.logoutUser);
+router.post('/logout', userController.logoutUser);
 
 //--------
 // PUT '/:username/profile-picture'

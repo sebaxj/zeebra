@@ -10,7 +10,7 @@ import morganMiddleware from './middleware/morgan.middleware';
 import { createLog, Logger } from './utils/logger';
 import helment from 'helmet';
 import hpp from 'hpp';
-// import csurf from 'csurf';
+import csurf from 'csurf';
 import tooBusy from 'toobusy-js';
 import { ErrorCode, HttpStatus, MONGO_CONN_TIMEOUT } from './utils/constants';
 import { response } from './types/responseDto.interface';
@@ -20,7 +20,7 @@ export const app = express();
 
 // body parser to parse requests and responses
 // parse requests of content-type - application/x-www-form-urlencoded
-app.use(bodyParser.urlencoded({ extended: true, limit: '1mb' }));
+app.use(bodyParser.urlencoded({ extended: true, limit: '4mb' }));
 // parse requests of content-type - application/json
 app.use(express.json({ limit: '1kb' }));
 
@@ -33,19 +33,18 @@ app.use(helment());
 // prevent HTTP parameter pollution
 app.use(hpp());
 
-// TODO: enable this
-// use csurf to protect against CSFR attacks
-// app.use(csurf({ cookie: { httpOnly: true, sameSite: 'strict', secure: true } }));
-
 // use morgan to log requests
 app.use(morganMiddleware);
 
 // reduce fingerprinting
 app.disable('x-powered-by');
 
+// use csurf to protect against CSRF attacks
+app.use(csurf({ cookie: { secure: true, httpOnly: true } }));
+
 // cors options and initialization
 const corsOptions = {
-  origin: process.env.BASE_URL,
+  origin: '*',
 };
 app.use(cors(corsOptions));
 

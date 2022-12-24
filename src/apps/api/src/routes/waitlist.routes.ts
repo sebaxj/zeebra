@@ -10,5 +10,10 @@ const router = Router();
 //--------
 router.post('/', waitlistController.createWaitlistUser);
 
+//--------
+// GET '/waitlist'
+//--------
+router.get('/', waitlistController.getWaitlistCount);
+
 // export to make importable by 'app.ts'
 export default router;

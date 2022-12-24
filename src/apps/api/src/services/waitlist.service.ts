@@ -27,4 +27,21 @@ export class WaitlistService {
         });
     });
   }
+
+  /**
+   * Public function to return the number of waitlisted users
+   * @returns {Promise<number>} promise which resolves to the number of waitlisted users
+   */
+  public getWaitlistCount(): Promise<number> {
+    return new Promise((resolve, reject) => {
+      this.waitlistRepository
+        .getWaitlistCount()
+        .then((count: number) => {
+          return resolve(count);
+        })
+        .catch((err: MongooseError) => {
+          return reject(err.name);
+        });
+    });
+  }
 }

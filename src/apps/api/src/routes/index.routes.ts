@@ -16,5 +16,10 @@ router.get('/', indexController.healthCheck);
 //--------
 router.get('/feed', [userAuthenticator], indexController.getFeed);
 
+//--------
+// GET '/csrf-token'
+//--------
+router.get('/csrf-token', indexController.getCsrfToken);
+
 // export to make importable by 'app.ts'
 export default router;

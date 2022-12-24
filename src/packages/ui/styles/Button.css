@@ -1,0 +1,32 @@
+/* Import Montserrat Light 300 */
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;1,100&display=swap');
+
+.button {
+  align-items: center;
+  background-color: #000;
+  border-radius: 24px;
+  border: 2px solid #000;
+  box-shadow: -2px -2px 20px 2px #808080;
+  color: #fff;
+  cursor: pointer;
+  font-family: 'Montserrat', sans-serif;
+  font-size: 14px;
+  height: 48px;
+  letter-spacing: 0.25px;
+  max-width: 100%;
+  overflow: visible;
+  padding: 2px 24px;
+  position: relative;
+  text-align: center;
+  width: auto;
+  will-change: transform, opacity;
+  filter: blur(0);
+}
+
+.button:hover {
+  background: #faf9f6;
+  color: #808080;
+  border: none;
+  box-shadow: 0px 0px 0px 0px #808080;
+  filter: blur(1px);
+}
