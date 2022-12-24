@@ -37,7 +37,7 @@ function Home({ response: json }): JSX.Element {
  */
 export const getServerSideProps: GetServerSideProps = async (context) => {
   try {
-    const res = await axios.get(`http://localhost:8081/waitlist`);
+    const res = await axios.get(`https://api.zeebra.app/waitlist`);
     const json = res.data;
     if (res.status !== 200) throw new Error(res.statusText);
     return {
