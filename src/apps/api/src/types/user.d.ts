@@ -41,6 +41,19 @@ namespace UserTypes {
   }
 
   /**
+   * interface InviteUsersRequestDto
+   */
+  interface InviteUsersRequestDto {
+    inviteUsers: string[];
+    location: string;
+  }
+
+  /**
+   * interface InviteUsersRequestDomain
+   */
+  interface InviteUsersRequestDomain extends InviteUsersRequestDto {}
+
+  /**
    * CreateNewUserDto interface
    */
   interface CreateNewUserDto {
@@ -166,6 +179,19 @@ namespace UserTypes {
     following: boolean;
     blocked: boolean;
   }
+
+  /**
+   * PopulatedFollowerRelationshipResponseDomain interface
+   */
+  interface PopulatedFollowerRelationshipResponseDomain
+    extends Omit<UserRelationshipResponseDomain, 'secondaryUserId'> {
+    secondaryUser: { _id: string; profilePicture: string; username: string; firstName: string; lastName: string };
+  }
+
+  /**
+   * PopulatedFollowerRelationshipResponseDto interface
+   */
+  interface PopulatedFollowerRelationshipResponseDto extends PopulatedFollowerRelationshipResponseDomain {}
 
   /**
    * UserPasswordResetRequestDto interface

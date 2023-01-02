@@ -57,6 +57,11 @@ router.post('/password-reset/request', userController.requestPasswordReset);
 router.post('/:username/follow/:followUser', [userSelfAuthenticator], userController.followUser);
 
 //--------
+// GET '/:username/followers'
+//--------
+router.get('/:username/followers', [userSelfAuthenticator], userController.getAllFollowers);
+
+//--------
 // POST '/:username/follow/accept/:acceptUser'
 //--------
 router.post('/:username/follow/accept/:acceptUser', [userSelfAuthenticator], userController.acceptFollowUser);

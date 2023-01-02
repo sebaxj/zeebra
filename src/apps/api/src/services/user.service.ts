@@ -394,6 +394,51 @@ export class UserService {
   }
 
   /**
+   * Private method to get a follower
+   * @param {string} requestingUserId
+   * @returns {Promise<UserRelationshipResponseDomain[]>} promise which resolves to true if the user is a follower
+   */
+  private getAllFollowersFromDatabase(
+    requestingUserId: string,
+  ): Promise<UserTypes.PopulatedFollowerRelationshipResponseDomain[]> {
+    return new Promise((resolve, reject) => {
+      UserRelationship.find({ primaryUserId: requestingUserId })
+        .populate('secondaryUserId')
+        .lean()
+        .exec()
+        .then((userRelationships: IUserRelationship[]) => {
+          return resolve(
+            userRelationships.map((relationship: IUserRelationship) =>
+              this.userMapper.IUserRelationshipToFollowerRelationshipResponseDomain(relationship),
+            ),
+          );
+        })
+        .catch((err: MongooseError) => {
+          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Requesting User ID: ${requestingUserId}`, err.message));
+          return reject(err);
+        });
+    });
+  }
+
+  /**
+   * Function to get all followers for a user
+   * @param {string} requestingUserId
+   * @returns {Promise<UserResponseDomain>} promise which resolves to a populated user relationship domain object
+   */
+  public getAllFollowers(requestingUserId: string): Promise<UserTypes.PopulatedFollowerRelationshipResponseDomain[]> {
+    return new Promise((resolve, reject) => {
+      this.getAllFollowersFromDatabase(requestingUserId)
+        .then((populatedUserRelationships: UserTypes.PopulatedFollowerRelationshipResponseDomain[]) => {
+          return resolve(populatedUserRelationships);
+        })
+        .catch((err: MongooseError) => {
+          // error retrieving user followers
+          return reject(err.message);
+        });
+    });
+  }
+
+  /**
    * Function to create a new user
    * @param {CreateNewUserDomain} createNewUserDomain - the domain for a user API request
    * @returns {Promise<UserEntity>} - the created user
@@ -961,6 +1006,17 @@ export class UserService {
           Logger.error(createLog(ErrorCode.INTERNAL_ERROR, reportUserRequestDomain.toString(), err));
           return reject(err);
         });
+    });
+  }
+
+  /**
+   * Function to invite users to a location
+   * @param {InviteUsersRequestDomain} inviteUsersRequestDomain
+   * @returns {Promise<boolean>} promise which resolves if successful
+   */
+  public inviteUsers(inviteUsersRequestDomain: UserTypes.InviteUsersRequestDomain): Promise<boolean> {
+    return new Promise((resolve, reject) => {
+      // TODO: send push notification to invited users
     });
   }
 
