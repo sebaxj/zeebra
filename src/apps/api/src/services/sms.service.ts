@@ -65,4 +65,39 @@ export class SmsService {
         });
     });
   }
+
+  /**
+   * Send a location invite to a user
+   * @param {UserResponseDomain} userDomain
+   * @param {string} locationName
+   * @param {string} inviterName
+   * @returns {Promise<boolean>} promise which resolves to true if the SMS is sent
+   */
+  public sendLocationInviteSms(
+    userDomain: UserTypes.UserResponseDomain,
+    locationName: string,
+    inviterName: string,
+  ): Promise<boolean> {
+    return new Promise((resolve, reject) => {
+      this.smsClient.messages
+        .create({
+          body: `${inviterName} has invited you to come to ${locationName} right now!`,
+          from: process.env.TWILIO_PHONE_NUMBER as string,
+          to: ((userDomain.phoneCountryCode as string) + userDomain.phoneNumber) as string,
+        })
+        .then(() => {
+          return resolve(true);
+        })
+        .catch((err: unknown) => {
+          Logger.error(
+            createLog(
+              ErrorCode.TWILIO_ERROR,
+              `Phone Number: ${((userDomain.phoneCountryCode as string) + userDomain.phoneNumber) as string}`,
+              err,
+            ),
+          );
+          return reject(err);
+        });
+    });
+  }
 }

@@ -13,6 +13,7 @@ import AWS from 'aws-sdk';
 import { PasswordResetService } from './passwordReset.service';
 import { IUserRelationship, UserRelationship } from '../models/userRelationship.model';
 import { IReportedUser, ReportedUser } from '../models/reportedUser.model';
+import { SmsService } from './sms.service';
 
 export class UserService {
   userMapper: UserMapper;
@@ -109,6 +110,35 @@ export class UserService {
     });
   }
 
+  /**
+   * Private method to find multiple user relationships
+   * @param {object} userRelationshipQuery - the database query
+   * @returns {Promise<UserRelationshipResponseDomain[]>} - the user relationship domains
+   */
+  private getManyUserRelationships(userRelationshipQuery: object): Promise<UserTypes.UserRelationshipResponseDomain[]> {
+    return new Promise((resolve, reject) => {
+      UserRelationship.find(userRelationshipQuery)
+        .lean()
+        .exec()
+        .then((relationships: IUserRelationship[]) => {
+          if (relationships.length === 0) {
+            Logger.error(
+              createLog(ErrorCode.USER_NOT_FOUND, userRelationshipQuery.toString(), 'User relationships not found'),
+            );
+            return reject(ErrorCode.USER_NOT_FOUND);
+          }
+          return resolve(
+            relationships.map((relationship: IUserRelationship) =>
+              this.userMapper.userRelationshipEntityToDomain(relationship),
+            ),
+          );
+        })
+        .catch((err: MongooseError) => {
+          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, userRelationshipQuery.toString(), err.message));
+          return reject(err);
+        });
+    });
+  }
   /**
    * Private method to check if any blocked relationship exists between two users
    * or if the requested user is private and not followed
@@ -1012,11 +1042,56 @@ export class UserService {
   /**
    * Function to invite users to a location
    * @param {InviteUsersRequestDomain} inviteUsersRequestDomain
-   * @returns {Promise<boolean>} promise which resolves if successful
+   * @returns {Promise<boolean>} promise which resolves to true if successful
    */
   public inviteUsers(inviteUsersRequestDomain: UserTypes.InviteUsersRequestDomain): Promise<boolean> {
     return new Promise((resolve, reject) => {
-      // TODO: send push notification to invited users
+      // translate requested usernames into user IDs
+      this.getManyUsers({
+        $or: inviteUsersRequestDomain.inviteUsers.map((username: string) => ({ username: username })),
+      })
+        .then((userDomains: UserTypes.UserResponseDomain[]) => {
+          // check that requested users are followers of the requesting user
+          this.getManyUserRelationships({
+            primaryUserId: inviteUsersRequestDomain.userId,
+            $or: userDomains.map((user: UserTypes.UserResponseDomain) => {
+              return { secondaryUserId: user._id };
+            }),
+          }).then((userRelationshipDomains: UserTypes.UserRelationshipResponseDomain[]) => {
+            // TODO: send push notification to invited users
+            // FIX: for now, send notifications over text
+            const smsService = new SmsService();
+            smsService
+              .sendLocationInviteSms(
+                userDomains[0] as UserTypes.UserResponseDomain,
+                inviteUsersRequestDomain.location,
+                inviteUsersRequestDomain.inviterName,
+              )
+              .then((smsSent: boolean) => {
+                return resolve(smsSent);
+              });
+          });
+        })
+        .catch((err: MongooseError | string) => {
+          if (typeof err === 'string') {
+            Logger.error(
+              createLog(
+                ErrorCode.USER_NOT_FOUND,
+                `Invite usernames: ${inviteUsersRequestDomain.inviteUsers} requested by user ID: ${inviteUsersRequestDomain.userId}`,
+                err,
+              ),
+            );
+            return reject(err);
+          }
+          Logger.error(
+            createLog(
+              ErrorCode.INTERNAL_ERROR,
+              `Invite usernames: ${inviteUsersRequestDomain.inviteUsers} requested by user ID: ${inviteUsersRequestDomain.userId}`,
+              err.name,
+            ),
+          );
+          return reject(err.message);
+        });
     });
   }
 

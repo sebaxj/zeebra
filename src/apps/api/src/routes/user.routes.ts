@@ -97,6 +97,11 @@ router.get('/:username', [userAuthenticator], userController.getUser);
 router.post('/:username/report/:reportUser', [userSelfAuthenticator], userController.reportUser);
 
 //--------
+// POST '/:username/invite'
+//--------
+router.post('/:username/invite', [userSelfAuthenticator], userController.inviteUsers);
+
+//--------
 // DELETE '/:username'
 //--------
 router.delete('/:username/delete', [userSelfAuthenticator], userController.deleteUser);

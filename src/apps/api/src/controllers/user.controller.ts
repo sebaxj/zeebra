@@ -87,7 +87,7 @@ export const loginUser = async (req: Request, res: Response) => {
       httpOnly: true,
       secure: true,
       sameSite: 'strict',
-      maxAge: MAX_COOKIE_AGE,
+      // maxAge: MAX_COOKIE_AGE,
     });
 
     // return OK response
@@ -465,11 +465,24 @@ export const inviteUsers = async (req: Request, res: Response) => {
   try {
     // invite users
     const userInviteResponse: boolean = await userService.inviteUsers(
-      userMapper.inviteUsersRequestDtoToDomain({ inviteUsers: req.body.inviteUsers, location: req.body.location }),
+      userMapper.inviteUsersRequestDtoToDomain({
+        userId: req.body.jwt.id,
+        inviterName: req.body.jwt.firstName,
+        inviteUsers: req.body.inviteUsers,
+        location: req.body.location,
+      }),
     );
 
     // return OK response
-    return res.status(HttpStatus.OK).json(response(userInviteResponse, null, null));
+    return res
+      .status(HttpStatus.OK)
+      .json(
+        response(
+          { response: userInviteResponse, invited: req.body.inviteUsers, location: req.body.location },
+          null,
+          null,
+        ),
+      );
   } catch (err: unknown) {
     return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
   }

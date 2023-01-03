@@ -44,6 +44,8 @@ namespace UserTypes {
    * interface InviteUsersRequestDto
    */
   interface InviteUsersRequestDto {
+    userId: string;
+    inviterName: string;
     inviteUsers: string[];
     location: string;
   }
