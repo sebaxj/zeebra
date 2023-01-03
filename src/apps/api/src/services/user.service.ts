@@ -1059,17 +1059,7 @@ export class UserService {
             }),
           }).then((userRelationshipDomains: UserTypes.UserRelationshipResponseDomain[]) => {
             // TODO: send push notification to invited users
-            // FIX: for now, send notifications over text
-            const smsService = new SmsService();
-            smsService
-              .sendLocationInviteSms(
-                userDomains[0] as UserTypes.UserResponseDomain,
-                inviteUsersRequestDomain.location,
-                inviteUsersRequestDomain.inviterName,
-              )
-              .then((smsSent: boolean) => {
-                return resolve(smsSent);
-              });
+            return resolve(true);
           });
         })
         .catch((err: MongooseError | string) => {

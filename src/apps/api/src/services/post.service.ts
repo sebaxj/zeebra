@@ -594,6 +594,7 @@ export class PostService {
       newPost
         .save()
         .then((post: IPost) => {
+          // TODO: if a post is made at the same location as another non-private post made in the last 2 hours, send a notification to followers of the user
           return resolve(this.postMapper.IPostToPostResponseDomain(post));
         })
         .catch((err: MongooseError) => {
