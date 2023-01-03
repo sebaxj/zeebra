@@ -1,12 +1,9 @@
 import styles from '../styles/index.module.css';
 import axios from 'axios';
-import Header from '../components/Header';
-import Footer from '../components/Footer';
-import Image from 'next/image';
-import { Popup } from 'ui';
-import { useState } from 'react';
+import { Notification } from 'ui';
 import { GetServerSideProps } from 'next';
 
+/*
 function Home({ response: json }): JSX.Element {
   // trigger controls the sign-up popup
   const [trigger, setTrigger] = useState(false);
@@ -26,6 +23,15 @@ function Home({ response: json }): JSX.Element {
           <h3 style={{ color: 'black' }}>Sign up for the waitlist!</h3>
         </Popup>
       </div>
+    </div>
+  );
+}
+*/
+
+function Home(): JSX.Element {
+  return (
+    <div className={styles.container}>
+      <Notification />
     </div>
   );
 }

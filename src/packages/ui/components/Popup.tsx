@@ -1,5 +1,6 @@
-import { Button } from './index';
-import './styles/Popup.css';
+import * as React from 'react';
+import { Button } from 'ui';
+import '../styles/Popup.css';
 
 type PopupProps = {
   children: React.ReactNode;
