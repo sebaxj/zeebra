@@ -29,13 +29,14 @@
 .zeebra {
   font-family: 'SF Pro Text';
   font-size: 64px;
-  margin: 10px;
+  margin: 0px;
 }
 
 .motto {
   font-family: 'SF Pro Text';
   font-size: 36px;
-  margin: 4px;
+  margin: 0px;
+  margin-bottom: 40px;
 }
 
 .header {
@@ -47,6 +48,9 @@
   animation-fill-mode: forwards;
   animation-name: fade-in;
   opacity: 0;
+  z-index: 5;
+  position: absolute;
+  top: 150px;
 }
 
 @keyframes fade-in {

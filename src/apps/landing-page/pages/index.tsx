@@ -1,20 +1,24 @@
 import styles from '../styles/index.module.css';
-import { Notification, Button } from 'ui';
+import { Notification, Button, Popup } from 'ui';
 import Image from 'next/image';
+import { useState } from 'react';
 
 function Home(): JSX.Element {
+  // trigger controls the sign-up popup
+  const [trigger, setTrigger] = useState(false);
+
   return (
     <div className={styles.container}>
       <div className={styles.header}>
         <p className={styles.zeebra}>Zeebra</p>
         <p className={styles.motto}>be a part of the moment</p>
-        <Button onClick={() => console.log('clicked')}>Join the Waitlist</Button>
+        <Button onClick={() => setTrigger(true)}>Join the Waitlist</Button>
       </div>
       <div style={{ zIndex: 4 }}>
         <Notification
           title="Zeebra"
           time="2m ago"
-          text="Be a part of the moment."
+          text="Be a part of the moment"
           animationName="translate1"
           notificationWidth="380px"
           iconSize="40px"
@@ -24,7 +28,7 @@ function Home(): JSX.Element {
         <Notification
           title="Check it Out"
           time="1m ago"
-          text="Maya and 6 others are now at Opal."
+          text="Maya and 6 others are now at Opal"
           animationName="translate2"
           notificationWidth="346px"
           iconSize="40px"
@@ -34,7 +38,7 @@ function Home(): JSX.Element {
         <Notification
           title="Join the Festivities"
           time="30s ago"
-          text="Caroline told you to come to Patio."
+          text="Caroline told you to come to Patio"
           animationName="translate3"
           notificationWidth="312px"
           iconSize="1px"
@@ -42,6 +46,9 @@ function Home(): JSX.Element {
         />
       </div>
       <Image src="/iphone.png" alt="iPhone prototype" width={292} height={600} className={styles.phone} />
+      <Popup trigger={trigger} setTrigger={setTrigger}>
+        <h3 style={{ color: 'black' }}>Sign up for the waitlist!</h3>
+      </Popup>
     </div>
   );
 }
