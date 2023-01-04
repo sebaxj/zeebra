@@ -13,6 +13,25 @@
   border-radius: 30px;
 }
 
+.phone {
+  position: absolute;
+  z-index: 1;
+  top: 100vh;
+  animation-duration: 2s;
+  animation-delay: 6s;
+  animation-fill-mode: forwards;
+  animation-name: slide;
+}
+
+@keyframes slide {
+  from {
+    top: 100vh;
+  }
+  to {
+    top: 400px;
+  }
+}
+
 .transform:hover {
   transform: perspective(800px) rotateY(-0deg) translateY(-50px) rotateX(0deg) scale(1);
   filter: blur(0);
@@ -25,4 +44,5 @@
   align-items: center;
   flex-direction: column;
   min-height: 100vh;
+  overflow: hidden;
 }
