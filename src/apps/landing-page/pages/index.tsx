@@ -3,35 +3,10 @@ import axios from 'axios';
 import { Notification } from 'ui';
 import { GetServerSideProps } from 'next';
 
-/*
-function Home({ response: json }): JSX.Element {
-  // trigger controls the sign-up popup
-  const [trigger, setTrigger] = useState(false);
-
-  // num users who have signed up on the waitlist
-  const numUsers: number = json.data;
-
-  return (
-    <div className={styles.container}>
-      <div className={styles.flex}>
-        <div className={styles.transform}>
-          <Image src="/zeebra.png" alt="Zeebra Logo" width={300} height={300} className={styles.image} />
-        </div>
-        <Header setTrigger={setTrigger} />
-        <Footer numUsers={numUsers} />
-        <Popup trigger={trigger} setTrigger={setTrigger}>
-          <h3 style={{ color: 'black' }}>Sign up for the waitlist!</h3>
-        </Popup>
-      </div>
-    </div>
-  );
-}
-*/
-
 function Home(): JSX.Element {
   return (
     <div className={styles.container}>
-      <Notification />
+      <Notification title="Zeebra" time="2m ago" text="Be a part of the moment." animationName="translate1" />
     </div>
   );
 }
