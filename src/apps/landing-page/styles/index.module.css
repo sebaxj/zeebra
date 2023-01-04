@@ -1,3 +1,63 @@
+.phone {
+  position: absolute;
+  z-index: 1;
+  top: 100vh;
+  animation-duration: 2s;
+  animation-delay: 6s;
+  animation-fill-mode: forwards;
+  animation-name: slide-up;
+}
+
+@keyframes slide-up {
+  from {
+    top: 100vh;
+  }
+  to {
+    top: 400px;
+  }
+}
+
+.container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
+  min-height: 100vh;
+  overflow: hidden;
+}
+
+.zeebra {
+  font-family: 'SF Pro Text';
+  font-size: 64px;
+  margin: 10px;
+}
+
+.motto {
+  font-family: 'SF Pro Text';
+  font-size: 36px;
+  margin: 4px;
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation-duration: 2s;
+  animation-delay: 6s;
+  animation-fill-mode: forwards;
+  animation-name: fade-in;
+  opacity: 0;
+}
+
+@keyframes fade-in {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
 .transform {
   transform: perspective(800px) rotateY(25deg) scale(0.9) rotateX(10deg);
   filter: blur(2px);
@@ -9,40 +69,8 @@
   margin: 30px;
 }
 
-.image {
-  border-radius: 30px;
-}
-
-.phone {
-  position: absolute;
-  z-index: 1;
-  top: 100vh;
-  animation-duration: 2s;
-  animation-delay: 6s;
-  animation-fill-mode: forwards;
-  animation-name: slide;
-}
-
-@keyframes slide {
-  from {
-    top: 100vh;
-  }
-  to {
-    top: 400px;
-  }
-}
-
 .transform:hover {
   transform: perspective(800px) rotateY(-0deg) translateY(-50px) rotateX(0deg) scale(1);
   filter: blur(0);
   opacity: 1;
-}
-
-.container {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  flex-direction: column;
-  min-height: 100vh;
-  overflow: hidden;
 }

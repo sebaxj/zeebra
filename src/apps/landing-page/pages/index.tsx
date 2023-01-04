@@ -1,12 +1,15 @@
 import styles from '../styles/index.module.css';
-import axios from 'axios';
-import { Notification } from 'ui';
-import { GetServerSideProps } from 'next';
+import { Notification, Button } from 'ui';
 import Image from 'next/image';
 
 function Home(): JSX.Element {
   return (
     <div className={styles.container}>
+      <div className={styles.header}>
+        <p className={styles.zeebra}>Zeebra</p>
+        <p className={styles.motto}>be a part of the moment</p>
+        <Button onClick={() => console.log('clicked')}>Join the Waitlist</Button>
+      </div>
       <div style={{ zIndex: 4 }}>
         <Notification
           title="Zeebra"
@@ -47,7 +50,6 @@ function Home(): JSX.Element {
  * Function to fetch data server side on render
  * @param {unknown} context - request context
  * @returns {props: {response: data: object}} return data
- */
 export const getServerSideProps: GetServerSideProps = async (context) => {
   try {
     const res = await axios.get(`https://api.zeebra.app/waitlist`);
@@ -63,5 +65,6 @@ export const getServerSideProps: GetServerSideProps = async (context) => {
     };
   }
 };
+ */
 
 export default Home;
