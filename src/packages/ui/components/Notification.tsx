@@ -5,12 +5,12 @@ type NotificationProps = {
   time?: string;
   text?: string;
   animationName?: string;
-  onClick?: () => void;
+  notificationWidth?: string;
 };
 
 export const Notification = (props: NotificationProps) => {
   return (
-    <div className="notification" style={{ animationName: props.animationName }}>
+    <div className="notification" style={{ animationName: props.animationName, width: props.notificationWidth }}>
       <div className="inner">
         <img src="../zeebra.png" alt="Zeebra Logo" className="icon" />
         <div className="content">

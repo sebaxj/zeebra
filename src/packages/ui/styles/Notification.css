@@ -16,7 +16,6 @@
   /* Note: backdrop-filter has minimal browser support */
 
   border-radius: 17.1268px;
-  animation-name: translate;
   animation-duration: 4s;
   animation-delay: 2s;
   animation-fill-mode: forwards;
@@ -28,6 +27,34 @@
   }
   100% {
     transform: translate(-70%, 100%);
+  }
+}
+
+@keyframes translate2 {
+  25% {
+    width: 380px;
+  }
+  50% {
+    transform: translate(0%, 0%);
+    width: 380px;
+  }
+  100% {
+    transform: translate(70%, 120%);
+    width: 380px;
+  }
+}
+
+@keyframes translate3 {
+  25% {
+    width: 380px;
+  }
+  50% {
+    transform: translate(0%, 100%);
+    width: 380px;
+  }
+  100% {
+    transform: translate(90%, -120%);
+    width: 380px;
   }
 }
 
