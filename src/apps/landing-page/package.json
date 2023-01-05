@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "NEXT_PRIVATE_STANDALONE=true next build",
+    "build": "next build && mv ./.next/standalone/apps/landing-page ./.next/tmp && rm -rf ./.next/standalone && mv ./.next/tmp ./.next/standalone",
     "start": "next start",
     "lint": "next lint"
   },
