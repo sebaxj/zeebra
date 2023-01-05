@@ -4,6 +4,7 @@ const path = require('path');
 const nextConfig = {
   reactStrictMode: true,
   swcMinify: true,
+  outputStandalone: true,
   experimental: {
     outputFileTracingRoot: path.join(__dirname, '../../'),
   },
