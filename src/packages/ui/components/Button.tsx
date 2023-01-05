@@ -1,14 +1,14 @@
-import * as React from 'react';
 import '../styles/Button.css';
 
 type ButtonProps = {
   children: React.ReactNode;
-  onClick: () => void;
+  onClick?: () => void;
+  buttonType?: 'button' | 'submit' | 'reset';
 };
 
 export const Button = (props: ButtonProps) => {
   return (
-    <button className="button" onClick={props.onClick}>
+    <button className="button" onClick={props.onClick} type={props.buttonType}>
       {props.children}
     </button>
   );

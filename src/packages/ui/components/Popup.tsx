@@ -14,7 +14,7 @@ type PopupProps = {
  * @param {(boolean) => void} setTrigger - set trigger to false when user clicks outside of Popup
  * @returns {JSX.Element} return Popup
  */
-export const Popup = (props: PopupProps): JSX.Element | '' => {
+export const Popup = (props: PopupProps): JSX.Element => {
   return props.trigger ? (
     <div className="container-popup">
       <div className="inner-popup">
@@ -26,6 +26,6 @@ export const Popup = (props: PopupProps): JSX.Element | '' => {
       </div>
     </div>
   ) : (
-    ''
+    <></>
   );
 };

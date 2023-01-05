@@ -12,6 +12,9 @@
 }
 
 .inner-popup {
+  display: flex;
+  justify-content: start;
+  flex-direction: column;
   position: relative;
   padding: 32px;
   width: 100%;
@@ -26,5 +29,6 @@
   justify-content: space-evenly;
   align-items: center;
   flex-direction: row;
-  padding: 12px;
+  margin-top: 24px;
+  padding: 8px;
 }

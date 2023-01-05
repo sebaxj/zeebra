@@ -1,11 +1,28 @@
 import styles from '../styles/index.module.css';
-import { Notification, Button, Popup } from 'ui';
+import { Button, Notification, Popup } from 'ui';
 import Image from 'next/image';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import axios from 'axios';
 
 function Home(): JSX.Element {
   // trigger controls the sign-up popup
   const [trigger, setTrigger] = useState(false);
+  // get csrf token from api
+  const [csrfToken, setCsrfToken] = useState('');
+
+  useEffect(() => {
+    // send request to api to get csrf token
+    axios
+      .get(`https://api.zeebra.app/csrf-token`)
+      .then((response) => {
+        if (response.status !== 200) throw new Error(response.statusText);
+        // set csrf token
+        setCsrfToken(response.data.data);
+      })
+      .catch((err: unknown) => {
+        console.log(err);
+      });
+  }, []);
 
   return (
     <div className={styles.container}>
@@ -47,8 +64,21 @@ function Home(): JSX.Element {
       </div>
       <Image src="/iphone.png" alt="iPhone prototype" width={292} height={600} className={styles.phone} />
       <Popup trigger={trigger} setTrigger={setTrigger}>
-        <h3 style={{ color: 'black' }}>Sign up for the waitlist!</h3>
-        test
+        <form method="post" action="https://api.zeebra.app/waitlist">
+          <input type="hidden" name="_csrf" value={csrfToken} />
+          <input type="text" name="email" placeholder="E-Mail" required />
+          <input type="text" name="firstName" placeholder="First Name" required />
+          <input type="text" name="lastName" placeholder="Last Name" required />
+          <select name="howDidYouHear" required>
+            <option value="" disabled selected>
+              How did you hear about Zeebra?
+            </option>
+            <option value="reddit">Reddit</option>
+            <option value="instagram">Instagram</option>
+            <option value="word-of-mouth">Word of mouth</option>
+          </select>
+          <Button buttonType="submit">Sign Up</Button>
+        </form>
       </Popup>
     </div>
   );
@@ -60,7 +90,7 @@ function Home(): JSX.Element {
  * @returns {props: {response: data: object}} return data
 export const getServerSideProps: GetServerSideProps = async (context) => {
   try {
-    const res = await axios.get(`https://api.zeebra.app/waitlist`);
+    const res = await axios.get(`http://localhost:8081/csrf-token`);
     const json = res.data;
     if (res.status !== 200) throw new Error(res.statusText);
     return {
