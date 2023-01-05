@@ -1,4 +1,4 @@
-.notification {
+.container-notification {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -7,8 +7,6 @@
 
   width: 380px;
   height: 63.41px;
-  left: 356px;
-  top: 674px;
 
   background: rgba(37, 37, 37, 0.5);
   box-shadow: 0px 5px 10px rgba(0, 0, 0, 0.25);
@@ -21,7 +19,7 @@
   animation-fill-mode: forwards;
 }
 
-@keyframes translate1 {
+@keyframes translate1-notification {
   50% {
     transform: translate(0%, -100%);
   }
@@ -30,7 +28,7 @@
   }
 }
 
-@keyframes translate2 {
+@keyframes translate2-notification {
   25% {
     width: 380px;
   }
@@ -44,7 +42,7 @@
   }
 }
 
-@keyframes translate3 {
+@keyframes translate3-notification {
   25% {
     width: 380px;
   }
@@ -58,7 +56,7 @@
   }
 }
 
-.inner {
+.inner-notification {
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -69,14 +67,14 @@
   height: 42px;
 }
 
-.icon {
+.icon-notification {
   border-radius: 8.66667px;
   animation-duration: 4s;
   animation-delay: 2s;
   animation-fill-mode: forwards;
 }
 
-@keyframes expand-icon {
+@keyframes expand-icon-notification {
   25% {
     width: 40px;
     height: 40px;
@@ -87,7 +85,7 @@
   }
 }
 
-.content {
+.content-notification {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -99,7 +97,7 @@
   letter-spacing: -0.083493px;
 }
 
-.header {
+.header-notification {
   display: flex;
   flex-direction: row;
   align-items: flex-start;
@@ -110,7 +108,7 @@
   height: 22px;
 }
 
-.title {
+.title-notification {
   width: 241.18px;
   height: 22px;
   font-weight: 600;
@@ -119,7 +117,7 @@
   color: #ffffff;
 }
 
-.time {
+.time-notification {
   width: 56px;
   height: 20px;
   font-weight: 400;
@@ -129,7 +127,7 @@
   color: rgba(235, 235, 245, 0.6);
 }
 
-.text {
+.text-notification {
   width: 307.89px;
   height: 20px;
   font-weight: 400;

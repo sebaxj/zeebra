@@ -1,4 +1,3 @@
-import * as React from 'react';
 import { Button } from 'ui';
 import '../styles/Popup.css';
 
@@ -17,10 +16,10 @@ type PopupProps = {
  */
 export const Popup = (props: PopupProps): JSX.Element | '' => {
   return props.trigger ? (
-    <div className="container">
-      <div className="inner">
+    <div className="container-popup">
+      <div className="inner-popup">
         {props.children}
-        <div className="footer">
+        <div className="footer-popup">
           <Button onClick={() => props.setTrigger(false)}>Cancel</Button>
           <Button onClick={() => props.setTrigger(true)}>Sign Up</Button>
         </div>

@@ -19,7 +19,7 @@ function Home(): JSX.Element {
           title="Zeebra"
           time="2m ago"
           text="Be a part of the moment"
-          animationName="translate1"
+          animationName="translate1-notification"
           notificationWidth="380px"
           iconSize="40px"
         />
@@ -29,7 +29,7 @@ function Home(): JSX.Element {
           title="Check it Out"
           time="1m ago"
           text="Maya and 6 others are now at Opal"
-          animationName="translate2"
+          animationName="translate2-notification"
           notificationWidth="346px"
           iconSize="40px"
         />
@@ -39,15 +39,16 @@ function Home(): JSX.Element {
           title="Join the Festivities"
           time="30s ago"
           text="Caroline told you to come to Patio"
-          animationName="translate3"
+          animationName="translate3-notification"
           notificationWidth="312px"
           iconSize="1px"
-          iconAnimation="expand-icon"
+          iconAnimation="expand-icon-notification"
         />
       </div>
       <Image src="/iphone.png" alt="iPhone prototype" width={292} height={600} className={styles.phone} />
       <Popup trigger={trigger} setTrigger={setTrigger}>
         <h3 style={{ color: 'black' }}>Sign up for the waitlist!</h3>
+        test
       </Popup>
     </div>
   );
