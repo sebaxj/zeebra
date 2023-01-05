@@ -62,7 +62,7 @@ function Home(): JSX.Element {
           iconAnimation="expand-icon-notification"
         />
       </div>
-      <Image src="/iphone.png" alt="iPhone prototype" width={292} height={600} className={styles.phone} />
+      <Image src="/iphone.png" alt="iPhone prototype" width={292} height={600} className={styles.iphone} />
       <Popup trigger={trigger} setTrigger={setTrigger}>
         <form method="post" action="https://api.zeebra.app/waitlist">
           <input type="hidden" name="_csrf" value={csrfToken} />
