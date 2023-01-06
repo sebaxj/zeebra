@@ -13,7 +13,6 @@ import AWS from 'aws-sdk';
 import { PasswordResetService } from './passwordReset.service';
 import { IUserRelationship, UserRelationship } from '../models/userRelationship.model';
 import { IReportedUser, ReportedUser } from '../models/reportedUser.model';
-import { SmsService } from './sms.service';
 
 export class UserService {
   userMapper: UserMapper;

@@ -12,7 +12,7 @@ import helment from 'helmet';
 import hpp from 'hpp';
 import csurf from 'csurf';
 import tooBusy from 'toobusy-js';
-import { ErrorCode, HttpStatus, MONGO_CONN_TIMEOUT } from './utils/constants';
+import { ErrorCode, HttpStatus, MAX_COOKIE_AGE, MONGO_CONN_TIMEOUT } from './utils/constants';
 import { response } from './types/responseDto.interface';
 
 // Express instance: 'app'
@@ -40,11 +40,18 @@ app.use(morganMiddleware);
 app.disable('x-powered-by');
 
 // use csurf to protect against CSRF attacks
-app.use(csurf({ cookie: { secure: true, httpOnly: true } }));
+// send csrf token as cookie
+// secure: true - only send cookie over https
+// httpOnly: true - prevent client side JS from reading the cookie
+app.use(csurf({ cookie: { secure: true, httpOnly: false, maxAge: MAX_COOKIE_AGE } }));
 
 // cors options and initialization
+// origin: true allows all origins
+// credentials: true allows cookies to be sent
 const corsOptions = {
-  origin: '*',
+  origin: true,
+  credentials: true,
+  optionSuccessStatus: 200,
 };
 app.use(cors(corsOptions));
 

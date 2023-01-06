@@ -1,3 +1,9 @@
+/* Import SF Pro */
+@font-face {
+  font-family: SfPro;
+  src: url(SF-Pro-Text-Regular.otf);
+}
+
 .container-notification {
   display: flex;
   flex-direction: column;
@@ -92,9 +98,8 @@
   padding: 0px;
   width: 307.89px;
   height: 42px;
-  font-family: 'SF Pro Text';
+  font-family: SfPro;
   font-style: normal;
-  letter-spacing: -0.083493px;
 }
 
 .header-notification {
@@ -115,6 +120,7 @@
   font-size: 16.0563px;
   line-height: 21px;
   color: #ffffff;
+  letter-spacing: -0.535211px;
 }
 
 .time-notification {
@@ -125,6 +131,7 @@
   line-height: 19px;
   text-align: right;
   color: rgba(235, 235, 245, 0.6);
+  letter-spacing: -0.083493px;
 }
 
 .text-notification {
@@ -134,4 +141,5 @@
   font-size: 13.9155px;
   line-height: 19px;
   color: #ffffff;
+  letter-spacing: -0.083493px;
 }

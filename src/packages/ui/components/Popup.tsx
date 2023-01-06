@@ -17,13 +17,7 @@ type PopupProps = {
 export const Popup = (props: PopupProps): JSX.Element => {
   return props.trigger ? (
     <div className="container-popup">
-      <div className="inner-popup">
-        {props.children}
-        <div className="footer-popup">
-          <Button onClick={() => props.setTrigger(false)}>Cancel</Button>
-          <Button onClick={() => props.setTrigger(true)}>Sign Up</Button>
-        </div>
-      </div>
+      <div className="inner-popup">{props.children}</div>
     </div>
   ) : (
     <></>

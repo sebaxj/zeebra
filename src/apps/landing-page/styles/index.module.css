@@ -1,4 +1,14 @@
+/* Import Righteous 400 */
+@import url('https://fonts.googleapis.com/css2?family=Righteous&display=swap');
+
+/* Import SF Pro */
+@font-face {
+  font-family: SfPro;
+  src: url(SF_Pro_font/SF-Pro-Text-Regular.otf);
+}
+
 .iphone {
+  overflow: hidden;
   position: absolute;
   z-index: 1;
   top: 100vh;
@@ -14,6 +24,7 @@
   }
   to {
     top: 400px;
+    height: calc(100vh - 400px);
   }
 }
 
@@ -23,20 +34,20 @@
   align-items: center;
   flex-direction: column;
   min-height: 100vh;
-  overflow: hidden;
 }
 
 .zeebra {
-  font-family: 'SF Pro Text';
-  font-size: 64px;
+  font-family: 'Righteous';
+  font-size: 116px;
   margin: 0px;
+  margin-top: -48px;
 }
 
 .motto {
-  font-family: 'SF Pro Text';
-  font-size: 36px;
+  font-family: 'Righteous';
+  font-size: 28px;
   margin: 0px;
-  margin-bottom: 40px;
+  margin-bottom: 30px;
 }
 
 .header {
@@ -83,7 +94,7 @@
   background-color: #fff;
   color: #000;
   border: 1px solid #aaa;
-  font-family: 'SF Pro Text', sans-serif;
+  font-family: SfPro;
   font-weight: 400;
   font-size: 15px;
 }
@@ -97,7 +108,7 @@
   height: 32px;
   border: none;
   border-bottom: 1px solid #aaa;
-  font-family: 'SF Pro Text', sans-serif;
+  font-family: SfPro;
   font-weight: 400;
   font-size: 15px;
   transition: 0.2s ease;
@@ -109,4 +120,13 @@
   border-bottom: 2px solid #16a085;
   color: #16a085;
   transition: 0.2s ease;
+}
+
+.footer1 {
+  display: flex;
+  justify-content: space-evenly;
+  align-items: center;
+  flex-direction: row;
+  margin-top: 24px;
+  padding: 8px;
 }
