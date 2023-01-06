@@ -27,3 +27,8 @@ a {
     background-image: url('../public/background-light.svg');
   }
 }
+
+@viewport {
+  width: device-width;
+  zoom: 1;
+}
