@@ -80,7 +80,7 @@ function Home(): JSX.Element {
         <Notification
           title="Zeebra"
           time="2m ago"
-          text="Be a part of the moment"
+          text="Be part of the moment"
           animationName="translate1-notification"
           notificationWidth="380px"
           iconSize="40px"
