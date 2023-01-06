@@ -1,4 +1,3 @@
-import { Button } from 'ui';
 import '../styles/Popup.css';
 
 type PopupProps = {
