@@ -14,6 +14,7 @@
 .inner-popup {
   display: flex;
   justify-content: start;
+  align-items: center;
   flex-direction: column;
   position: relative;
   padding: 32px;
