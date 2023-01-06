@@ -12,6 +12,8 @@ export class JwtService {
       {
         id: userDomain._id,
         username: userDomain.username,
+        firstName: userDomain.firstName,
+        lastName: userDomain.lastName,
         googleAuth: userDomain.googleAuth,
       },
       process.env.JWT_SECRET,

@@ -110,6 +110,35 @@ export class UserService {
   }
 
   /**
+   * Private method to find multiple user relationships
+   * @param {object} userRelationshipQuery - the database query
+   * @returns {Promise<UserRelationshipResponseDomain[]>} - the user relationship domains
+   */
+  private getManyUserRelationships(userRelationshipQuery: object): Promise<UserTypes.UserRelationshipResponseDomain[]> {
+    return new Promise((resolve, reject) => {
+      UserRelationship.find(userRelationshipQuery)
+        .lean()
+        .exec()
+        .then((relationships: IUserRelationship[]) => {
+          if (relationships.length === 0) {
+            Logger.error(
+              createLog(ErrorCode.USER_NOT_FOUND, userRelationshipQuery.toString(), 'User relationships not found'),
+            );
+            return reject(ErrorCode.USER_NOT_FOUND);
+          }
+          return resolve(
+            relationships.map((relationship: IUserRelationship) =>
+              this.userMapper.userRelationshipEntityToDomain(relationship),
+            ),
+          );
+        })
+        .catch((err: MongooseError) => {
+          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, userRelationshipQuery.toString(), err.message));
+          return reject(err);
+        });
+    });
+  }
+  /**
    * Private method to check if any blocked relationship exists between two users
    * or if the requested user is private and not followed
    * @param {string} requesterId - the id of the user making the request
@@ -389,6 +418,51 @@ export class UserService {
         .catch((err: MongooseError) => {
           Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, secondaryUserId, err.message));
           return reject(err);
+        });
+    });
+  }
+
+  /**
+   * Private method to get a follower
+   * @param {string} requestingUserId
+   * @returns {Promise<UserRelationshipResponseDomain[]>} promise which resolves to true if the user is a follower
+   */
+  private getAllFollowersFromDatabase(
+    requestingUserId: string,
+  ): Promise<UserTypes.PopulatedFollowerRelationshipResponseDomain[]> {
+    return new Promise((resolve, reject) => {
+      UserRelationship.find({ primaryUserId: requestingUserId })
+        .populate('secondaryUserId')
+        .lean()
+        .exec()
+        .then((userRelationships: IUserRelationship[]) => {
+          return resolve(
+            userRelationships.map((relationship: IUserRelationship) =>
+              this.userMapper.IUserRelationshipToFollowerRelationshipResponseDomain(relationship),
+            ),
+          );
+        })
+        .catch((err: MongooseError) => {
+          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Requesting User ID: ${requestingUserId}`, err.message));
+          return reject(err);
+        });
+    });
+  }
+
+  /**
+   * Function to get all followers for a user
+   * @param {string} requestingUserId
+   * @returns {Promise<UserResponseDomain>} promise which resolves to a populated user relationship domain object
+   */
+  public getAllFollowers(requestingUserId: string): Promise<UserTypes.PopulatedFollowerRelationshipResponseDomain[]> {
+    return new Promise((resolve, reject) => {
+      this.getAllFollowersFromDatabase(requestingUserId)
+        .then((populatedUserRelationships: UserTypes.PopulatedFollowerRelationshipResponseDomain[]) => {
+          return resolve(populatedUserRelationships);
+        })
+        .catch((err: MongooseError) => {
+          // error retrieving user followers
+          return reject(err.message);
         });
     });
   }
@@ -960,6 +1034,52 @@ export class UserService {
         .catch((err: MongooseError | string) => {
           Logger.error(createLog(ErrorCode.INTERNAL_ERROR, reportUserRequestDomain.toString(), err));
           return reject(err);
+        });
+    });
+  }
+
+  /**
+   * Function to invite users to a location
+   * @param {InviteUsersRequestDomain} inviteUsersRequestDomain
+   * @returns {Promise<boolean>} promise which resolves to true if successful
+   */
+  public inviteUsers(inviteUsersRequestDomain: UserTypes.InviteUsersRequestDomain): Promise<boolean> {
+    return new Promise((resolve, reject) => {
+      // translate requested usernames into user IDs
+      this.getManyUsers({
+        $or: inviteUsersRequestDomain.inviteUsers.map((username: string) => ({ username: username })),
+      })
+        .then((userDomains: UserTypes.UserResponseDomain[]) => {
+          // check that requested users are followers of the requesting user
+          this.getManyUserRelationships({
+            primaryUserId: inviteUsersRequestDomain.userId,
+            $or: userDomains.map((user: UserTypes.UserResponseDomain) => {
+              return { secondaryUserId: user._id };
+            }),
+          }).then((userRelationshipDomains: UserTypes.UserRelationshipResponseDomain[]) => {
+            // TODO: send push notification to invited users
+            return resolve(true);
+          });
+        })
+        .catch((err: MongooseError | string) => {
+          if (typeof err === 'string') {
+            Logger.error(
+              createLog(
+                ErrorCode.USER_NOT_FOUND,
+                `Invite usernames: ${inviteUsersRequestDomain.inviteUsers} requested by user ID: ${inviteUsersRequestDomain.userId}`,
+                err,
+              ),
+            );
+            return reject(err);
+          }
+          Logger.error(
+            createLog(
+              ErrorCode.INTERNAL_ERROR,
+              `Invite usernames: ${inviteUsersRequestDomain.inviteUsers} requested by user ID: ${inviteUsersRequestDomain.userId}`,
+              err.name,
+            ),
+          );
+          return reject(err.message);
         });
     });
   }

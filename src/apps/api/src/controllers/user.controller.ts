@@ -87,7 +87,7 @@ export const loginUser = async (req: Request, res: Response) => {
       httpOnly: true,
       secure: true,
       sameSite: 'strict',
-      maxAge: MAX_COOKIE_AGE,
+      // maxAge: MAX_COOKIE_AGE,
     });
 
     // return OK response
@@ -330,6 +330,30 @@ export const acceptFollowUser = async (req: Request, res: Response) => {
 };
 
 //--------
+// GET '/:username/followers'
+//--------
+export const getAllFollowers = async (req: Request, res: Response) => {
+  try {
+    // get followers
+    const userRelationshipDomains: UserTypes.PopulatedFollowerRelationshipResponseDomain[] =
+      await userService.getAllFollowers(req.body.jwt.id);
+
+    // return OK response
+    return res.status(HttpStatus.OK).json(
+      response(
+        userRelationshipDomains.map((relationship: UserTypes.PopulatedFollowerRelationshipResponseDomain) =>
+          userMapper.populatedFollowerRelationshipResponseDomainToDto(relationship),
+        ),
+        null,
+        null,
+      ),
+    );
+  } catch (err: unknown) {
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+  }
+};
+
+//--------
 // POST '/:username/follow/reject/:rejectUser'
 //--------
 export const rejectFollowUser = async (req: Request, res: Response) => {
@@ -429,6 +453,36 @@ export const reportUser = async (req: Request, res: Response) => {
     return res
       .status(HttpStatus.OK)
       .json(response(userMapper.reportUserResponseDomainToDto(userReportResponseDomain), null, null));
+  } catch (err: unknown) {
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+  }
+};
+
+//--------
+// POST '/:username/invite'
+//--------
+export const inviteUsers = async (req: Request, res: Response) => {
+  try {
+    // invite users
+    const userInviteResponse: boolean = await userService.inviteUsers(
+      userMapper.inviteUsersRequestDtoToDomain({
+        userId: req.body.jwt.id,
+        inviterName: req.body.jwt.firstName,
+        inviteUsers: req.body.inviteUsers,
+        location: req.body.location,
+      }),
+    );
+
+    // return OK response
+    return res
+      .status(HttpStatus.OK)
+      .json(
+        response(
+          { response: userInviteResponse, invited: req.body.inviteUsers, location: req.body.location },
+          null,
+          null,
+        ),
+      );
   } catch (err: unknown) {
     return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
   }

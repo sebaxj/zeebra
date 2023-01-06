@@ -1,5 +1,4 @@
-import { Button } from './index';
-import './styles/Popup.css';
+import '../styles/Popup.css';
 
 type PopupProps = {
   children: React.ReactNode;
@@ -14,18 +13,12 @@ type PopupProps = {
  * @param {(boolean) => void} setTrigger - set trigger to false when user clicks outside of Popup
  * @returns {JSX.Element} return Popup
  */
-export const Popup = (props: PopupProps): JSX.Element | '' => {
+export const Popup = (props: PopupProps): JSX.Element => {
   return props.trigger ? (
-    <div className="container">
-      <div className="inner">
-        {props.children}
-        <div className="footer">
-          <Button onClick={() => props.setTrigger(false)}>Cancel</Button>
-          <Button onClick={() => props.setTrigger(true)}>Sign Up</Button>
-        </div>
-      </div>
+    <div className="container-popup">
+      <div className="inner-popup">{props.children}</div>
     </div>
   ) : (
-    ''
+    <></>
   );
 };

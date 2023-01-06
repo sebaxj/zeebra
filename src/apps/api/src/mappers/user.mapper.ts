@@ -17,6 +17,51 @@ export class UserMapper {
   }
 
   /**
+   * Map from InviteUsersRequestDto to InviteUsersRequestDomain
+   */
+  public inviteUsersRequestDtoToDomain(
+    inviteUsersDto: UserTypes.InviteUsersRequestDto,
+  ): UserTypes.InviteUsersRequestDomain {
+    return inviteUsersDto;
+  }
+
+  /**
+   * Map from IUserRelationship to PopulatedFollowerRelationshipResponseDomain
+   */
+  public IUserRelationshipToFollowerRelationshipResponseDomain(
+    userRelationshipDocument: IUserRelationship,
+  ): UserTypes.PopulatedFollowerRelationshipResponseDomain {
+    return {
+      primaryUserId: userRelationshipDocument.primaryUserId.toString(),
+      secondaryUser: {
+        _id: (userRelationshipDocument.secondaryUserId as any)._id.toString(),
+        profilePicture: (userRelationshipDocument.secondaryUserId as any).profilePicture,
+        username: (userRelationshipDocument.secondaryUserId as any).username,
+        firstName: (userRelationshipDocument.secondaryUserId as any).firstName,
+        lastName: (userRelationshipDocument.secondaryUserId as any).lastName,
+      },
+      pending: userRelationshipDocument.pending as boolean,
+      following: userRelationshipDocument.following as boolean,
+      blocked: userRelationshipDocument.blocked as boolean,
+    };
+  }
+
+  /**
+   * Map from PopulatedFollowerRelationshipResponseDomain to PopulatedFollowerRelationshipResponseDto
+   */
+  public populatedFollowerRelationshipResponseDomainToDto(
+    populatedFollowerRelationshipDomain: UserTypes.PopulatedFollowerRelationshipResponseDomain,
+  ): UserTypes.PopulatedFollowerRelationshipResponseDto {
+    return {
+      primaryUserId: populatedFollowerRelationshipDomain.primaryUserId,
+      secondaryUser: populatedFollowerRelationshipDomain.secondaryUser,
+      pending: populatedFollowerRelationshipDomain.pending,
+      following: populatedFollowerRelationshipDomain.following,
+      blocked: populatedFollowerRelationshipDomain.blocked,
+    };
+  }
+
+  /**
    * Map from CreateWaitlistUserDto to CreateWaitlistUserDomain
    */
   public createWaitlistUserDtoToDomain(
