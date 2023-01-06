@@ -37,12 +37,12 @@
   align-items: center;
   flex-direction: column;
   min-height: 100vh;
-  margin: auto 5% 0 5%;
 }
 
 .zeebra {
   font-family: 'Righteous';
   font-size: 610%;
+  margin: 0px;
   margin-top: -48px;
   color: #fff;
   text-shadow: rgb(0, 0, 0) 4px 0px 0px, rgb(0, 0, 0) 3.87565px 0.989616px 0px, rgb(0, 0, 0) 3.51033px 1.9177px 0px,
