@@ -36,7 +36,7 @@ export class PostMapper {
   public createPostRequestDtoToDomain(
     createPostRequestDto: PostTypes.CreatePostRequestDto,
   ): PostTypes.CreatePostRequestDomain {
-    return createPostRequestDto;
+    return this.deleteNullUndefinedValues(createPostRequestDto) as PostTypes.CreatePostRequestDomain;
   }
 
   /**
