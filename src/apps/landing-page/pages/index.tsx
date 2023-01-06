@@ -108,7 +108,7 @@ function Home(): JSX.Element {
         />
       </div>
       <div className={styles.iphone}>
-        <Image src="/iphone.png" alt="iPhone prototype" width={292} height={600} />
+        <Image src="/iphone.webp" alt="iPhone prototype" width={292} height={600} />
       </div>
       <Popup trigger={trigger} setTrigger={setTrigger}>
         <form onSubmit={handleSubmit}>

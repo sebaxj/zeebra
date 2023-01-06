@@ -18,7 +18,7 @@ export const Notification = (props: NotificationProps) => {
     >
       <div className="inner-notification">
         <img
-          src="../zeebra.png"
+          src="../zeebra.webp"
           alt="Zeebra Logo"
           width={props.iconSize}
           height={props.iconSize}

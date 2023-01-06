@@ -8,7 +8,7 @@ export default function App({ Component, pageProps }: AppProps) {
       <Head>
         <title>Zeebra</title>
         <meta name="description" content="Zeebra" />
-        <link rel="icon" href="/zeebra.png" />
+        <link rel="icon" href="/zeebra.webp" />
       </Head>
       <Component {...pageProps} />
     </>
