@@ -1,10 +1,13 @@
 /* Import Righteous 400 */
-@import url('https://fonts.googleapis.com/css2?family=Righteous&display=swap');
+@font-face {
+  font-family: 'Righteous';
+  src: url(fonts/Righteous-Regular.ttf);
+}
 
 /* Import SF Pro */
 @font-face {
   font-family: SfPro;
-  src: url(SF_Pro_font/SF-Pro-Text-Regular.otf);
+  src: url(fonts/SF-Pro-Text-Regular.otf);
 }
 
 .iphone {

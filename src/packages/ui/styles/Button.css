@@ -1,5 +1,8 @@
 /* Import Righteous 400 */
-@import url('https://fonts.googleapis.com/css2?family=Righteous&display=swap');
+@font-face {
+  font-family: 'Righteous';
+  src: url(fonts/Righteous-Regular.ttf);
+}
 
 .button {
   align-items: center;
