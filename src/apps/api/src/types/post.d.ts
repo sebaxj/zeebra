@@ -27,10 +27,10 @@ declare namespace PostTypes {
     mediaKey: string;
     owner: string;
     location: string;
-    caption: string;
-    tags: string[];
-    taggedUsers: string[];
-    privacy: string;
+    caption?: string;
+    tags?: string[];
+    taggedUsers?: string[];
+    privacy?: string;
   }
 
   /**

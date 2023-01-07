@@ -123,9 +123,13 @@ function Home(): JSX.Element {
             <option value="instagram">Instagram</option>
             <option value="word-of-mouth">Word of mouth</option>
           </select>
-          <div className={styles.footer1}>
-            <Button onClick={() => setTrigger(false)}>CANCEL</Button>
-            <Button buttonType="submit">JOIN!</Button>
+          <div className={styles.footer}>
+            <Button className="button-fixed-width" onClick={() => setTrigger(false)}>
+              CANCEL
+            </Button>
+            <Button className="button-fixed-width" buttonType="submit">
+              JOIN!
+            </Button>
           </div>
         </form>
       </Popup>

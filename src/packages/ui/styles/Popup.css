@@ -1,3 +1,9 @@
+/* Import SF Pro */
+@font-face {
+  font-family: SfPro;
+  src: url(SF-Pro-Text-Regular.otf);
+}
+
 .container-popup {
   position: fixed;
   top: 0;
@@ -22,7 +28,7 @@
   max-width: 640px;
   background-color: #fff;
   border-radius: 16px;
-  font-family: 'SF Pro Text', sans-serif;
+  font-family: SfPro;
 }
 
 .footer-popup {

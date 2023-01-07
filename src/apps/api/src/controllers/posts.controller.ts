@@ -40,7 +40,8 @@ export const createPost = async (req: Request | any, res: Response) => {
         caption: req.body.caption,
         tags: req.body.tags,
         taggedUsers: req.body.taggedUsers,
-        privacy: req.body.privacy,
+        // TODO: implement further post privacy classification?
+        // privacy: req.body.privacy,
       }),
     );
 
@@ -108,6 +109,8 @@ export const getPost = async (req: Request, res: Response) => {
       return res.status(HttpStatus.FORBIDDEN).json(response(null, ErrorCode.USER_UNAVAILABLE, null));
     }
 
+    // TODO: get similar posts for the same general location, as well as other similar filters to recommend to view next
+
     // return OK response
     return res.status(HttpStatus.OK).json(response(postMapper.postResponseDomainToDto(postResponseDomain), null, null));
   } catch (err: unknown) {
@@ -130,6 +133,9 @@ export const getAllPosts = async (req: Request, res: Response) => {
       }),
       req.body.jwt.id,
     );
+
+    // TODO: when getting posts, for each post location, check for non-private posts made at the same location
+    // or near-by, made in the last 2 hours, posted by friends or friends of friends.
 
     // return OK response
     return res.status(HttpStatus.OK).json(

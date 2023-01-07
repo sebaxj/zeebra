@@ -1,7 +1,12 @@
 /* Import SF Pro */
 @font-face {
   font-family: SfPro;
-  src: url(SF-Pro-Text-Regular.otf);
+  src: url(fonts/SF-Pro-Text-Regular.otf);
+}
+
+@font-face {
+  font-family: SfProBold;
+  src: url(fonts/SF-Pro-Text-Bold.otf);
 }
 
 .container-notification {
@@ -116,6 +121,7 @@
 .title-notification {
   width: 241.18px;
   height: 22px;
+  font-family: SfProBold;
   font-weight: 600;
   font-size: 16.0563px;
   line-height: 21px;
