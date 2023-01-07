@@ -10,6 +10,12 @@
   src: url(fonts/SF-Pro-Text-Regular.otf);
 }
 
+.background {
+  height: 100%;
+  width: 100%;
+  z-index: -1;
+}
+
 .iphone {
   overflow: hidden;
   position: absolute;

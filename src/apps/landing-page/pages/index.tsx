@@ -52,19 +52,18 @@ function Home(): JSX.Element {
       },
       body: JSONdata,
     })
-      .then((res: Response) => {
+      .then(async (res: Response) => {
         if (res.status === 200) {
           // Success!
           alert('Success!');
           setTrigger(false);
         } else {
           // Error!
-          console.error(res.statusText);
-          alert('Error: ' + res.statusText);
+          const responseJson = await res.json();
+          alert('Error: ' + responseJson.error);
         }
       })
       .catch((err: unknown) => {
-        console.error(err);
         alert('Error: ' + err);
       });
   };
