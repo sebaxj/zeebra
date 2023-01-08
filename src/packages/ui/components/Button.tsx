@@ -4,12 +4,12 @@ type ButtonProps = {
   children: React.ReactNode;
   onClick?: () => void;
   buttonType?: 'button' | 'submit' | 'reset';
-  className?: string;
+  width?: string;
 };
 
 export const Button = (props: ButtonProps) => {
   return (
-    <button className={props.className || 'button'} onClick={props.onClick} type={props.buttonType}>
+    <button className="button" style={{ width: props.width }} onClick={props.onClick} type={props.buttonType}>
       {props.children}
     </button>
   );

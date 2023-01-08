@@ -75,35 +75,35 @@ function Home(): JSX.Element {
         <p className={styles.motto}>be part of the moment</p>
         <Button onClick={() => setTrigger(true)}>JOIN THE WAITLIST</Button>
       </div>
-      <div style={{ zIndex: 4 }}>
+      <div style={{ zIndex: 4 }} className={styles.center}>
         <Notification
           title="Zeebra"
           time="2m ago"
           text="Be part of the moment"
           animationName="translate1-notification"
-          notificationWidth="380px"
           iconSize="40px"
+          className="container-notification"
         />
       </div>
-      <div style={{ zIndex: 3, marginTop: -54 }}>
+      <div style={{ zIndex: 3, marginTop: -54 }} className={styles.center}>
         <Notification
           title="Check it Out"
           time="1m ago"
           text="Maya and 6 others are now at Opal"
           animationName="translate2-notification"
-          notificationWidth="346px"
           iconSize="40px"
+          className="container-notification container-notification2"
         />
       </div>
-      <div style={{ zIndex: 2, marginTop: -54 }}>
+      <div style={{ zIndex: 2, marginTop: -54 }} className={styles.center}>
         <Notification
           title="Join the Festivities"
           time="30s ago"
           text="Caroline told you to come to Patio"
           animationName="translate3-notification"
-          notificationWidth="312px"
           iconSize="1px"
           iconAnimation="expand-icon-notification"
+          className="container-notification container-notification3"
         />
       </div>
       <div className={styles.iphone}>
@@ -123,10 +123,10 @@ function Home(): JSX.Element {
             <option value="word-of-mouth">Word of mouth</option>
           </select>
           <div className={styles.footer}>
-            <Button className="button-fixed-width" onClick={() => setTrigger(false)}>
+            <Button width="120px" onClick={() => setTrigger(false)}>
               CANCEL
             </Button>
-            <Button className="button-fixed-width" buttonType="submit">
+            <Button width="120px" buttonType="submit">
               JOIN!
             </Button>
           </div>

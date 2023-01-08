@@ -30,29 +30,3 @@
   background: #fff;
   color: #000;
 }
-
-.button-fixed-width {
-  align-items: center;
-  background-color: #000;
-  border-radius: 6px;
-  border: 2px solid #000;
-  box-shadow: -2px -2px 20px 2px #808080;
-  color: #fff;
-  cursor: pointer;
-  font-family: Righteous;
-  font-size: 14px;
-  height: 48px;
-  letter-spacing: 0.25px;
-  overflow: visible;
-  padding: 2px 24px;
-  position: relative;
-  text-align: center;
-  width: 120px;
-  will-change: transform, opacity;
-  filter: blur(0);
-}
-
-.button-fixed-width:hover {
-  background: #fff;
-  color: #000;
-}
