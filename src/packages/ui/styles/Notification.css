@@ -28,14 +28,17 @@
   animation-duration: 4s;
   animation-delay: 2s;
   animation-fill-mode: forwards;
+  will-change: transform;
 }
 
 .container-notification2 {
-  width: 346px;
+  width: 380px;
+  transform: scaleX(0.91);
 }
 
 .container-notification3 {
-  width: 312px;
+  width: 380px;
+  transform: scaleX(0.82);
 }
 
 .inner-notification {
@@ -114,7 +117,7 @@
   50% {
     transform: translate(0%, -100%);
   }
-  100% {
+  to {
     transform: translate(-80%, 280%);
   }
 }
@@ -127,7 +130,7 @@
     transform: translate(0%, 0%);
     width: 380px;
   }
-  100% {
+  to {
     transform: translate(75%, 380%);
     width: 380px;
   }
@@ -141,7 +144,7 @@
     transform: translate(0%, 100%);
     width: 380px;
   }
-  100% {
+  to {
     transform: translate(80%, 140%);
     width: 380px;
   }
@@ -152,14 +155,14 @@
     width: 40px;
     height: 40px;
   }
-  100% {
+  to {
     width: 40px;
     height: 40px;
   }
 }
 
 /* Animation for devices with narrow width */
-@media screen and (max-width: 600px) {
+@media screen and (max-width: 768px) {
   .container-notification {
     zoom: 0.95;
   }

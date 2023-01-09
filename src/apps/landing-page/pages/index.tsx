@@ -75,7 +75,7 @@ function Home(): JSX.Element {
         <p className={styles.motto}>be part of the moment</p>
         <Button onClick={() => setTrigger(true)}>JOIN THE WAITLIST</Button>
       </div>
-      <div style={{ zIndex: 4 }} className={styles.center}>
+      <div style={{ zIndex: 4, position: 'absolute' }}>
         <Notification
           title="Zeebra"
           time="2m ago"
@@ -85,7 +85,7 @@ function Home(): JSX.Element {
           className="container-notification"
         />
       </div>
-      <div style={{ zIndex: 3, marginTop: -54 }} className={styles.center}>
+      <div style={{ zIndex: 3, marginTop: 16, position: 'absolute' }}>
         <Notification
           title="Check it Out"
           time="1m ago"
@@ -95,7 +95,7 @@ function Home(): JSX.Element {
           className="container-notification container-notification2"
         />
       </div>
-      <div style={{ zIndex: 2, marginTop: -54 }} className={styles.center}>
+      <div style={{ zIndex: 2, marginTop: 36, position: 'absolute' }}>
         <Notification
           title="Join the Festivities"
           time="30s ago"
