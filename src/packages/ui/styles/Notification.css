@@ -28,43 +28,17 @@
   animation-duration: 4s;
   animation-delay: 2s;
   animation-fill-mode: forwards;
+  will-change: transform;
 }
 
-@keyframes translate1-notification {
-  50% {
-    transform: translate(0%, -100%);
-  }
-  100% {
-    transform: translate(-80%, 280%);
-  }
+.container-notification2 {
+  width: 380px;
+  transform: scaleX(0.91);
 }
 
-@keyframes translate2-notification {
-  25% {
-    width: 380px;
-  }
-  50% {
-    transform: translate(0%, 0%);
-    width: 380px;
-  }
-  100% {
-    transform: translate(75%, 380%);
-    width: 380px;
-  }
-}
-
-@keyframes translate3-notification {
-  25% {
-    width: 380px;
-  }
-  50% {
-    transform: translate(0%, 100%);
-    width: 380px;
-  }
-  100% {
-    transform: translate(80%, 140%);
-    width: 380px;
-  }
+.container-notification3 {
+  width: 380px;
+  transform: scaleX(0.82);
 }
 
 .inner-notification {
@@ -83,17 +57,6 @@
   animation-duration: 4s;
   animation-delay: 2s;
   animation-fill-mode: forwards;
-}
-
-@keyframes expand-icon-notification {
-  25% {
-    width: 40px;
-    height: 40px;
-  }
-  100% {
-    width: 40px;
-    height: 40px;
-  }
 }
 
 .content-notification {
@@ -148,4 +111,130 @@
   line-height: 19px;
   color: #ffffff;
   letter-spacing: -0.083493px;
+}
+
+@keyframes translate1-notification {
+  50% {
+    transform: translate(0%, -100%);
+  }
+  to {
+    transform: translate(-80%, 280%);
+  }
+}
+
+@keyframes translate2-notification {
+  25% {
+    width: 380px;
+  }
+  50% {
+    transform: translate(0%, 0%);
+    width: 380px;
+  }
+  to {
+    transform: translate(75%, 380%);
+    width: 380px;
+  }
+}
+
+@keyframes translate3-notification {
+  25% {
+    width: 380px;
+  }
+  50% {
+    transform: translate(0%, 100%);
+    width: 380px;
+  }
+  to {
+    transform: translate(80%, 140%);
+    width: 380px;
+  }
+}
+
+@keyframes expand-icon-notification {
+  25% {
+    width: 40px;
+    height: 40px;
+  }
+  to {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+/* Animation for devices with narrow width */
+@media screen and (max-width: 768px) {
+  .container-notification {
+    zoom: 0.95;
+  }
+  @keyframes translate1-notification {
+    20% {
+      transform: translate(0%, -100%);
+    }
+    60% {
+      transform: translate(0%, -100%);
+    }
+    80% {
+      transform: translate(0%, 0%);
+    }
+    to {
+      transform: translate(0%, 400%);
+    }
+  }
+
+  @keyframes translate2-notification {
+    20% {
+      transform: translate(0%, 0%);
+      width: 380px;
+    }
+    60% {
+      transform: translate(0%, 0%);
+      width: 380px;
+    }
+    80% {
+      transform: translate(0%, 0%);
+      width: 346px;
+    }
+    to {
+      transform: translate(0%, 400%);
+      width: 346px;
+    }
+  }
+
+  @keyframes translate3-notification {
+    20% {
+      transform: translate(0%, 100%);
+      width: 380px;
+    }
+    60% {
+      transform: translate(0%, 100%);
+      width: 380px;
+    }
+    80% {
+      transform: translate(0%, 0%);
+      width: 312px;
+    }
+    to {
+      transform: translate(0%, 400%);
+      width: 312px;
+    }
+  }
+
+  @keyframes expand-icon-notification {
+    20% {
+      width: 40px;
+      height: 40px;
+    }
+    60% {
+      width: 40px;
+      height: 40px;
+    }
+    70% {
+      width: 1px;
+      height: 1px;
+    }
+    to {
+      width: 1px;
+      height: 1px;
+    }
+  }
 }

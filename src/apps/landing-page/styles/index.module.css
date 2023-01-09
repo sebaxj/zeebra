@@ -4,33 +4,6 @@
   src: url(fonts/Righteous-Regular.ttf);
 }
 
-/* Import SF Pro */
-@font-face {
-  font-family: SfPro;
-  src: url(fonts/SF-Pro-Text-Regular.otf);
-}
-
-.iphone {
-  overflow: hidden;
-  position: absolute;
-  z-index: 1;
-  top: 100vh;
-  animation-duration: 2s;
-  animation-delay: 6s;
-  animation-fill-mode: forwards;
-  animation-name: slide-up;
-}
-
-@keyframes slide-up {
-  from {
-    top: 100vh;
-  }
-  to {
-    top: 400px;
-    height: calc(100vh - 400px);
-  }
-}
-
 .container {
   display: flex;
   justify-content: center;
@@ -40,10 +13,66 @@
   min-width: 100vw;
 }
 
+.container select {
+  background-color: #fff;
+  color: #000;
+  border: 1px solid #aaa;
+  font-weight: 400;
+  font-size: 15px;
+  overflow: hidden;
+}
+
+.container input[type='text'] {
+  display: block;
+  box-sizing: border-box;
+  margin-bottom: 20px;
+  padding: 4px;
+  width: 220px;
+  height: 32px;
+  border: none;
+  border-bottom: 1px solid #aaa;
+  font-weight: 400;
+  font-size: 15px;
+  transition: 0.2s ease;
+  background: none;
+  color: #000;
+}
+
+.container input[type='text']:focus {
+  border-bottom: 2px solid #16a085;
+  color: #16a085;
+  transition: 0.2s ease;
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation-duration: 2s;
+  animation-delay: 6s;
+  animation-fill-mode: forwards;
+  animation-name: fade-in;
+  opacity: 0;
+  z-index: 5;
+  position: absolute;
+  top: 150px;
+}
+
+.motto {
+  font-family: Righteous;
+  /* font-size: 7vw; */
+  /* margin-top: -1vh; */
+  font-size: 28px;
+  margin: 0px;
+  margin-bottom: 40px;
+}
+
 .zeebra {
   font-family: Righteous;
-  font-size: 610%;
-  margin: 0px 8px;
+  /* font-size: 24vw; */
+  font-size: 700%;
+  margin: 0;
+  /* margin-top: -1vh; */
   margin-top: -48px;
   color: #fff;
   text-shadow: rgb(0, 0, 0) 4px 0px 0px, rgb(0, 0, 0) 3.87565px 0.989616px 0px, rgb(0, 0, 0) 3.51033px 1.9177px 0px,
@@ -58,26 +87,53 @@
     rgb(0, 0, 0) 3.44477px -2.03312px 0px, rgb(0, 0, 0) 3.84068px -1.11766px 0px, rgb(0, 0, 0) 3.9978px -0.132717px 0px;
 }
 
-.motto {
-  font-family: Righteous;
-  font-size: 28px;
-  margin: 0px;
-  margin-bottom: 40px;
+.footer {
+  display: flex;
+  justify-content: space-evenly;
+  align-items: center;
+  flex-direction: row;
+  margin-top: 24px;
+  padding: 8px;
+  gap: 12px;
 }
 
-.header {
-  margin: 0 8px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+@media screen and (max-width: 768px) {
+  .header {
+    top: 10vh;
+  }
+  .motto {
+    margin-bottom: 4vh;
+  }
+  .zeebra {
+    font-size: 24vw;
+    margin-top: 4vh;
+  }
+}
+
+.iphone {
+  overflow: hidden;
+  position: absolute;
+  z-index: 1;
+  top: 101vh;
+  opacity: 0;
   animation-duration: 2s;
   animation-delay: 6s;
   animation-fill-mode: forwards;
-  animation-name: fade-in;
-  opacity: 0;
-  z-index: 5;
-  position: absolute;
-  top: 150px;
+  animation-name: slide-up;
+}
+
+@keyframes slide-up {
+  1% {
+    top: 101vh;
+    opacity: 1;
+  }
+  to {
+    /* top: 60vh; */
+    /* height: calc(100vh - 56vh); */
+    top: 400px;
+    height: calc(100vh - 400px);
+    opacity: 1;
+  }
 }
 
 @keyframes fade-in {
@@ -87,46 +143,4 @@
   100% {
     opacity: 1;
   }
-}
-
-.container select {
-  background-color: #fff;
-  color: #000;
-  border: 1px solid #aaa;
-  font-family: SfPro;
-  font-weight: 400;
-  font-size: 15px;
-}
-
-.container input[type='text'] {
-  display: block;
-  box-sizing: border-box;
-  margin-bottom: 20px;
-  padding: 4px;
-  width: 220px;
-  height: 32px;
-  border: none;
-  border-bottom: 1px solid #aaa;
-  font-family: SfPro;
-  font-weight: 400;
-  font-size: 15px;
-  transition: 0.2s ease;
-  background: none;
-  color: #000;
-}
-
-.input:focus {
-  border-bottom: 2px solid #16a085;
-  color: #16a085;
-  transition: 0.2s ease;
-}
-
-.footer {
-  display: flex;
-  justify-content: space-evenly;
-  align-items: center;
-  flex-direction: row;
-  margin-top: 24px;
-  padding: 8px;
-  gap: 12px;
 }

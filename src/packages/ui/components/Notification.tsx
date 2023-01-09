@@ -5,17 +5,14 @@ type NotificationProps = {
   time?: string;
   text?: string;
   animationName?: string;
-  notificationWidth?: string;
   iconSize?: string;
   iconAnimation?: string;
+  className: string;
 };
 
 export const Notification = (props: NotificationProps) => {
   return (
-    <div
-      className="container-notification"
-      style={{ animationName: props.animationName, width: props.notificationWidth }}
-    >
+    <div style={{ animationName: props.animationName }} className={props.className}>
       <div className="inner-notification">
         <img
           src="../zeebra.webp"
