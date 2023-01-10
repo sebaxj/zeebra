@@ -1,0 +1,146 @@
+/* Import Righteous 400 */
+@font-face {
+  font-family: Righteous;
+  src: url(fonts/Righteous-Regular.ttf);
+}
+
+.container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
+  min-height: 100vh;
+  min-width: 100vw;
+}
+
+.container select {
+  background-color: #fff;
+  color: #000;
+  border: 1px solid #aaa;
+  font-weight: 400;
+  font-size: 15px;
+  overflow: hidden;
+}
+
+.container input[type='text'] {
+  display: block;
+  box-sizing: border-box;
+  margin-bottom: 20px;
+  padding: 4px;
+  width: 220px;
+  height: 32px;
+  border: none;
+  border-bottom: 1px solid #aaa;
+  font-weight: 400;
+  font-size: 15px;
+  transition: 0.2s ease;
+  background: none;
+  color: #000;
+}
+
+.container input[type='text']:focus {
+  border-bottom: 2px solid #16a085;
+  color: #16a085;
+  transition: 0.2s ease;
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation-duration: 2s;
+  animation-delay: 6s;
+  animation-fill-mode: forwards;
+  animation-name: fade-in;
+  opacity: 0;
+  z-index: 5;
+  position: absolute;
+  top: 150px;
+}
+
+.motto {
+  font-family: Righteous;
+  /* font-size: 7vw; */
+  /* margin-top: -1vh; */
+  font-size: 28px;
+  margin: 0px;
+  margin-bottom: 40px;
+}
+
+.zeebra {
+  font-family: Righteous;
+  /* font-size: 24vw; */
+  font-size: 700%;
+  margin: 0;
+  /* margin-top: -1vh; */
+  margin-top: -48px;
+  color: #fff;
+  text-shadow: rgb(0, 0, 0) 4px 0px 0px, rgb(0, 0, 0) 3.87565px 0.989616px 0px, rgb(0, 0, 0) 3.51033px 1.9177px 0px,
+    rgb(0, 0, 0) 2.92676px 2.72656px 0px, rgb(0, 0, 0) 2.16121px 3.36588px 0px, rgb(0, 0, 0) 1.26129px 3.79594px 0px,
+    rgb(0, 0, 0) 0.282949px 3.98998px 0px, rgb(0, 0, 0) -0.712984px 3.93594px 0px, rgb(0, 0, 0) -1.66459px 3.63719px 0px,
+    rgb(0, 0, 0) -2.51269px 3.11229px 0px, rgb(0, 0, 0) -3.20457px 2.39389px 0px, rgb(0, 0, 0) -3.69721px 1.52664px 0px,
+    rgb(0, 0, 0) -3.95997px 0.56448px 0px, rgb(0, 0, 0) -3.97652px -0.432781px 0px,
+    rgb(0, 0, 0) -3.74583px -1.40313px 0px, rgb(0, 0, 0) -3.28224px -2.28625px 0px,
+    rgb(0, 0, 0) -2.61457px -3.02721px 0px, rgb(0, 0, 0) -1.78435px -3.57996px 0px,
+    rgb(0, 0, 0) -0.843183px -3.91012px 0px, rgb(0, 0, 0) 0.150409px -3.99717px 0px,
+    rgb(0, 0, 0) 1.13465px -3.8357px 0px, rgb(0, 0, 0) 2.04834px -3.43574px 0px, rgb(0, 0, 0) 2.83468px -2.82216px 0px,
+    rgb(0, 0, 0) 3.44477px -2.03312px 0px, rgb(0, 0, 0) 3.84068px -1.11766px 0px, rgb(0, 0, 0) 3.9978px -0.132717px 0px;
+}
+
+.footer {
+  display: flex;
+  justify-content: space-evenly;
+  align-items: center;
+  flex-direction: row;
+  margin-top: 24px;
+  padding: 8px;
+  gap: 12px;
+}
+
+@media screen and (max-width: 768px) {
+  .header {
+    top: 10vh;
+  }
+  .motto {
+    margin-bottom: 4vh;
+  }
+  .zeebra {
+    font-size: 24vw;
+    margin-top: 4vh;
+  }
+}
+
+.iphone {
+  overflow: hidden;
+  position: absolute;
+  z-index: 1;
+  top: 101vh;
+  opacity: 0;
+  animation-duration: 2s;
+  animation-delay: 6s;
+  animation-fill-mode: forwards;
+  animation-name: slide-up;
+}
+
+@keyframes slide-up {
+  1% {
+    top: 101vh;
+    opacity: 1;
+  }
+  to {
+    /* top: 60vh; */
+    /* height: calc(100vh - 56vh); */
+    top: 400px;
+    height: calc(100vh - 400px);
+    opacity: 1;
+  }
+}
+
+@keyframes fade-in {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}

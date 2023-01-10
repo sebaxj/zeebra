@@ -1,11 +1,9 @@
 {
-    "$schema": "https://json.schemastore.org/tsconfig",
-    "display": "React TSConfig",
-    "extends": "./base.json",
-    "compilerOptions": {
-        "lib": ["ES2015"],
-        "module": "ESNext",
-        "target": "ES6",
-        "jsx": "react-jsx"
-    }
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "display": "React TSConfig",
+  "extends": "./base.json",
+  "compilerOptions": {
+    "lib": ["DOM", "es2016"],
+    "jsx": "react-jsx" /* Specify what JSX code is generated. */
+  }
 }

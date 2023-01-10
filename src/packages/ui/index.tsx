@@ -1,2 +1,3 @@
-import * as React from 'react';
-export * from './Button';
+export * from './components/Button';
+export * from './components/Popup';
+export * from './components/Notification';

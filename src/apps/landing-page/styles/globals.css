@@ -1,0 +1,50 @@
+/* Import SF Pro */
+@font-face {
+  font-family: SfPro;
+  src: url(fonts/SF-Pro-Text-Regular.otf);
+}
+
+html,
+body {
+  padding: 0;
+  margin: 0;
+  font-family: SfPro, sans-serif;
+  color: black;
+  background: white;
+
+  /* background image */
+  background-image: url('../public/background-light.svg');
+  background-position: center center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+@media (prefers-color-scheme: dark) {
+  html {
+    color-scheme: dark;
+  }
+  body {
+    color: black;
+    background: white;
+
+    /* background image */
+    background-image: url('../public/background-light.svg');
+    background-position: center center;
+    background-size: cover;
+    background-repeat: no-repeat;
+  }
+}
+
+@viewport {
+  width: device-width;
+  zoom: 1;
+}
