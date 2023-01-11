@@ -40,6 +40,7 @@ export enum HttpStatus {
   FORBIDDEN = 403,
   INTERNAL_SERVER_ERROR = 500,
   SERVER_UNAVAILABLE = 503,
+  REDIRECTED = 301,
 }
 
 /**

@@ -20,6 +20,8 @@ import { PostMapper } from '../mappers/post.mapper';
 import { PromiseResult } from 'aws-sdk/lib/request';
 import { CommentService } from '../services/comment.service';
 import { CloudfrontService } from '../services/cloudfront.service';
+import { OAuth2Client } from 'google-auth-library';
+import axios from 'axios';
 
 const userService = new UserService();
 const userMapper = new UserMapper();
@@ -87,13 +89,80 @@ export const loginUser = async (req: Request, res: Response) => {
       httpOnly: true,
       secure: true,
       sameSite: 'strict',
-      // maxAge: MAX_COOKIE_AGE,
+      maxAge: MAX_COOKIE_AGE,
     });
 
     // return OK response
     return res
       .status(HttpStatus.OK)
       .json(response(userMapper.UserResponseDomainToFullDto(userResponseDomain), null, null));
+  } catch (err: unknown) {
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+  }
+};
+
+//--------
+// GET '/google-auth'
+//--------
+export const googleAuth = async (req: Request, res: Response) => {
+  try {
+    // get sign in link
+    const oAuth2Client = new OAuth2Client(
+      process.env.GOOGLE_AUTH_CLIENT_ID,
+      process.env.GOOGLE_AUTH_CLIENT_SECRET,
+      process.env.GOOGLE_AUTH_REDIRECT_URI,
+    );
+    const authorizeUrl = oAuth2Client.generateAuthUrl({
+      access_type: 'offline',
+      scope: ['https://www.googleapis.com/auth/userinfo.profile', 'https://www.googleapis.com/auth/userinfo.email'],
+      include_granted_scopes: true,
+    });
+
+    // redirect to the sign in link
+    return res.redirect(authorizeUrl);
+  } catch (err: unknown) {
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+  }
+};
+
+//--------
+// GET '/google-auth-redirect'
+//--------
+export const googleAuthRedirect = async (req: Request, res: Response) => {
+  try {
+    // create oAuth2Client
+    const oAuth2Client = new OAuth2Client(
+      process.env.GOOGLE_AUTH_CLIENT_ID,
+      process.env.GOOGLE_AUTH_CLIENT_SECRET,
+      process.env.GOOGLE_AUTH_REDIRECT_URI,
+    );
+
+    if (req.query.error) {
+      // TODO: log error
+      return res.redirect('/');
+    }
+
+    // get token from code
+    const token = await oAuth2Client.getToken(req.query.code as string);
+    oAuth2Client.setCredentials(token.tokens);
+
+    // get user information from google api GET request
+    const googleUser = await axios
+      .get(
+        `https://www.googleapis.com/oauth2/v1/userinfo?alt=json&access_token=${oAuth2Client.credentials.access_token}`,
+        {
+          headers: {
+            Authorization: `Bearer ${token.tokens.id_token}`,
+          },
+        },
+      )
+      .then((res) => res.data)
+      .catch((err) => {
+        throw new Error(err.message);
+      });
+    // TODO: if user does not exist, create user, else, redirect to home page
+    // return OK response
+    return res.status(HttpStatus.OK).json(response(googleUser, null, null));
   } catch (err: unknown) {
     return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
   }
@@ -533,7 +602,7 @@ export const deleteUser = async (req: Request, res: Response) => {
       cloudFrontKeys.push('/posts/' + postResponseDomains[i]?.mediaKey + '-1000');
     }
 
-    // add profile picture key to delete
+    // add profile picture key to invalidate
     if (userResponseDomain.profilePicture !== 'default') {
       postKeys.push({ Key: 'profile-pictures/' + userResponseDomain.profilePicture + '-50' });
       postKeys.push({ Key: 'profile-pictures/' + userResponseDomain.profilePicture + '-250' });

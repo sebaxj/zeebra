@@ -18,6 +18,16 @@ router.post('/register', userController.createUser);
 router.post('/login', userController.loginUser);
 
 //--------
+// GET '/google-auth'
+//--------
+router.get('/google-auth', userController.googleAuth);
+
+//--------
+// GET '/google-auth-redirect'
+//--------
+router.get('/google-auth-redirect', userController.googleAuthRedirect);
+
+//--------
 // GET '/logout'
 //--------
 router.post('/logout', userController.logoutUser);

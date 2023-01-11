@@ -13,10 +13,13 @@ import AWS from 'aws-sdk';
 import { PasswordResetService } from './passwordReset.service';
 import { IUserRelationship, UserRelationship } from '../models/userRelationship.model';
 import { IReportedUser, ReportedUser } from '../models/reportedUser.model';
+import { CloudfrontService } from './cloudfront.service';
+import { PromiseResult } from 'aws-sdk/lib/request';
 
 export class UserService {
   userMapper: UserMapper;
   s3: AWS.S3;
+  cloudFrontService: CloudfrontService;
 
   constructor() {
     this.userMapper = new UserMapper();
@@ -25,6 +28,7 @@ export class UserService {
       accessKeyId: process.env.AWS_ACCESS_KEY_ID as string,
       secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY as string,
     });
+    this.cloudFrontService = new CloudfrontService();
   }
 
   /**
@@ -547,12 +551,13 @@ export class UserService {
       // update user profile picture
       this.updateUserAndReturn({ username: userRequestDomain.username as string }, { profilePicture: fileKey }, false)
         .then((oldUserDomain: UserTypes.UserResponseDomain) => {
-          // delete old profile picture
+          // if profile picture is default, don't delete it
           if (oldUserDomain.profilePicture === 'default') {
             oldUserDomain.profilePicture = fileKey;
             return resolve(oldUserDomain);
           }
 
+          // delete old profile picture
           // setup S3 client
           const params: AWS.S3.DeleteObjectsRequest = {
             Bucket: AWS_S3_BUCKET,
@@ -566,22 +571,50 @@ export class UserService {
             },
           };
 
-          this.s3
-            .deleteObjects(params)
-            .promise()
-            .catch((S3err: unknown) => {
-              // error deleting the profile picture in S3
-              Logger.error(createLog(ErrorCode.AWS_ERROR, `Profile Picture: ${oldUserDomain.profilePicture}.`, S3err));
-              return reject(S3err);
+          // delete profile picture
+          const deletedProfilePictureResponse: Promise<void | PromiseResult<AWS.S3.DeleteObjectsOutput, AWS.AWSError>> =
+            this.s3
+              .deleteObjects(params)
+              .promise()
+              .catch((S3err: unknown) => {
+                // error deleting the profile picture in S3
+                Logger.error(
+                  createLog(ErrorCode.AWS_ERROR, `Profile Picture: ${oldUserDomain.profilePicture}.`, S3err),
+                );
+              });
+
+          // invalidate files
+          const cloudFrontResponse: Promise<void | AWS.CloudFront.CreateInvalidationResult> = this.cloudFrontService
+            .invalidateFiles(process.env.AWS_CLOUDFRONT_DIST_ID as string, [
+              /profile-pictures/ + (oldUserDomain.profilePicture as string) + '-50',
+              /profile-pictures/ + (oldUserDomain.profilePicture as string) + '-250',
+              /profile-pictures/ + (oldUserDomain.profilePicture as string) + '-500',
+              /profile-pictures/ + (oldUserDomain.profilePicture as string) + '-1000',
+            ])
+            .catch((cloudFrontErr: unknown) => {
+              // error deleting the posts and profile picture in CloudFront
+              Logger.error(
+                createLog(ErrorCode.AWS_ERROR, `Profile Picture: ${oldUserDomain.profilePicture}.`, cloudFrontErr),
+              );
             });
 
-          // old profile picture deleted successfully
-          oldUserDomain.profilePicture = fileKey;
-          return resolve(oldUserDomain);
+          // wait for all promises to resolve
+          Promise.all([deletedProfilePictureResponse, cloudFrontResponse]).then(() => {
+            // old profile picture deleted successfully
+            Logger.info(
+              createLog(
+                'Deleted old profile picture and invalidated pictures in CloudFront.',
+                `UserID: ${userRequestDomain._id}`,
+                null,
+              ),
+            );
+            oldUserDomain.profilePicture = fileKey;
+            return resolve(oldUserDomain);
+          });
         })
         .catch((err: MongooseError | string) => {
           // error retirieving user from the database or doesn't exist
-          Logger.error(createLog(ErrorCode.UNABLE_TO_UPDATE_USER, `User ${userRequestDomain}.`, err));
+          Logger.error(createLog(ErrorCode.UNABLE_TO_UPDATE_USER, `UserID ${userRequestDomain._id}.`, err));
           return reject(err);
         });
     });
