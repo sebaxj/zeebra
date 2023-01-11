@@ -15,6 +15,7 @@ import { IUserRelationship, UserRelationship } from '../models/userRelationship.
 import { IReportedUser, ReportedUser } from '../models/reportedUser.model';
 import { CloudfrontService } from './cloudfront.service';
 import { PromiseResult } from 'aws-sdk/lib/request';
+import { OAuth2Client } from 'google-auth-library';
 
 export class UserService {
   userMapper: UserMapper;
@@ -535,6 +536,39 @@ export class UserService {
           return reject(err);
         });
     });
+  }
+
+  /**
+   * Function to using Google OAuth 2.0 to login a user
+   * @returns {Promise<string>} promise which resolves to the Google sign-in URL
+   */
+  public getGoogleAuthURL(): Promise<string> {
+    return new Promise((resolve, reject) => {
+      // initialize oAuth2Client
+      const oAuth2Client = new OAuth2Client(
+        process.env.GOOGLE_AUTH_CLIENT_ID,
+        process.env.GOOGLE_AUTH_CLIENT_SECRET,
+        process.env.GOOGLE_AUTH_REDIRECT_URI,
+      );
+
+      // generate a URL with profile and email permissions
+      const authorizeUrl: string = oAuth2Client.generateAuthUrl({
+        access_type: 'offline',
+        scope: ['https://www.googleapis.com/auth/userinfo.profile', 'https://www.googleapis.com/auth/userinfo.email'],
+        include_granted_scopes: true,
+      });
+
+      return resolve(authorizeUrl);
+    });
+  }
+
+  /**
+   * Function to either create a new user or log in a user from a GoogleUserDomain
+   * @param {GoogleUserDomain} googleUserDomain
+   * @returns {Promise<UserResponseDomain>} promise which resolves a user domain object
+   */
+  public handleGoogleAuthRedirect(googleUserDomain: UserTypes.GoogleUserDomain): Promise<UserTypes.UserResponseDomain> {
+    return new Promise((resolve, reject) => {});
   }
 
   /**

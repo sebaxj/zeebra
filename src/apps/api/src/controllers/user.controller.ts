@@ -107,16 +107,7 @@ export const loginUser = async (req: Request, res: Response) => {
 export const googleAuth = async (req: Request, res: Response) => {
   try {
     // get sign in link
-    const oAuth2Client = new OAuth2Client(
-      process.env.GOOGLE_AUTH_CLIENT_ID,
-      process.env.GOOGLE_AUTH_CLIENT_SECRET,
-      process.env.GOOGLE_AUTH_REDIRECT_URI,
-    );
-    const authorizeUrl = oAuth2Client.generateAuthUrl({
-      access_type: 'offline',
-      scope: ['https://www.googleapis.com/auth/userinfo.profile', 'https://www.googleapis.com/auth/userinfo.email'],
-      include_granted_scopes: true,
-    });
+    const authorizeUrl: string = await userService.getGoogleAuthURL();
 
     // redirect to the sign in link
     return res.redirect(authorizeUrl);
@@ -130,17 +121,17 @@ export const googleAuth = async (req: Request, res: Response) => {
 //--------
 export const googleAuthRedirect = async (req: Request, res: Response) => {
   try {
+    if (req.query.error) {
+      Logger.error(createLog(ErrorCode.GOOGLE_AUTH_REDIRECT_ERROR, req.query.error as string, null));
+      return res.redirect('/');
+    }
+
     // create oAuth2Client
     const oAuth2Client = new OAuth2Client(
       process.env.GOOGLE_AUTH_CLIENT_ID,
       process.env.GOOGLE_AUTH_CLIENT_SECRET,
       process.env.GOOGLE_AUTH_REDIRECT_URI,
     );
-
-    if (req.query.error) {
-      // TODO: log error
-      return res.redirect('/');
-    }
 
     // get token from code
     const token = await oAuth2Client.getToken(req.query.code as string);
@@ -160,6 +151,7 @@ export const googleAuthRedirect = async (req: Request, res: Response) => {
       .catch((err) => {
         throw new Error(err.message);
       });
+
     // TODO: if user does not exist, create user, else, redirect to home page
     // return OK response
     return res.status(HttpStatus.OK).json(response(googleUser, null, null));
@@ -173,7 +165,7 @@ export const googleAuthRedirect = async (req: Request, res: Response) => {
 //--------
 export const logoutUser = async (req: Request, res: Response) => {
   res.clearCookie('jwt');
-  return res.status(HttpStatus.OK).json(response(null, null, null));
+  return res.redirect('/');
 };
 
 //--------

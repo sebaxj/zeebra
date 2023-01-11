@@ -32,7 +32,7 @@ export const postSchema: Schema<IPost> = new Schema<IPost>(
     privacy: {
       type: String,
       required: true,
-      enum: ['public', 'private', 'draft', 'friends-of-friends'],
+      enum: ['public', 'draft'],
       default: 'public',
     },
   },

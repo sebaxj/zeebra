@@ -17,6 +17,18 @@ export class UserMapper {
   }
 
   /**
+   * Map to a GoogleUserDomain
+   */
+  public googleUserDtoToDomain(googleUserDto: object): UserTypes.GoogleUserDomain {
+    return {
+      email: googleUserDto['email'],
+      verifiedEmail: googleUserDto['verified_email'],
+      firstName: googleUserDto['given_name'],
+      lastName: googleUserDto['family_name'],
+    };
+  }
+
+  /**
    * Map from InviteUsersRequestDto to InviteUsersRequestDomain
    */
   public inviteUsersRequestDtoToDomain(
