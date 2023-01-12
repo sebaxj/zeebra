@@ -65,7 +65,7 @@ export class UserService {
   /**
    * Private method to find a user by id or username
    * @param {object} userIdentifiers - the identity of the user
-   * @returns {Promise<UserResponseDomain>} - the updated user
+   * @returns {Promise<UserResponseDomain>} - the user document
    */
   private getUser(userIdentifiers: {
     _id?: string;
@@ -78,7 +78,6 @@ export class UserService {
         .exec()
         .then((user: IUser | null) => {
           if (user === null) {
-            Logger.error(createLog(ErrorCode.USER_NOT_FOUND, userIdentifiers.toString(), 'User not found'));
             return reject(ErrorCode.USER_NOT_FOUND);
           }
           return resolve(this.userMapper.userEntityToDomain(user as IUser));
@@ -455,6 +454,31 @@ export class UserService {
   }
 
   /**
+   * Private method to create a new user
+   * @param {CreateNewUserDomain} createNewUserDomain - the user to be created
+   * @returns {Promise<UserResponseDomain>} promise which resolves to the user object if successful
+   */
+  private createUser(createNewUserDomain: UserTypes.CreateNewUserDomain): Promise<UserTypes.UserResponseDomain> {
+    return new Promise((resolve, reject) => {
+      // create new user object
+      const newUser: HydratedDocument<IUser> = new User(createNewUserDomain);
+
+      // save new user document to User collection
+      newUser
+        .save()
+        .then((savedUser: IUser) => {
+          // map the saved user back to the domain
+          return resolve(this.userMapper.userEntityToDomain(savedUser));
+        })
+        .catch((err: MongooseError) => {
+          // error saving the user
+          Logger.error(createLog(ErrorCode.UNABLE_TO_CREATE_USER, `Username: ${newUser.username}.`, err.message));
+          return reject(err.message);
+        });
+    });
+  }
+
+  /**
    * Function to get all followers for a user
    * @param {string} requestingUserId
    * @returns {Promise<UserResponseDomain>} promise which resolves to a populated user relationship domain object
@@ -479,27 +503,12 @@ export class UserService {
    */
   public createNewUser(createNewUserDomain: UserTypes.CreateNewUserDomain): Promise<UserTypes.UserResponseDomain> {
     return new Promise((resolve, reject) => {
-      // create new user object
-      const newUser: HydratedDocument<IUser> = new User({
-        username: createNewUserDomain.username,
-        password: createNewUserDomain.password,
-        firstName: createNewUserDomain.firstName,
-        lastName: createNewUserDomain.lastName,
-        phoneCountryCode: createNewUserDomain.phoneCountryCode,
-        phoneNumber: createNewUserDomain.phoneNumber,
-      });
-
-      // save new user document to User collection
-      newUser
-        .save()
-        .then((savedUser: IUser) => {
-          // map the saved user back to the domain
-          return resolve(this.userMapper.userEntityToDomain(savedUser));
+      this.createUser(createNewUserDomain)
+        .then((createdUser: UserTypes.UserResponseDomain) => {
+          return resolve(createdUser);
         })
-        .catch((err: MongooseError) => {
-          // error saving the user
-          Logger.error(createLog(ErrorCode.UNABLE_TO_CREATE_USER, `Username: ${newUser.username}.`, err.message));
-          return reject(err.message);
+        .catch((err: string) => {
+          return reject(err);
         });
     });
   }
@@ -568,7 +577,36 @@ export class UserService {
    * @returns {Promise<UserResponseDomain>} promise which resolves a user domain object
    */
   public handleGoogleAuthRedirect(googleUserDomain: UserTypes.GoogleUserDomain): Promise<UserTypes.UserResponseDomain> {
-    return new Promise((resolve, reject) => {});
+    return new Promise((resolve, reject) => {
+      // if user with email already exists, log them in
+      this.getUser({ email: googleUserDomain.email })
+        .then((userResponseDomain: UserTypes.UserResponseDomain) => {
+          return resolve(userResponseDomain);
+        })
+        .catch((err: string) => {
+          if (err === ErrorCode.USER_NOT_FOUND) {
+            // else, create a new user and log them in
+            this.createUser({
+              username: googleUserDomain.id,
+              firstName: googleUserDomain.firstName,
+              lastName: googleUserDomain.lastName,
+              email: googleUserDomain.email,
+              googleAuth: true,
+              password: googleUserDomain.email + crypto.randomBytes(16).toString('hex') + 'A!',
+            })
+              .then((userResponseDomain: UserTypes.UserResponseDomain) => {
+                return resolve(userResponseDomain);
+              })
+              .catch((err: string) => {
+                Logger.error(createLog(ErrorCode.UNABLE_TO_CREATE_USER, `Username: ${googleUserDomain.id}.`, err));
+                return reject(err);
+              });
+          } else {
+            Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Email: ${googleUserDomain.email}`, err));
+            return reject(err);
+          }
+        });
+    });
   }
 
   /**

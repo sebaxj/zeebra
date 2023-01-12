@@ -37,20 +37,20 @@ const userSchema: Schema<IUser> = new Schema<IUser>(
     private: { type: Boolean, default: false },
     verified: { type: Boolean, default: false },
     googleAuth: { type: Boolean, default: false },
-    phoneCountryCode: { type: String, required: true },
-    phoneNumber: { type: String, required: true, unique: true },
+    phoneCountryCode: { type: String, required: false },
+    phoneNumber: { type: String, required: false, unique: true },
   },
   { timestamps: true },
 );
 
 /*
  * username validators
- * username must contain at least 3 characters and at least one letter
+ * username must contain at least 3 characters
  */
 userSchema.path('username').validate(async (username: string): Promise<boolean> => {
-  const usernameRegex = /(?=.{3,})(?=.*[a-zA-Z])/;
+  const usernameRegex = /(?=.{3,})/;
   return usernameRegex.test(username);
-}, 'Username must contains atleast 3 characters and atleast one letter.');
+}, 'Username must contains atleast 3 characters.');
 
 /*
  * password validators
@@ -73,10 +73,10 @@ userSchema.path('email').validate(async (email: string): Promise<boolean> => {
 
 /*
  * first name validators
- * first name must contain all letters
+ * first name must contain all letters or spaces or . or -
  */
 userSchema.path('firstName').validate(async (firstName: string): Promise<boolean> => {
-  const firstNameRegex = /(?=.{1,})^[a-zA-Z]+$/;
+  const firstNameRegex = /(?=.{1,})^[a-zA-Z\s.-]+$/;
   return firstNameRegex.test(firstName);
 }, 'First name must contain all letters.');
 
@@ -85,7 +85,7 @@ userSchema.path('firstName').validate(async (firstName: string): Promise<boolean
  * last name must contain all letters
  */
 userSchema.path('lastName').validate(async (lastName: string): Promise<boolean> => {
-  const lastNameRegex = /(?=.{1,})^[a-zA-Z]+$/;
+  const lastNameRegex = /(?=.{1,})^[a-zA-Z\s.-]+$/;
   return lastNameRegex.test(lastName);
 }, 'Last name must contain all letters.');
 

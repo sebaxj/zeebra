@@ -152,9 +152,23 @@ export const googleAuthRedirect = async (req: Request, res: Response) => {
         throw new Error(err.message);
       });
 
-    // TODO: if user does not exist, create user, else, redirect to home page
+    const userResponseDomain: UserTypes.UserResponseDomain = await userService.handleGoogleAuthRedirect(
+      userMapper.googleUserDtoToDomain(googleUser),
+    );
+
+    // create JWT
+    const jwtToken: string = jwtService.signJWT(userResponseDomain);
+    res.cookie('jwt', jwtToken, {
+      httpOnly: true,
+      secure: true,
+      sameSite: 'strict',
+      maxAge: MAX_COOKIE_AGE,
+    });
+
     // return OK response
-    return res.status(HttpStatus.OK).json(response(googleUser, null, null));
+    return res
+      .status(HttpStatus.OK)
+      .json(response(userMapper.UserResponseDomainToFullDto(userResponseDomain), null, null));
   } catch (err: unknown) {
     return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
   }
