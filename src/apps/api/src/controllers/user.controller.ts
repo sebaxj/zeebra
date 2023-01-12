@@ -152,6 +152,12 @@ export const googleAuthRedirect = async (req: Request, res: Response) => {
         throw new Error(err.message);
       });
 
+    // if Google user is not verified, return error
+    if (!googleUser.verified_email) {
+      Logger.error(createLog(ErrorCode.GOOGLE_AUTH_REDIRECT_ERROR, 'Google user is not verified', null));
+      return res.redirect('/');
+    }
+
     const userResponseDomain: UserTypes.UserResponseDomain = await userService.handleGoogleAuthRedirect(
       userMapper.googleUserDtoToDomain(googleUser),
     );
