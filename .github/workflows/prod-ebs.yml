@@ -3,13 +3,11 @@ name: prod-ebs
 on: 
   push:
     branches:
-      - dev
       - main
     paths:
       - 'src/apps/api/**'
   pull_request:
     branches:
-      - dev
       - main
     paths:
       - 'src/apps/api/**'

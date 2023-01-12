@@ -40,6 +40,7 @@ export enum HttpStatus {
   FORBIDDEN = 403,
   INTERNAL_SERVER_ERROR = 500,
   SERVER_UNAVAILABLE = 503,
+  REDIRECTED = 301,
 }
 
 /**
@@ -70,6 +71,7 @@ export enum ErrorCode {
   USER_UNAVAILABLE = 'Error: User blocked or is private and not followed.',
   USER_PRIVATE = 'Error: User is private and not followed.',
   GOOGLE_AUTH_ERROR = "Error: Can't complete task because Google is used for authentication.",
+  GOOGLE_AUTH_REDIRECT_ERROR = 'Error: Google OAuth 2.0 callback error.',
 }
 
 /**

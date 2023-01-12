@@ -13,10 +13,14 @@ import AWS from 'aws-sdk';
 import { PasswordResetService } from './passwordReset.service';
 import { IUserRelationship, UserRelationship } from '../models/userRelationship.model';
 import { IReportedUser, ReportedUser } from '../models/reportedUser.model';
+import { CloudfrontService } from './cloudfront.service';
+import { PromiseResult } from 'aws-sdk/lib/request';
+import { OAuth2Client } from 'google-auth-library';
 
 export class UserService {
   userMapper: UserMapper;
   s3: AWS.S3;
+  cloudFrontService: CloudfrontService;
 
   constructor() {
     this.userMapper = new UserMapper();
@@ -25,6 +29,7 @@ export class UserService {
       accessKeyId: process.env.AWS_ACCESS_KEY_ID as string,
       secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY as string,
     });
+    this.cloudFrontService = new CloudfrontService();
   }
 
   /**
@@ -60,7 +65,7 @@ export class UserService {
   /**
    * Private method to find a user by id or username
    * @param {object} userIdentifiers - the identity of the user
-   * @returns {Promise<UserResponseDomain>} - the updated user
+   * @returns {Promise<UserResponseDomain>} - the user document
    */
   private getUser(userIdentifiers: {
     _id?: string;
@@ -73,7 +78,6 @@ export class UserService {
         .exec()
         .then((user: IUser | null) => {
           if (user === null) {
-            Logger.error(createLog(ErrorCode.USER_NOT_FOUND, userIdentifiers.toString(), 'User not found'));
             return reject(ErrorCode.USER_NOT_FOUND);
           }
           return resolve(this.userMapper.userEntityToDomain(user as IUser));
@@ -450,6 +454,31 @@ export class UserService {
   }
 
   /**
+   * Private method to create a new user
+   * @param {CreateNewUserDomain} createNewUserDomain - the user to be created
+   * @returns {Promise<UserResponseDomain>} promise which resolves to the user object if successful
+   */
+  private createUser(createNewUserDomain: UserTypes.CreateNewUserDomain): Promise<UserTypes.UserResponseDomain> {
+    return new Promise((resolve, reject) => {
+      // create new user object
+      const newUser: HydratedDocument<IUser> = new User(createNewUserDomain);
+
+      // save new user document to User collection
+      newUser
+        .save()
+        .then((savedUser: IUser) => {
+          // map the saved user back to the domain
+          return resolve(this.userMapper.userEntityToDomain(savedUser));
+        })
+        .catch((err: MongooseError) => {
+          // error saving the user
+          Logger.error(createLog(ErrorCode.UNABLE_TO_CREATE_USER, `Username: ${newUser.username}.`, err.message));
+          return reject(err.message);
+        });
+    });
+  }
+
+  /**
    * Function to get all followers for a user
    * @param {string} requestingUserId
    * @returns {Promise<UserResponseDomain>} promise which resolves to a populated user relationship domain object
@@ -474,27 +503,12 @@ export class UserService {
    */
   public createNewUser(createNewUserDomain: UserTypes.CreateNewUserDomain): Promise<UserTypes.UserResponseDomain> {
     return new Promise((resolve, reject) => {
-      // create new user object
-      const newUser: HydratedDocument<IUser> = new User({
-        username: createNewUserDomain.username,
-        password: createNewUserDomain.password,
-        firstName: createNewUserDomain.firstName,
-        lastName: createNewUserDomain.lastName,
-        phoneCountryCode: createNewUserDomain.phoneCountryCode,
-        phoneNumber: createNewUserDomain.phoneNumber,
-      });
-
-      // save new user document to User collection
-      newUser
-        .save()
-        .then((savedUser: IUser) => {
-          // map the saved user back to the domain
-          return resolve(this.userMapper.userEntityToDomain(savedUser));
+      this.createUser(createNewUserDomain)
+        .then((createdUser: UserTypes.UserResponseDomain) => {
+          return resolve(createdUser);
         })
-        .catch((err: MongooseError) => {
-          // error saving the user
-          Logger.error(createLog(ErrorCode.UNABLE_TO_CREATE_USER, `Username: ${newUser.username}.`, err.message));
-          return reject(err.message);
+        .catch((err: string) => {
+          return reject(err);
         });
     });
   }
@@ -534,6 +548,68 @@ export class UserService {
   }
 
   /**
+   * Function to using Google OAuth 2.0 to login a user
+   * @returns {Promise<string>} promise which resolves to the Google sign-in URL
+   */
+  public getGoogleAuthURL(): Promise<string> {
+    return new Promise((resolve, reject) => {
+      // initialize oAuth2Client
+      const oAuth2Client = new OAuth2Client(
+        process.env.GOOGLE_AUTH_CLIENT_ID,
+        process.env.GOOGLE_AUTH_CLIENT_SECRET,
+        process.env.GOOGLE_AUTH_REDIRECT_URI,
+      );
+
+      // generate a URL with profile and email permissions
+      const authorizeUrl: string = oAuth2Client.generateAuthUrl({
+        access_type: 'offline',
+        scope: ['https://www.googleapis.com/auth/userinfo.profile', 'https://www.googleapis.com/auth/userinfo.email'],
+        include_granted_scopes: true,
+      });
+
+      return resolve(authorizeUrl);
+    });
+  }
+
+  /**
+   * Function to either create a new user or log in a user from a GoogleUserDomain
+   * @param {GoogleUserDomain} googleUserDomain
+   * @returns {Promise<UserResponseDomain>} promise which resolves a user domain object
+   */
+  public handleGoogleAuthRedirect(googleUserDomain: UserTypes.GoogleUserDomain): Promise<UserTypes.UserResponseDomain> {
+    return new Promise((resolve, reject) => {
+      // if user with email already exists, log them in
+      this.getUser({ email: googleUserDomain.email })
+        .then((userResponseDomain: UserTypes.UserResponseDomain) => {
+          return resolve(userResponseDomain);
+        })
+        .catch((err: string) => {
+          if (err === ErrorCode.USER_NOT_FOUND) {
+            // else, create a new user and log them in
+            this.createUser({
+              username: googleUserDomain.id,
+              firstName: googleUserDomain.firstName,
+              lastName: googleUserDomain.lastName,
+              email: googleUserDomain.email,
+              googleAuth: true,
+              password: googleUserDomain.email + crypto.randomBytes(16).toString('hex') + 'A!',
+            })
+              .then((userResponseDomain: UserTypes.UserResponseDomain) => {
+                return resolve(userResponseDomain);
+              })
+              .catch((err: string) => {
+                Logger.error(createLog(ErrorCode.UNABLE_TO_CREATE_USER, `Username: ${googleUserDomain.id}.`, err));
+                return reject(err);
+              });
+          } else {
+            Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Email: ${googleUserDomain.email}`, err));
+            return reject(err);
+          }
+        });
+    });
+  }
+
+  /**
    * Function to change a user's profile picture
    * @param {UserRequestDomain} userRequestDomain - the domain for a user API request
    * @param {string} fileKey - the key of the file in S3
@@ -547,12 +623,13 @@ export class UserService {
       // update user profile picture
       this.updateUserAndReturn({ username: userRequestDomain.username as string }, { profilePicture: fileKey }, false)
         .then((oldUserDomain: UserTypes.UserResponseDomain) => {
-          // delete old profile picture
+          // if profile picture is default, don't delete it
           if (oldUserDomain.profilePicture === 'default') {
             oldUserDomain.profilePicture = fileKey;
             return resolve(oldUserDomain);
           }
 
+          // delete old profile picture
           // setup S3 client
           const params: AWS.S3.DeleteObjectsRequest = {
             Bucket: AWS_S3_BUCKET,
@@ -566,22 +643,50 @@ export class UserService {
             },
           };
 
-          this.s3
-            .deleteObjects(params)
-            .promise()
-            .catch((S3err: unknown) => {
-              // error deleting the profile picture in S3
-              Logger.error(createLog(ErrorCode.AWS_ERROR, `Profile Picture: ${oldUserDomain.profilePicture}.`, S3err));
-              return reject(S3err);
+          // delete profile picture
+          const deletedProfilePictureResponse: Promise<void | PromiseResult<AWS.S3.DeleteObjectsOutput, AWS.AWSError>> =
+            this.s3
+              .deleteObjects(params)
+              .promise()
+              .catch((S3err: unknown) => {
+                // error deleting the profile picture in S3
+                Logger.error(
+                  createLog(ErrorCode.AWS_ERROR, `Profile Picture: ${oldUserDomain.profilePicture}.`, S3err),
+                );
+              });
+
+          // invalidate files
+          const cloudFrontResponse: Promise<void | AWS.CloudFront.CreateInvalidationResult> = this.cloudFrontService
+            .invalidateFiles(process.env.AWS_CLOUDFRONT_DIST_ID as string, [
+              /profile-pictures/ + (oldUserDomain.profilePicture as string) + '-50',
+              /profile-pictures/ + (oldUserDomain.profilePicture as string) + '-250',
+              /profile-pictures/ + (oldUserDomain.profilePicture as string) + '-500',
+              /profile-pictures/ + (oldUserDomain.profilePicture as string) + '-1000',
+            ])
+            .catch((cloudFrontErr: unknown) => {
+              // error deleting the posts and profile picture in CloudFront
+              Logger.error(
+                createLog(ErrorCode.AWS_ERROR, `Profile Picture: ${oldUserDomain.profilePicture}.`, cloudFrontErr),
+              );
             });
 
-          // old profile picture deleted successfully
-          oldUserDomain.profilePicture = fileKey;
-          return resolve(oldUserDomain);
+          // wait for all promises to resolve
+          Promise.all([deletedProfilePictureResponse, cloudFrontResponse]).then(() => {
+            // old profile picture deleted successfully
+            Logger.info(
+              createLog(
+                'Deleted old profile picture and invalidated pictures in CloudFront.',
+                `UserID: ${userRequestDomain._id}`,
+                null,
+              ),
+            );
+            oldUserDomain.profilePicture = fileKey;
+            return resolve(oldUserDomain);
+          });
         })
         .catch((err: MongooseError | string) => {
           // error retirieving user from the database or doesn't exist
-          Logger.error(createLog(ErrorCode.UNABLE_TO_UPDATE_USER, `User ${userRequestDomain}.`, err));
+          Logger.error(createLog(ErrorCode.UNABLE_TO_UPDATE_USER, `UserID ${userRequestDomain._id}.`, err));
           return reject(err);
         });
     });

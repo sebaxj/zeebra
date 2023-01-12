@@ -9,11 +9,24 @@ export class UserMapper {
    * @param {object} obj - the object to delete null or undefined values from
    * @returns {object} - the object with null or undefined values deleted
    */
-  private deleteNullUndefinedValues(obj: object): object {
+  private deleteNullUndefinedValues(obj): typeof obj {
     Object.keys(obj).forEach((key: string) => {
       obj[key as keyof typeof obj] != null ? {} : delete obj[key as keyof typeof obj];
     });
     return obj;
+  }
+
+  /**
+   * Map to a GoogleUserDomain
+   */
+  public googleUserDtoToDomain(googleUserDto: object): UserTypes.GoogleUserDomain {
+    return {
+      id: googleUserDto['id'],
+      email: googleUserDto['email'],
+      verifiedEmail: googleUserDto['verified_email'],
+      firstName: googleUserDto['given_name'],
+      lastName: googleUserDto['family_name'],
+    };
   }
 
   /**
@@ -103,14 +116,18 @@ export class UserMapper {
    * Map from CreateNewUserDto to CreateNewUserDomain
    */
   public createNewUserDtoToDomain(userDto: UserTypes.CreateNewUserDto): UserTypes.CreateNewUserDomain {
-    return {
+    const userDomain: UserTypes.CreateNewUserDomain = {
       username: userDto.username,
       password: userDto.password,
       firstName: userDto.firstName,
       lastName: userDto.lastName,
-      phoneCountryCode: userDto.phoneCountryCode as string,
-      phoneNumber: userDto.phoneNumber as string,
+      email: userDto.email,
+      googleAuth: userDto.googleAuth,
+      phoneCountryCode: userDto.phoneCountryCode,
+      phoneNumber: userDto.phoneNumber,
     };
+
+    return this.deleteNullUndefinedValues(userDomain);
   }
 
   /**

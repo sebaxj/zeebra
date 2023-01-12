@@ -3,6 +3,17 @@
  */
 namespace UserTypes {
   /**
+   * GoogleUserDomain
+   */
+  interface GoogleUserDomain {
+    id: string;
+    email: string;
+    verifiedEmail: boolean;
+    firstName: string;
+    lastName: string;
+  }
+
+  /**
    * CreateWaitlistUserDto
    */
   interface CreateWaitlistUserDto {
@@ -63,8 +74,10 @@ namespace UserTypes {
     password: string;
     firstName: string;
     lastName: string;
-    phoneCountryCode: string;
-    phoneNumber: string;
+    email?: string | undefined;
+    phoneCountryCode?: string | undefined;
+    phoneNumber?: string | undefined;
+    googleAuth?: boolean | undefined;
   }
 
   /**

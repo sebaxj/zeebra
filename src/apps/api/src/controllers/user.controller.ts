@@ -20,6 +20,8 @@ import { PostMapper } from '../mappers/post.mapper';
 import { PromiseResult } from 'aws-sdk/lib/request';
 import { CommentService } from '../services/comment.service';
 import { CloudfrontService } from '../services/cloudfront.service';
+import { OAuth2Client } from 'google-auth-library';
+import axios from 'axios';
 
 const userService = new UserService();
 const userMapper = new UserMapper();
@@ -87,7 +89,86 @@ export const loginUser = async (req: Request, res: Response) => {
       httpOnly: true,
       secure: true,
       sameSite: 'strict',
-      // maxAge: MAX_COOKIE_AGE,
+      maxAge: MAX_COOKIE_AGE,
+    });
+
+    // return OK response
+    return res
+      .status(HttpStatus.OK)
+      .json(response(userMapper.UserResponseDomainToFullDto(userResponseDomain), null, null));
+  } catch (err: unknown) {
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+  }
+};
+
+//--------
+// GET '/google-auth'
+//--------
+export const googleAuth = async (req: Request, res: Response) => {
+  try {
+    // get sign in link
+    const authorizeUrl: string = await userService.getGoogleAuthURL();
+
+    // redirect to the sign in link
+    return res.redirect(authorizeUrl);
+  } catch (err: unknown) {
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+  }
+};
+
+//--------
+// GET '/google-auth-redirect'
+//--------
+export const googleAuthRedirect = async (req: Request, res: Response) => {
+  try {
+    if (req.query.error) {
+      Logger.error(createLog(ErrorCode.GOOGLE_AUTH_REDIRECT_ERROR, req.query.error as string, null));
+      return res.redirect('/');
+    }
+
+    // create oAuth2Client
+    const oAuth2Client = new OAuth2Client(
+      process.env.GOOGLE_AUTH_CLIENT_ID,
+      process.env.GOOGLE_AUTH_CLIENT_SECRET,
+      process.env.GOOGLE_AUTH_REDIRECT_URI,
+    );
+
+    // get token from code
+    const token = await oAuth2Client.getToken(req.query.code as string);
+    oAuth2Client.setCredentials(token.tokens);
+
+    // get user information from google api GET request
+    const googleUser = await axios
+      .get(
+        `https://www.googleapis.com/oauth2/v1/userinfo?alt=json&access_token=${oAuth2Client.credentials.access_token}`,
+        {
+          headers: {
+            Authorization: `Bearer ${token.tokens.id_token}`,
+          },
+        },
+      )
+      .then((res) => res.data)
+      .catch((err) => {
+        throw new Error(err.message);
+      });
+
+    // if Google user is not verified, return error
+    if (!googleUser.verified_email) {
+      Logger.error(createLog(ErrorCode.GOOGLE_AUTH_REDIRECT_ERROR, 'Google user is not verified', null));
+      return res.redirect('/');
+    }
+
+    const userResponseDomain: UserTypes.UserResponseDomain = await userService.handleGoogleAuthRedirect(
+      userMapper.googleUserDtoToDomain(googleUser),
+    );
+
+    // create JWT
+    const jwtToken: string = jwtService.signJWT(userResponseDomain);
+    res.cookie('jwt', jwtToken, {
+      httpOnly: true,
+      secure: true,
+      sameSite: 'strict',
+      maxAge: MAX_COOKIE_AGE,
     });
 
     // return OK response
@@ -104,7 +185,7 @@ export const loginUser = async (req: Request, res: Response) => {
 //--------
 export const logoutUser = async (req: Request, res: Response) => {
   res.clearCookie('jwt');
-  return res.status(HttpStatus.OK).json(response(null, null, null));
+  return res.redirect('/');
 };
 
 //--------
@@ -533,7 +614,7 @@ export const deleteUser = async (req: Request, res: Response) => {
       cloudFrontKeys.push('/posts/' + postResponseDomains[i]?.mediaKey + '-1000');
     }
 
-    // add profile picture key to delete
+    // add profile picture key to invalidate
     if (userResponseDomain.profilePicture !== 'default') {
       postKeys.push({ Key: 'profile-pictures/' + userResponseDomain.profilePicture + '-50' });
       postKeys.push({ Key: 'profile-pictures/' + userResponseDomain.profilePicture + '-250' });
