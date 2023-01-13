@@ -17,7 +17,8 @@ namespace UserTypes {
    * CreateWaitlistUserDto
    */
   interface CreateWaitlistUserDto {
-    email: string;
+    email?: string;
+    phone?: string;
     firstName: string;
     lastName: string;
     howDidYouHear: string;
@@ -33,7 +34,8 @@ namespace UserTypes {
    */
   interface WaitlistUserResponseDomain {
     _id: string;
-    email: string;
+    email?: string | undefined;
+    phone?: string | undefined;
     firstName: string;
     lastName: string;
     howDidYouHear: string;
@@ -45,7 +47,8 @@ namespace UserTypes {
    * interface WaitlistUserResponseDto
    */
   interface WaitlistUserResponseDto {
-    email: string;
+    email?: string | undefined;
+    phone?: string | undefined;
     firstName: string;
     lastName: string;
     howDidYouHear: string;

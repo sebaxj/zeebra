@@ -10,7 +10,8 @@ export interface IWaitlistUser {
   _id: Schema.Types.ObjectId;
   firstName: string;
   lastName: string;
-  email: string;
+  email?: string;
+  phone?: string;
   howDidYouHear: string;
   createdAt?: Date;
   updatedAt?: Date;
@@ -21,7 +22,8 @@ export const waitlistUserSchema: Schema<IWaitlistUser> = new Schema<IWaitlistUse
   {
     firstName: { type: String, required: true },
     lastName: { type: String, required: true },
-    email: { type: String, unique: true, required: true },
+    email: { type: String, unique: true, required: false },
+    phone: { type: String, unique: true, required: false },
     howDidYouHear: {
       type: String,
       required: true,
@@ -57,6 +59,15 @@ waitlistUserSchema.path('email').validate(async (email: string): Promise<boolean
   const emailRegex = /^\w+([\.-]?\w+)*@\w+([\.-]?\w+)*(\.\w{2,3})+$/;
   return emailRegex.test(email);
 }, 'Email must be valid.');
+
+/**
+ * phone validators
+ * must be a valid phone number. Must contain a + followed by 11 digits
+ */
+waitlistUserSchema.path('phone').validate(async (phone: string): Promise<boolean> => {
+  const phoneRegex = /^\+[0-9]{11}$/;
+  return phoneRegex.test(phone);
+}, 'Phone must be valid.');
 
 // export so can be imported by other files
 export const WaitlistUser: Model<IWaitlistUser> = model<IWaitlistUser>('waitlist-user', waitlistUserSchema);

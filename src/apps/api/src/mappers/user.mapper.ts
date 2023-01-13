@@ -87,15 +87,18 @@ export class UserMapper {
    * Map from IWaitlistUser to WaitlistUserResponseDomain
    */
   public IWaitlistUserToDomain(waitlistUserDocument: IWaitlistUser): UserTypes.WaitlistUserResponseDomain {
-    return {
+    const waitlistUserDomain: UserTypes.WaitlistUserResponseDomain = {
       _id: waitlistUserDocument._id.toString(),
       email: waitlistUserDocument.email,
+      phone: waitlistUserDocument.phone,
       firstName: waitlistUserDocument.firstName,
       lastName: waitlistUserDocument.lastName,
       howDidYouHear: waitlistUserDocument.howDidYouHear,
       createdAt: waitlistUserDocument.createdAt as Date,
       updatedAt: waitlistUserDocument.updatedAt as Date,
     };
+
+    return this.deleteNullUndefinedValues(waitlistUserDomain);
   }
 
   /**
@@ -104,12 +107,11 @@ export class UserMapper {
   public waitlistUserResponseDomainToDto(
     waitlistUserDomain: UserTypes.WaitlistUserResponseDomain,
   ): UserTypes.WaitlistUserResponseDto {
-    return {
-      email: waitlistUserDomain.email,
-      firstName: waitlistUserDomain.firstName,
-      lastName: waitlistUserDomain.lastName,
-      howDidYouHear: waitlistUserDomain.howDidYouHear,
-    };
+    waitlistUserDomain = this.deleteNullUndefinedValues(waitlistUserDomain);
+
+    // remove _id, createdAt, and updatedAt from the response
+    const { _id, createdAt, updatedAt, ...waitlistUserDto } = waitlistUserDomain;
+    return waitlistUserDto;
   }
 
   /**
