@@ -17,7 +17,7 @@ export class EmailService {
    */
   public async sendEmailToWaitlistedUser(waitlistedUserDomain: UserTypes.WaitlistUserResponseDomain): Promise<void> {
     const msg: { to: string; from: string; subject: string; html: string } = {
-      to: waitlistedUserDomain.email as string,
+      to: waitlistedUserDomain.email,
       from: SENDGRID_FROM_ADDRESS,
       subject: 'Welcome to Zeebra!',
       html: `<i>Congratulations, ${waitlistedUserDomain.firstName}</i>! <br><p>We have added you to the waitlist for <b><i>Zeebra</i></b>. Stay tuned for updates!</p>`,
