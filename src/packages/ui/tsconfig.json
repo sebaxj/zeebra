@@ -1,5 +1,9 @@
 {
-    "extends": "tsconfig/react-tsconfig.json",
-    "include": ["."],
-    "exclude": ["dist", "build", "node_modules"]
+  "extends": "tsconfig/base.json",
+  "compilerOptions": {
+    "lib": ["DOM", "es2016"],
+    "jsx": "react-jsx" /* Specify what JSX code is generated. */
+  },
+  "include": ["."],
+  "exclude": ["dist", "build", "node_modules"]
 }

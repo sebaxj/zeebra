@@ -37,14 +37,14 @@
     "@types/toobusy-js": "^0.5.2",
     "@typescript-eslint/eslint-plugin": "^5.10.1",
     "@typescript-eslint/parser": "^5.10.1",
-    "config": "*",
+    "config": "workspace:*",
     "eslint": "^8.20.0",
     "jest": "^28",
     "nodemon": "^2.0.15",
     "prettier": "^2.5.1",
     "supertest": "^6.2.2",
     "ts-jest": "^28.0.5",
-    "tsconfig": "*",
+    "tsconfig": "workspace:*",
     "typescript": "^4.5.5"
   },
   "dependencies": {

@@ -1,5 +1,5 @@
 {
-  "extends": "tsconfig/api-tsconfig.json",
+  "extends": "tsconfig/base.json",
   "compilerOptions": {
     "rootDir": "./src" /* Specify the root folder within your source files. */,
     "outDir": "./build" /* Specify an output folder for all emitted files. */
@@ -7,6 +7,6 @@
   "ts-node": {
     "files": true
   },
-  "exclude": ["src/__tests__/", "node_modules"],
+  "exclude": ["src/__tests__/", "node_modules", "build"],
   "include": ["./**/*.ts"]
 }
