@@ -89,6 +89,8 @@ export class UserMapper {
   public IWaitlistUserToDomain(waitlistUserDocument: IWaitlistUser): UserTypes.WaitlistUserResponseDomain {
     const waitlistUserDomain: UserTypes.WaitlistUserResponseDomain = {
       _id: waitlistUserDocument._id.toString(),
+      email: waitlistUserDocument.email,
+      phone: waitlistUserDocument.phone,
       firstName: waitlistUserDocument.firstName,
       lastName: waitlistUserDocument.lastName,
       howDidYouHear: waitlistUserDocument.howDidYouHear,
@@ -96,11 +98,7 @@ export class UserMapper {
       updatedAt: waitlistUserDocument.updatedAt as Date,
     };
 
-    // if email and phone are present, add them to the response
-    if (waitlistUserDocument.email) waitlistUserDomain.email = waitlistUserDocument.email;
-    if (waitlistUserDocument.phone) waitlistUserDomain.phone = waitlistUserDocument.phone;
-
-    return waitlistUserDomain;
+    return this.deleteNullUndefinedValues(waitlistUserDomain);
   }
 
   /**
