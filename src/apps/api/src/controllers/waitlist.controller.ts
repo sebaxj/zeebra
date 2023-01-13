@@ -28,8 +28,11 @@ export const createWaitlistUser = async (req: Request, res: Response) => {
       }),
     );
 
-    // send email confirmation
-    await emailService.sendEmailToWaitlistedUser(waitlistedUserResponseDomain);
+    // if waitlist user email is prefixed by a +, do not send email
+    if (!waitlistedUserResponseDomain.email.startsWith('+')) {
+      // send email confirmation
+      await emailService.sendEmailToWaitlistedUser(waitlistedUserResponseDomain);
+    }
 
     // return OK response
     return res
