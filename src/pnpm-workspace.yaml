@@ -2,4 +2,4 @@ packages:
   # include packages in subfolders (e.g. apps/ and packages/)
   - "apps/api"
   - "apps/landing-page"
-  - 'packages/**'
+  - 'packages/*'

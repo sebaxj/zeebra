@@ -2,8 +2,8 @@
  * Local tsconfig file for the API application
  */
 module.exports = {
-  ...require('config/eslint-base.js'),
   root: true,
+  extends: ['./node_modules/config/index.js'],
 
   // parser options for typescript
   parserOptions: {

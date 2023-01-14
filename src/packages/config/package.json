@@ -1,13 +1,8 @@
 {
   "name": "config",
   "version": "0.0.0",
-  "main": "index.js",
+  "main": "./index.js",
   "license": "MIT",
-  "files": [
-    "eslint-base.js",
-    "eslint-ui.js",
-    "eslint-api.js"
-  ],
   "dependencies": {
     "@typescript-eslint/eslint-plugin": "^5.48.1",
     "@typescript-eslint/parser": "^5.48.1",

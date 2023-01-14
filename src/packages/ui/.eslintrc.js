@@ -3,10 +3,9 @@
  */
 
 module.exports = {
-  ...require('config/eslint-base.js'),
-  plugins: ['react'],
-  extends: ['airbnb/hooks'],
   root: true,
+  plugins: ['react'],
+  extends: ['../config/index.js', 'airbnb/hooks'],
   parserOptions: {
     ecmaVersion: 2020,
     project: './tsconfig.json',
