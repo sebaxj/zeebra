@@ -51,7 +51,7 @@ export default class Explore extends Component<ExploreProps, {latitude: number |
               }}
             />
             <MapboxGL.Camera
-              zoomLevel={15}
+              zoomLevel={12}
               animationMode="moveTo"
               centerCoordinate={[this.state.longitude || -122.419418, this.state.latitude || 37.774929]}
             />
