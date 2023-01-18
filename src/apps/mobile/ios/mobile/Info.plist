@@ -85,5 +85,9 @@
   <!-- Include this only if you are planning to use the microphone for video recording -->
   <key>NSMicrophoneUsageDescription</key>
   <string>Your message to user when the microphone is accessed for the first time</string>
+
+  <!-- Mapbox Public Token -->
+  <key>MBXAccessToken</key>
+  <string>pk.eyJ1Ijoic2ViYXhqIiwiYSI6ImNsZDFjb2NnZTM0eWgzbm4yanh3cDVjZXcifQ.jbAH6KBbV_xNKzm-QK2dCA</string>
 </dict>
 </plist>

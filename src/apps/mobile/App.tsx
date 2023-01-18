@@ -4,16 +4,9 @@ import {NavigationContainer} from '@react-navigation/native';
 import {createBottomTabNavigator} from '@react-navigation/bottom-tabs';
 import FontAwesome5 from 'react-native-vector-icons/FontAwesome5';
 import Camera from './components/Camera';
+import Explore from './components/Explore';
 
 const Tab = createBottomTabNavigator();
-
-function Explore(): JSX.Element {
-  return (
-    <View style={{flex: 1, justifyContent: 'center', alignItems: 'center'}}>
-      <Text>Screen 1</Text>
-    </View>
-  );
-}
 
 function Search(): JSX.Element {
   return (
