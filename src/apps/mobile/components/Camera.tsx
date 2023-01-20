@@ -1,6 +1,7 @@
 import React, {PureComponent} from 'react';
 import {Pressable, StyleSheet, View} from 'react-native';
 import {RNCamera} from 'react-native-camera';
+import CreatePost from './CreatePost';
 import CameraViewer from './CameraViewer';
 import axios from 'axios';
 
@@ -110,7 +111,7 @@ export default class Camera extends PureComponent<
     return this.state.uri === null ? (
       this.renderCamera()
     ) : (
-      <CameraViewer
+      <CreatePost
         uri={this.state.uri}
         base64={this.state.base64 as string}
         onCancel={() => this.setState({uri: null, base64: null})}

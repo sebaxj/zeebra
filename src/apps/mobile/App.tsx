@@ -123,13 +123,6 @@ function App(): JSX.Element {
           }}
         />
         <Tab.Screen
-          name="Search"
-          component={Search}
-          options={{
-            tabBarIcon: ({color, size}) => <FontAwesome5 name="search" color={color} size={size} />,
-          }}
-        />
-        <Tab.Screen
           name="Profile"
           component={Profile}
           options={{

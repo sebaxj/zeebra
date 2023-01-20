@@ -1,34 +1,22 @@
 import React, {Component} from 'react';
-import {StyleSheet, View} from 'react-native';
+import {StyleSheet, Text, TouchableOpacity, View} from 'react-native';
 import MapboxGL from '@rnmapbox/maps';
+import axios, {AxiosResponse} from 'axios';
 
 MapboxGL.setAccessToken('sk.eyJ1Ijoic2ViYXhqIiwiYSI6ImNsZDFjdHJjNTI0dTUzem9lazI1Y3U5anMifQ.jrVBH5jTZdK_kqTmib6Oxg');
 
-const styles = StyleSheet.create({
-  page: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#F5FCFF',
-  },
-  container: {
-    height: '100%',
-    width: '100%',
-    backgroundColor: 'tomato',
-  },
-  map: {
-    flex: 1,
-  },
-});
-
 type ExploreProps = {};
 
-export default class Explore extends Component<ExploreProps, {latitude: number | null; longitude: number | null}> {
+export default class Explore extends Component<
+  ExploreProps,
+  {latitude: number | null; longitude: number | null; features: []}
+> {
   constructor(props: ExploreProps) {
     super(props);
     this.state = {
       latitude: null,
       longitude: null,
+      features: [],
     };
   }
 
@@ -36,10 +24,26 @@ export default class Explore extends Component<ExploreProps, {latitude: number |
     MapboxGL.setTelemetryEnabled(false);
   }
 
+  private async getFeatures(): Promise<void> {
+    try {
+      const response: AxiosResponse = await axios.get(
+        'https://nominatim.openstreetmap.org/search?q=empire+state+building&format=geojson',
+      );
+      this.setState({features: response.data.features});
+    } catch (error: unknown) {
+      console.log(error);
+    }
+  }
+
   render() {
     return (
       <View style={styles.page}>
         <View style={styles.container}>
+          <TouchableOpacity
+            style={{position: 'absolute', top: 40, right: 40, zIndex: 1}}
+            onPress={() => this.getFeatures()}>
+            <Text>Get Features</Text>
+          </TouchableOpacity>
           <MapboxGL.MapView
             zoomEnabled={true}
             scaleBarEnabled={false}
@@ -61,3 +65,20 @@ export default class Explore extends Component<ExploreProps, {latitude: number |
     );
   }
 }
+
+const styles = StyleSheet.create({
+  page: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#F5FCFF',
+  },
+  container: {
+    height: '100%',
+    width: '100%',
+    backgroundColor: 'tomato',
+  },
+  map: {
+    flex: 1,
+  },
+});
