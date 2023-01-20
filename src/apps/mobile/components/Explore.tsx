@@ -9,14 +9,14 @@ type ExploreProps = {};
 
 export default class Explore extends Component<
   ExploreProps,
-  {latitude: number | null; longitude: number | null; features: []}
+  {latitude: number | null; longitude: number | null; featureCollection: any}
 > {
   constructor(props: ExploreProps) {
     super(props);
     this.state = {
       latitude: null,
       longitude: null,
-      features: [],
+      featureCollection: null,
     };
   }
 
@@ -29,10 +29,29 @@ export default class Explore extends Component<
       const response: AxiosResponse = await axios.get(
         'https://nominatim.openstreetmap.org/search?q=empire+state+building&format=geojson',
       );
-      this.setState({features: response.data.features});
+      this.setState({featureCollection: response.data});
     } catch (error: unknown) {
       console.log(error);
     }
+  }
+
+  private renderAnnotations(): JSX.Element {
+    return this.state.featureCollection === null ? (
+      <View />
+    ) : (
+      <MapboxGL.ShapeSource id="route" shape={this.state.featureCollection}>
+        <MapboxGL.LineLayer
+          id="root"
+          sourceLayerID="route"
+          style={{
+            lineColor: 'rgba(0,0,255,0)',
+            lineWidth: 5,
+            lineCap: 'round',
+            lineJoin: 'round',
+          }}
+        />
+      </MapboxGL.ShapeSource>
+    );
   }
 
   render() {
