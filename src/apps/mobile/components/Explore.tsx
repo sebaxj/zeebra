@@ -1,7 +1,9 @@
 import React, {Component} from 'react';
-import {StyleSheet, Text, TextInput, TouchableOpacity, View} from 'react-native';
+import {StyleSheet, TextInput, View} from 'react-native';
 import MapboxGL from '@rnmapbox/maps';
 import axios, {AxiosResponse} from 'axios';
+import FontAwesome from 'react-native-vector-icons/FontAwesome';
+import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 
 MapboxGL.setAccessToken('sk.eyJ1Ijoic2ViYXhqIiwiYSI6ImNsZDFjdHJjNTI0dTUzem9lazI1Y3U5anMifQ.jrVBH5jTZdK_kqTmib6Oxg');
 
@@ -15,18 +17,32 @@ const styles = StyleSheet.create({
   container: {
     height: '100%',
     width: '100%',
-    backgroundColor: 'tomato',
+    backgroundColor: 'white',
   },
   map: {
     flex: 1,
   },
-  searchBox: {
-    width: '100%',
+  searchBoxContainer: {
+    backgroundColor: '#F5FCFF',
+    flex: 1,
+    justifyContent: 'center',
+    marginLeft: 5,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#DEDEDE',
     height: 40,
-    backgroundColor: 'white',
+  },
+  searchBox: {
     color: 'black',
+    flex: 1,
+    marginLeft: 10,
+    height: 35,
+  },
+  header: {
     position: 'absolute',
     top: 40,
+    width: '100%',
+    zIndex: 1,
   },
 });
 
@@ -95,6 +111,7 @@ export default class Explore extends Component<
         );
         this.setState({featureCollection: response.data});
       } catch (error: unknown) {
+        // TODO: add logging
         console.log(error);
       }
     };
@@ -104,7 +121,7 @@ export default class Explore extends Component<
         <View />
       ) : (
         <MapboxGL.ShapeSource id="pointSource" shape={featureCollection}>
-          <MapboxGL.HeatmapLayer id="pointHeatmap" sourceID="pointSource" />
+          <MapboxGL.HeatmapLayer id="pointHeatmap" sourceID="pointSource" style={{heatmapRadius: 60}} />
           {/*<MapboxGL.CircleLayer id="point" style={{circleColor: 'red', circleRadius: 10}} /> */}
         </MapboxGL.ShapeSource>
       );
@@ -130,25 +147,51 @@ export default class Explore extends Component<
 
     const searchBox = (): JSX.Element => {
       return searchActive ? (
-        <View style={{position: 'absolute', top: 0, left: 0, right: 0, zIndex: 1}}>
-          <TextInput
-            maxLength={40}
-            style={styles.searchBox}
-            placeholder="Search"
-            onChangeText={(newText: string) => this.setState({searchText: newText})}
-            value={searchText}
-            autoComplete="street-address"
-            enablesReturnKeyAutomatically
-            onSubmitEditing={() => getFeatures(searchText)}
-          />
+        <View style={styles.header}>
+          <View
+            style={{
+              flex: 1,
+              flexDirection: 'row',
+              alignItems: 'center',
+              maxHeight: 40,
+              marginTop: 10,
+              marginBottom: 10,
+              marginLeft: 20,
+              marginRight: 20,
+            }}>
+            <MaterialIcons
+              name="cancel"
+              size={30}
+              onPress={() => this.setState({searchActive: false, searchText: '', featureCollection: null})}
+            />
+            <View style={styles.searchBoxContainer}>
+              <TextInput
+                maxLength={40}
+                style={styles.searchBox}
+                placeholder="Search"
+                onChangeText={(newText: string) => this.setState({searchText: newText})}
+                value={searchText}
+                textContentType="fullStreetAddress"
+                autoComplete="street-address"
+                enablesReturnKeyAutomatically
+                onSubmitEditing={() => getFeatures(searchText)}
+              />
+            </View>
+          </View>
         </View>
       ) : (
-        <View style={{position: 'absolute', top: 40, right: 40, zIndex: 1}}>
-          <TouchableOpacity
-            style={{position: 'absolute', top: 40, right: 40, zIndex: 1}}
-            onPress={() => this.setState({searchActive: true})}>
-            <Text>Get Features</Text>
-          </TouchableOpacity>
+        <View style={styles.header}>
+          <View
+            style={{
+              flex: 1,
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'flex-end',
+              maxHeight: 40,
+              margin: 10,
+            }}>
+            <FontAwesome name="search" size={30} color="black" onPress={() => this.setState({searchActive: true})} />
+          </View>
         </View>
       );
     };
@@ -157,11 +200,6 @@ export default class Explore extends Component<
       <View style={styles.page}>
         <View style={styles.container}>
           {searchBox()}
-          <TouchableOpacity
-            style={{position: 'absolute', top: 40, left: 40, zIndex: 1}}
-            onPress={() => this.setState({searchActive: false, searchText: '', featureCollection: null})}>
-            <Text>Cancel</Text>
-          </TouchableOpacity>
           <MapboxGL.MapView
             zoomEnabled
             scaleBarEnabled={false}

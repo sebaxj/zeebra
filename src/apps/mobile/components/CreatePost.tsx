@@ -25,7 +25,7 @@ function CreatePost(props: CreatePostProps): JSX.Element {
           borderBottomWidth: 1,
           marginHorizontal: 20,
         }}>
-        <Entypo name="chevron-thin-left" size={25} style={{}} onPress={() => props.onCancel()} />
+        <Entypo name="chevron-thin-left" size={25} onPress={() => props.onCancel()} />
         <Text style={{fontWeight: 'bold', fontSize: 18}}>New Post</Text>
         <TouchableOpacity style={{}} onPress={() => props.onSend(props.uri, props.base64)}>
           <Text style={{color: 'blue', fontSize: 16}}>Post</Text>
