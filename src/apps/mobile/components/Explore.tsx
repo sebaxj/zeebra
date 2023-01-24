@@ -44,6 +44,24 @@ const styles = StyleSheet.create({
     width: '100%',
     zIndex: 1,
   },
+  searchActive: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    maxHeight: 40,
+    marginTop: 10,
+    marginBottom: 10,
+    marginLeft: 20,
+    marginRight: 20,
+  },
+  searchInactive: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    maxHeight: 40,
+    margin: 10,
+  },
 });
 
 type Feature = {
@@ -148,17 +166,7 @@ export default class Explore extends Component<
     const searchBox = (): JSX.Element => {
       return searchActive ? (
         <View style={styles.header}>
-          <View
-            style={{
-              flex: 1,
-              flexDirection: 'row',
-              alignItems: 'center',
-              maxHeight: 40,
-              marginTop: 10,
-              marginBottom: 10,
-              marginLeft: 20,
-              marginRight: 20,
-            }}>
+          <View style={styles.searchActive}>
             <MaterialIcons
               name="cancel"
               size={30}
@@ -181,15 +189,7 @@ export default class Explore extends Component<
         </View>
       ) : (
         <View style={styles.header}>
-          <View
-            style={{
-              flex: 1,
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'flex-end',
-              maxHeight: 40,
-              margin: 10,
-            }}>
+          <View style={styles.searchInactive}>
             <FontAwesome name="search" size={30} color="black" onPress={() => this.setState({searchActive: true})} />
           </View>
         </View>
