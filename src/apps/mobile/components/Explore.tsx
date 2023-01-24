@@ -1,5 +1,15 @@
 import React, {Component} from 'react';
-import {StyleSheet, TextInput, View} from 'react-native';
+import {
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
+  SectionList,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import MapboxGL from '@rnmapbox/maps';
 import axios, {AxiosResponse} from 'axios';
 import FontAwesome from 'react-native-vector-icons/FontAwesome';
@@ -26,6 +36,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#F5FCFF',
     flex: 1,
     justifyContent: 'center',
+    flexDirection: 'column',
     marginLeft: 5,
     borderRadius: 20,
     borderWidth: 1,
@@ -50,9 +61,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     maxHeight: 40,
     marginTop: 10,
-    marginBottom: 10,
     marginLeft: 20,
     marginRight: 20,
+  },
+  searchBarDropdown: {
+    flex: 1,
+    flexDirection: 'column',
+    justifyContent: 'center',
   },
   searchInactive: {
     flex: 1,
@@ -84,6 +99,22 @@ type Feature = {
   };
 };
 
+type FeatureGeocoding = {
+  type: string;
+  properties: {
+    geocoding: {
+      type: string;
+      label: string;
+      name: string;
+      admin: any;
+    };
+  };
+  geometry: {
+    type: string;
+    coordinates: number[];
+  };
+};
+
 type GeoJSONReturnData = {
   type: string;
   licence: string;
@@ -100,6 +131,12 @@ export default class Explore extends Component<
     featureCollection: GeoJSONReturnData | null;
     searchActive: boolean;
     searchText: string;
+    autoCompleteData: [
+      {title: string; data: string[]},
+      {title: string; data: string[]},
+      {title: string; data: string[]},
+    ];
+    autoCompleteDropdown: boolean;
   }
 > {
   constructor(props: ExploreProps) {
@@ -110,6 +147,21 @@ export default class Explore extends Component<
       featureCollection: null,
       searchActive: false,
       searchText: '',
+      autoCompleteData: [
+        {
+          title: 'users',
+          data: ['sebastian', 'dylan'],
+        },
+        {
+          title: 'places',
+          data: [],
+        },
+        {
+          title: 'tags',
+          data: ['drinks', 'food', 'cafe', 'music'],
+        },
+      ],
+      autoCompleteDropdown: false,
     };
   }
 
@@ -119,7 +171,8 @@ export default class Explore extends Component<
 
   render() {
     // destructuring state assignment
-    const {latitude, longitude, featureCollection, searchActive, searchText} = this.state;
+    const {latitude, longitude, featureCollection, searchActive, searchText, autoCompleteData, autoCompleteDropdown} =
+      this.state;
 
     const getFeatures = async (searchString: string): Promise<void> => {
       try {
@@ -128,6 +181,21 @@ export default class Explore extends Component<
           `https://nominatim.openstreetmap.org/search?q=${query}&format=geojson`,
         );
         this.setState({featureCollection: response.data});
+      } catch (error: unknown) {
+        // TODO: add logging
+        console.log(error);
+      }
+    };
+
+    const getAutocomplete = async (searchString: string): Promise<void> => {
+      try {
+        const query = searchString.replace(' ', '+');
+        const response: AxiosResponse = await axios.get(
+          `https://nominatim.openstreetmap.org/search?q=${query}&format=geojson&limit=4`,
+        );
+        const newAutoCompleteData = autoCompleteData;
+        newAutoCompleteData[1].data = response.data.features.map((feature: Feature) => feature.properties.display_name);
+        this.setState({autoCompleteData: newAutoCompleteData});
       } catch (error: unknown) {
         // TODO: add logging
         console.log(error);
@@ -163,28 +231,86 @@ export default class Explore extends Component<
       return [-122.419418, 37.774929];
     };
 
+    const autoCompleteList = (): JSX.Element => {
+      return autoCompleteDropdown ? (
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+          <SectionList
+            sections={autoCompleteData}
+            keyExtractor={(item, index) => item + index}
+            renderItem={({item}) => (
+              <View style={{flex: 1, backgroundColor: '#F5FCFF'}}>
+                <TouchableOpacity
+                  onPress={() => {
+                    Keyboard.dismiss();
+                    this.setState({autoCompleteDropdown: false});
+                    getFeatures(item);
+                  }}>
+                  <Text
+                    style={{
+                      padding: 2,
+                      marginVertical: 2,
+                      fontSize: 16,
+                      color: 'black',
+                    }}>
+                    {item}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            )}
+            renderSectionHeader={({section: {title}}) => (
+              <Text
+                style={{
+                  backgroundColor: '#F5FCFF',
+                  fontSize: 20,
+                  color: '#808080',
+                  padding: 4,
+                  elevation: 4,
+                }}>
+                {title}
+              </Text>
+            )}
+          />
+        </KeyboardAvoidingView>
+      ) : (
+        <View />
+      );
+    };
+
     const searchBox = (): JSX.Element => {
       return searchActive ? (
         <View style={styles.header}>
-          <View style={styles.searchActive}>
-            <MaterialIcons
-              name="cancel"
-              size={30}
-              onPress={() => this.setState({searchActive: false, searchText: '', featureCollection: null})}
-            />
-            <View style={styles.searchBoxContainer}>
-              <TextInput
-                maxLength={40}
-                style={styles.searchBox}
-                placeholder="Search"
-                onChangeText={(newText: string) => this.setState({searchText: newText})}
-                value={searchText}
-                textContentType="fullStreetAddress"
-                autoComplete="street-address"
-                enablesReturnKeyAutomatically
-                onSubmitEditing={() => getFeatures(searchText)}
+          <View style={styles.searchBarDropdown}>
+            <View style={styles.searchActive}>
+              <MaterialIcons
+                name="cancel"
+                size={30}
+                onPress={() => this.setState({searchActive: false, searchText: '', featureCollection: null})}
               />
+              <View style={styles.searchBoxContainer}>
+                <TextInput
+                  maxLength={40}
+                  style={styles.searchBox}
+                  placeholder="Search"
+                  keyboardType="default"
+                  onChangeText={(newText: string) => {
+                    if (newText.length > 6) {
+                      // query geocoding api and get autocomplete results
+                      getAutocomplete(newText);
+                    }
+                    this.setState({searchText: newText});
+                  }}
+                  onFocus={() => this.setState({autoCompleteDropdown: true})}
+                  value={searchText}
+                  textContentType="fullStreetAddress"
+                  enablesReturnKeyAutomatically
+                  onEndEditing={() => this.setState({autoCompleteDropdown: false})}
+                  onSubmitEditing={() => {
+                    getFeatures(searchText);
+                  }}
+                />
+              </View>
             </View>
+            {autoCompleteList()}
           </View>
         </View>
       ) : (
