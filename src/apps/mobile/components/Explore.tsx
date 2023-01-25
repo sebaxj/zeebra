@@ -1,4 +1,4 @@
-import React, {Component} from 'react';
+import React, {Component, useCallback} from 'react';
 import {
   Keyboard,
   KeyboardAvoidingView,
@@ -131,14 +131,41 @@ export default class Explore extends Component<
     featureCollection: GeoJSONReturnData | null;
     searchActive: boolean;
     searchText: string;
-    autoCompleteData: [
-      {title: string; data: string[]},
-      {title: string; data: string[]},
-      {title: string; data: string[]},
-    ];
+    autoCompleteData: [{title: 'users'; data: string[]}, {title: 'places'; data: string[]}, {title: 'tags'; data: []}];
     autoCompleteDropdown: boolean;
   }
 > {
+  /* eslint-disable */
+  // debouncer function
+  debounce = (callback: (...args: string[]) => Promise<void>, delay: number) => {
+    let timeOutId: number;
+    return (...args: string[]) => {
+      if (timeOutId) clearTimeout(timeOutId);
+      timeOutId = setTimeout(() => callback(...args), delay);
+    };
+  };
+  /* eslint-enable */
+
+  // function to get geocoded autocomplete data
+  getAutocomplete = async (searchString: string): Promise<void> => {
+    try {
+      const query = searchString.replace(' ', '+');
+      const response: AxiosResponse = await axios.get(
+        `https://nominatim.openstreetmap.org/search?q=${query}&format=geojson&limit=4`,
+      );
+      const {autoCompleteData} = this.state;
+      const newAutoCompleteData = autoCompleteData;
+      newAutoCompleteData[1].data = response.data.features.map((feature: Feature) => feature.properties.display_name);
+      this.setState({autoCompleteData: newAutoCompleteData});
+    } catch (error: unknown) {
+      // TODO: add logging
+      console.log(error);
+    }
+  };
+
+  // debounced function wrapper to get geocoded autocomplete data
+  debouncedGetAutocomplete = this.debounce(this.getAutocomplete, 500);
+
   constructor(props: ExploreProps) {
     super(props);
     this.state = {
@@ -150,7 +177,7 @@ export default class Explore extends Component<
       autoCompleteData: [
         {
           title: 'users',
-          data: ['sebastian', 'dylan'],
+          data: [],
         },
         {
           title: 'places',
@@ -158,7 +185,7 @@ export default class Explore extends Component<
         },
         {
           title: 'tags',
-          data: ['drinks', 'food', 'cafe', 'music'],
+          data: [],
         },
       ],
       autoCompleteDropdown: false,
@@ -181,21 +208,6 @@ export default class Explore extends Component<
           `https://nominatim.openstreetmap.org/search?q=${query}&format=geojson`,
         );
         this.setState({featureCollection: response.data});
-      } catch (error: unknown) {
-        // TODO: add logging
-        console.log(error);
-      }
-    };
-
-    const getAutocomplete = async (searchString: string): Promise<void> => {
-      try {
-        const query = searchString.replace(' ', '+');
-        const response: AxiosResponse = await axios.get(
-          `https://nominatim.openstreetmap.org/search?q=${query}&format=geojson&limit=4`,
-        );
-        const newAutoCompleteData = autoCompleteData;
-        newAutoCompleteData[1].data = response.data.features.map((feature: Feature) => feature.properties.display_name);
-        this.setState({autoCompleteData: newAutoCompleteData});
       } catch (error: unknown) {
         // TODO: add logging
         console.log(error);
@@ -233,7 +245,9 @@ export default class Explore extends Component<
 
     const autoCompleteList = (): JSX.Element => {
       return autoCompleteDropdown ? (
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+        <KeyboardAvoidingView
+          style={{marginRight: 20, marginLeft: 50, borderRadius: 20}}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
           <SectionList
             sections={autoCompleteData}
             keyExtractor={(item, index) => item + index}
@@ -284,7 +298,14 @@ export default class Explore extends Component<
               <MaterialIcons
                 name="cancel"
                 size={30}
-                onPress={() => this.setState({searchActive: false, searchText: '', featureCollection: null})}
+                onPress={() =>
+                  this.setState({
+                    searchActive: false,
+                    searchText: '',
+                    featureCollection: null,
+                    autoCompleteDropdown: false,
+                  })
+                }
               />
               <View style={styles.searchBoxContainer}>
                 <TextInput
@@ -295,9 +316,29 @@ export default class Explore extends Component<
                   onChangeText={(newText: string) => {
                     if (newText.length > 6) {
                       // query geocoding api and get autocomplete results
-                      getAutocomplete(newText);
+                      this.debouncedGetAutocomplete(newText);
                     }
-                    this.setState({searchText: newText});
+                    if (newText.length === 0) {
+                      this.setState({
+                        autoCompleteData: [
+                          {
+                            title: 'users',
+                            data: [],
+                          },
+                          {
+                            title: 'places',
+                            data: [],
+                          },
+                          {
+                            title: 'tags',
+                            data: [],
+                          },
+                        ],
+                        searchText: newText,
+                      });
+                    } else {
+                      this.setState({searchText: newText});
+                    }
                   }}
                   onFocus={() => this.setState({autoCompleteDropdown: true})}
                   value={searchText}
