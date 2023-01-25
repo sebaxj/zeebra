@@ -1,4 +1,4 @@
-import React, {Component, useCallback} from 'react';
+import React, {Component} from 'react';
 import {
   Keyboard,
   KeyboardAvoidingView,
@@ -131,7 +131,7 @@ export default class Explore extends Component<
     featureCollection: GeoJSONReturnData | null;
     searchActive: boolean;
     searchText: string;
-    autoCompleteData: [{title: 'users'; data: string[]}, {title: 'places'; data: string[]}, {title: 'tags'; data: []}];
+    autoCompleteData: [{title: 'users'; data: string[]}, {title: 'places'; data: string[]}];
     autoCompleteDropdown: boolean;
   }
 > {
@@ -181,10 +181,6 @@ export default class Explore extends Component<
         },
         {
           title: 'places',
-          data: [],
-        },
-        {
-          title: 'tags',
           data: [],
         },
       ],
@@ -327,10 +323,6 @@ export default class Explore extends Component<
                           },
                           {
                             title: 'places',
-                            data: [],
-                          },
-                          {
-                            title: 'tags',
                             data: [],
                           },
                         ],
