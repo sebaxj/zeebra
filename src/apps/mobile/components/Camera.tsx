@@ -97,12 +97,11 @@ export default class Camera extends PureComponent<
               : this.setState({type: RNCamera.Constants.Type.back});
           }}
         />
-        <View style={styles.buttonContainer}>
-          <Pressable
-            style={styles.button}
-            onPress={this.takePicture.bind(this)}
-            onLongPress={this.recordVideo.bind(this)}></Pressable>
-        </View>
+        <Pressable
+          style={styles.button}
+          onPress={this.takePicture.bind(this)}
+          onLongPress={this.recordVideo.bind(this)}
+        />
       </View>
     );
   }
@@ -169,19 +168,14 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
     alignItems: 'center',
   },
-  buttonContainer: {
-    flex: 0,
-    padding: 20,
-    flexDirection: 'row',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(0, 0, 0, 0)',
-  },
   button: {
+    flex: 0,
+    alignSelf: 'center',
     width: 80,
     height: 80,
     borderRadius: 100,
     backgroundColor: 'rgba(0, 0, 0, 0)',
-    padding: 10,
+    margin: 10,
     borderWidth: 4,
     borderColor: 'white',
   },
