@@ -5,6 +5,8 @@ import {createBottomTabNavigator} from '@react-navigation/bottom-tabs';
 import FontAwesome5 from 'react-native-vector-icons/FontAwesome5';
 import Camera from './components/Camera';
 import Explore from './components/Explore';
+import ProfileStack from './components/ProfileStack';
+import Settings from './components/Settings';
 import axios, {AxiosResponse} from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import CookieManager from '@react-native-cookies/cookies';
@@ -71,14 +73,6 @@ function Search(): JSX.Element {
   );
 }
 
-function Profile(): JSX.Element {
-  return (
-    <View style={{flex: 1, justifyContent: 'center', alignItems: 'center'}}>
-      <Text>Screen 4</Text>
-    </View>
-  );
-}
-
 function App(): JSX.Element {
   const [jwt, setJwt] = React.useState<string | null>();
 
@@ -123,12 +117,12 @@ function App(): JSX.Element {
           }}
         />
         <Tab.Screen
-          name="Profile"
-          component={Profile}
+          name="ProfileStack"
           options={{
             tabBarIcon: ({color, size}) => <FontAwesome5 name="user-circle" color={color} size={size} />,
-          }}
-        />
+          }}>
+          {() => <ProfileStack username="sebastian" />}
+        </Tab.Screen>
       </Tab.Navigator>
     </NavigationContainer>
   );
