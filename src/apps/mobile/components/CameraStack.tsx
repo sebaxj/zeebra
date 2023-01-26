@@ -10,7 +10,7 @@ type CameraStackProps = void;
 
 function CameraStack(props: CameraStackProps): JSX.Element {
   return (
-    <CameraStackNavigation.Navigator>
+    <CameraStackNavigation.Navigator initialRouteName="Camera">
       <CameraStackNavigation.Screen name="Camera" component={Camera} options={{headerShown: false}} />
       <CameraStackNavigation.Screen name="CameraViewer" component={CameraViewer} options={{headerShown: false}} />
       <CameraStackNavigation.Screen name="CreatePost" component={CreatePost} />

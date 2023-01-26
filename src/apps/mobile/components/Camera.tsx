@@ -43,9 +43,7 @@ interface VideoReturnObject {
   isRecordingInterrupted: boolean;
 }
 
-type CameraProps = {
-  navigation: any;
-};
+type CameraProps = any;
 
 export default class Camera extends PureComponent<
   CameraProps,
