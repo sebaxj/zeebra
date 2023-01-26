@@ -3,7 +3,7 @@ import {SafeAreaView, StyleSheet, Text, TouchableOpacity, View} from 'react-nati
 import {NavigationContainer} from '@react-navigation/native';
 import {createBottomTabNavigator} from '@react-navigation/bottom-tabs';
 import FontAwesome5 from 'react-native-vector-icons/FontAwesome5';
-import Camera from './components/Camera';
+import CameraStack from './components/CameraStack';
 import Explore from './components/Explore';
 import ProfileStack from './components/ProfileStack';
 import Settings from './components/Settings';
@@ -110,8 +110,8 @@ function App(): JSX.Element {
           }}
         />
         <Tab.Screen
-          name="Capture"
-          component={Camera}
+          name="CameraStack"
+          component={CameraStack}
           options={{
             tabBarIcon: ({color, size}) => <FontAwesome5 name="camera" color={color} size={size} />,
           }}

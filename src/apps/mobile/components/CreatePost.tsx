@@ -1,6 +1,7 @@
 import React from 'react';
 import {Image, SafeAreaView, StyleSheet, Text, TextInput, TouchableOpacity, View} from 'react-native';
 import Entypo from 'react-native-vector-icons/Entypo';
+import axios from 'axios';
 
 type CreatePostProps = {
   uri: string;
@@ -124,5 +125,26 @@ const styles = StyleSheet.create({
     flexDirection: 'column',
   },
 });
+
+/**
+ * Private function to post the image to the server
+ * @param {string} uri
+ * @param {string} base64
+ */
+const postImage = async (uri: string, base64: string): Promise<void> => {
+  // TODO: get csrf token from cookie
+  // TODO: get JWT
+  const data = new FormData();
+  data.append('media', base64);
+  data.append('location', 'NEW YORK, NY');
+  try {
+    const response: {data: any; error: any; meta: any} = await axios.post('http://localhost:8080/p/', data, {
+      headers: {'Content-Type': 'multipart/form-data', Cookie: 'JWT;csrf', 'CSRF-Token': ''},
+      withCredentials: true,
+    });
+  } catch (error: unknown) {
+    console.log(error);
+  }
+};
 
 export default CreatePost;

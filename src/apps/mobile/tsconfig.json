@@ -1,4 +1,7 @@
 {
   "extends": "@tsconfig/react-native/tsconfig.json",
-  "include": ["**/*.ts", "**/*.tsx"],
+  "compilerOptions": {
+    "strictPropertyInitialization": false
+  },
+  "include": ["**/*.ts", "**/*.tsx"]
 }
