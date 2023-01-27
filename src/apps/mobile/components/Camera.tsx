@@ -1,6 +1,8 @@
 import React, {PureComponent} from 'react';
 import {Pressable, StyleSheet, View} from 'react-native';
-import {RNCamera} from 'react-native-camera';
+import {RNCamera, TakePictureResponse} from 'react-native-camera';
+import {NativeStackScreenProps} from '@react-navigation/native-stack';
+import {RootStackParamList} from '../types/cameraStack.types';
 
 const styles = StyleSheet.create({
   container: {
@@ -25,16 +27,6 @@ const styles = StyleSheet.create({
   },
 });
 
-interface PictureReturnObject {
-  width: number;
-  height: number;
-  uri: string;
-  base64: string;
-  exif: any;
-  pictureOrientation: number;
-  deviceOrientation: number;
-}
-
 interface VideoReturnObject {
   uri: string;
   videoOrientation: number;
@@ -43,7 +35,7 @@ interface VideoReturnObject {
   isRecordingInterrupted: boolean;
 }
 
-type CameraProps = any;
+type CameraProps = NativeStackScreenProps<RootStackParamList, 'Camera'>;
 
 export default class Camera extends PureComponent<
   CameraProps,
@@ -71,9 +63,10 @@ export default class Camera extends PureComponent<
           quality: 0.85,
           base64: true,
           orientation: RNCamera.Constants.Orientation.portrait,
+          writeExif: true,
         };
-        const data: PictureReturnObject = await this.camera.takePictureAsync(options);
-        navigation.navigate('CameraViewer', {uri: data.uri, base64: data.base64});
+        const data: TakePictureResponse = await this.camera.takePictureAsync(options);
+        navigation.navigate('CameraViewer', {data});
       } catch (error: unknown) {
         console.log(error);
       }

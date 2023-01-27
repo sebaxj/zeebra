@@ -1,24 +1,10 @@
 import React from 'react';
 import {Image, SafeAreaView, StyleSheet} from 'react-native';
-import AntDesign from 'react-native-vector-icons/AntDesign';
 import FontAwesome from 'react-native-vector-icons/FontAwesome';
-
-type CameraViewerProps = {
-  uri: string;
-  base64: string;
-  onCancel: () => void;
-  onSend: (uri: string, base64: string) => Promise<void>;
-};
-
-function CameraViewer(props: CameraViewerProps): JSX.Element {
-  return (
-    <SafeAreaView style={styles.imageContainer}>
-      <AntDesign name="close" size={40} style={styles.close} onPress={() => props.onCancel()} />
-      <Image src={props.uri} style={styles.preview} />
-      <FontAwesome name="send-o" size={35} style={styles.send} onPress={props.onSend(props.uri, props.base64)} />
-    </SafeAreaView>
-  );
-}
+import AntDesign from 'react-native-vector-icons/AntDesign';
+import {NativeStackScreenProps} from '@react-navigation/native-stack';
+import {RootStackParamList} from '../types/cameraStack.types';
+import {TakePictureResponse} from 'react-native-camera';
 
 const styles = StyleSheet.create({
   imageContainer: {
@@ -40,5 +26,28 @@ const styles = StyleSheet.create({
     right: 25,
   },
 });
+
+type CameraViewerProps = NativeStackScreenProps<RootStackParamList, 'CameraViewer'>;
+
+function CameraViewer(props: CameraViewerProps): JSX.Element {
+  const {
+    route: {
+      params: {data},
+    },
+    navigation,
+  } = props;
+  return (
+    <SafeAreaView style={styles.imageContainer}>
+      <AntDesign name="close" size={40} style={styles.close} onPress={() => navigation.navigate('Camera')} />
+      <Image src={data.uri} style={styles.preview} />
+      <FontAwesome
+        name="send-o"
+        size={35}
+        style={styles.send}
+        onPress={() => navigation.navigate('CreatePost', {data: data as TakePictureResponse})}
+      />
+    </SafeAreaView>
+  );
+}
 
 export default CameraViewer;

@@ -1,18 +1,26 @@
 import React from 'react';
 import {Image, SafeAreaView, StyleSheet, Text, TextInput, TouchableOpacity, View} from 'react-native';
-import Entypo from 'react-native-vector-icons/Entypo';
 import axios from 'axios';
+import {NativeStackScreenProps} from '@react-navigation/native-stack';
+import {RootStackParamList} from '../types/cameraStack.types';
 
-type CreatePostProps = {
-  uri: string;
-  base64: string;
-  onCancel: () => void;
-  onSend: (uri: string, base64: string) => void;
-};
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    flexDirection: 'column',
+  },
+});
+
+type CreatePostProps = NativeStackScreenProps<RootStackParamList, 'CreatePost'>;
 
 function CreatePost(props: CreatePostProps): JSX.Element {
   // track caption text
   const [text, setText] = React.useState('');
+  const {
+    route: {
+      params: {data},
+    },
+  } = props;
 
   return (
     <SafeAreaView style={styles.container}>
@@ -26,9 +34,8 @@ function CreatePost(props: CreatePostProps): JSX.Element {
           borderBottomWidth: 1,
           marginHorizontal: 20,
         }}>
-        <Entypo name="chevron-thin-left" size={25} onPress={() => props.onCancel()} />
         <Text style={{fontWeight: 'bold', fontSize: 18}}>New Post</Text>
-        <TouchableOpacity style={{}} onPress={() => props.onSend(props.uri, props.base64)}>
+        <TouchableOpacity style={{}} onPress={() => console.log('TODO: send')}>
           <Text style={{color: 'blue', fontSize: 16}}>Post</Text>
         </TouchableOpacity>
       </View>
@@ -47,9 +54,9 @@ function CreatePost(props: CreatePostProps): JSX.Element {
             marginTop: 10,
             marginBottom: 10,
           }}>
-          <Image src={props.uri} style={{height: 100, width: 100}} />
+          <Image src={data.uri} style={{height: 100, width: 100}} />
           <TextInput
-            multiline={true}
+            multiline
             maxLength={360}
             style={{flex: 1, marginLeft: 10}}
             placeholder="Add a caption..."
@@ -118,13 +125,6 @@ function CreatePost(props: CreatePostProps): JSX.Element {
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    flexDirection: 'column',
-  },
-});
 
 /**
  * Private function to post the image to the server

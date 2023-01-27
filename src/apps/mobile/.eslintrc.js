@@ -20,7 +20,7 @@ module.exports = {
     // 0 = 'off', 1 = 'warn', 2 = 'error'
     '@typescript-eslint/no-explicit-any': 'error',
     // to enforce using type for object type definitions, can be type or interface
-    '@typescript-eslint/consistent-type-definitions': ['error', 'type'],
+    '@typescript-eslint/consistent-type-definitions': ['error', 'interface'],
     'no-console': 'warn',
     'no-unreachable': 'error',
     'no-unreachable-loop': 'error',
