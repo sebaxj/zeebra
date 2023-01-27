@@ -9,6 +9,9 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'column',
   },
+  contentContainer: {
+    flex: 1, // pushes footer to the bottom of the outer container
+  },
 });
 
 type CreatePostProps = NativeStackScreenProps<RootStackParamList, 'CreatePost'>;
@@ -24,103 +27,101 @@ function CreatePost(props: CreatePostProps): JSX.Element {
 
   return (
     <SafeAreaView style={styles.container}>
+      <View style={styles.contentContainer}>
+        <View
+          style={{
+            height: 120,
+            borderBottomColor: '#DEDEDE',
+            borderBottomWidth: 1,
+          }}>
+          <View
+            style={{
+              flex: 1,
+              flexDirection: 'row',
+              marginLeft: 20,
+              marginRight: 20,
+              marginTop: 10,
+              marginBottom: 10,
+            }}>
+            <Image src={data.uri} style={{height: 100, width: 100}} />
+            <TextInput
+              multiline
+              maxLength={360}
+              style={{flex: 1, marginLeft: 10}}
+              placeholder="Add a caption..."
+              onChangeText={newText => setText(newText)}
+              value={text}
+            />
+          </View>
+        </View>
+        <View
+          style={{
+            justifyContent: 'center',
+            height: 40,
+            borderBottomColor: '#DEDEDE',
+            borderBottomWidth: 1,
+          }}>
+          <View
+            style={{
+              marginLeft: 20,
+              marginRight: 20,
+              marginTop: 10,
+              marginBottom: 10,
+            }}>
+            <TouchableOpacity onPress={() => console.log('set location')}>
+              <Text>Set Location</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+        <View
+          style={{
+            justifyContent: 'center',
+            height: 40,
+            borderBottomColor: '#DEDEDE',
+            borderBottomWidth: 1,
+          }}>
+          <View
+            style={{
+              marginLeft: 20,
+              marginRight: 20,
+              marginTop: 10,
+              marginBottom: 10,
+            }}>
+            <TouchableOpacity onPress={() => console.log('add tags')}>
+              <Text>Add Tags</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+        <View
+          style={{
+            justifyContent: 'center',
+            height: 40,
+            borderBottomColor: '#DEDEDE',
+            borderBottomWidth: 1,
+          }}>
+          <View
+            style={{
+              marginLeft: 20,
+              marginRight: 20,
+              marginTop: 10,
+              marginBottom: 10,
+            }}>
+            <TouchableOpacity onPress={() => console.log('tag people')}>
+              <Text>Tag People</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </View>
       <View
         style={{
-          justifyContent: 'space-between',
+          justifyContent: 'center',
           alignItems: 'center',
-          flexDirection: 'row',
-          height: 30,
-          borderBottomColor: '#DEDEDE',
-          borderBottomWidth: 1,
-          marginHorizontal: 20,
+          height: 50,
+          backgroundColor: '#EC555E',
         }}>
-        <Text style={{fontWeight: 'bold', fontSize: 18}}>New Post</Text>
-        <TouchableOpacity style={{}} onPress={() => console.log('TODO: send')}>
-          <Text style={{color: 'blue', fontSize: 16}}>Post</Text>
+        <TouchableOpacity onPress={() => console.log('TODO: send post')}>
+          <Text style={{color: '#FFFFFF', fontSize: 24}}>Post</Text>
         </TouchableOpacity>
-      </View>
-      <View
-        style={{
-          height: 120,
-          borderBottomColor: '#DEDEDE',
-          borderBottomWidth: 1,
-        }}>
-        <View
-          style={{
-            flex: 1,
-            flexDirection: 'row',
-            marginLeft: 20,
-            marginRight: 20,
-            marginTop: 10,
-            marginBottom: 10,
-          }}>
-          <Image src={data.uri} style={{height: 100, width: 100}} />
-          <TextInput
-            multiline
-            maxLength={360}
-            style={{flex: 1, marginLeft: 10}}
-            placeholder="Add a caption..."
-            onChangeText={newText => setText(newText)}
-            value={text}
-          />
-        </View>
-      </View>
-      <View
-        style={{
-          justifyContent: 'center',
-          height: 40,
-          borderBottomColor: '#DEDEDE',
-          borderBottomWidth: 1,
-        }}>
-        <View
-          style={{
-            marginLeft: 20,
-            marginRight: 20,
-            marginTop: 10,
-            marginBottom: 10,
-          }}>
-          <TouchableOpacity onPress={() => console.log('set location')}>
-            <Text>Set Location</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-      <View
-        style={{
-          justifyContent: 'center',
-          height: 40,
-          borderBottomColor: '#DEDEDE',
-          borderBottomWidth: 1,
-        }}>
-        <View
-          style={{
-            marginLeft: 20,
-            marginRight: 20,
-            marginTop: 10,
-            marginBottom: 10,
-          }}>
-          <TouchableOpacity onPress={() => console.log('add tags')}>
-            <Text>Add Tags</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-      <View
-        style={{
-          justifyContent: 'center',
-          height: 40,
-          borderBottomColor: '#DEDEDE',
-          borderBottomWidth: 1,
-        }}>
-        <View
-          style={{
-            marginLeft: 20,
-            marginRight: 20,
-            marginTop: 10,
-            marginBottom: 10,
-          }}>
-          <TouchableOpacity onPress={() => console.log('tag people')}>
-            <Text>Tag People</Text>
-          </TouchableOpacity>
-        </View>
       </View>
     </SafeAreaView>
   );
