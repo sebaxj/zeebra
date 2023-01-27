@@ -30,6 +30,8 @@
 		F52CFAA329772C5D00479B54 /* EvilIcons.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F52CFA9329772C5D00479B54 /* EvilIcons.ttf */; };
 		F52CFAA429772C5D00479B54 /* SimpleLineIcons.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F52CFA9429772C5D00479B54 /* SimpleLineIcons.ttf */; };
 		F52CFAA529772C5D00479B54 /* MaterialIcons.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F52CFA9529772C5D00479B54 /* MaterialIcons.ttf */; };
+		F5E1D38E29845874009787AC /* Config.xcconfig in Resources */ = {isa = PBXBuildFile; fileRef = F5E1D38D29845874009787AC /* Config.xcconfig */; };
+		F5E1D38F29845874009787AC /* Config.xcconfig in Resources */ = {isa = PBXBuildFile; fileRef = F5E1D38D29845874009787AC /* Config.xcconfig */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -76,6 +78,7 @@
 		F52CFA9329772C5D00479B54 /* EvilIcons.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = EvilIcons.ttf; sourceTree = "<group>"; };
 		F52CFA9429772C5D00479B54 /* SimpleLineIcons.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = SimpleLineIcons.ttf; sourceTree = "<group>"; };
 		F52CFA9529772C5D00479B54 /* MaterialIcons.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = MaterialIcons.ttf; sourceTree = "<group>"; };
+		F5E1D38D29845874009787AC /* Config.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -148,6 +151,7 @@
 		83CBB9F61A601CBA00E9B192 = {
 			isa = PBXGroup;
 			children = (
+				F5E1D38D29845874009787AC /* Config.xcconfig */,
 				F52CFA8529772C5D00479B54 /* Fonts */,
 				13B07FAE1A68108700A75B9A /* mobile */,
 				832341AE1AAA6A7D00B99B32 /* Libraries */,
@@ -292,6 +296,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				F5E1D38F29845874009787AC /* Config.xcconfig in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -313,6 +318,7 @@
 				F52CFA9729772C5D00479B54 /* Octicons.ttf in Resources */,
 				F52CFA9A29772C5D00479B54 /* FontAwesome5_Brands.ttf in Resources */,
 				F52CFA9C29772C5D00479B54 /* AntDesign.ttf in Resources */,
+				F5E1D38E29845874009787AC /* Config.xcconfig in Resources */,
 				F52CFAA529772C5D00479B54 /* MaterialIcons.ttf in Resources */,
 				F52CFA9F29772C5D00479B54 /* FontAwesome5_Solid.ttf in Resources */,
 				F52CFA9B29772C5D00479B54 /* MaterialCommunityIcons.ttf in Resources */,
@@ -606,6 +612,7 @@
 		};
 		83CBBA201A601CBA00E9B192 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = F5E1D38D29845874009787AC /* Config.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED = YES;
@@ -678,6 +685,7 @@
 		};
 		83CBBA211A601CBA00E9B192 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = F5E1D38D29845874009787AC /* Config.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED = YES;

@@ -89,5 +89,10 @@
   <!-- Mapbox Public Token -->
   <key>MBXAccessToken</key>
   <string>pk.eyJ1Ijoic2ViYXhqIiwiYSI6ImNsZDFjb2NnZTM0eWgzbm4yanh3cDVjZXcifQ.jbAH6KBbV_xNKzm-QK2dCA</string>
+
+  <key>API_BASE_URL</key>
+  <string>$(API_BASE_URL)</string>
+  <key>MAPBOX_SECRET_KEY</key>
+  <string>$(MAPBOX_SECRET_KEY)</string>
 </dict>
 </plist>

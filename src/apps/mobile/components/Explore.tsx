@@ -14,8 +14,9 @@ import MapboxGL from '@rnmapbox/maps';
 import axios, {AxiosResponse} from 'axios';
 import FontAwesome from 'react-native-vector-icons/FontAwesome';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
+import Config from 'react-native-config';
 
-MapboxGL.setAccessToken('sk.eyJ1Ijoic2ViYXhqIiwiYSI6ImNsZDFjdHJjNTI0dTUzem9lazI1Y3U5anMifQ.jrVBH5jTZdK_kqTmib6Oxg');
+MapboxGL.setAccessToken(Config.MAPBOX_SECRET_KEY as string);
 
 const styles = StyleSheet.create({
   page: {
@@ -79,7 +80,7 @@ const styles = StyleSheet.create({
   },
 });
 
-type Feature = {
+interface Feature {
   type: string;
   properties: {
     place_id: number;
@@ -97,9 +98,9 @@ type Feature = {
     type: string;
     coordinates: number[];
   };
-};
+}
 
-type FeatureGeocoding = {
+interface FeatureGeocoding {
   type: string;
   properties: {
     geocoding: {
@@ -113,13 +114,13 @@ type FeatureGeocoding = {
     type: string;
     coordinates: number[];
   };
-};
+}
 
-type GeoJSONReturnData = {
+interface GeoJSONReturnData {
   type: string;
   licence: string;
   features: Feature[];
-};
+}
 
 type ExploreProps = void;
 
