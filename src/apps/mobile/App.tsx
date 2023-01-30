@@ -3,13 +3,13 @@ import {SafeAreaView, StyleSheet, Text, TouchableOpacity, View} from 'react-nati
 import {NavigationContainer} from '@react-navigation/native';
 import {createBottomTabNavigator} from '@react-navigation/bottom-tabs';
 import FontAwesome5 from 'react-native-vector-icons/FontAwesome5';
+import axios, {AxiosResponse} from 'axios';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import CookieManager from '@react-native-cookies/cookies';
 import CameraStack from './components/CameraStack';
 import Explore from './components/Explore';
 import ProfileStack from './components/ProfileStack';
 import Settings from './components/Settings';
-import axios, {AxiosResponse} from 'axios';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import CookieManager from '@react-native-cookies/cookies';
 
 const Tab = createBottomTabNavigator();
 

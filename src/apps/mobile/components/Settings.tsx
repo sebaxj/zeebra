@@ -14,7 +14,7 @@ const styles = StyleSheet.create({
   },
 });
 
-type SettingsProps = {};
+interface SettingsProps {}
 
 function Settings(props: SettingsProps): JSX.Element {
   return (

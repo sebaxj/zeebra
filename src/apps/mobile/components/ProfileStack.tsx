@@ -5,9 +5,9 @@ import Settings from './Settings';
 
 const SettingsStack = createNativeStackNavigator();
 
-type ProfileStackProps = {
+interface ProfileStackProps {
   username: string;
-};
+}
 
 function ProfileStack(props: ProfileStackProps): JSX.Element {
   const {username} = props;

@@ -3,8 +3,8 @@ import {Image, SafeAreaView, StyleSheet} from 'react-native';
 import FontAwesome from 'react-native-vector-icons/FontAwesome';
 import AntDesign from 'react-native-vector-icons/AntDesign';
 import {NativeStackScreenProps} from '@react-navigation/native-stack';
-import {RootStackParamList} from '../types/cameraStack.types';
 import {TakePictureResponse} from 'react-native-camera';
+import {RootStackParamList} from '../types/cameraStack.types';
 
 const styles = StyleSheet.create({
   imageContainer: {

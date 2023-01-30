@@ -1,5 +1,14 @@
 import React from 'react';
-import {Image, SafeAreaView, StyleSheet, Text, TextInput, TouchableOpacity, View} from 'react-native';
+import {
+  Image,
+  KeyboardAvoidingView,
+  SafeAreaView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import axios, {AxiosResponse} from 'axios';
 import {NativeStackScreenProps} from '@react-navigation/native-stack';
 import CookieManager from '@react-native-cookies/cookies';
@@ -105,7 +114,7 @@ function CreatePost(props: CreatePostProps): JSX.Element {
             borderBottomColor: '#DEDEDE',
             borderBottomWidth: 1,
           }}>
-          <View
+          <KeyboardAvoidingView
             style={{
               flex: 1,
               flexDirection: 'row',
@@ -123,7 +132,7 @@ function CreatePost(props: CreatePostProps): JSX.Element {
               onChangeText={newText => setText(newText)}
               value={text}
             />
-          </View>
+          </KeyboardAvoidingView>
         </View>
         <View
           style={{

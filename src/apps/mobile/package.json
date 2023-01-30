@@ -6,7 +6,7 @@
     "android": "react-native run-android",
     "dev": "react-native run-ios",
     "lint": "eslint './**/*.{js,jsx,ts,tsx}'",
-    "lint-fix": "eslint --fix './**/*.{js,jsx,ts,tsx}'",
+    "lint:fix": "eslint --fix './**/*.{js,jsx,ts,tsx}'",
     "start": "react-native start",
     "test": "jest",
     "format": "prettier --write \"**/*.{js,jsx,ts,tsx,md}\""

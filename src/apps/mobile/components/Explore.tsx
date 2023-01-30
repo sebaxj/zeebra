@@ -217,7 +217,7 @@ export default class Explore extends Component<
       ) : (
         <MapboxGL.ShapeSource id="pointSource" shape={featureCollection}>
           <MapboxGL.HeatmapLayer id="pointHeatmap" sourceID="pointSource" style={{heatmapRadius: 60}} />
-          {/*<MapboxGL.CircleLayer id="point" style={{circleColor: 'red', circleRadius: 10}} /> */}
+          {/* <MapboxGL.CircleLayer id="point" style={{circleColor: 'red', circleRadius: 10}} /> */}
         </MapboxGL.ShapeSource>
       );
     };
