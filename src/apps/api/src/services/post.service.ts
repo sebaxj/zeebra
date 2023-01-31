@@ -6,7 +6,7 @@ import { IReportedPost, ReportedPost } from '../models/reportedPost.model';
 import { ISavedPost, SavedPost } from '../models/savedPost.model';
 import { ErrorCode } from '../utils/constants';
 import { createLog, Logger } from '../utils/logger';
-import { UserService } from './user.service';
+import UserService from './user.service';
 
 export class PostService {
   postMapper: PostMapper;

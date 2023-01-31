@@ -11,7 +11,7 @@ import 'dotenv/config';
 import { HttpStatus, MAX_COOKIE_AGE, ErrorCode, AWS_REGION, AWS_S3_BUCKET } from '../utils/constants';
 import { Logger, createLog } from '../utils/logger';
 import AWS from 'aws-sdk';
-import { UserService } from '../services/user.service';
+import UserService from '../services/user.service';
 import { UserMapper } from '../mappers/user.mapper';
 import { JwtService } from '../services/jwt.service';
 import { SmsService } from '../services/sms.service';
@@ -360,6 +360,29 @@ export const getUser = async (req: Request, res: Response) => {
 
     // return OK response
     return res.status(HttpStatus.OK).json(response(userResponseDto, null, null));
+  } catch (err: unknown) {
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+  }
+};
+
+//--------
+// GET '/:username/search?q=<searchQuery>'
+//--------
+export const searchUser = async (req: Request, res: Response) => {
+  try {
+    // search user
+    const userResponseDomains: UserTypes.UserResponseDomain[] = await userService.searchUsers(req.query.q as string);
+
+    // return OK response
+    return res.status(HttpStatus.OK).json(
+      response(
+        userResponseDomains.map((userResponseDomain: UserTypes.UserResponseDomain) =>
+          userMapper.UserResponseDomainToRestrictedDto(userResponseDomain),
+        ),
+        null,
+        null,
+      ),
+    );
   } catch (err: unknown) {
     return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
   }

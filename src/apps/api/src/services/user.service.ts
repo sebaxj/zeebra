@@ -17,9 +17,11 @@ import { CloudfrontService } from './cloudfront.service';
 import { PromiseResult } from 'aws-sdk/lib/request';
 import { OAuth2Client } from 'google-auth-library';
 
-export class UserService {
+export default class UserService {
   userMapper: UserMapper;
+
   s3: AWS.S3;
+
   cloudFrontService: CloudfrontService;
 
   constructor() {
@@ -479,6 +481,28 @@ export class UserService {
   }
 
   /**
+   * Private method to search for users using the username, firstName, or lastName
+   * @param {string} queryString using spaces to separate terms
+   * @returns {Promise<UserResponseDomain[]>} users
+   */
+  // TODO: refactor this method to utilize the $text MongoDB operator in MongoDB Atlas for better cross-field fuzzy search
+  private async searchUsersRepository(queryString: string): Promise<UserTypes.UserResponseDomain[]> {
+    return new Promise((resolve, reject) => {
+      User.find({ $search: queryString })
+        .limit(10)
+        .lean()
+        .exec()
+        .then((users: IUser[]) => {
+          return resolve(users.map((user: IUser) => this.userMapper.userEntityToDomain(user)));
+        })
+        .catch((err: MongooseError) => {
+          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Query String: ${queryString}`, err.message));
+          return reject(err);
+        });
+    });
+  }
+
+  /**
    * Function to get all followers for a user
    * @param {string} requestingUserId
    * @returns {Promise<UserResponseDomain>} promise which resolves to a populated user relationship domain object
@@ -875,6 +899,24 @@ export class UserService {
         })
         .catch((err: MongooseError | string) => {
           Logger.error(createLog(ErrorCode.INTERNAL_ERROR, userRequestDomain.toString(), err));
+          return reject(err);
+        });
+    });
+  }
+
+  /**
+   * Function to search for a user
+   * @param {string} queryString - the query string concatenated with '+' for spaces
+   * @returns {Promise<UserResponseDomain[]>} users
+   */
+  public searchUsers(queryString: string): Promise<UserTypes.UserResponseDomain[]> {
+    return new Promise((resolve, reject) => {
+      this.searchUsersRepository(queryString.replace(/\+/g, ''))
+        .then((users: UserTypes.UserResponseDomain[]) => {
+          return resolve(users);
+        })
+        .catch((err: MongooseError) => {
+          Logger.error(createLog(ErrorCode.INTERNAL_ERROR, `Query String: ${queryString}`, err));
           return reject(err);
         });
     });

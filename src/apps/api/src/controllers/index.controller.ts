@@ -8,7 +8,7 @@ import { response } from '../types/responseDto.interface';
 import { PostMapper } from '../mappers/post.mapper';
 import { PostService } from '../services/post.service';
 import { HttpStatus } from '../utils/constants';
-import { UserService } from '../services/user.service';
+import UserService from '../services/user.service';
 
 const postMapper = new PostMapper();
 const userService = new UserService();

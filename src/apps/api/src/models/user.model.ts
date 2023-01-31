@@ -44,6 +44,11 @@ const userSchema: Schema<IUser> = new Schema<IUser>(
 );
 
 /*
+ * User Indexes
+ */
+userSchema.index({ username: 'text', firstName: 'text', lastName: 'text' });
+
+/*
  * username validators
  * username must contain at least 3 characters
  */

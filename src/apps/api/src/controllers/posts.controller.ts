@@ -12,7 +12,7 @@ import { CloudfrontService } from '../services/cloudfront.service';
 import { PromiseResult } from 'aws-sdk/lib/request';
 import { PostMapper } from '../mappers/post.mapper';
 import { PostService } from '../services/post.service';
-import { UserService } from '../services/user.service';
+import UserService from '../services/user.service';
 
 // initialize Services
 const cloudFrontService: CloudfrontService = new CloudfrontService();

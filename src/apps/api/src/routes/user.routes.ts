@@ -28,7 +28,7 @@ router.get('/google-auth', userController.googleAuth);
 router.get('/google-auth-redirect', userController.googleAuthRedirect);
 
 //--------
-// GET '/logout'
+// POST '/logout'
 //--------
 router.post('/logout', userController.logoutUser);
 
@@ -95,6 +95,11 @@ router.post('/:username/block/:blockUser', [userSelfAuthenticator], userControll
 // POST '/unblock/:username/:unblockUser'
 //--------
 router.post('/:username/unblock/:unblockUser', [userSelfAuthenticator], userController.unblockUser);
+
+//--------
+// GET '/:username/search?q=:query'
+//--------
+router.get('/search', [userAuthenticator], userController.searchUser);
 
 //--------
 // GET '/:username'
