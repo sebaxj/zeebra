@@ -119,9 +119,9 @@ export const getPost = async (req: Request, res: Response) => {
 };
 
 //--------
-// GET '/p/all?user=user&filter=filter&location=location'
+// GET '/p/search?user=user&filter=filter&location=location'
 //--------
-export const getAllPosts = async (req: Request, res: Response) => {
+export const searchPosts = async (req: Request, res: Response) => {
   try {
     // get all filtered posts
     const postResponsesDomain: PostTypes.PopulatedPostResponseDomain[] = await postService.getAllPostsByFilters(

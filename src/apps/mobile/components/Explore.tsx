@@ -15,6 +15,9 @@ import axios, {AxiosResponse} from 'axios';
 import FontAwesome from 'react-native-vector-icons/FontAwesome';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import Config from 'react-native-config';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import CookieManager from '@react-native-cookies/cookies';
+import {login} from '../api/zeebra.api';
 
 MapboxGL.setAccessToken(Config.MAPBOX_SECRET_KEY as string);
 
@@ -150,13 +153,28 @@ export default class Explore extends Component<
   // function to get geocoded autocomplete data
   getAutocomplete = async (searchString: string): Promise<void> => {
     try {
+      CookieManager.clearAll();
       const query = searchString.replace(' ', '+');
-      const response: AxiosResponse = await axios.get(
+      // get JWT
+      let jwt: string | null = await AsyncStorage.getItem('jwt');
+      if (jwt === null) {
+        await login();
+        jwt = await AsyncStorage.getItem('jwt');
+        if (jwt === null) throw new Error('No JWT found');
+      }
+
+      const placesResponse: AxiosResponse = await axios.get(
         `https://nominatim.openstreetmap.org/search?q=${query}&format=geojson&limit=4`,
       );
+      const usersResponse: AxiosResponse = await axios.get(Config.API_BASE_URL + `/user/search?q=${query}`, {
+        headers: {Cookie: jwt},
+      });
       const {autoCompleteData} = this.state;
       const newAutoCompleteData = autoCompleteData;
-      newAutoCompleteData[1].data = response.data.features.map((feature: Feature) => feature.properties.display_name);
+      newAutoCompleteData[1].data = placesResponse.data.features.map(
+        (feature: Feature) => feature.properties.display_name,
+      );
+      newAutoCompleteData[0].data = usersResponse.data.data.map((user: any) => user.username);
       this.setState({autoCompleteData: newAutoCompleteData});
     } catch (error: unknown) {
       // TODO: add logging
@@ -311,7 +329,7 @@ export default class Explore extends Component<
                   placeholder="Search"
                   keyboardType="default"
                   onChangeText={(newText: string) => {
-                    if (newText.length > 6) {
+                    if (newText.length > 4) {
                       // query geocoding api and get autocomplete results
                       this.debouncedGetAutocomplete(newText);
                     }

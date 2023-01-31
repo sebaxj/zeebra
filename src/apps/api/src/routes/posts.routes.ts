@@ -22,9 +22,9 @@ router.post(
 router.put('/:id', [userAuthenticator], postsController.updatePost);
 
 //--------
-// GET '/p/all?user=user&filter=filter&location=location'
+// GET '/p/search?user=user&filter=filter&location=location'
 //--------
-router.get('/all?', [userAuthenticator], postsController.getAllPosts);
+router.get('/search?', [userAuthenticator], postsController.searchPosts);
 
 //--------
 // GET '/p/liked?filter=filter&location=location'

@@ -99,7 +99,7 @@ router.post('/:username/unblock/:unblockUser', [userSelfAuthenticator], userCont
 //--------
 // GET '/:username/search?q=:query'
 //--------
-router.get('/search', [userAuthenticator], userController.searchUser);
+router.get('/search?', [userAuthenticator], userController.searchUser);
 
 //--------
 // GET '/:username'
