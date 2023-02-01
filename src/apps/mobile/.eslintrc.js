@@ -8,7 +8,8 @@ module.exports = {
     'airbnb',
     'airbnb/hooks',
     'airbnb-typescript',
-    'plugin:prettier/recommended',
+    'prettier/prettier',
+    // 'plugin:prettier/recommended',
   ],
   // parser options for typescript
   parser: '@typescript-eslint/parser',

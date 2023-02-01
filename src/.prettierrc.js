@@ -9,5 +9,7 @@ module.exports = {
   printWidth: 120,
   tabWidth: 2,
   bracketSpacing: true,
+  bracketSameLine: true,
   useTabs: false,
+  arrowParens: 'always',
 };
