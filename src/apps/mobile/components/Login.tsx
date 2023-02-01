@@ -1,7 +1,9 @@
 import React from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaView, TouchableOpacity, Text, StyleSheet, View, TextInput, KeyboardAvoidingView } from 'react-native';
-import { login } from '../api/zeebra.api';
+import { login, signup } from '../api/zeebra.api';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { LoginStackParamList } from '../types/cameraStack.types';
 
 const styles = StyleSheet.create({
   container: {
@@ -13,11 +15,10 @@ const styles = StyleSheet.create({
   },
 });
 
-interface LoginProps {
-  setJwt: (jwt: string) => void;
-}
+type LoginProps = NativeStackScreenProps<LoginStackParamList, 'Login'>;
 
-interface LoginScreenProps extends LoginProps {
+interface LoginScreenProps {
+  setJwt: (jwt: string | null) => void;
   isLogin: boolean;
   setIsLogin: (isLogin: boolean) => void;
 }
@@ -126,6 +127,9 @@ function LoginScreen(props: LoginScreenProps): JSX.Element {
             style={{ marginHorizontal: 2 }}
           />
         </KeyboardAvoidingView>
+        <TouchableOpacity style={{ justifyContent: 'center', alignItems: 'center', marginVertical: 2 }}>
+          <Text style={{ color: 'blue', fontSize: 12 }}>Forgot your password?</Text>
+        </TouchableOpacity>
         <TouchableOpacity
           onPress={async () => {
             try {
@@ -171,7 +175,7 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
   const [lastName, setLastName] = React.useState('');
   const [phoneCountryCode, setPhoneCountryCode] = React.useState('');
   const [phoneNumber, setPhoneNumber] = React.useState('');
-  const { setJwt } = props;
+  const { navigation } = props;
 
   return (
     <SafeAreaView style={styles.container}>
@@ -351,16 +355,20 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
         <TouchableOpacity
           onPress={async () => {
             try {
-              // login user
-              await login(username, password);
+              // sign up user
+              const tempToken = await signup({
+                username,
+                password,
+                firstName,
+                lastName,
+                phoneCountryCode,
+                phoneNumber,
+              });
 
-              // get JWT from AsyncStorage
-              const jwt: string | null = await AsyncStorage.getItem('jwt');
-              if (jwt === null) throw new Error('No JWT found');
-
-              // set JWT
-              setJwt(jwt);
+              // navigate to sms verification screen
+              navigation.navigate('SmsCodeScreen', { tempToken });
             } catch (error: unknown) {
+              // TODO: enable logging
               console.log(error);
             }
           }}
@@ -386,11 +394,17 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
 
 export default function Login(props: LoginProps): JSX.Element {
   const [isLogin, setIsLogin] = React.useState(true);
-  const { setJwt } = props;
+  const { navigation, route } = props;
 
   return isLogin ? (
-    <LoginScreen isLogin={isLogin} setIsLogin={setIsLogin} setJwt={setJwt} />
+    <LoginScreen isLogin={isLogin} setIsLogin={setIsLogin} setJwt={route.params.setJwt} />
   ) : (
-    <SignUpScreen isLogin={isLogin} setIsLogin={setIsLogin} setJwt={setJwt} />
+    <SignUpScreen
+      isLogin={isLogin}
+      setIsLogin={setIsLogin}
+      setJwt={route.params.setJwt}
+      navigation={navigation}
+      route={route}
+    />
   );
 }

@@ -7,7 +7,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import CameraStack from './components/CameraStack';
 import Explore from './components/Explore';
 import ProfileStack from './components/ProfileStack';
-import Login from './components/Login';
+import LoginStack from './components/LoginStack';
 
 const Tab = createBottomTabNavigator();
 
@@ -26,39 +26,37 @@ function App(): JSX.Element {
   }, []);
 
   return jwt === null ? (
-    <Login setJwt={setJwt} />
+    <LoginStack setJwt={setJwt} />
   ) : (
-    <NavigationContainer>
-      <Tab.Navigator
-        screenOptions={{ headerShown: false, tabBarShowLabel: false }}
-        initialRouteName="Explore"
-        backBehavior="order"
+    <Tab.Navigator
+      screenOptions={{ headerShown: false, tabBarShowLabel: false }}
+      initialRouteName="Explore"
+      backBehavior="order"
+    >
+      <Tab.Screen
+        name="Explore"
+        component={Explore}
+        options={{
+          tabBarBadge: 3,
+          tabBarIcon: ({ color, size }) => <FontAwesome5 name="globe-americas" color={color} size={size} />,
+        }}
+      />
+      <Tab.Screen
+        name="CameraStack"
+        component={CameraStack}
+        options={{
+          tabBarIcon: ({ color, size }) => <FontAwesome5 name="camera" color={color} size={size} />,
+        }}
+      />
+      <Tab.Screen
+        name="ProfileStack"
+        options={{
+          tabBarIcon: ({ color, size }) => <FontAwesome5 name="user-circle" color={color} size={size} />,
+        }}
       >
-        <Tab.Screen
-          name="Explore"
-          component={Explore}
-          options={{
-            tabBarBadge: 3,
-            tabBarIcon: ({ color, size }) => <FontAwesome5 name="globe-americas" color={color} size={size} />,
-          }}
-        />
-        <Tab.Screen
-          name="CameraStack"
-          component={CameraStack}
-          options={{
-            tabBarIcon: ({ color, size }) => <FontAwesome5 name="camera" color={color} size={size} />,
-          }}
-        />
-        <Tab.Screen
-          name="ProfileStack"
-          options={{
-            tabBarIcon: ({ color, size }) => <FontAwesome5 name="user-circle" color={color} size={size} />,
-          }}
-        >
-          {() => <ProfileStack username="sebastian" setJwt={setJwt} />}
-        </Tab.Screen>
-      </Tab.Navigator>
-    </NavigationContainer>
+        {() => <ProfileStack username="sebastian" setJwt={setJwt} />}
+      </Tab.Screen>
+    </Tab.Navigator>
   );
 }
 

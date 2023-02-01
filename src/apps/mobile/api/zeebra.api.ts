@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import CookieManager from '@react-native-cookies/cookies';
 import axios, { AxiosResponse } from 'axios';
+import Config from 'react-native-config';
 
 async function getCsrfToken(): Promise<{ token: string; cookie: string }> {
   try {
@@ -67,5 +68,49 @@ export async function postImage(uri: string): Promise<{ data: any; error: any; m
     return response.data;
   } catch (error: unknown) {
     return { data: null, error, meta: null };
+  }
+}
+
+export async function signup(payload: {
+  username: string;
+  password: string;
+  firstName: string;
+  lastName: string;
+  phoneCountryCode: string;
+  phoneNumber: string;
+}): Promise<string> {
+  try {
+    CookieManager.clearAll();
+    const csrfToken: { token: string; cookie: string } = await getCsrfToken();
+    const response: AxiosResponse = await axios.post('http://localhost:8080/user/create', payload, {
+      headers: { 'Content-Type': 'application/json', Cookie: csrfToken.cookie, 'CSRF-Token': csrfToken.token },
+    });
+
+    // return JWT as the temporary token
+    if (response.headers['set-cookie'] === undefined) throw new Error('No JWT found');
+    return response.headers['set-cookie'][0];
+  } catch (error: unknown) {
+    console.log(error);
+    return '';
+  }
+}
+
+export async function submitVerificationCode(code: string, tempToken: string): Promise<void> {
+  try {
+    CookieManager.clearAll();
+    const csrfToken: { token: string; cookie: string } = await getCsrfToken();
+    const response: AxiosResponse = await axios.post(`${Config.API_BASE_URL}/user/verify?code=${code}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        Cookie: `${tempToken};${csrfToken.cookie}`,
+        'CSRF-Token': csrfToken.token,
+      },
+    });
+
+    // store JWT in AsyncStorage
+    if (response.headers['set-cookie'] === undefined) throw new Error('No JWT found');
+    await AsyncStorage.setItem('jwt', response.headers['set-cookie'][0]);
+  } catch (error: unknown) {
+    console.log(error);
   }
 }
