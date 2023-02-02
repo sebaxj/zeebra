@@ -9,11 +9,11 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import {NativeStackScreenProps} from '@react-navigation/native-stack';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import CookieManager from '@react-native-cookies/cookies';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import {RootStackParamList} from '../types/cameraStack.types';
-import {postImage} from '../api/zeebra.api';
+import { RootStackParamList } from '../types/cameraStack.types';
+import { postImage } from '../api/zeebra.api';
 
 const styles = StyleSheet.create({
   container: {
@@ -32,7 +32,7 @@ function CreatePost(props: CreatePostProps): JSX.Element {
   const [text, setText] = React.useState('');
   const {
     route: {
-      params: {data},
+      params: { data },
     },
     navigation,
   } = props;
@@ -45,7 +45,8 @@ function CreatePost(props: CreatePostProps): JSX.Element {
             height: 120,
             borderBottomColor: '#DEDEDE',
             borderBottomWidth: 1,
-          }}>
+          }}
+        >
           <KeyboardAvoidingView
             style={{
               flex: 1,
@@ -54,14 +55,15 @@ function CreatePost(props: CreatePostProps): JSX.Element {
               marginRight: 20,
               marginTop: 10,
               marginBottom: 10,
-            }}>
-            <Image src={data.uri} style={{height: 100, width: 100}} />
+            }}
+          >
+            <Image src={data.uri} style={{ height: 100, width: 100 }} />
             <TextInput
               multiline
               maxLength={360}
-              style={{flex: 1, marginLeft: 10}}
+              style={{ flex: 1, marginLeft: 10 }}
               placeholder="Add a caption..."
-              onChangeText={newText => setText(newText)}
+              onChangeText={(newText) => setText(newText)}
               value={text}
             />
           </KeyboardAvoidingView>
@@ -72,14 +74,16 @@ function CreatePost(props: CreatePostProps): JSX.Element {
             height: 40,
             borderBottomColor: '#DEDEDE',
             borderBottomWidth: 1,
-          }}>
+          }}
+        >
           <View
             style={{
               marginLeft: 20,
               marginRight: 20,
               marginTop: 10,
               marginBottom: 10,
-            }}>
+            }}
+          >
             <TouchableOpacity onPress={() => console.log('set location')}>
               <Text>Set Location</Text>
             </TouchableOpacity>
@@ -91,14 +95,16 @@ function CreatePost(props: CreatePostProps): JSX.Element {
             height: 40,
             borderBottomColor: '#DEDEDE',
             borderBottomWidth: 1,
-          }}>
+          }}
+        >
           <View
             style={{
               marginLeft: 20,
               marginRight: 20,
               marginTop: 10,
               marginBottom: 10,
-            }}>
+            }}
+          >
             <TouchableOpacity onPress={() => console.log('add tags')}>
               <Text>Add Tags</Text>
             </TouchableOpacity>
@@ -110,14 +116,16 @@ function CreatePost(props: CreatePostProps): JSX.Element {
             height: 40,
             borderBottomColor: '#DEDEDE',
             borderBottomWidth: 1,
-          }}>
+          }}
+        >
           <View
             style={{
               marginLeft: 20,
               marginRight: 20,
               marginTop: 10,
               marginBottom: 10,
-            }}>
+            }}
+          >
             <TouchableOpacity onPress={() => console.log('tag people')}>
               <Text>Tag People</Text>
             </TouchableOpacity>
@@ -130,16 +138,18 @@ function CreatePost(props: CreatePostProps): JSX.Element {
           alignItems: 'center',
           height: 50,
           backgroundColor: '#EC555E',
-        }}>
+        }}
+      >
         <TouchableOpacity
           onPress={() => {
-            postImage(data.uri).then((response: {data: any; error: any; meta: any}) => {
+            postImage(data.uri).then((response: { data: any; error: any; meta: any }) => {
               if (response.error) console.log(response.error); // TODO: implement logging
               else console.log(response.data);
               navigation.navigate('Camera');
             });
-          }}>
-          <Text style={{color: '#FFFFFF', fontSize: 24}}>Post</Text>
+          }}
+        >
+          <Text style={{ color: '#FFFFFF', fontSize: 24 }}>Post</Text>
         </TouchableOpacity>
       </View>
     </SafeAreaView>

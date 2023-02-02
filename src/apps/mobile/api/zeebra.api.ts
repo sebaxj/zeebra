@@ -82,7 +82,7 @@ export async function signup(payload: {
   try {
     CookieManager.clearAll();
     const csrfToken: { token: string; cookie: string } = await getCsrfToken();
-    const response: AxiosResponse = await axios.post('http://localhost:8080/user/create', payload, {
+    const response: AxiosResponse = await axios.post('http://localhost:8080/user/register', payload, {
       headers: { 'Content-Type': 'application/json', Cookie: csrfToken.cookie, 'CSRF-Token': csrfToken.token },
     });
 
@@ -95,22 +95,26 @@ export async function signup(payload: {
   }
 }
 
-export async function submitVerificationCode(code: string, tempToken: string): Promise<void> {
+export async function submitVerificationCode(code: string, tempToken: string): Promise<string> {
   try {
     CookieManager.clearAll();
     const csrfToken: { token: string; cookie: string } = await getCsrfToken();
-    const response: AxiosResponse = await axios.post(`${Config.API_BASE_URL}/user/verify?code=${code}`, {
-      headers: {
-        'Content-Type': 'application/json',
-        Cookie: `${tempToken};${csrfToken.cookie}`,
-        'CSRF-Token': csrfToken.token,
+    const response: AxiosResponse = await axios.post(
+      `${Config.API_BASE_URL}/user/verify?code=${code}`,
+      {},
+      {
+        headers: {
+          Cookie: `${tempToken};${csrfToken.cookie}`,
+          'CSRF-Token': csrfToken.token,
+        },
       },
-    });
+    );
 
-    // store JWT in AsyncStorage
+    // return the JWT
     if (response.headers['set-cookie'] === undefined) throw new Error('No JWT found');
-    await AsyncStorage.setItem('jwt', response.headers['set-cookie'][0]);
+    return response.headers['set-cookie'][0];
   } catch (error: unknown) {
     console.log(error);
+    throw new Error('no JWT returned from server.');
   }
 }

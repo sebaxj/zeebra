@@ -17,7 +17,7 @@ function LoginStack(props: LoginStackProps): JSX.Element {
   return (
     <LoginStackNav.Navigator>
       <LoginStackNav.Screen name="Login" options={{ headerShown: false }}>
-        {(childProps) => <Login {...childProps} setJwt={setJwt} />}
+        {() => <Login setJwt={setJwt} />}
       </LoginStackNav.Screen>
       <LoginStackNav.Screen name="SmsCodeScreen" component={SmsCodeScreen} options={{ headerShown: false }} />
       <LoginStackNav.Screen name="ForgotPassword" component={ForgotPassword} options={{ headerShown: false }} />

@@ -62,12 +62,44 @@ export const createUser = async (req: Request, res: Response) => {
     // send sms to user
     await smsService.sendSmsToNewUser(
       ((savedUserDomain.phoneCountryCode as string) + savedUserDomain.phoneNumber) as string,
+      savedUserDomain._id,
     );
 
     // return OK response
     return res
       .status(HttpStatus.CREATED)
       .json(response(userMapper.UserResponseDomainToFullDto(savedUserDomain), null, null));
+  } catch (err: unknown) {
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+  }
+};
+
+//--------
+// POST '/verify?code=<code>'
+//--------
+export const verifyUser = async (req: Request, res: Response) => {
+  try {
+    // get the code from the query
+    // check if the code is valid for user from JWT
+    // if valid, update the user's verified status
+    const userResponseDomain: UserTypes.UserResponseDomain = await userService.confirmUser(
+      req.body.jwt.id,
+      req.query.code as string,
+    );
+
+    // create the JWT
+    const jwtToken: string = jwtService.signJWT(userResponseDomain);
+    res.cookie('jwt', jwtToken, {
+      httpOnly: true,
+      secure: true,
+      sameSite: 'strict',
+      maxAge: MAX_COOKIE_AGE,
+    });
+
+    // return OK response
+    return res
+      .status(HttpStatus.OK)
+      .json(response(userMapper.UserResponseDomainToFullDto(userResponseDomain), null, null));
   } catch (err: unknown) {
     return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
   }
@@ -353,7 +385,7 @@ export const getUser = async (req: Request, res: Response) => {
   try {
     // get user
     const userResponseDto: UserTypes.UserResponseFullDto | UserTypes.UserResponseRestrictedDto | null =
-      await userService.getUserAndReturn(
+      await userService.getUser(
         userMapper.userRequestDtoToDomain({ username: req.params.username as string }),
         req.body.jwt.id,
       );

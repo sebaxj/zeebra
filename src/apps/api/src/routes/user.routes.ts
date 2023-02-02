@@ -13,6 +13,11 @@ const router = Router();
 router.post('/register', userController.createUser);
 
 //--------
+// POST '/verify?code=<code>'
+//--------
+router.post('/verify?', [userAuthenticator], userController.verifyUser);
+
+//--------
 // GET '/login'
 //--------
 router.post('/login', userController.loginUser);

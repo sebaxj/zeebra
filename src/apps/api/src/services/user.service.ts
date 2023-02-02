@@ -2,20 +2,19 @@
  * Service for interacting with the user API
  */
 
-import { HydratedDocument, MongooseError } from 'mongoose';
-import { IUser, User } from '../models/user.model';
-import { AWS_REGION, AWS_S3_BUCKET, ErrorCode } from '../utils/constants';
-import { createLog, Logger } from '../utils/logger';
-import * as bcrypt from 'bcrypt';
-import crypto from 'crypto';
-import { UserMapper } from '../mappers/user.mapper';
-import AWS from 'aws-sdk';
-import { PasswordResetService } from './passwordReset.service';
-import { IUserRelationship, UserRelationship } from '../models/userRelationship.model';
-import { IReportedUser, ReportedUser } from '../models/reportedUser.model';
-import { CloudfrontService } from './cloudfront.service';
+import { MongooseError } from 'mongoose';
 import { PromiseResult } from 'aws-sdk/lib/request';
 import { OAuth2Client } from 'google-auth-library';
+import * as bcrypt from 'bcrypt';
+import crypto from 'crypto';
+import AWS from 'aws-sdk';
+import { AWS_REGION, AWS_S3_BUCKET, ErrorCode } from '../utils/constants';
+import { createLog, Logger } from '../utils/logger';
+import { UserMapper } from '../mappers/user.mapper';
+import { PasswordResetService } from './passwordReset.service';
+import { IUserRelationship, UserRelationship } from '../models/userRelationship.model';
+import { CloudfrontService } from './cloudfront.service';
+import UserRepository from '../repository/user.repository';
 
 export default class UserService {
   userMapper: UserMapper;
@@ -23,6 +22,8 @@ export default class UserService {
   s3: AWS.S3;
 
   cloudFrontService: CloudfrontService;
+
+  userRepository: UserRepository;
 
   constructor() {
     this.userMapper = new UserMapper();
@@ -32,118 +33,9 @@ export default class UserService {
       secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY as string,
     });
     this.cloudFrontService = new CloudfrontService();
+    this.userRepository = new UserRepository(this.userMapper);
   }
 
-  /**
-   * Private method to find a user by id and update
-   * @param {object} userIdentifiers - the identity of the user
-   * @param {object} update - the update to be made
-   * @returns {Promise<UserResponseDomain>} - the updated user
-   */
-  private updateUserAndReturn(
-    userIdentifiers: { _id?: string; username?: string },
-    updates: object,
-    returnNew: boolean,
-  ): Promise<UserTypes.UserResponseDomain> {
-    return new Promise((resolve, reject) => {
-      User.findOneAndUpdate(userIdentifiers, { $set: updates }, { upsert: true, runValidators: true, new: returnNew })
-        .lean()
-        .exec()
-        .then((updatedUser: IUser | null) => {
-          if (updatedUser === null) {
-            Logger.error(createLog(ErrorCode.USER_NOT_FOUND, `Username ${userIdentifiers.username}.`, null));
-            return reject(ErrorCode.USER_NOT_FOUND);
-          }
-          return resolve(this.userMapper.userEntityToDomain(updatedUser as IUser));
-        })
-        .catch((err: MongooseError) => {
-          // error updating user
-          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, userIdentifiers.toString(), err.message));
-          return reject(err);
-        });
-    });
-  }
-
-  /**
-   * Private method to find a user by id or username
-   * @param {object} userIdentifiers - the identity of the user
-   * @returns {Promise<UserResponseDomain>} - the user document
-   */
-  private getUser(userIdentifiers: {
-    _id?: string;
-    username?: string;
-    email?: string;
-  }): Promise<UserTypes.UserResponseDomain> {
-    return new Promise((resolve, reject) => {
-      User.findOne(userIdentifiers)
-        .lean()
-        .exec()
-        .then((user: IUser | null) => {
-          if (user === null) {
-            return reject(ErrorCode.USER_NOT_FOUND);
-          }
-          return resolve(this.userMapper.userEntityToDomain(user as IUser));
-        })
-        .catch((err: MongooseError) => {
-          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, userIdentifiers.toString(), err.message));
-          return reject(err);
-        });
-    });
-  }
-
-  /**
-   * Private method to find multiple users
-   * @param {object} userQuery - the database query
-   * @returns {Promise<UserResponseDomain[]>} - the user domains
-   */
-  private getManyUsers(userQuery: object): Promise<UserTypes.UserResponseDomain[]> {
-    return new Promise((resolve, reject) => {
-      User.find(userQuery)
-        .lean()
-        .exec()
-        .then((user: IUser[]) => {
-          if (user.length === 0) {
-            Logger.error(createLog(ErrorCode.USER_NOT_FOUND, userQuery.toString(), 'User not found'));
-            return reject(ErrorCode.USER_NOT_FOUND);
-          }
-          return resolve(user.map((user: IUser) => this.userMapper.userEntityToDomain(user)));
-        })
-        .catch((err: MongooseError) => {
-          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, userQuery.toString(), err.message));
-          return reject(err);
-        });
-    });
-  }
-
-  /**
-   * Private method to find multiple user relationships
-   * @param {object} userRelationshipQuery - the database query
-   * @returns {Promise<UserRelationshipResponseDomain[]>} - the user relationship domains
-   */
-  private getManyUserRelationships(userRelationshipQuery: object): Promise<UserTypes.UserRelationshipResponseDomain[]> {
-    return new Promise((resolve, reject) => {
-      UserRelationship.find(userRelationshipQuery)
-        .lean()
-        .exec()
-        .then((relationships: IUserRelationship[]) => {
-          if (relationships.length === 0) {
-            Logger.error(
-              createLog(ErrorCode.USER_NOT_FOUND, userRelationshipQuery.toString(), 'User relationships not found'),
-            );
-            return reject(ErrorCode.USER_NOT_FOUND);
-          }
-          return resolve(
-            relationships.map((relationship: IUserRelationship) =>
-              this.userMapper.userRelationshipEntityToDomain(relationship),
-            ),
-          );
-        })
-        .catch((err: MongooseError) => {
-          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, userRelationshipQuery.toString(), err.message));
-          return reject(err);
-        });
-    });
-  }
   /**
    * Private method to check if any blocked relationship exists between two users
    * or if the requested user is private and not followed
@@ -154,7 +46,7 @@ export default class UserService {
   public checkBlockedOrPrivateUser(requesterId: string, requestedId: string): Promise<boolean> {
     return new Promise((resolve, reject) => {
       Promise.all([
-        this.getUser({ _id: requestedId }),
+        this.userRepository.getUser({ _id: requestedId }),
         UserRelationship.find({
           $or: [
             { primaryUserId: requesterId, secondaryUserId: requestedId },
@@ -202,336 +94,43 @@ export default class UserService {
   }
 
   /**
-   * Private method to get all relationships for a single user
-   * @param {string} - userId
-   * @returns {Promise<UserRelationshipResponseDomain[]>} - array of user relationships
-   */
-  public getAllUserRelationshipsForSingleUserFromDatabase(
-    userId: string,
-  ): Promise<UserTypes.UserRelationshipResponseDomain[]> {
-    return new Promise((resolve, reject) => {
-      UserRelationship.find({ $or: [{ primaryUserId: userId }, { secondaryUserId: userId }] })
-        .lean()
-        .exec()
-        .then((userRelationships: IUserRelationship[]) => {
-          const userRelationshipsResponseDomain: UserTypes.UserRelationshipResponseDomain[] = userRelationships.map(
-            (userRelationship: IUserRelationship) => {
-              return this.userMapper.userRelationshipEntityToDomain(userRelationship);
-            },
-          );
-          return resolve(userRelationshipsResponseDomain);
-        })
-        .catch((err: MongooseError) => {
-          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `User ID: ${userId}`, err.message));
-          return reject(err);
-        });
-    });
-  }
-
-  /**
-   * Private method to check if any blocked relationship exists between two users
-   * @param {string} requesterId - the id of the user making the request
-   * @param {string} requestedId - the id of the user being requested
-   * @returns {Promise<boolean>} - true if a blocked relationship exists
-   */
-  public checkBlockedRelationship(requesterId: string, requestedId: string): Promise<boolean> {
-    return new Promise((resolve, reject) => {
-      UserRelationship.find({
-        $or: [
-          { primaryUserId: requesterId, secondaryUserId: requestedId },
-          { primaryUserId: requestedId, secondaryUserId: requesterId },
-        ],
-        blocked: true,
-      })
-        .lean()
-        .exec()
-        .then((userRelationships: IUserRelationship[]) => {
-          if (userRelationships.length !== 0) {
-            Logger.warn(
-              createLog(
-                ErrorCode.BLOCKED_USER,
-                `Requester ID: ${requesterId} Requested ID: ${requestedId}.`,
-                'User is blocked.',
-              ),
-            );
-            return resolve(true);
-          }
-          return resolve(false);
-        })
-        .catch((err: MongooseError) => {
-          Logger.error(
-            createLog(
-              ErrorCode.MONGOOSE_ERROR,
-              `Requester ID: ${requesterId} Requested ID: ${requestedId}`,
-              err.message,
-            ),
-          );
-          return reject(err);
-        });
-    });
-  }
-
-  /**
-   * Private method to update a user relationship and return the new or old document
-   * @param {object} relationshipIdentifiers - the identity of the relationship
-   * @param {object} update - the update to be made
-   * @param {boolean} returnNew - whether to return the new or old document
-   * @returns {Promise<UserRelationshipResponseDomain>} - the updated user relationship
-   */
-  private updateUserRelationshipAndReturn(
-    relationshipIdentifiers: {
-      primaryUserId: string;
-      secondaryUserId: string;
-      pending?: boolean;
-      following?: boolean;
-      blocked?: boolean;
-    },
-    update: object,
-    returnNew: boolean,
-  ): Promise<UserTypes.UserRelationshipResponseDomain> {
-    return new Promise((resolve, reject) => {
-      UserRelationship.findOneAndUpdate(
-        relationshipIdentifiers,
-        { $set: update },
-        { upsert: true, runValidators: true, new: returnNew },
-      )
-        .lean()
-        .exec()
-        .then((updatedRelationship: IUserRelationship | null) => {
-          if (updatedRelationship === null) {
-            Logger.error(
-              createLog(ErrorCode.USER_NOT_FOUND, relationshipIdentifiers.toString(), 'Relationship not found'),
-            );
-            return reject(ErrorCode.USER_NOT_FOUND);
-          }
-          return resolve({
-            primaryUserId: updatedRelationship?.primaryUserId.toString() as string,
-            secondaryUserId: updatedRelationship?.secondaryUserId.toString() as string,
-            following: updatedRelationship?.following as boolean,
-            blocked: updatedRelationship?.blocked as boolean,
-            pending: updatedRelationship?.pending as boolean,
-          });
-        })
-        .catch((err: MongooseError) => {
-          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, relationshipIdentifiers.toString(), err.message));
-          return reject(err);
-        });
-    });
-  }
-
-  /**
-   * Private method to delete a user document
-   * @param {UserRequestDomain} userRequestDomain - the user to be deleted
-   * @returns {Promise<UserResponseDomain>} - the deleted user
-   */
-  private deleteUserAndReturn(userRequestDomain: UserTypes.UserRequestDomain): Promise<UserTypes.UserResponseDomain> {
-    return new Promise((resolve, reject) => {
-      User.findOneAndDelete({ _id: userRequestDomain._id, username: userRequestDomain.username })
-        .lean()
-        .exec()
-        .then((user: IUser | null) => {
-          if (user === null) {
-            // error deleting user
-            Logger.error(createLog(ErrorCode.USER_NOT_FOUND, `User ID: ${userRequestDomain._id}.`, 'User not found'));
-            return reject(ErrorCode.USER_NOT_FOUND);
-          }
-          return resolve(this.userMapper.userEntityToDomain(user as IUser));
-        })
-        .catch((err: MongooseError) => {
-          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, userRequestDomain.toString(), err.message));
-          return reject(err);
-        });
-    });
-  }
-
-  /**
-   * Private method to delete user relationship
-   * @param {object} relationshipIdentifiers - the identity of the relationship
-   * @returns {Promise<UserRelationshipResponseDomain>} - the updated user relationship
-   */
-  private deleteUserRelationship(relationshipIdentifiers: {
-    primaryUserId: string;
-    secondaryUserId: string;
-    pending?: boolean;
-    following?: boolean;
-    blocked?: boolean;
-  }): Promise<UserTypes.UserRelationshipResponseDomain> {
-    return new Promise((resolve, reject) => {
-      UserRelationship.findOneAndDelete(relationshipIdentifiers)
-        .lean()
-        .exec()
-        .then((deletedRelationship: IUserRelationship | null) => {
-          if (deletedRelationship === null) {
-            Logger.error(
-              createLog(ErrorCode.USER_NOT_FOUND, relationshipIdentifiers.toString(), 'Relationship not found'),
-            );
-            return resolve(relationshipIdentifiers as UserTypes.UserRelationshipResponseDomain);
-          }
-          return resolve(this.userMapper.userRelationshipEntityToDomain(deletedRelationship));
-        })
-        .catch((err: MongooseError) => {
-          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, relationshipIdentifiers.toString(), err.message));
-          return reject(err);
-        });
-    });
-  }
-
-  /**
-   * Private method to create a new reported user relationship document
-   * @param {ReportUserRequestDomain} reportUserRequest - the report user request
-   * @returns {Promise<ReportUserResponseDomain>} - the created reported user relationship
-   */
-  private createReportedUserDocument(
-    reportUserRequestDomain: UserTypes.ReportUserRequestDomain,
-  ): Promise<UserTypes.ReportUserResponseDomain> {
-    return new Promise((resolve, reject) => {
-      ReportedUser.findOneAndUpdate(
-        {
-          userId: reportUserRequestDomain.userId,
-          reportedById: reportUserRequestDomain.reportedById,
-        },
-        { upsert: true, runValidators: true, new: true },
-      )
-        .then((createdReportedUser: IReportedUser | null) => {
-          return resolve(this.userMapper.reportedUserDocumentToDomain(createdReportedUser as IReportedUser));
-        })
-        .catch((err: MongooseError) => {
-          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, reportUserRequestDomain.toString(), err.message));
-          return reject(err);
-        });
-    });
-  }
-
-  /**
-   * Private method to accept all pending user relationships
-   * @param {string} secondaryUserId - the secondary user id
-   * @returns {Promise<boolean>} promise which resolves to true if everything went okay
-   */
-  private acceptAllFollowRequests(secondaryUserId: string): Promise<boolean> {
-    return new Promise((resolve, reject) => {
-      UserRelationship.updateMany(
-        { secondaryUserId: secondaryUserId, following: false, blocked: false, pending: true },
-        { pending: false, following: true },
-      )
-        .exec()
-        .then((response) => {
-          if (!response.acknowledged) {
-            Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, secondaryUserId, 'Error accepting all follow requests'));
-            return reject("Couldn't accept all follow requests");
-          }
-          return resolve(true);
-        })
-        .catch((err: MongooseError) => {
-          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, secondaryUserId, err.message));
-          return reject(err);
-        });
-    });
-  }
-
-  /**
-   * Private method to get a follower
-   * @param {string} requestingUserId
-   * @returns {Promise<UserRelationshipResponseDomain[]>} promise which resolves to true if the user is a follower
-   */
-  private getAllFollowersFromDatabase(
-    requestingUserId: string,
-  ): Promise<UserTypes.PopulatedFollowerRelationshipResponseDomain[]> {
-    return new Promise((resolve, reject) => {
-      UserRelationship.find({ primaryUserId: requestingUserId })
-        .populate('secondaryUserId')
-        .lean()
-        .exec()
-        .then((userRelationships: IUserRelationship[]) => {
-          return resolve(
-            userRelationships.map((relationship: IUserRelationship) =>
-              this.userMapper.IUserRelationshipToFollowerRelationshipResponseDomain(relationship),
-            ),
-          );
-        })
-        .catch((err: MongooseError) => {
-          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Requesting User ID: ${requestingUserId}`, err.message));
-          return reject(err);
-        });
-    });
-  }
-
-  /**
-   * Private method to create a new user
-   * @param {CreateNewUserDomain} createNewUserDomain - the user to be created
-   * @returns {Promise<UserResponseDomain>} promise which resolves to the user object if successful
-   */
-  private createUser(createNewUserDomain: UserTypes.CreateNewUserDomain): Promise<UserTypes.UserResponseDomain> {
-    return new Promise((resolve, reject) => {
-      // create new user object
-      const newUser: HydratedDocument<IUser> = new User(createNewUserDomain);
-
-      // save new user document to User collection
-      newUser
-        .save()
-        .then((savedUser: IUser) => {
-          // map the saved user back to the domain
-          return resolve(this.userMapper.userEntityToDomain(savedUser));
-        })
-        .catch((err: MongooseError) => {
-          // error saving the user
-          Logger.error(createLog(ErrorCode.UNABLE_TO_CREATE_USER, `Username: ${newUser.username}.`, err.message));
-          return reject(err.message);
-        });
-    });
-  }
-
-  /**
-   * Private method to search for users using the username, firstName, or lastName
-   * @param {string} queryString using spaces to separate terms
-   * @returns {Promise<UserResponseDomain[]>} users
-   */
-  // TODO: refactor this method to utilize the $text MongoDB operator in MongoDB Atlas for better cross-field fuzzy search
-  private async searchUsersRepository(queryString: string): Promise<UserTypes.UserResponseDomain[]> {
-    return new Promise((resolve, reject) => {
-      User.find({ $search: queryString })
-        .limit(10)
-        .lean()
-        .exec()
-        .then((users: IUser[]) => {
-          return resolve(users.map((user: IUser) => this.userMapper.userEntityToDomain(user)));
-        })
-        .catch((err: MongooseError) => {
-          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Query String: ${queryString}`, err.message));
-          return reject(err);
-        });
-    });
-  }
-
-  /**
-   * Function to get all followers for a user
-   * @param {string} requestingUserId
-   * @returns {Promise<UserResponseDomain>} promise which resolves to a populated user relationship domain object
-   */
-  public getAllFollowers(requestingUserId: string): Promise<UserTypes.PopulatedFollowerRelationshipResponseDomain[]> {
-    return new Promise((resolve, reject) => {
-      this.getAllFollowersFromDatabase(requestingUserId)
-        .then((populatedUserRelationships: UserTypes.PopulatedFollowerRelationshipResponseDomain[]) => {
-          return resolve(populatedUserRelationships);
-        })
-        .catch((err: MongooseError) => {
-          // error retrieving user followers
-          return reject(err.message);
-        });
-    });
-  }
-
-  /**
    * Function to create a new user
    * @param {CreateNewUserDomain} createNewUserDomain - the domain for a user API request
    * @returns {Promise<UserEntity>} - the created user
    */
   public createNewUser(createNewUserDomain: UserTypes.CreateNewUserDomain): Promise<UserTypes.UserResponseDomain> {
     return new Promise((resolve, reject) => {
-      this.createUser(createNewUserDomain)
+      this.userRepository
+        .createUnconfirmedUser(createNewUserDomain)
         .then((createdUser: UserTypes.UserResponseDomain) => {
           return resolve(createdUser);
         })
         .catch((err: string) => {
+          return reject(err);
+        });
+    });
+  }
+
+  /**
+   * Function to confirm a new user verification code and update their document
+   * @param {string} userId
+   * @param {string} code
+   * @returns {Promise<UserResponseDomain>} user object
+   */
+  public confirmUser(userId: string, code: string): Promise<UserTypes.UserResponseDomain> {
+    return new Promise((resolve, reject) => {
+      // check that the code belongs to the user
+      // if it does, update the user to be confirmed
+      this.userRepository
+        .checkVerificationCode(userId, code)
+        .then((isMatch: boolean) => {
+          if (!isMatch) return reject(new Error('Verification code does not match'));
+
+          this.userRepository.confirmUser(userId).then((updatedUser: UserTypes.UserResponseDomain) => {
+            return resolve(updatedUser);
+          });
+        })
+        .catch((err: MongooseError) => {
           return reject(err);
         });
     });
@@ -544,7 +143,8 @@ export default class UserService {
    */
   public loginUser(userRequestDomain: UserTypes.UserRequestDomain): Promise<UserTypes.UserResponseDomain> {
     return new Promise((resolve, reject) => {
-      this.getUser({ username: userRequestDomain.username as string })
+      this.userRepository
+        .getUser({ username: userRequestDomain.username as string })
         .then((user: UserTypes.UserResponseDomain) => {
           // compare the password
           bcrypt
@@ -603,21 +203,23 @@ export default class UserService {
   public handleGoogleAuthRedirect(googleUserDomain: UserTypes.GoogleUserDomain): Promise<UserTypes.UserResponseDomain> {
     return new Promise((resolve, reject) => {
       // if user with email already exists, log them in
-      this.getUser({ email: googleUserDomain.email })
+      this.userRepository
+        .getUser({ email: googleUserDomain.email })
         .then((userResponseDomain: UserTypes.UserResponseDomain) => {
           return resolve(userResponseDomain);
         })
         .catch((err: string) => {
           if (err === ErrorCode.USER_NOT_FOUND) {
             // else, create a new user and log them in
-            this.createUser({
-              username: googleUserDomain.id,
-              firstName: googleUserDomain.firstName,
-              lastName: googleUserDomain.lastName,
-              email: googleUserDomain.email,
-              googleAuth: true,
-              password: googleUserDomain.email + crypto.randomBytes(16).toString('hex') + 'A!',
-            })
+            this.userRepository
+              .createConfirmedUser({
+                username: googleUserDomain.id,
+                firstName: googleUserDomain.firstName,
+                lastName: googleUserDomain.lastName,
+                email: googleUserDomain.email,
+                googleAuth: true,
+                password: googleUserDomain.email + crypto.randomBytes(16).toString('hex') + 'A!',
+              })
               .then((userResponseDomain: UserTypes.UserResponseDomain) => {
                 return resolve(userResponseDomain);
               })
@@ -634,6 +236,64 @@ export default class UserService {
   }
 
   /**
+   * Function to get a user
+   * @param {UserRequestDomain} userRequestDomain
+   * @param {string} _id - the user ID
+   * @returns {Promise<UserResponseFullDto | UserResponseRestrictedDto | null>}
+   */
+  public getUser(
+    userRequestDomain: UserTypes.UserRequestDomain,
+    _id: string,
+  ): Promise<UserTypes.UserResponseFullDto | UserTypes.UserResponseRestrictedDto> {
+    return new Promise((resolve, reject) => {
+      this.userRepository
+        .getUser({ username: userRequestDomain.username as string })
+        .then((userResponseDomain: UserTypes.UserResponseDomain) => {
+          if (userResponseDomain._id === _id) {
+            // return full user
+            return resolve(this.userMapper.UserResponseDomainToFullDto(userResponseDomain));
+          }
+
+          // check if the requesting user has blocked the requested user
+          this.checkBlockedOrPrivateUser(userRequestDomain._id as string, userResponseDomain._id).then(
+            (unavailableRequestedUser: boolean) => {
+              if (unavailableRequestedUser === true) {
+                // a blocked relationship exists or requested user is private and not followed
+                return reject(ErrorCode.USER_UNAVAILABLE);
+              }
+
+              // user is not the requester user, return restricted user
+              return resolve(this.userMapper.UserResponseDomainToRestrictedDto(userResponseDomain));
+            },
+          );
+        })
+        .catch((err: MongooseError | string) => {
+          Logger.error(createLog(ErrorCode.INTERNAL_ERROR, userRequestDomain.toString(), err));
+          return reject(err);
+        });
+    });
+  }
+
+  /**
+   * Function to search for a user
+   * @param {string} queryString - the query string concatenated with '+' for spaces
+   * @returns {Promise<UserResponseDomain[]>} users
+   */
+  public searchUsers(queryString: string): Promise<UserTypes.UserResponseDomain[]> {
+    return new Promise((resolve, reject) => {
+      this.userRepository
+        .getManyUsers({ $search: queryString.replace(/\+/g, '') })
+        .then((users: UserTypes.UserResponseDomain[]) => {
+          return resolve(users);
+        })
+        .catch((err: MongooseError) => {
+          Logger.error(createLog(ErrorCode.INTERNAL_ERROR, `Query String: ${queryString}`, err));
+          return reject(err);
+        });
+    });
+  }
+
+  /**
    * Function to change a user's profile picture
    * @param {UserRequestDomain} userRequestDomain - the domain for a user API request
    * @param {string} fileKey - the key of the file in S3
@@ -645,7 +305,8 @@ export default class UserService {
   ): Promise<UserTypes.UserResponseDomain> {
     return new Promise((resolve, reject) => {
       // update user profile picture
-      this.updateUserAndReturn({ username: userRequestDomain.username as string }, { profilePicture: fileKey }, false)
+      this.userRepository
+        .updateUser({ username: userRequestDomain.username as string }, { profilePicture: fileKey }, false)
         .then((oldUserDomain: UserTypes.UserResponseDomain) => {
           // if profile picture is default, don't delete it
           if (oldUserDomain.profilePicture === 'default') {
@@ -729,14 +390,15 @@ export default class UserService {
     return new Promise((resolve, reject) => {
       if (updates.private === false) {
         // accept all pending follow requests
-        this.acceptAllFollowRequests(userRequestDomain._id as string).then();
+        this.userRepository.acceptAllFollowRequests(userRequestDomain._id as string).then();
       }
       // update user and return the result
-      this.updateUserAndReturn(
-        { _id: userRequestDomain._id as string, username: userRequestDomain.username as string },
-        updates,
-        true,
-      )
+      this.userRepository
+        .updateUser(
+          { _id: userRequestDomain._id as string, username: userRequestDomain.username as string },
+          updates,
+          true,
+        )
         .then((updatedUserDomain: UserTypes.UserResponseDomain) => {
           return resolve(updatedUserDomain);
         })
@@ -760,7 +422,8 @@ export default class UserService {
   ): Promise<UserTypes.UserResponseDomain> {
     return new Promise((resolve, reject) => {
       // get old password
-      this.getUser({ _id: userRequestDomain._id as string, username: userRequestDomain.username as string })
+      this.userRepository
+        .getUser({ _id: userRequestDomain._id as string, username: userRequestDomain.username as string })
         .then((userResponseDomain: UserTypes.UserResponseDomain) => {
           // check if the password is validated
           bcrypt
@@ -779,13 +442,15 @@ export default class UserService {
               }
 
               // update the password
-              this.updateUserAndReturn(
-                { _id: userRequestDomain._id as string, username: userRequestDomain.username as string },
-                { password: newPassword },
-                true,
-              ).then((updatedUserDomain: UserTypes.UserResponseDomain) => {
-                return resolve(updatedUserDomain);
-              });
+              this.userRepository
+                .updateUser(
+                  { _id: userRequestDomain._id as string, username: userRequestDomain.username as string },
+                  { password: newPassword },
+                  true,
+                )
+                .then((updatedUserDomain: UserTypes.UserResponseDomain) => {
+                  return resolve(updatedUserDomain);
+                });
             });
         })
         .catch((err: MongooseError | string) => {
@@ -804,7 +469,8 @@ export default class UserService {
     userRequestDomain: UserTypes.UserRequestDomain,
   ): Promise<UserTypes.UserPasswordResetResponseDomain> {
     return new Promise((resolve, reject) => {
-      this.getUser({ username: userRequestDomain.username as string })
+      this.userRepository
+        .getUser({ username: userRequestDomain.username as string })
         .then((userResponseDomain: UserTypes.UserResponseDomain) => {
           if (userResponseDomain.googleAuth === true) {
             // can't reset password if using google auth
@@ -851,13 +517,15 @@ export default class UserService {
           }
 
           // update user password
-          this.updateUserAndReturn(
-            { _id: userPasswordResetRequestDomain._id },
-            { password: userPasswordResetRequestDomain.password },
-            true,
-          ).then(() => {
-            return resolve();
-          });
+          this.userRepository
+            .updateUser(
+              { _id: userPasswordResetRequestDomain._id },
+              { password: userPasswordResetRequestDomain.password },
+              true,
+            )
+            .then(() => {
+              return resolve();
+            });
         })
         .catch((err: MongooseError | string) => {
           Logger.error(createLog(ErrorCode.INTERNAL_ERROR, `User ID: ${userPasswordResetRequestDomain._id}`, err));
@@ -867,57 +535,20 @@ export default class UserService {
   }
 
   /**
-   * Function to get a user
-   * @param {UserRequestDomain} userRequestDomain
-   * @param {string} _id - the user ID
-   * @returns {Promise<UserResponseFullDto | UserResponseRestrictedDto | null>}
+   * Function to get all followers for a user
+   * @param {string} requestingUserId
+   * @returns {Promise<UserResponseDomain>} promise which resolves to a populated user relationship domain object
    */
-  public getUserAndReturn(
-    userRequestDomain: UserTypes.UserRequestDomain,
-    _id: string,
-  ): Promise<UserTypes.UserResponseFullDto | UserTypes.UserResponseRestrictedDto> {
+  public getAllFollowers(requestingUserId: string): Promise<UserTypes.PopulatedFollowerRelationshipResponseDomain[]> {
     return new Promise((resolve, reject) => {
-      this.getUser({ username: userRequestDomain.username as string })
-        .then((userResponseDomain: UserTypes.UserResponseDomain) => {
-          if (userResponseDomain._id === _id) {
-            // return full user
-            return resolve(this.userMapper.UserResponseDomainToFullDto(userResponseDomain));
-          }
-
-          // check if the requesting user has blocked the requested user
-          this.checkBlockedOrPrivateUser(userRequestDomain._id as string, userResponseDomain._id).then(
-            (unavailableRequestedUser: boolean) => {
-              if (unavailableRequestedUser === true) {
-                // a blocked relationship exists or requested user is private and not followed
-                return reject(ErrorCode.USER_UNAVAILABLE);
-              }
-
-              // user is not the requester user, return restricted user
-              return resolve(this.userMapper.UserResponseDomainToRestrictedDto(userResponseDomain));
-            },
-          );
-        })
-        .catch((err: MongooseError | string) => {
-          Logger.error(createLog(ErrorCode.INTERNAL_ERROR, userRequestDomain.toString(), err));
-          return reject(err);
-        });
-    });
-  }
-
-  /**
-   * Function to search for a user
-   * @param {string} queryString - the query string concatenated with '+' for spaces
-   * @returns {Promise<UserResponseDomain[]>} users
-   */
-  public searchUsers(queryString: string): Promise<UserTypes.UserResponseDomain[]> {
-    return new Promise((resolve, reject) => {
-      this.searchUsersRepository(queryString.replace(/\+/g, ''))
-        .then((users: UserTypes.UserResponseDomain[]) => {
-          return resolve(users);
+      this.userRepository
+        .getAllFollowers(requestingUserId)
+        .then((populatedUserRelationships: UserTypes.PopulatedFollowerRelationshipResponseDomain[]) => {
+          return resolve(populatedUserRelationships);
         })
         .catch((err: MongooseError) => {
-          Logger.error(createLog(ErrorCode.INTERNAL_ERROR, `Query String: ${queryString}`, err));
-          return reject(err);
+          // error retrieving user followers
+          return reject(err.message);
         });
     });
   }
@@ -931,24 +562,27 @@ export default class UserService {
     followUserDomain: UserTypes.FollowUserRequestDomain,
   ): Promise<UserTypes.UserRelationshipResponseDomain> {
     return new Promise((resolve, reject) => {
-      this.getUser({ username: followUserDomain.followUsername })
+      this.userRepository
+        .getUser({ username: followUserDomain.followUsername })
         .then((followUser: UserTypes.UserResponseDomain) => {
-          this.checkBlockedRelationship(followUserDomain._id, followUser._id).then(
-            (unavailableRequestedUser: boolean) => {
+          this.userRepository
+            .checkBlockedRelationship(followUserDomain._id, followUser._id)
+            .then((unavailableRequestedUser: boolean) => {
               if (unavailableRequestedUser === true) {
                 return reject(ErrorCode.USER_UNAVAILABLE);
               }
 
               // update and return the user relationship
-              this.updateUserRelationshipAndReturn(
-                { primaryUserId: followUserDomain._id, secondaryUserId: followUser._id },
-                { following: !followUser.private, pending: followUser.private },
-                true,
-              ).then((userRelationshipResponseDomain: UserTypes.UserRelationshipResponseDomain) => {
-                return resolve(userRelationshipResponseDomain);
-              });
-            },
-          );
+              this.userRepository
+                .updateUserRelationship(
+                  { primaryUserId: followUserDomain._id, secondaryUserId: followUser._id },
+                  { following: !followUser.private, pending: followUser.private },
+                  true,
+                )
+                .then((userRelationshipResponseDomain: UserTypes.UserRelationshipResponseDomain) => {
+                  return resolve(userRelationshipResponseDomain);
+                });
+            });
         })
         .catch((err: MongooseError | string) => {
           Logger.error(createLog(ErrorCode.INTERNAL_ERROR, followUserDomain.toString(), err));
@@ -967,7 +601,8 @@ export default class UserService {
   ): Promise<UserTypes.UserRelationshipResponseDomain[]> {
     return new Promise((resolve, reject) => {
       // get both users
-      this.getManyUsers({ $or: [{ username: followUserDomain.followUsername }, { _id: followUserDomain._id }] })
+      this.userRepository
+        .getManyUsers({ $or: [{ username: followUserDomain.followUsername }, { _id: followUserDomain._id }] })
         .then((userDomains: UserTypes.UserResponseDomain[]) => {
           if (userDomains.length !== 2) {
             Logger.error(createLog(ErrorCode.USER_NOT_FOUND, followUserDomain.toString(), null));
@@ -993,12 +628,12 @@ export default class UserService {
           // if active user is private, make two relationships
           if (requestedUser.private === true) {
             Promise.all([
-              this.updateUserRelationshipAndReturn(
+              this.userRepository.updateUserRelationship(
                 { primaryUserId: requestedUser._id, secondaryUserId: requestingUser._id },
                 { following: true, pending: false, blocked: false },
                 true,
               ),
-              this.updateUserRelationshipAndReturn(
+              this.userRepository.updateUserRelationship(
                 { primaryUserId: requestingUser._id, secondaryUserId: requestedUser._id },
                 { following: true, pending: false, blocked: false },
                 true,
@@ -1008,19 +643,21 @@ export default class UserService {
             });
           } else {
             // else, update relationship to not pending
-            this.updateUserRelationshipAndReturn(
-              {
-                primaryUserId: requestingUser._id,
-                secondaryUserId: requestedUser._id,
-                pending: true,
-                following: false,
-                blocked: false,
-              },
-              { following: true, pending: false, blocked: false },
-              true,
-            ).then((userRelationshipResponseDomain: UserTypes.UserRelationshipResponseDomain) => {
-              return resolve([userRelationshipResponseDomain]);
-            });
+            this.userRepository
+              .updateUserRelationship(
+                {
+                  primaryUserId: requestingUser._id,
+                  secondaryUserId: requestedUser._id,
+                  pending: true,
+                  following: false,
+                  blocked: false,
+                },
+                { following: true, pending: false, blocked: false },
+                true,
+              )
+              .then((userRelationshipResponseDomain: UserTypes.UserRelationshipResponseDomain) => {
+                return resolve([userRelationshipResponseDomain]);
+              });
           }
         })
         .catch((err: MongooseError | string) => {
@@ -1039,17 +676,20 @@ export default class UserService {
     followUserDomain: UserTypes.FollowUserRequestDomain,
   ): Promise<UserTypes.UserRelationshipResponseDomain> {
     return new Promise((resolve, reject) => {
-      this.getUser({ username: followUserDomain.followUsername as string })
+      this.userRepository
+        .getUser({ username: followUserDomain.followUsername as string })
         .then((userResponseDomain: UserTypes.UserResponseDomain) => {
-          this.deleteUserRelationship({
-            primaryUserId: userResponseDomain._id,
-            secondaryUserId: followUserDomain._id,
-            pending: true,
-            following: false,
-            blocked: false,
-          }).then((deletedUserRelationship: UserTypes.UserRelationshipResponseDomain) => {
-            return resolve(deletedUserRelationship);
-          });
+          this.userRepository
+            .deleteUserRelationship({
+              primaryUserId: userResponseDomain._id,
+              secondaryUserId: followUserDomain._id,
+              pending: true,
+              following: false,
+              blocked: false,
+            })
+            .then((deletedUserRelationship: UserTypes.UserRelationshipResponseDomain) => {
+              return resolve(deletedUserRelationship);
+            });
         })
         .catch((err: MongooseError | string) => {
           Logger.error(createLog(ErrorCode.INTERNAL_ERROR, followUserDomain.toString(), err));
@@ -1067,17 +707,20 @@ export default class UserService {
     followUserDomain: UserTypes.FollowUserRequestDomain,
   ): Promise<UserTypes.UserRelationshipResponseDomain> {
     return new Promise((resolve, reject) => {
-      this.getUser({ username: followUserDomain.followUsername })
+      this.userRepository
+        .getUser({ username: followUserDomain.followUsername })
         .then((followUser: UserTypes.UserResponseDomain) => {
-          this.deleteUserRelationship({
-            primaryUserId: followUserDomain._id,
-            secondaryUserId: followUser._id,
-            pending: false,
-            following: true,
-            blocked: false,
-          }).then((userRelationshipResponseDomain: UserTypes.UserRelationshipResponseDomain) => {
-            return resolve(userRelationshipResponseDomain);
-          });
+          this.userRepository
+            .deleteUserRelationship({
+              primaryUserId: followUserDomain._id,
+              secondaryUserId: followUser._id,
+              pending: false,
+              following: true,
+              blocked: false,
+            })
+            .then((userRelationshipResponseDomain: UserTypes.UserRelationshipResponseDomain) => {
+              return resolve(userRelationshipResponseDomain);
+            });
         })
         .catch((err: MongooseError | string) => {
           Logger.error(createLog(ErrorCode.INTERNAL_ERROR, followUserDomain.toString(), err));
@@ -1095,30 +738,33 @@ export default class UserService {
     blockUserDomain: UserTypes.BlockUserRequestDomain,
   ): Promise<UserTypes.UserRelationshipResponseDomain> {
     return new Promise((resolve, reject) => {
-      this.getUser({ username: blockUserDomain.blockUsername })
+      this.userRepository
+        .getUser({ username: blockUserDomain.blockUsername })
         .then((blockUser: UserTypes.UserResponseDomain) => {
-          this.checkBlockedRelationship(blockUserDomain._id, blockUser._id).then((blockedRelationship: boolean) => {
-            if (blockedRelationship === true) {
-              // a blocked relationship exists
-              return reject(ErrorCode.BLOCKED_USER);
-            }
+          this.userRepository
+            .checkBlockedRelationship(blockUserDomain._id, blockUser._id)
+            .then((blockedRelationship: boolean) => {
+              if (blockedRelationship === true) {
+                // a blocked relationship exists
+                return reject(ErrorCode.BLOCKED_USER);
+              }
 
-            // update and return the user relationship
-            Promise.all([
-              this.updateUserRelationshipAndReturn(
-                { primaryUserId: blockUserDomain._id, secondaryUserId: blockUser._id },
-                { following: false, blocked: true, pending: false },
-                true,
-              ),
-              this.deleteUserRelationship({
-                primaryUserId: blockUser._id,
-                secondaryUserId: blockUserDomain._id,
-                blocked: false,
-              }),
-            ]).then((userRelationshipResponseDomains: UserTypes.UserRelationshipResponseDomain[]) => {
-              return resolve(userRelationshipResponseDomains[0] as UserTypes.UserRelationshipResponseDomain);
+              // update and return the user relationship
+              Promise.all([
+                this.userRepository.updateUserRelationship(
+                  { primaryUserId: blockUserDomain._id, secondaryUserId: blockUser._id },
+                  { following: false, blocked: true, pending: false },
+                  true,
+                ),
+                this.userRepository.deleteUserRelationship({
+                  primaryUserId: blockUser._id,
+                  secondaryUserId: blockUserDomain._id,
+                  blocked: false,
+                }),
+              ]).then((userRelationshipResponseDomains: UserTypes.UserRelationshipResponseDomain[]) => {
+                return resolve(userRelationshipResponseDomains[0] as UserTypes.UserRelationshipResponseDomain);
+              });
             });
-          });
         })
         .catch((err: MongooseError | string) => {
           Logger.error(createLog(ErrorCode.INTERNAL_ERROR, blockUserDomain.toString(), err));
@@ -1136,13 +782,14 @@ export default class UserService {
     blockUserDomain: UserTypes.BlockUserRequestDomain,
   ): Promise<UserTypes.UserRelationshipResponseDomain> {
     return new Promise((resolve, reject) => {
-      this.getUser({ username: blockUserDomain.blockUsername })
+      this.userRepository
+        .getUser({ username: blockUserDomain.blockUsername })
         .then((unblockUser: UserTypes.UserResponseDomain) => {
-          this.deleteUserRelationship({ primaryUserId: blockUserDomain._id, secondaryUserId: unblockUser._id }).then(
-            (userRelationshipResponseDomain: UserTypes.UserRelationshipResponseDomain) => {
+          this.userRepository
+            .deleteUserRelationship({ primaryUserId: blockUserDomain._id, secondaryUserId: unblockUser._id })
+            .then((userRelationshipResponseDomain: UserTypes.UserRelationshipResponseDomain) => {
               return resolve(userRelationshipResponseDomain);
-            },
-          );
+            });
         })
         .catch((err: MongooseError | string) => {
           Logger.error(createLog(ErrorCode.INTERNAL_ERROR, blockUserDomain.toString(), err));
@@ -1160,23 +807,24 @@ export default class UserService {
     reportUserRequestDomain: UserTypes.ReportUserRequestDomain,
   ): Promise<UserTypes.ReportUserResponseDomain> {
     return new Promise((resolve, reject) => {
-      this.getUser({ username: reportUserRequestDomain.username })
+      this.userRepository
+        .getUser({ username: reportUserRequestDomain.username })
         .then((user: UserTypes.UserResponseDomain) => {
           // create new reported user object
           reportUserRequestDomain.userId = user._id;
-          this.checkBlockedRelationship(reportUserRequestDomain.reportedById, reportUserRequestDomain.userId).then(
-            (blockedRelationship: boolean) => {
+          this.userRepository
+            .checkBlockedRelationship(reportUserRequestDomain.reportedById, reportUserRequestDomain.userId)
+            .then((blockedRelationship: boolean) => {
               if (blockedRelationship === true) {
                 // a blocked relationship exists
                 return reject(ErrorCode.BLOCKED_USER);
               }
-              this.createReportedUserDocument(reportUserRequestDomain).then(
-                (reportUserResponseDomain: UserTypes.ReportUserResponseDomain) => {
+              this.userRepository
+                .createReportedUserDocument(reportUserRequestDomain)
+                .then((reportUserResponseDomain: UserTypes.ReportUserResponseDomain) => {
                   return resolve(reportUserResponseDomain);
-                },
-              );
-            },
-          );
+                });
+            });
         })
         .catch((err: MongooseError | string) => {
           Logger.error(createLog(ErrorCode.INTERNAL_ERROR, reportUserRequestDomain.toString(), err));
@@ -1193,20 +841,23 @@ export default class UserService {
   public inviteUsers(inviteUsersRequestDomain: UserTypes.InviteUsersRequestDomain): Promise<boolean> {
     return new Promise((resolve, reject) => {
       // translate requested usernames into user IDs
-      this.getManyUsers({
-        $or: inviteUsersRequestDomain.inviteUsers.map((username: string) => ({ username: username })),
-      })
+      this.userRepository
+        .getManyUsers({
+          $or: inviteUsersRequestDomain.inviteUsers.map((username: string) => ({ username: username })),
+        })
         .then((userDomains: UserTypes.UserResponseDomain[]) => {
           // check that requested users are followers of the requesting user
-          this.getManyUserRelationships({
-            primaryUserId: inviteUsersRequestDomain.userId,
-            $or: userDomains.map((user: UserTypes.UserResponseDomain) => {
-              return { secondaryUserId: user._id };
-            }),
-          }).then((userRelationshipDomains: UserTypes.UserRelationshipResponseDomain[]) => {
-            // TODO: send push notification to invited users
-            return resolve(true);
-          });
+          this.userRepository
+            .getManyUserRelationships({
+              primaryUserId: inviteUsersRequestDomain.userId,
+              $or: userDomains.map((user: UserTypes.UserResponseDomain) => {
+                return { secondaryUserId: user._id };
+              }),
+            })
+            .then((userRelationshipDomains: UserTypes.UserRelationshipResponseDomain[]) => {
+              // TODO: send push notification to invited users
+              return resolve(true);
+            });
         })
         .catch((err: MongooseError | string) => {
           if (typeof err === 'string') {
@@ -1238,7 +889,8 @@ export default class UserService {
    */
   public deleteUser(userRequestDomain: UserTypes.UserRequestDomain): Promise<UserTypes.UserResponseDomain> {
     return new Promise((resolve, reject) => {
-      this.getUser({ _id: userRequestDomain._id as string, username: userRequestDomain.username as string })
+      this.userRepository
+        .getUser({ _id: userRequestDomain._id as string, username: userRequestDomain.username as string })
         .then((userResponseDomain: UserTypes.UserResponseDomain) => {
           // check if the password is validated
           bcrypt
@@ -1251,9 +903,11 @@ export default class UserService {
               }
 
               // delete the user from database
-              this.deleteUserAndReturn(userRequestDomain).then((userResponseDomain: UserTypes.UserResponseDomain) => {
-                return resolve(userResponseDomain);
-              });
+              this.userRepository
+                .deleteUser(userRequestDomain)
+                .then((userResponseDomain: UserTypes.UserResponseDomain) => {
+                  return resolve(userResponseDomain);
+                });
             });
         })
         .catch((err: MongooseError | string) => {

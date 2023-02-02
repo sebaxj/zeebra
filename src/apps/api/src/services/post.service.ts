@@ -1,9 +1,11 @@
 import { HydratedDocument, MongooseError } from 'mongoose';
 import { PostMapper } from '../mappers/post.mapper';
+import { UserMapper } from '../mappers/user.mapper';
 import { ILikedPost, LikedPost } from '../models/likedPost.model';
 import { IPost, Post } from '../models/post.model';
 import { IReportedPost, ReportedPost } from '../models/reportedPost.model';
 import { ISavedPost, SavedPost } from '../models/savedPost.model';
+import UserRepository from '../repository/user.repository';
 import { ErrorCode } from '../utils/constants';
 import { createLog, Logger } from '../utils/logger';
 import UserService from './user.service';
@@ -11,10 +13,12 @@ import UserService from './user.service';
 export class PostService {
   postMapper: PostMapper;
   userService: UserService | undefined;
+  userRepository: UserRepository;
 
   constructor(postmapper: PostMapper, userService?: UserService) {
     this.postMapper = postmapper;
     this.userService = userService;
+    this.userRepository = new UserRepository(new UserMapper());
   }
 
   /**
@@ -664,7 +668,7 @@ export class PostService {
       const postResponseDomains: Promise<PostTypes.PopulatedPostResponseDomain[]> =
         this.getAllPostsByFiltersFromDatabaseAndPopulate(postRequestDomain);
       const userRelationshipDomains: Promise<UserTypes.UserRelationshipResponseDomain[]> =
-        this.userService!.getAllUserRelationshipsForSingleUserFromDatabase(userId);
+        this.userRepository.getAllUserRelationshipsForSingleUserFromDatabase(userId);
       Promise.all([postResponseDomains, userRelationshipDomains])
         .then((results: [PostTypes.PopulatedPostResponseDomain[], UserTypes.UserRelationshipResponseDomain[]]) => {
           const populatedPostsResponseDomain: PostTypes.PopulatedPostResponseDomain[] = results[0].filter(
@@ -707,7 +711,7 @@ export class PostService {
       const postResponseDomains: Promise<PostTypes.PopulatedPostResponseDomain[]> =
         this.getAllLikedPostsByFiltersFromDatabaseAndPopulate(postRequestDomain, userId);
       const userRelationshipDomains: Promise<UserTypes.UserRelationshipResponseDomain[]> =
-        this.userService!.getAllUserRelationshipsForSingleUserFromDatabase(userId);
+        this.userRepository.getAllUserRelationshipsForSingleUserFromDatabase(userId);
       Promise.all([postResponseDomains, userRelationshipDomains])
         .then((results: [PostTypes.PopulatedPostResponseDomain[], UserTypes.UserRelationshipResponseDomain[]]) => {
           const populatedPostsResponseDomain: PostTypes.PopulatedPostResponseDomain[] = results[0].filter(
@@ -750,7 +754,7 @@ export class PostService {
       const postResponseDomains: Promise<PostTypes.PopulatedPostResponseDomain[]> =
         this.getAllSavedPostsByFiltersFromDatabaseAndPopulate(postRequestDomain, userId);
       const userRelationshipDomains: Promise<UserTypes.UserRelationshipResponseDomain[]> =
-        this.userService!.getAllUserRelationshipsForSingleUserFromDatabase(userId);
+        this.userRepository.getAllUserRelationshipsForSingleUserFromDatabase(userId);
       Promise.all([postResponseDomains, userRelationshipDomains])
         .then((results: [PostTypes.PopulatedPostResponseDomain[], UserTypes.UserRelationshipResponseDomain[]]) => {
           const populatedPostsResponseDomain: PostTypes.PopulatedPostResponseDomain[] = results[0].filter(

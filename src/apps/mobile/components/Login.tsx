@@ -1,9 +1,8 @@
 import React from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaView, TouchableOpacity, Text, StyleSheet, View, TextInput, KeyboardAvoidingView } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { login, signup } from '../api/zeebra.api';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { LoginStackParamList } from '../types/cameraStack.types';
 
 const styles = StyleSheet.create({
   container: {
@@ -15,15 +14,16 @@ const styles = StyleSheet.create({
   },
 });
 
-type LoginProps = NativeStackScreenProps<LoginStackParamList, 'Login'>;
-
-interface LoginScreenProps {
+interface LoginProps {
   setJwt: (jwt: string | null) => void;
+}
+
+interface LoginScreenProps extends LoginProps {
   isLogin: boolean;
   setIsLogin: (isLogin: boolean) => void;
 }
 
-function header(props: LoginScreenProps): JSX.Element {
+function header(props: Omit<LoginScreenProps, 'setJwt'>): JSX.Element {
   const { isLogin, setIsLogin } = props;
   return isLogin ? (
     <View style={{ flexDirection: 'row', marginBottom: 10 }}>
@@ -74,11 +74,11 @@ function LoginScreen(props: LoginScreenProps): JSX.Element {
   const [username, setUsername] = React.useState('');
   const [password, setPassword] = React.useState('');
 
-  const { setJwt } = props;
+  const { setJwt, isLogin, setIsLogin } = props;
 
   return (
     <SafeAreaView style={styles.container}>
-      {header(props)}
+      {header({ isLogin, setIsLogin })}
       <View style={{ width: 200 }}>
         <KeyboardAvoidingView
           style={{
@@ -144,6 +144,7 @@ function LoginScreen(props: LoginScreenProps): JSX.Element {
               setJwt(jwt);
             } catch (error: unknown) {
               console.log(error);
+              setJwt(null);
             }
           }}
         >
@@ -175,11 +176,12 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
   const [lastName, setLastName] = React.useState('');
   const [phoneCountryCode, setPhoneCountryCode] = React.useState('');
   const [phoneNumber, setPhoneNumber] = React.useState('');
-  const { navigation } = props;
+  const navigation = useNavigation();
+  const { isLogin, setIsLogin, setJwt } = props;
 
   return (
     <SafeAreaView style={styles.container}>
-      {header(props)}
+      {header({ isLogin, setIsLogin })}
       <View style={{ width: 200 }}>
         <KeyboardAvoidingView
           style={{
@@ -394,17 +396,13 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
 
 export default function Login(props: LoginProps): JSX.Element {
   const [isLogin, setIsLogin] = React.useState(true);
-  const { navigation, route } = props;
+  const { setJwt } = props;
+
+  console.log(props.route.params.jwt);
 
   return isLogin ? (
-    <LoginScreen isLogin={isLogin} setIsLogin={setIsLogin} setJwt={route.params.setJwt} />
+    <LoginScreen isLogin={isLogin} setIsLogin={setIsLogin} setJwt={setJwt} />
   ) : (
-    <SignUpScreen
-      isLogin={isLogin}
-      setIsLogin={setIsLogin}
-      setJwt={route.params.setJwt}
-      navigation={navigation}
-      route={route}
-    />
+    <SignUpScreen isLogin={isLogin} setIsLogin={setIsLogin} setJwt={setJwt} />
   );
 }

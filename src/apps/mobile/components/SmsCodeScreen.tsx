@@ -1,3 +1,4 @@
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React from 'react';
 import {
   KeyboardAvoidingView,
@@ -10,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import { submitVerificationCode } from '../api/zeebra.api';
+import { LoginStackParamList } from '../types/cameraStack.types';
 
 const CODE_LENGTH = 6;
 
@@ -53,28 +55,33 @@ const styles = StyleSheet.create({
   },
 });
 
-interface SmsCodeScreenProps {
-  tempToken: string;
-}
+type SmsCodeScreenProps = NativeStackScreenProps<LoginStackParamList, 'SmsCodeScreen'>;
 
 function SmsCodeScreen(props: SmsCodeScreenProps): JSX.Element {
   const [code, setCode] = React.useState<string>('');
   const ref = React.useRef<TextInput>(null);
   const [containerIsFocused, setContainerIsFocused] = React.useState(false);
   const codeDigitsArray = new Array(CODE_LENGTH).fill(0);
-  const { tempToken } = props;
+  const {
+    route: {
+      params: { tempToken },
+    },
+    navigation,
+  } = props;
 
   // automatically submit the code when it's filled
   React.useEffect(() => {
     if (code.length === CODE_LENGTH) {
       submitVerificationCode(code, tempToken)
-        .then(() => {})
+        .then((jwt: string) => {
+          navigation.navigate('Login', { jwt });
+        })
         .catch((error: unknown) => {
           // TODO: enable logging
           console.log(error);
         });
     }
-  }, [code, tempToken]);
+  }, [code, tempToken, navigation]);
 
   // Focus the hidden input when the pressable container is pressed
   const handleOnPress = () => {
@@ -131,7 +138,7 @@ function SmsCodeScreen(props: SmsCodeScreenProps): JSX.Element {
           style={styles.hiddenCodeInput}
         />
       </KeyboardAvoidingView>
-      <TouchableOpacity onPress={() => console.log('resend code')}>
+      <TouchableOpacity>
         <Text style={styles.footer}>Resend code?</Text>
       </TouchableOpacity>
     </SafeAreaView>

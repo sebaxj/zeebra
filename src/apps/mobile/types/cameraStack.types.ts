@@ -9,7 +9,7 @@ export type RootStackParamList = {
 
 // eslint-disable-next-line @typescript-eslint/consistent-type-definitions
 export type LoginStackParamList = {
-  Login: { setJwt: (jwt: string | null) => void };
+  Login: { jwt: string | null };
   SmsCodeScreen: { tempToken: string };
   ForgotPassword: undefined;
 };
