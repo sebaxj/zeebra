@@ -7,18 +7,12 @@ import { LoginStackParamList } from '../types/cameraStack.types';
 
 const LoginStackNav = createNativeStackNavigator<LoginStackParamList>();
 
-interface LoginStackProps {
-  setJwt: (jwt: string | null) => void;
-}
+interface LoginStackProps {}
 
 function LoginStack(props: LoginStackProps): JSX.Element {
-  const { setJwt } = props;
-
   return (
     <LoginStackNav.Navigator>
-      <LoginStackNav.Screen name="Login" options={{ headerShown: false }}>
-        {() => <Login setJwt={setJwt} />}
-      </LoginStackNav.Screen>
+      <LoginStackNav.Screen name="Login" component={Login} options={{ headerShown: false }} />
       <LoginStackNav.Screen name="SmsCodeScreen" component={SmsCodeScreen} options={{ headerShown: false }} />
       <LoginStackNav.Screen name="ForgotPassword" component={ForgotPassword} options={{ headerShown: false }} />
     </LoginStackNav.Navigator>

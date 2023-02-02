@@ -74,7 +74,8 @@ function SmsCodeScreen(props: SmsCodeScreenProps): JSX.Element {
     if (code.length === CODE_LENGTH) {
       submitVerificationCode(code, tempToken)
         .then((jwt: string) => {
-          navigation.navigate('Login', { jwt });
+          console.log(jwt);
+          // TODO: add AuthContext
         })
         .catch((error: unknown) => {
           // TODO: enable logging

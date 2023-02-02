@@ -14,16 +14,14 @@ const styles = StyleSheet.create({
   },
 });
 
-interface LoginProps {
-  setJwt: (jwt: string | null) => void;
-}
+interface LoginProps {}
 
-interface LoginScreenProps extends LoginProps {
+interface LoginScreenProps {
   isLogin: boolean;
   setIsLogin: (isLogin: boolean) => void;
 }
 
-function header(props: Omit<LoginScreenProps, 'setJwt'>): JSX.Element {
+function header(props: LoginScreenProps): JSX.Element {
   const { isLogin, setIsLogin } = props;
   return isLogin ? (
     <View style={{ flexDirection: 'row', marginBottom: 10 }}>
@@ -74,7 +72,7 @@ function LoginScreen(props: LoginScreenProps): JSX.Element {
   const [username, setUsername] = React.useState('');
   const [password, setPassword] = React.useState('');
 
-  const { setJwt, isLogin, setIsLogin } = props;
+  const { isLogin, setIsLogin } = props;
 
   return (
     <SafeAreaView style={styles.container}>
@@ -141,7 +139,7 @@ function LoginScreen(props: LoginScreenProps): JSX.Element {
               if (jwt === null) throw new Error('No JWT found');
 
               // set JWT
-              setJwt(jwt);
+              // TODO: add AuthContext
             } catch (error: unknown) {
               console.log(error);
               setJwt(null);
@@ -177,7 +175,7 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
   const [phoneCountryCode, setPhoneCountryCode] = React.useState('');
   const [phoneNumber, setPhoneNumber] = React.useState('');
   const navigation = useNavigation();
-  const { isLogin, setIsLogin, setJwt } = props;
+  const { isLogin, setIsLogin } = props;
 
   return (
     <SafeAreaView style={styles.container}>
@@ -396,13 +394,10 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
 
 export default function Login(props: LoginProps): JSX.Element {
   const [isLogin, setIsLogin] = React.useState(true);
-  const { setJwt } = props;
-
-  console.log(props.route.params.jwt);
 
   return isLogin ? (
-    <LoginScreen isLogin={isLogin} setIsLogin={setIsLogin} setJwt={setJwt} />
+    <LoginScreen isLogin={isLogin} setIsLogin={setIsLogin} />
   ) : (
-    <SignUpScreen isLogin={isLogin} setIsLogin={setIsLogin} setJwt={setJwt} />
+    <SignUpScreen isLogin={isLogin} setIsLogin={setIsLogin} />
   );
 }

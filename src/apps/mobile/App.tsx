@@ -26,7 +26,7 @@ function App(): JSX.Element {
   }, []);
 
   return jwt === null ? (
-    <LoginStack setJwt={setJwt} />
+    <LoginStack />
   ) : (
     <Tab.Navigator
       screenOptions={{ headerShown: false, tabBarShowLabel: false }}
