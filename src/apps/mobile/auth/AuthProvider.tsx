@@ -16,7 +16,7 @@ interface AuthProviderProps {
 
 const AuthContext = React.createContext<AuthContextData>({} as AuthContextData);
 
-function AuthProvider({ children }: { children: React.ReactNode }): JSX.Element {
+function AuthProvider({ children }: AuthProviderProps): JSX.Element {
   // auth data
   const [jwt, setJwt] = React.useState<string | null>(null);
 

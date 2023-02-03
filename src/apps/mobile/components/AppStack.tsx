@@ -2,7 +2,7 @@ import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import FontAwesome5 from 'react-native-vector-icons/FontAwesome5';
 import CameraStack from './CameraStack';
-import Explore from './Explore';
+import MapStack from './MapStack';
 import ProfileStack from './ProfileStack';
 
 const Tab = createBottomTabNavigator();
@@ -11,12 +11,12 @@ function AppStack(): JSX.Element {
   return (
     <Tab.Navigator
       screenOptions={{ headerShown: false, tabBarShowLabel: false }}
-      initialRouteName="Explore"
+      initialRouteName="Map"
       backBehavior="order"
     >
       <Tab.Screen
-        name="Explore"
-        component={Explore}
+        name="Map"
+        component={MapStack}
         options={{
           tabBarBadge: 3,
           tabBarIcon: ({ color, size }) => <FontAwesome5 name="globe-americas" color={color} size={size} />,

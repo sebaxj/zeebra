@@ -1,4 +1,4 @@
-import React, {Component} from 'react';
+import React, { Component } from 'react';
 import {
   Keyboard,
   KeyboardAvoidingView,
@@ -11,13 +11,13 @@ import {
   View,
 } from 'react-native';
 import MapboxGL from '@rnmapbox/maps';
-import axios, {AxiosResponse} from 'axios';
+import axios, { AxiosResponse } from 'axios';
 import FontAwesome from 'react-native-vector-icons/FontAwesome';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import Config from 'react-native-config';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import CookieManager from '@react-native-cookies/cookies';
-import {login} from '../api/zeebra.api';
+import { login } from '../api/zeebra.api';
 
 MapboxGL.setAccessToken(Config.MAPBOX_SECRET_KEY as string);
 
@@ -125,17 +125,17 @@ interface GeoJSONReturnData {
   features: Feature[];
 }
 
-type ExploreProps = void;
+type MapProps = void;
 
-export default class Explore extends Component<
-  ExploreProps,
+export default class Map extends Component<
+  MapProps,
   {
     latitude: number | null;
     longitude: number | null;
     featureCollection: GeoJSONReturnData | null;
     searchActive: boolean;
     searchText: string;
-    autoCompleteData: [{title: 'users'; data: string[]}, {title: 'places'; data: string[]}];
+    autoCompleteData: [{ title: 'users'; data: string[] }, { title: 'places'; data: string[] }];
     autoCompleteDropdown: boolean;
   }
 > {
@@ -167,15 +167,15 @@ export default class Explore extends Component<
         `https://nominatim.openstreetmap.org/search?q=${query}&format=geojson&limit=4`,
       );
       const usersResponse: AxiosResponse = await axios.get(Config.API_BASE_URL + `/user/search?q=${query}`, {
-        headers: {Cookie: jwt},
+        headers: { Cookie: jwt },
       });
-      const {autoCompleteData} = this.state;
+      const { autoCompleteData } = this.state;
       const newAutoCompleteData = autoCompleteData;
       newAutoCompleteData[1].data = placesResponse.data.features.map(
         (feature: Feature) => feature.properties.display_name,
       );
       newAutoCompleteData[0].data = usersResponse.data.data.map((user: any) => user.username);
-      this.setState({autoCompleteData: newAutoCompleteData});
+      this.setState({ autoCompleteData: newAutoCompleteData });
     } catch (error: unknown) {
       // TODO: add logging
       console.log(error);
@@ -213,7 +213,7 @@ export default class Explore extends Component<
 
   render() {
     // destructuring state assignment
-    const {latitude, longitude, featureCollection, searchActive, searchText, autoCompleteData, autoCompleteDropdown} =
+    const { latitude, longitude, featureCollection, searchActive, searchText, autoCompleteData, autoCompleteDropdown } =
       this.state;
 
     const getFeatures = async (searchString: string): Promise<void> => {
@@ -222,7 +222,7 @@ export default class Explore extends Component<
         const response: AxiosResponse = await axios.get(
           `https://nominatim.openstreetmap.org/search?q=${query}&format=geojson`,
         );
-        this.setState({featureCollection: response.data});
+        this.setState({ featureCollection: response.data });
       } catch (error: unknown) {
         // TODO: add logging
         console.log(error);
@@ -234,7 +234,7 @@ export default class Explore extends Component<
         <View />
       ) : (
         <MapboxGL.ShapeSource id="pointSource" shape={featureCollection}>
-          <MapboxGL.HeatmapLayer id="pointHeatmap" sourceID="pointSource" style={{heatmapRadius: 60}} />
+          <MapboxGL.HeatmapLayer id="pointHeatmap" sourceID="pointSource" style={{ heatmapRadius: 60 }} />
           {/* <MapboxGL.CircleLayer id="point" style={{circleColor: 'red', circleRadius: 10}} /> */}
         </MapboxGL.ShapeSource>
       );
@@ -261,32 +261,35 @@ export default class Explore extends Component<
     const autoCompleteList = (): JSX.Element => {
       return autoCompleteDropdown ? (
         <KeyboardAvoidingView
-          style={{marginRight: 20, marginLeft: 50, borderRadius: 20}}
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+          style={{ marginRight: 20, marginLeft: 50, borderRadius: 20 }}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        >
           <SectionList
             sections={autoCompleteData}
             keyExtractor={(item, index) => item + index}
-            renderItem={({item}) => (
-              <View style={{flex: 1, backgroundColor: '#F5FCFF'}}>
+            renderItem={({ item }) => (
+              <View style={{ flex: 1, backgroundColor: '#F5FCFF' }}>
                 <TouchableOpacity
                   onPress={() => {
                     Keyboard.dismiss();
-                    this.setState({autoCompleteDropdown: false});
+                    this.setState({ autoCompleteDropdown: false });
                     getFeatures(item);
-                  }}>
+                  }}
+                >
                   <Text
                     style={{
                       padding: 2,
                       marginVertical: 2,
                       fontSize: 16,
                       color: 'black',
-                    }}>
+                    }}
+                  >
                     {item}
                   </Text>
                 </TouchableOpacity>
               </View>
             )}
-            renderSectionHeader={({section: {title}}) => (
+            renderSectionHeader={({ section: { title } }) => (
               <Text
                 style={{
                   backgroundColor: '#F5FCFF',
@@ -294,7 +297,8 @@ export default class Explore extends Component<
                   color: '#808080',
                   padding: 4,
                   elevation: 4,
-                }}>
+                }}
+              >
                 {title}
               </Text>
             )}
@@ -348,14 +352,14 @@ export default class Explore extends Component<
                         searchText: newText,
                       });
                     } else {
-                      this.setState({searchText: newText});
+                      this.setState({ searchText: newText });
                     }
                   }}
-                  onFocus={() => this.setState({autoCompleteDropdown: true})}
+                  onFocus={() => this.setState({ autoCompleteDropdown: true })}
                   value={searchText}
                   textContentType="fullStreetAddress"
                   enablesReturnKeyAutomatically
-                  onEndEditing={() => this.setState({autoCompleteDropdown: false})}
+                  onEndEditing={() => this.setState({ autoCompleteDropdown: false })}
                   onSubmitEditing={() => {
                     getFeatures(searchText);
                   }}
@@ -368,7 +372,7 @@ export default class Explore extends Component<
       ) : (
         <View style={styles.header}>
           <View style={styles.searchInactive}>
-            <FontAwesome name="search" size={30} color="black" onPress={() => this.setState({searchActive: true})} />
+            <FontAwesome name="search" size={30} color="black" onPress={() => this.setState({ searchActive: true })} />
           </View>
         </View>
       );
@@ -382,10 +386,11 @@ export default class Explore extends Component<
             zoomEnabled
             scaleBarEnabled={false}
             styleURL="mapbox://styles/mapbox/light-v11"
-            style={styles.map}>
+            style={styles.map}
+          >
             <MapboxGL.UserLocation
               onUpdate={(location: MapboxGL.Location) => {
-                this.setState({latitude: location.coords.latitude, longitude: location.coords.longitude});
+                this.setState({ latitude: location.coords.latitude, longitude: location.coords.longitude });
               }}
             />
             <MapboxGL.Camera zoomLevel={12} animationMode="easeTo" centerCoordinate={getCenterCoordinates()} />
