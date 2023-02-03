@@ -1,0 +1,104 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import React from 'react';
+import { login, submitVerificationCode } from '../api/zeebra.api';
+
+interface AuthContextData {
+  jwt: string | null;
+  loading: boolean;
+  signIn: (username: string, password: string) => Promise<void>;
+  signOut: () => Promise<void>;
+  verify: (code: string, tempToken: string) => Promise<void>;
+}
+
+interface AuthProviderProps {
+  children: React.ReactNode;
+}
+
+const AuthContext = React.createContext<AuthContextData>({} as AuthContextData);
+
+function AuthProvider({ children }: { children: React.ReactNode }): JSX.Element {
+  // auth data
+  const [jwt, setJwt] = React.useState<string | null>(null);
+
+  // loading state
+  const [loading, setLoading] = React.useState(true);
+
+  React.useEffect(() => {
+    setLoading(true);
+    AsyncStorage.getItem('jwt')
+      .then((currentJwt: string | null) => {
+        setJwt(currentJwt);
+      })
+      .catch((error: unknown) => {
+        // TODO: enable logging
+        console.log(error);
+      })
+      .finally(() => {
+        setLoading(false);
+      });
+  }, []);
+
+  const signIn = async (username: string, password: string) => {
+    try {
+      // login user
+      setLoading(true);
+      await login(username, password);
+
+      // get JWT from AsyncStorage
+      const currentJwt: string | null = await AsyncStorage.getItem('jwt');
+      if (currentJwt === null) throw new Error('No JWT found');
+
+      // set JWT
+      setJwt(currentJwt);
+    } catch (error: unknown) {
+      console.log(error);
+      setJwt(null);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const signOut = async () => {
+    try {
+      // logout
+      await AsyncStorage.removeItem('jwt');
+      setJwt(null);
+    } catch (error: unknown) {
+      console.log(error);
+    }
+  };
+
+  const verify = async (code: string, tempToken: string) => {
+    try {
+      // submit verification code
+      setLoading(true);
+      await submitVerificationCode(code, tempToken);
+
+      // get JWT from AsyncStorage
+      const currentJwt: string | null = await AsyncStorage.getItem('jwt');
+      if (currentJwt === null) throw new Error('No JWT found');
+
+      // set JWT
+      setJwt(currentJwt);
+    } catch (error: unknown) {
+      console.log(error);
+      setJwt(null);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return <AuthContext.Provider value={{ jwt, loading, signIn, signOut, verify }}>{children}</AuthContext.Provider>;
+}
+
+function useAuth(): AuthContextData {
+  const context = React.useContext(AuthContext);
+
+  if (!context) {
+    throw new Error('useAuth must be used within an AuthProvider');
+  }
+
+  return context;
+}
+
+export { AuthContext, AuthProvider, useAuth };

@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import { submitVerificationCode } from '../api/zeebra.api';
+import { useAuth } from '../auth/AuthProvider';
 import { LoginStackParamList } from '../types/cameraStack.types';
 
 const CODE_LENGTH = 6;
@@ -68,21 +69,17 @@ function SmsCodeScreen(props: SmsCodeScreenProps): JSX.Element {
     },
     navigation,
   } = props;
+  const auth = useAuth();
 
   // automatically submit the code when it's filled
   React.useEffect(() => {
     if (code.length === CODE_LENGTH) {
-      submitVerificationCode(code, tempToken)
-        .then((jwt: string) => {
-          console.log(jwt);
-          // TODO: add AuthContext
-        })
-        .catch((error: unknown) => {
-          // TODO: enable logging
-          console.log(error);
-        });
+      auth.verify(code, tempToken).catch((error: unknown) => {
+        // TODO: enable logging
+        console.log(error);
+      });
     }
-  }, [code, tempToken, navigation]);
+  }, [auth, code, tempToken]);
 
   // Focus the hidden input when the pressable container is pressed
   const handleOnPress = () => {

@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React from 'react';
 import { SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useAuth } from '../auth/AuthProvider';
 
 const styles = StyleSheet.create({
   container: {
@@ -11,26 +12,14 @@ const styles = StyleSheet.create({
   },
 });
 
-interface SettingsProps {
-  setJwt: (jwt: string | null) => void;
-}
+interface SettingsProps {}
 
 function Settings(props: SettingsProps): JSX.Element {
-  const { setJwt } = props;
+  const auth = useAuth();
 
   return (
     <SafeAreaView style={styles.container}>
-      <TouchableOpacity
-        onPress={async () => {
-          try {
-            // logout
-            await AsyncStorage.removeItem('jwt');
-            setJwt(null);
-          } catch (error: unknown) {
-            console.log(error);
-          }
-        }}
-      >
+      <TouchableOpacity onPress={auth.signOut}>
         <View
           style={{
             backgroundColor: '#EC555E',

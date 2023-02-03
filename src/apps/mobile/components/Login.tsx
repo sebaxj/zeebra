@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaView, TouchableOpacity, Text, StyleSheet, View, TextInput, KeyboardAvoidingView } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { login, signup } from '../api/zeebra.api';
+import { useAuth } from '../auth/AuthProvider';
 
 const styles = StyleSheet.create({
   container: {
@@ -67,12 +68,14 @@ function header(props: LoginScreenProps): JSX.Element {
   );
 }
 
-function LoginScreen(props: LoginScreenProps): JSX.Element {
+function LoginScreen(
+  props: LoginScreenProps & { signIn: (username: string, password: string) => Promise<void> },
+): JSX.Element {
   // track login credentials
   const [username, setUsername] = React.useState('');
   const [password, setPassword] = React.useState('');
 
-  const { isLogin, setIsLogin } = props;
+  const { isLogin, setIsLogin, signIn } = props;
 
   return (
     <SafeAreaView style={styles.container}>
@@ -128,24 +131,7 @@ function LoginScreen(props: LoginScreenProps): JSX.Element {
         <TouchableOpacity style={{ justifyContent: 'center', alignItems: 'center', marginVertical: 2 }}>
           <Text style={{ color: 'blue', fontSize: 12 }}>Forgot your password?</Text>
         </TouchableOpacity>
-        <TouchableOpacity
-          onPress={async () => {
-            try {
-              // login user
-              await login(username, password);
-
-              // get JWT from AsyncStorage
-              const jwt: string | null = await AsyncStorage.getItem('jwt');
-              if (jwt === null) throw new Error('No JWT found');
-
-              // set JWT
-              // TODO: add AuthContext
-            } catch (error: unknown) {
-              console.log(error);
-              setJwt(null);
-            }
-          }}
-        >
+        <TouchableOpacity onPress={() => signIn(username, password)}>
           <View
             style={{
               backgroundColor: '#EC555E',
@@ -394,9 +380,10 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
 
 export default function Login(props: LoginProps): JSX.Element {
   const [isLogin, setIsLogin] = React.useState(true);
+  const auth = useAuth();
 
   return isLogin ? (
-    <LoginScreen isLogin={isLogin} setIsLogin={setIsLogin} />
+    <LoginScreen isLogin={isLogin} setIsLogin={setIsLogin} signIn={auth.signIn} />
   ) : (
     <SignUpScreen isLogin={isLogin} setIsLogin={setIsLogin} />
   );

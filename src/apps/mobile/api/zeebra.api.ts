@@ -31,6 +31,7 @@ export async function login(username: string, password: string): Promise<void> {
     await AsyncStorage.setItem('jwt', response.headers['set-cookie'][0]);
   } catch (error: unknown) {
     console.log(error);
+    throw new Error('Login failed');
   }
 }
 
@@ -91,11 +92,11 @@ export async function signup(payload: {
     return response.headers['set-cookie'][0];
   } catch (error: unknown) {
     console.log(error);
-    return '';
+    throw new Error('Error signing up');
   }
 }
 
-export async function submitVerificationCode(code: string, tempToken: string): Promise<string> {
+export async function submitVerificationCode(code: string, tempToken: string): Promise<void> {
   try {
     CookieManager.clearAll();
     const csrfToken: { token: string; cookie: string } = await getCsrfToken();
@@ -110,9 +111,9 @@ export async function submitVerificationCode(code: string, tempToken: string): P
       },
     );
 
-    // return the JWT
+    // store JWT in AsyncStorage
     if (response.headers['set-cookie'] === undefined) throw new Error('No JWT found');
-    return response.headers['set-cookie'][0];
+    await AsyncStorage.setItem('jwt', response.headers['set-cookie'][0]);
   } catch (error: unknown) {
     console.log(error);
     throw new Error('no JWT returned from server.');
