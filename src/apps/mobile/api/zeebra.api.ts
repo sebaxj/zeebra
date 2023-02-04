@@ -80,20 +80,15 @@ export async function signup(payload: {
   phoneCountryCode: string;
   phoneNumber: string;
 }): Promise<string> {
-  try {
-    CookieManager.clearAll();
-    const csrfToken: { token: string; cookie: string } = await getCsrfToken();
-    const response: AxiosResponse = await axios.post('http://localhost:8080/user/register', payload, {
-      headers: { 'Content-Type': 'application/json', Cookie: csrfToken.cookie, 'CSRF-Token': csrfToken.token },
-    });
+  CookieManager.clearAll();
+  const csrfToken: { token: string; cookie: string } = await getCsrfToken();
+  const response: AxiosResponse = await axios.post('http://localhost:8080/user/register', payload, {
+    headers: { 'Content-Type': 'application/json', Cookie: csrfToken.cookie, 'CSRF-Token': csrfToken.token },
+  });
 
-    // return JWT as the temporary token
-    if (response.headers['set-cookie'] === undefined) throw new Error('No JWT found');
-    return response.headers['set-cookie'][0];
-  } catch (error: unknown) {
-    console.log(error);
-    throw new Error('Error signing up');
-  }
+  // return JWT as the temporary token
+  if (response.headers['set-cookie'] === undefined) throw new Error('No JWT found');
+  return response.headers['set-cookie'][0];
 }
 
 export async function submitVerificationCode(code: string, tempToken: string): Promise<void> {

@@ -4,6 +4,7 @@ import { SafeAreaView, TouchableOpacity, Text, StyleSheet, View, TextInput, Keyb
 import { useNavigation } from '@react-navigation/native';
 import { login, signup } from '../api/zeebra.api';
 import { useAuth } from '../auth/AuthProvider';
+import { AxiosError } from 'axios';
 
 const styles = StyleSheet.create({
   container: {
@@ -370,8 +371,6 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
         <TouchableOpacity
           onPress={async () => {
             try {
-              // TODO: sanitize inputs
-              // TODO: check if username is available
               // check that all fields are filled out
               if (
                 !(username && password && confirmPassword && firstName && lastName && phoneCountryCode && phoneNumber)
@@ -416,10 +415,10 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
                 return;
               }
 
-              // check that phone number is valid
-              if (!phoneNumber.match(/^[0-9]{3}-[0-9]{3}-[0-9]{4}$/)) {
+              // check that phone number is valid 10 digits a no dashes
+              if (!phoneNumber.match(/^[0-9]{10}$/)) {
                 setError(true);
-                setErrorMessage("Phone number must be in the form 'xxx-xxx-xxxx'");
+                setErrorMessage("Phone number must be in the form 'xxxxxxxxxx'");
                 return;
               }
 
@@ -430,14 +429,19 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
                 firstName,
                 lastName,
                 phoneCountryCode,
-                phoneNumber: phoneNumber.replace(/-/g, ''),
+                phoneNumber,
               });
 
               // navigate to sms verification screen
               navigation.navigate('SmsCodeScreen', { tempToken });
-            } catch (error: unknown) {
+            } catch (err: unknown) {
               // TODO: enable logging
-              console.log(error);
+              setError(true);
+              if (typeof err === 'string') {
+                setErrorMessage(`${err}`);
+              } else {
+                setErrorMessage(`${(err as AxiosError).response?.data?.error}`);
+              }
             }
           }}
         >
@@ -462,10 +466,10 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
 
 export default function Login(props: LoginProps): JSX.Element {
   const [isLogin, setIsLogin] = React.useState(true);
-  const auth = useAuth();
+  const { signIn } = useAuth();
 
   return isLogin ? (
-    <LoginScreen isLogin={isLogin} setIsLogin={setIsLogin} signIn={auth.signIn} />
+    <LoginScreen isLogin={isLogin} setIsLogin={setIsLogin} signIn={signIn} />
   ) : (
     <SignUpScreen isLogin={isLogin} setIsLogin={setIsLogin} />
   );

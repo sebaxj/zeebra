@@ -5,7 +5,7 @@
 // import packages
 import { Schema, model, Model, CallbackError } from 'mongoose';
 import * as bcrypt from 'bcrypt';
-import { IUser } from './user.model';
+import { IUser, User } from './user.model';
 import { SALT_WORK_FACTOR } from '../utils/constants';
 
 const userSchema: Schema<IUser> = new Schema<IUser>(
@@ -29,6 +29,12 @@ userSchema.path('username').validate(async (username: string): Promise<boolean> 
   const usernameRegex = /(?=.{3,})/;
   return usernameRegex.test(username);
 }, 'Username must contains atleast 3 characters.');
+
+userSchema.path('username').validate(async (username: string): Promise<boolean> => {
+  // check that username doesn't already exist in the users collection
+  const user: IUser | null = await User.findOne({ username });
+  return !user;
+}, 'Username already exists.');
 
 /*
  * password validators
