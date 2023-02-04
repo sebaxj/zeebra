@@ -13,6 +13,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginHorizontal: 40,
   },
+  error: {
+    backgroundColor: 'red',
+    borderRadius: 5,
+    padding: 10,
+    marginBottom: 10,
+  },
+  errorText: {
+    color: 'white',
+    textAlign: 'center',
+    fontSize: 16,
+  },
 });
 
 interface LoginProps {}
@@ -160,12 +171,30 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
   const [lastName, setLastName] = React.useState('');
   const [phoneCountryCode, setPhoneCountryCode] = React.useState('');
   const [phoneNumber, setPhoneNumber] = React.useState('');
+  const [error, setError] = React.useState(false);
+  const [errorMessage, setErrorMessage] = React.useState('');
   const navigation = useNavigation();
   const { isLogin, setIsLogin } = props;
+
+  const errorMessageBox = () => {
+    return error ? (
+      <View style={styles.error}>
+        <Text style={styles.errorText}>{errorMessage}</Text>
+      </View>
+    ) : null;
+  };
+
+  // check if username is valid
+  React.useEffect(() => {
+    if (username.length > 0) {
+      // TODO: query api to check if username is valid
+    }
+  }, [username]);
 
   return (
     <SafeAreaView style={styles.container}>
       {header({ isLogin, setIsLogin })}
+      {errorMessageBox()}
       <View style={{ width: 200 }}>
         <KeyboardAvoidingView
           style={{
@@ -341,6 +370,59 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
         <TouchableOpacity
           onPress={async () => {
             try {
+              // TODO: sanitize inputs
+              // TODO: check if username is available
+              // check that all fields are filled out
+              if (
+                !(username && password && confirmPassword && firstName && lastName && phoneCountryCode && phoneNumber)
+              ) {
+                setError(true);
+                setErrorMessage('All fields must be filled out');
+                return;
+              }
+
+              // check that passwords match
+              if (password !== confirmPassword) {
+                setError(true);
+                setErrorMessage('Passwords do not match');
+                return;
+              }
+
+              // check that username is valid
+              if (!username.match(/^[a-zA-Z0-9]+$/)) {
+                setError(true);
+                setErrorMessage('Username must be alphanumeric');
+                return;
+              }
+
+              // check that first name is valid
+              if (!firstName.match(/^[a-zA-Z]+$/)) {
+                setError(true);
+                setErrorMessage('First name must be alphabetic');
+                return;
+              }
+
+              // check that first name is valid
+              if (!lastName.match(/^[a-zA-Z]+$/)) {
+                setError(true);
+                setErrorMessage('Last name must be alphabetic');
+                return;
+              }
+
+              // check that phone country code is valid
+              if (!phoneCountryCode.match(/^\+[0-9]+$/)) {
+                setError(true);
+                setErrorMessage("Phone country code must be in the form '+' followed by 1-3 digits");
+                return;
+              }
+
+              // check that phone number is valid
+              if (!phoneNumber.match(/^[0-9]{3}-[0-9]{3}-[0-9]{4}$/)) {
+                setError(true);
+                setErrorMessage("Phone number must be in the form 'xxx-xxx-xxxx'");
+                return;
+              }
+
               // sign up user
               const tempToken = await signup({
                 username,
@@ -348,7 +430,7 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
                 firstName,
                 lastName,
                 phoneCountryCode,
-                phoneNumber,
+                phoneNumber: phoneNumber.replace(/-/g, ''),
               });
 
               // navigate to sms verification screen
