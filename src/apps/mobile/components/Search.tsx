@@ -167,6 +167,7 @@ function Search(props: SearchProps): JSX.Element {
         );
 
         // query users
+        // TODO: send query to search for followers/following of current user with all users in userResponse
         const userResponse: { data: any; error: any; meta: any } = await searchUsers(query);
 
         // TODO: query posts
