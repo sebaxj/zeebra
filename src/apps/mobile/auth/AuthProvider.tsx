@@ -29,8 +29,13 @@ function AuthProvider({ children }: AuthProviderProps): JSX.Element {
       .then((currentJwt: string | null) => {
         // if jwt is not null but is expired, set to null
         if (currentJwt) {
-          const jwtData = JSON.parse(atob(currentJwt.split('.')[1]));
-          if (jwtData.exp * 1000 < Date.now()) {
+          const expiresAtStr: string | undefined = currentJwt
+            .split(';')
+            .find((item) => item.includes('Expires='))
+            ?.trim()
+            .slice(8);
+          const expiresAt = new Date(expiresAtStr as string);
+          if (expiresAt < new Date()) {
             AsyncStorage.removeItem('jwt');
             setJwt(null);
           } else {
