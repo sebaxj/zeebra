@@ -2,7 +2,7 @@ import CookieManager from '@react-native-cookies/cookies';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import axios, { AxiosError, AxiosResponse } from 'axios';
 import React from 'react';
-import { View, Text, SafeAreaView, StyleSheet, TouchableOpacity, TextInput, FlatList } from 'react-native';
+import { View, Text, SafeAreaView, StyleSheet, TouchableOpacity, TextInput, FlatList, Image } from 'react-native';
 import { searchUsers } from '../api/zeebra.api';
 import { MapStackParamList } from '../types/cameraStack.types';
 
@@ -50,10 +50,25 @@ const styles = StyleSheet.create({
   },
 });
 
-const renderItem = (item: { id: string; data: string }): JSX.Element => {
+const renderItem = (item: { id: string; picture?: string; data: string }): JSX.Element => {
+  if (item.picture) {
+    return (
+      <TouchableOpacity onPress={() => console.log(item.id)}>
+        <View style={{ height: 40, alignItems: 'center', padding: 4, flex: 1, flexDirection: 'row' }}>
+          <Image
+            source={{ uri: `https://cdn.zeebra.app/profile-pictures/${item.picture}-50` }}
+            style={{ width: 32, height: 32, borderRadius: 16 }}
+          />
+          <Text>{item.data}</Text>
+        </View>
+      </TouchableOpacity>
+    );
+  }
   return (
     <TouchableOpacity onPress={() => console.log(item.id)}>
-      <Text>{item.data}</Text>
+      <View style={{ height: 40, alignItems: 'center', padding: 4, flex: 1, flexDirection: 'row' }}>
+        <Text>{item.data}</Text>
+      </View>
     </TouchableOpacity>
   );
 };
@@ -87,18 +102,18 @@ interface Feature {
 type SearchProps = NativeStackScreenProps<MapStackParamList, 'Search'>;
 
 function Search(props: SearchProps): JSX.Element {
-  const [users, setUsers] = React.useState<{ _id: string; username: string }[]>([]);
+  const [users, setUsers] = React.useState<{ _id: string; profilePicture: string; username: string }[]>([]);
   const [places, setPlaces] = React.useState<Feature[]>([]);
   const [posts, setPosts] = React.useState([]);
   const [error, setError] = React.useState('');
   const [loading, setLoading] = React.useState(false);
   const [search, setSearch] = React.useState('');
-  const [searchResponse, setSearchResponse] = React.useState<{ id: string; data: string }[]>([]);
+  const [searchResponse, setSearchResponse] = React.useState<{ id: string; picture?: string; data: string }[]>([]);
   const { navigation } = props;
 
   React.useEffect(() => {
     // create searchResponse for flatList
-    const formattedUsers = users.map((user) => ({ id: user._id, data: user.username }));
+    const formattedUsers = users.map((user) => ({ id: user._id, picture: user.profilePicture, data: user.username }));
     const formattedPlaces = places.map((place) => ({
       id: place.properties.place_id.toString(),
       data: place.properties.namedetails.name,
