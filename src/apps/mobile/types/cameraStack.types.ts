@@ -13,3 +13,10 @@ export type LoginStackParamList = {
   SmsCodeScreen: { tempToken: string };
   ForgotPassword: undefined;
 };
+
+// eslint-disable-next-line @typescript-eslint/consistent-type-definitions
+export type MapStackParamList = {
+  Map: undefined;
+  Search: undefined;
+  Invite: undefined;
+};

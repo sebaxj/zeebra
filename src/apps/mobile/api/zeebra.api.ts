@@ -50,12 +50,8 @@ export async function postImage(uri: string): Promise<{ data: any; error: any; m
     CookieManager.clearAll();
 
     // get JWT
-    let jwt: string | null = await AsyncStorage.getItem('jwt');
-    if (jwt == null) {
-      await login();
-      jwt = await AsyncStorage.getItem('jwt');
-      if (jwt == null) throw new Error('No JWT found');
-    }
+    const jwt: string | null = await AsyncStorage.getItem('jwt');
+    if (jwt === null) throw new Error('No JWT found');
 
     // jwt CSRF-Token
     const csrfToken: { token: string; cookie: string } = await getCsrfToken();
@@ -113,4 +109,18 @@ export async function submitVerificationCode(code: string, tempToken: string): P
     console.log(error);
     throw new Error('no JWT returned from server.');
   }
+}
+
+export async function searchUsers(query: string): Promise<{ data: any; error: any; meta: any }> {
+  CookieManager.clearAll();
+
+  // get JWT
+  const jwt: string | null = await AsyncStorage.getItem('jwt');
+  if (jwt === null) throw new Error('No JWT found');
+
+  // submit GET request
+  const response: AxiosResponse = await axios.get(`${Config.API_BASE_URL}/user/search?q=${query}`, {
+    headers: { Cookie: jwt },
+  });
+  return response.data;
 }

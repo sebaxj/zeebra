@@ -18,6 +18,8 @@ import Config from 'react-native-config';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import CookieManager from '@react-native-cookies/cookies';
 import { login } from '../api/zeebra.api';
+import { MapStackParamList } from '../types/cameraStack.types';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 MapboxGL.setAccessToken(Config.MAPBOX_SECRET_KEY as string);
 
@@ -95,6 +97,12 @@ interface Feature {
     type: string;
     importance: number;
     icon: string;
+    namedetails: {
+      name: string;
+      'name:en': string;
+      alt_name: string;
+      old_name: string;
+    };
   };
   bbox: number[];
   geometry: {
@@ -125,7 +133,7 @@ interface GeoJSONReturnData {
   features: Feature[];
 }
 
-type MapProps = void;
+type MapProps = NativeStackScreenProps<MapStackParamList, 'Map'>;
 
 export default class Map extends Component<
   MapProps,
@@ -164,7 +172,7 @@ export default class Map extends Component<
       }
 
       const placesResponse: AxiosResponse = await axios.get(
-        `https://nominatim.openstreetmap.org/search?q=${query}&format=geojson&limit=4`,
+        `https://nominatim.openstreetmap.org/search?q=${query}&format=geojson&limit=4&namedetails=1`,
       );
       const usersResponse: AxiosResponse = await axios.get(Config.API_BASE_URL + `/user/search?q=${query}`, {
         headers: { Cookie: jwt },
@@ -185,7 +193,7 @@ export default class Map extends Component<
   // debounced function wrapper to get geocoded autocomplete data
   debouncedGetAutocomplete = this.debounce(this.getAutocomplete, 500);
 
-  constructor(props: ExploreProps) {
+  constructor(props: MapProps) {
     super(props);
     this.state = {
       latitude: null,
@@ -215,6 +223,8 @@ export default class Map extends Component<
     // destructuring state assignment
     const { latitude, longitude, featureCollection, searchActive, searchText, autoCompleteData, autoCompleteDropdown } =
       this.state;
+
+    const { navigation } = this.props;
 
     const getFeatures = async (searchString: string): Promise<void> => {
       try {
@@ -372,7 +382,7 @@ export default class Map extends Component<
       ) : (
         <View style={styles.header}>
           <View style={styles.searchInactive}>
-            <FontAwesome name="search" size={30} color="black" onPress={() => this.setState({ searchActive: true })} />
+            <FontAwesome name="search" size={30} color="black" onPress={() => navigation.navigate('Search')} />
           </View>
         </View>
       );

@@ -1,11 +1,163 @@
+import CookieManager from '@react-native-cookies/cookies';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import axios, { AxiosError, AxiosResponse } from 'axios';
 import React from 'react';
-import { View, Text } from 'react-native';
+import { View, Text, SafeAreaView, StyleSheet, TouchableOpacity, TextInput, FlatList } from 'react-native';
+import { searchUsers } from '../api/zeebra.api';
+import { MapStackParamList } from '../types/cameraStack.types';
 
-function Search(): JSX.Element {
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#ffffff',
+  },
+  searchContainer: {
+    height: 40,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: '#DEDEDE',
+    paddingBottom: 6,
+  },
+  searchBox: {
+    flex: 1,
+    alignItems: 'flex-start',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: '#DEDEDE',
+    borderRadius: 12,
+    marginRight: 10,
+  },
+  searchTextInput: {
+    flex: 1,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
+  searchContent: {
+    flex: 1,
+  },
+});
+
+const renderItem = (item: { id: string; data: string }): JSX.Element => {
   return (
-    <View>
-      <Text>Search</Text>
-    </View>
+    <TouchableOpacity onPress={() => console.log(item.id)}>
+      <Text>{item.data}</Text>
+    </TouchableOpacity>
+  );
+};
+
+interface Feature {
+  type: string;
+  properties: {
+    place_id: number;
+    osm_id: number;
+    osm_type: string;
+    display_name: string;
+    place_rank: number;
+    category: string;
+    type: string;
+    importance: number;
+    icon: string;
+    namedetails: {
+      name: string;
+      'name:en': string;
+      alt_name: string;
+      old_name: string;
+    };
+  };
+  bbox: number[];
+  geometry: {
+    type: string;
+    coordinates: number[];
+  };
+}
+
+type SearchProps = NativeStackScreenProps<MapStackParamList, 'Search'>;
+
+function Search(props: SearchProps): JSX.Element {
+  const [users, setUsers] = React.useState<{ _id: string; username: string }[]>([]);
+  const [places, setPlaces] = React.useState<Feature[]>([]);
+  const [posts, setPosts] = React.useState([]);
+  const [error, setError] = React.useState('');
+  const [loading, setLoading] = React.useState(false);
+  const [search, setSearch] = React.useState('');
+  const [searchResponse, setSearchResponse] = React.useState<{ id: string; data: string }[]>([]);
+  const { navigation } = props;
+
+  React.useEffect(() => {
+    // create searchResponse for flatList
+    const formattedUsers = users.map((user) => ({ id: user._id, data: user.username }));
+    const formattedPlaces = places.map((place) => ({
+      id: place.properties.place_id.toString(),
+      data: place.properties.namedetails.name,
+    }));
+    setSearchResponse([{ id: 'searchText', data: search }, ...formattedUsers, ...formattedPlaces]);
+  }, [users, places, search]);
+
+  // debouncer function
+  const debounce = (callback: (...args: string[]) => Promise<void>, delay: number) => {
+    let timeOutId: NodeJS.Timeout;
+    return (...args: string[]) => {
+      if (timeOutId) clearTimeout(timeOutId);
+      timeOutId = setTimeout(() => callback(...args), delay);
+    };
+  };
+
+  // function to get geocoded autocomplete data
+  const getAutocomplete = async (searchString: string): Promise<void> => {
+    try {
+      const query = searchString.replace(' ', '+');
+
+      // query places
+      const placesResponse: AxiosResponse = await axios.get(
+        `https://nominatim.openstreetmap.org/search?q=${query}&format=geojson&limit=4&namedetails=1`,
+      );
+
+      // query users
+      const userResponse: { data: any; error: any; meta: any } = await searchUsers(query);
+
+      // TODO: query posts
+
+      setUsers(userResponse.data);
+      setPlaces(placesResponse.data.features);
+    } catch (err: unknown) {
+      // TODO: add logging
+      if (typeof err === 'string') {
+        setError(err);
+      } else {
+        setError((err as AxiosError).response?.data?.error);
+      }
+    }
+  };
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <View style={styles.searchContainer}>
+        <View style={styles.searchBox}>
+          <TextInput
+            style={styles.searchTextInput}
+            maxLength={40}
+            placeholder="Search"
+            onChangeText={(newText) => {
+              if (newText.length > 4) {
+                debounce(getAutocomplete, 500)(newText);
+              }
+              setSearch(newText);
+            }}
+            value={search}
+            enablesReturnKeyAutomatically
+          />
+        </View>
+        <TouchableOpacity onPress={() => navigation.navigate('Map')}>
+          <Text>Cancel</Text>
+        </TouchableOpacity>
+      </View>
+      <View style={styles.searchContent}>
+        <FlatList data={searchResponse} renderItem={({ item }) => renderItem(item)} keyExtractor={(item) => item.id} />
+      </View>
+    </SafeAreaView>
   );
 }
 
