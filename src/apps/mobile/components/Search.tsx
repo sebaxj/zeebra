@@ -128,11 +128,19 @@ function Search(props: SearchProps): JSX.Element {
     const formattedUsers = users.map((user) => ({ id: user._id, picture: user.profilePicture, data: user.username }));
     const formattedPlaces = places.map((place) => {
       if (place.properties.type === 'administrative') {
+        // place is a city, state, or country
+        const dataArr: string[] = [
+          place.properties.namedetails.name,
+          place.properties.address.state,
+          place.properties.address.county,
+        ].filter((item) => item !== undefined);
         return {
           id: place.properties.place_id.toString(),
-          data: place.properties.display_name,
+          data: dataArr.join(', '),
         };
       }
+
+      // else, return data as the name, city, and state
       const dataArr: string[] = [
         place.properties.namedetails.name,
         place.properties.address.village,
