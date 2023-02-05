@@ -85,6 +85,18 @@ interface Feature {
     type: string;
     importance: number;
     icon: string;
+    address: {
+      amenity: string;
+      house_number: string;
+      road: string;
+      village: string;
+      county: string;
+      state: string;
+      'ISO3166-2-lvl4': string;
+      postcode: string;
+      country: string;
+      country_code: string;
+    };
     namedetails: {
       name: string;
       'name:en': string;
@@ -114,10 +126,24 @@ function Search(props: SearchProps): JSX.Element {
   React.useEffect(() => {
     // create searchResponse for flatList
     const formattedUsers = users.map((user) => ({ id: user._id, picture: user.profilePicture, data: user.username }));
-    const formattedPlaces = places.map((place) => ({
-      id: place.properties.place_id.toString(),
-      data: place.properties.namedetails.name,
-    }));
+    const formattedPlaces = places.map((place) => {
+      if (place.properties.type === 'administrative') {
+        return {
+          id: place.properties.place_id.toString(),
+          data: place.properties.display_name,
+        };
+      }
+      const dataArr: string[] = [
+        place.properties.namedetails.name,
+        place.properties.address.village,
+        place.properties.address.state,
+      ].filter((item) => item !== undefined);
+      return {
+        id: place.properties.place_id.toString(),
+        data: dataArr.join(', '),
+      };
+    });
+
     setSearchResponse([{ id: 'searchText', data: search }, ...formattedUsers, ...formattedPlaces]);
   }, [users, places, search]);
 
@@ -129,7 +155,7 @@ function Search(props: SearchProps): JSX.Element {
 
         // query places
         const placesResponse: AxiosResponse = await axios.get(
-          `https://nominatim.openstreetmap.org/search?q=${query}&format=geojson&limit=4&namedetails=1`,
+          `https://nominatim.openstreetmap.org/search?q=${query}&format=geojson&limit=4&namedetails=1&addressdetails=1`,
         );
 
         // query users
