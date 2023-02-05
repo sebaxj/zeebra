@@ -27,7 +27,16 @@ function AuthProvider({ children }: AuthProviderProps): JSX.Element {
     setLoading(true);
     AsyncStorage.getItem('jwt')
       .then((currentJwt: string | null) => {
-        setJwt(currentJwt);
+        // if jwt is not null but is expired, set to null
+        if (currentJwt) {
+          const jwtData = JSON.parse(atob(currentJwt.split('.')[1]));
+          if (jwtData.exp * 1000 < Date.now()) {
+            AsyncStorage.removeItem('jwt');
+            setJwt(null);
+          } else {
+            setJwt(currentJwt);
+          }
+        }
       })
       .catch((error: unknown) => {
         // TODO: enable logging

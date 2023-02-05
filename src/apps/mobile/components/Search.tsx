@@ -6,6 +6,15 @@ import { View, Text, SafeAreaView, StyleSheet, TouchableOpacity, TextInput, Flat
 import { searchUsers } from '../api/zeebra.api';
 import { MapStackParamList } from '../types/cameraStack.types';
 
+// debouncer function
+const debounce = (callback: (...args: string[]) => Promise<void>, delay: number) => {
+  let timeOutId: NodeJS.Timeout;
+  return (...args: string[]) => {
+    if (timeOutId) clearTimeout(timeOutId);
+    timeOutId = setTimeout(() => callback(...args), delay);
+  };
+};
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -32,6 +41,7 @@ const styles = StyleSheet.create({
   },
   searchTextInput: {
     flex: 1,
+    width: '100%',
     paddingHorizontal: 6,
     paddingVertical: 2,
   },
@@ -96,41 +106,35 @@ function Search(props: SearchProps): JSX.Element {
     setSearchResponse([{ id: 'searchText', data: search }, ...formattedUsers, ...formattedPlaces]);
   }, [users, places, search]);
 
-  // debouncer function
-  const debounce = (callback: (...args: string[]) => Promise<void>, delay: number) => {
-    let timeOutId: NodeJS.Timeout;
-    return (...args: string[]) => {
-      if (timeOutId) clearTimeout(timeOutId);
-      timeOutId = setTimeout(() => callback(...args), delay);
-    };
-  };
+  // wrap function to get geocoded autocomplete data in useCallback to memoize
+  const getAutocomplete = React.useCallback(
+    debounce(async (searchString: string): Promise<void> => {
+      try {
+        const query = searchString.replace(' ', '+');
 
-  // function to get geocoded autocomplete data
-  const getAutocomplete = async (searchString: string): Promise<void> => {
-    try {
-      const query = searchString.replace(' ', '+');
+        // query places
+        const placesResponse: AxiosResponse = await axios.get(
+          `https://nominatim.openstreetmap.org/search?q=${query}&format=geojson&limit=4&namedetails=1`,
+        );
 
-      // query places
-      const placesResponse: AxiosResponse = await axios.get(
-        `https://nominatim.openstreetmap.org/search?q=${query}&format=geojson&limit=4&namedetails=1`,
-      );
+        // query users
+        const userResponse: { data: any; error: any; meta: any } = await searchUsers(query);
 
-      // query users
-      const userResponse: { data: any; error: any; meta: any } = await searchUsers(query);
+        // TODO: query posts
 
-      // TODO: query posts
-
-      setUsers(userResponse.data);
-      setPlaces(placesResponse.data.features);
-    } catch (err: unknown) {
-      // TODO: add logging
-      if (typeof err === 'string') {
-        setError(err);
-      } else {
-        setError((err as AxiosError).response?.data?.error);
+        setUsers(userResponse.data);
+        setPlaces(placesResponse.data.features);
+      } catch (err: unknown) {
+        // TODO: add logging
+        if (typeof err === 'string') {
+          setError(err);
+        } else {
+          setError((err as AxiosError).response?.data?.error);
+        }
       }
-    }
-  };
+    }, 600),
+    [],
+  );
 
   return (
     <SafeAreaView style={styles.container}>
@@ -142,7 +146,7 @@ function Search(props: SearchProps): JSX.Element {
             placeholder="Search"
             onChangeText={(newText) => {
               if (newText.length > 4) {
-                debounce(getAutocomplete, 500)(newText);
+                getAutocomplete(newText);
               }
               setSearch(newText);
             }}
