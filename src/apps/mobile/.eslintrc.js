@@ -29,6 +29,7 @@ module.exports = {
     'react/jsx-filename-extension': 'off',
     'react/prop-types': 'off',
     'comma-dangle': 'off',
+    'no-underscore-dangle': 'off',
   },
   env: {
     jest: true,

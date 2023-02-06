@@ -70,7 +70,7 @@ export const createUser = async (req: Request, res: Response) => {
       .status(HttpStatus.CREATED)
       .json(response(userMapper.UserResponseDomainToFullDto(savedUserDomain), null, null));
   } catch (err: unknown) {
-    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, `${err}`, null));
   }
 };
 
@@ -101,7 +101,7 @@ export const verifyUser = async (req: Request, res: Response) => {
       .status(HttpStatus.OK)
       .json(response(userMapper.UserResponseDomainToFullDto(userResponseDomain), null, null));
   } catch (err: unknown) {
-    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, `${err}`, null));
   }
 };
 
@@ -129,7 +129,7 @@ export const loginUser = async (req: Request, res: Response) => {
       .status(HttpStatus.OK)
       .json(response(userMapper.UserResponseDomainToFullDto(userResponseDomain), null, null));
   } catch (err: unknown) {
-    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, `${err}`, null));
   }
 };
 
@@ -208,7 +208,7 @@ export const googleAuthRedirect = async (req: Request, res: Response) => {
       .status(HttpStatus.OK)
       .json(response(userMapper.UserResponseDomainToFullDto(userResponseDomain), null, null));
   } catch (err: unknown) {
-    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, `${err}`, null));
   }
 };
 
@@ -253,7 +253,7 @@ export const updateProfilePicture = async (req: Request, res: Response) => {
       .json(response(userMapper.UserResponseDomainToFullDto(userResponseDomain), null, null));
   } catch (err: unknown) {
     // error updating profile picture
-    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, `${err}`, null));
   }
 };
 
@@ -302,7 +302,7 @@ export const updateUser = async (req: Request, res: Response) => {
       .status(HttpStatus.OK)
       .json(response(userMapper.UserResponseDomainToFullDto(userResponseDomain), null, null));
   } catch (err: unknown) {
-    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, `${err}`, null));
   }
 };
 
@@ -333,7 +333,7 @@ export const updatePassword = async (req: Request, res: Response) => {
       .status(HttpStatus.OK)
       .json(response(userMapper.UserResponseDomainToFullDto(userResponseDomain), null, null));
   } catch (err: unknown) {
-    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, `${err}`, null));
   }
 };
 
@@ -353,7 +353,7 @@ export const requestPasswordReset = async (req: Request, res: Response) => {
     // return OK response
     return res.status(HttpStatus.OK).json(response('OK', null, null));
   } catch (err: unknown) {
-    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, `${err}`, null));
   }
 };
 
@@ -374,7 +374,7 @@ export const userResetPassword = async (req: Request, res: Response) => {
     // return OK response
     return res.status(HttpStatus.OK).json(response('OK', null, null));
   } catch (err: unknown) {
-    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, `${err}`, null));
   }
 };
 
@@ -403,7 +403,10 @@ export const getUser = async (req: Request, res: Response) => {
 export const searchUser = async (req: Request, res: Response) => {
   try {
     // search user
-    const userResponseDomains: UserTypes.UserResponseDomain[] = await userService.searchUsers(req.query.q as string);
+    const userResponseDomains: UserTypes.UserResponseDomain[] = await userService.searchUsers(
+      req.query.q as string,
+      req.body.jwt.id,
+    );
 
     // return OK response
     return res.status(HttpStatus.OK).json(
@@ -416,7 +419,7 @@ export const searchUser = async (req: Request, res: Response) => {
       ),
     );
   } catch (err: unknown) {
-    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, `${err}`, null));
   }
 };
 
@@ -438,7 +441,7 @@ export const followUser = async (req: Request, res: Response) => {
       .status(HttpStatus.OK)
       .json(response(userMapper.userRelationshipResponseDomainToDto(userRelationshipResponseDomain), null, null));
   } catch (err: unknown) {
-    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, `${err}`, null));
   }
 };
 
@@ -461,7 +464,7 @@ export const acceptFollowUser = async (req: Request, res: Response) => {
       .status(HttpStatus.OK)
       .json(response(userRelationshipResponseDomains.map(userMapper.userRelationshipResponseDomainToDto), null, null));
   } catch (err: unknown) {
-    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, `${err}`, null));
   }
 };
 
@@ -485,7 +488,7 @@ export const searchFollowers = async (req: Request, res: Response) => {
       ),
     );
   } catch (err: unknown) {
-    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, `${err}`, null));
   }
 };
 
@@ -508,7 +511,7 @@ export const rejectFollowUser = async (req: Request, res: Response) => {
       .status(HttpStatus.OK)
       .json(response(userMapper.userRelationshipResponseDomainToDto(userRelationshipResponseDomain), null, null));
   } catch (err: unknown) {
-    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, `${err}`, null));
   }
 };
 
@@ -530,7 +533,7 @@ export const unfollowUser = async (req: Request, res: Response) => {
       .status(HttpStatus.OK)
       .json(response(userMapper.userRelationshipResponseDomainToDto(userRelationshipResponseDomain), null, null));
   } catch (err: unknown) {
-    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, `${err}`, null));
   }
 };
 
@@ -549,7 +552,7 @@ export const blockUser = async (req: Request, res: Response) => {
       .status(HttpStatus.OK)
       .json(response(userMapper.userRelationshipResponseDomainToDto(userRelationshipResponseDomain), null, null));
   } catch (err: unknown) {
-    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, `${err}`, null));
   }
 };
 
@@ -568,7 +571,7 @@ export const unblockUser = async (req: Request, res: Response) => {
       .status(HttpStatus.OK)
       .json(response(userMapper.userRelationshipResponseDomainToDto(userRelationshipResponseDomain), null, null));
   } catch (err: unknown) {
-    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, `${err}`, null));
   }
 };
 
@@ -590,7 +593,7 @@ export const reportUser = async (req: Request, res: Response) => {
       .status(HttpStatus.OK)
       .json(response(userMapper.reportUserResponseDomainToDto(userReportResponseDomain), null, null));
   } catch (err: unknown) {
-    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, `${err}`, null));
   }
 };
 
@@ -620,7 +623,7 @@ export const inviteUsers = async (req: Request, res: Response) => {
         ),
       );
   } catch (err: unknown) {
-    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, `${err}`, null));
   }
 };
 
@@ -720,6 +723,6 @@ export const deleteUser = async (req: Request, res: Response) => {
       },
     );
   } catch (err: unknown) {
-    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, `${err}`, null));
   }
 };

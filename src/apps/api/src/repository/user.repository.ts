@@ -164,7 +164,7 @@ export default class UserRepository {
       Logger.error(
         createLog((err as MongoError).name, (err as MongoError).stack as string, (err as MongoError).message),
       );
-      throw new Error((err as MongoError).name);
+      throw new Error((err as MongoError).message);
     }
   }
 

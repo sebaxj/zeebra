@@ -277,10 +277,14 @@ export default class UserService {
   /**
    * Function to search for a user
    * @param {string} queryString - the query string concatenated with '+' for spaces
+   * @param {string} requestingUserId - the requesting user _id
    * @returns {Promise<UserResponseDomain[]>} users
    */
-  public searchUsers(queryString: string): Promise<UserTypes.UserResponseDomain[]> {
+  public searchUsers(queryString: string, requestingUserId: string): Promise<UserTypes.UserResponseDomain[]> {
     return new Promise((resolve, reject) => {
+      // aggregation pipeline to search for users using the autocomplete search index
+      // for username or firstName or lastName, and then excluding the results which have
+      // blocked the requesting user or the requesting user has blocked and limit the result to 5
       this.userRepository
         .getManyUsers([
           {
@@ -308,6 +312,35 @@ export default class UserService {
                   },
                 ],
                 minimumShouldMatch: 1,
+              },
+            },
+          },
+          {
+            $lookup: {
+              from: 'user-relationships',
+              let: { id: '$_id' },
+              pipeline: [
+                {
+                  $match: {
+                    $expr: {
+                      $and: [
+                        {
+                          $or: [{ $eq: ['$$id', '$primaryUserId'] }, { $eq: ['$$id', '$secondaryUserId'] }],
+                        },
+                        { $eq: ['$blocked', true] },
+                        { $ne: ['$$id', { $toObjectId: requestingUserId }] },
+                      ],
+                    },
+                  },
+                },
+              ],
+              as: 'blocked_user',
+            },
+          },
+          {
+            $match: {
+              blocked_user: {
+                $eq: [],
               },
             },
           },

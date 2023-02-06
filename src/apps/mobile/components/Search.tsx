@@ -50,8 +50,8 @@ const styles = StyleSheet.create({
   },
 });
 
-const renderItem = (item: { id: string; picture?: string; data: string }): JSX.Element => {
-  if (item.picture) {
+const renderItem = (item: { id: string; picture: string; data: string | object }): JSX.Element => {
+  if (typeof item.data === 'object') {
     return (
       <TouchableOpacity onPress={() => console.log(item.id)}>
         <View style={{ height: 40, alignItems: 'center', padding: 4, flex: 1, flexDirection: 'row' }}>
@@ -59,7 +59,10 @@ const renderItem = (item: { id: string; picture?: string; data: string }): JSX.E
             source={{ uri: `https://cdn.zeebra.app/profile-pictures/${item.picture}-50` }}
             style={{ width: 32, height: 32, borderRadius: 16, borderWidth: 1, borderColor: '#DEDEDE', margin: 6 }}
           />
-          <Text>{item.data}</Text>
+          <View style={{ flex: 1, flexDirection: 'column' }}>
+            <Text style={{ fontSize: 16 }}>{item.data.username}</Text>
+            <Text style={{ fontSize: 12, color: 'gray' }}>{item.data.name}</Text>
+          </View>
         </View>
       </TouchableOpacity>
     );
@@ -111,21 +114,42 @@ interface Feature {
   };
 }
 
+interface User {
+  _id: string;
+  profilePicture: string;
+  username: string;
+  firstName: string;
+  lastName: string;
+  private: boolean;
+  verified: boolean;
+}
+
 type SearchProps = NativeStackScreenProps<MapStackParamList, 'Search'>;
 
 function Search(props: SearchProps): JSX.Element {
-  const [users, setUsers] = React.useState<{ _id: string; profilePicture: string; username: string }[]>([]);
+  const [users, setUsers] = React.useState<User[]>([]);
   const [places, setPlaces] = React.useState<Feature[]>([]);
   const [posts, setPosts] = React.useState([]);
   const [error, setError] = React.useState('');
   const [loading, setLoading] = React.useState(false);
   const [search, setSearch] = React.useState('');
-  const [searchResponse, setSearchResponse] = React.useState<{ id: string; picture?: string; data: string }[]>([]);
+  const [searchResponse, setSearchResponse] = React.useState<{ id: string; picture: string; data: string | object }[]>(
+    [],
+  );
   const { navigation } = props;
 
   React.useEffect(() => {
     // create searchResponse for flatList
-    const formattedUsers = users.map((user) => ({ id: user._id, picture: user.profilePicture, data: user.username }));
+    const formattedUsers = users.map((user: User) => ({
+      id: user._id,
+      picture: user.profilePicture,
+      data: {
+        username: user.username,
+        name: `${user.firstName} ${user.lastName}`,
+        verified: user.verified,
+        following: false,
+      },
+    }));
     const formattedPlaces = places.map((place) => {
       if (place.properties.type === 'administrative') {
         // place is a city, state, or country
