@@ -57,7 +57,7 @@ const renderItem = (item: { id: string; picture?: string; data: string }): JSX.E
         <View style={{ height: 40, alignItems: 'center', padding: 4, flex: 1, flexDirection: 'row' }}>
           <Image
             source={{ uri: `https://cdn.zeebra.app/profile-pictures/${item.picture}-50` }}
-            style={{ width: 32, height: 32, borderRadius: 16 }}
+            style={{ width: 32, height: 32, borderRadius: 16, borderWidth: 1, borderColor: '#DEDEDE', margin: 6 }}
           />
           <Text>{item.data}</Text>
         </View>
@@ -195,7 +195,7 @@ function Search(props: SearchProps): JSX.Element {
             maxLength={40}
             placeholder="Search"
             onChangeText={(newText) => {
-              if (newText.length > 4) {
+              if (newText.length > 3) {
                 getAutocomplete(newText);
               }
               setSearch(newText);

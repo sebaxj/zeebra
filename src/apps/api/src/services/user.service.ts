@@ -282,12 +282,43 @@ export default class UserService {
   public searchUsers(queryString: string): Promise<UserTypes.UserResponseDomain[]> {
     return new Promise((resolve, reject) => {
       this.userRepository
-        .getManyUsers({ $search: queryString.replace(/\+/g, '') })
+        .getManyUsers([
+          {
+            $search: {
+              index: 'autocomplete',
+              compound: {
+                should: [
+                  {
+                    autocomplete: {
+                      query: queryString,
+                      path: 'username',
+                    },
+                  },
+                  {
+                    autocomplete: {
+                      query: queryString,
+                      path: 'firstName',
+                    },
+                  },
+                  {
+                    autocomplete: {
+                      query: queryString,
+                      path: 'lastName',
+                    },
+                  },
+                ],
+                minimumShouldMatch: 1,
+              },
+            },
+          },
+          {
+            $limit: 5,
+          },
+        ])
         .then((users: UserTypes.UserResponseDomain[]) => {
           return resolve(users);
         })
-        .catch((err: MongooseError) => {
-          Logger.error(createLog(ErrorCode.INTERNAL_ERROR, `Query String: ${queryString}`, err));
+        .catch((err: string) => {
           return reject(err);
         });
     });
@@ -535,14 +566,18 @@ export default class UserService {
   }
 
   /**
-   * Function to get all followers for a user
+   * Function to search followers for a user
    * @param {string} requestingUserId
-   * @returns {Promise<UserResponseDomain>} promise which resolves to a populated user relationship domain object
+   * @param {string[]} userIds to search for. If empty, search for all followers
+   * @returns {Promise<UserRelationshipResponseDomain[]>} promise which resolves to true if the user is a follower
    */
-  public getAllFollowers(requestingUserId: string): Promise<UserTypes.PopulatedFollowerRelationshipResponseDomain[]> {
+  public searchFollowers(
+    requestingUserId: string,
+    userIds: string[],
+  ): Promise<UserTypes.PopulatedFollowerRelationshipResponseDomain[]> {
     return new Promise((resolve, reject) => {
       this.userRepository
-        .getAllFollowers(requestingUserId)
+        .searchFollowers(requestingUserId, userIds)
         .then((populatedUserRelationships: UserTypes.PopulatedFollowerRelationshipResponseDomain[]) => {
           return resolve(populatedUserRelationships);
         })

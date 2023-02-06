@@ -74,7 +74,7 @@ router.post('/:username/follow/:followUser', [userSelfAuthenticator], userContro
 //--------
 // GET '/:username/followers'
 //--------
-router.get('/:username/followers', [userSelfAuthenticator], userController.getAllFollowers);
+router.get('/followers', [userAuthenticator], userController.searchFollowers);
 
 //--------
 // POST '/:username/follow/accept/:acceptUser'

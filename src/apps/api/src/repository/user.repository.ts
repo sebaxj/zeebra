@@ -1,4 +1,5 @@
 import { HydratedDocument, MongooseError } from 'mongoose';
+import { MongoError } from 'mongodb';
 import { UserMapper } from '../mappers/user.mapper';
 import { IReportedUser, ReportedUser } from '../models/reportedUser.model';
 import { UnverifiedUser } from '../models/unverfiedUser.model';
@@ -131,27 +132,40 @@ export default class UserRepository {
 
   /**
    * Get many users by a user query object
-   * @param {object} userQuery - the database query
+   * @param {object[]} userQuery - the database query
    * @returns {Promise<UserResponseDomain[]>} - the user domains
    */
-  public getManyUsers(userQuery: object): Promise<UserTypes.UserResponseDomain[]> {
-    return new Promise((resolve, reject) => {
-      User.find(userQuery)
-        .limit(10)
-        .lean()
-        .exec()
-        .then((users: IUser[]) => {
-          if (users.length === 0) {
-            Logger.error(createLog(ErrorCode.USER_NOT_FOUND, userQuery.toString(), 'User not found'));
-            return reject(ErrorCode.USER_NOT_FOUND);
-          }
-          return resolve(users.map((user: IUser) => this.userMapper.userEntityToDomain(user)));
-        })
-        .catch((err: MongooseError) => {
-          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, userQuery.toString(), err.message));
-          return reject(err);
-        });
-    });
+  public async getManyUsers(userQuery: object[] | object): Promise<UserTypes.UserResponseDomain[]> {
+    if (typeof userQuery === 'object' && !Array.isArray(userQuery)) {
+      // userQuery is an object for Mongoose driver
+      return new Promise((resolve, reject) => {
+        User.find(userQuery)
+          .limit(5)
+          .lean()
+          .exec()
+          .then((users: IUser[]) => {
+            if (users.length === 0) {
+              Logger.error(createLog(ErrorCode.USER_NOT_FOUND, userQuery.toString(), 'User not found'));
+              return reject(ErrorCode.USER_NOT_FOUND);
+            }
+            return resolve(users.map((user: IUser) => this.userMapper.userEntityToDomain(user)));
+          })
+          .catch((err: MongooseError) => {
+            Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, userQuery.toString(), err.message));
+            return reject(err);
+          });
+      });
+    }
+    try {
+      const MongoService = require('../services/mongo.service');
+      const users: IUser[] = await MongoService.Users.aggregate(userQuery).toArray();
+      return users.map((user: IUser) => this.userMapper.userEntityToDomain(user));
+    } catch (err: unknown) {
+      Logger.error(
+        createLog((err as MongoError).name, (err as MongoError).stack as string, (err as MongoError).message),
+      );
+      throw new Error((err as MongoError).name);
+    }
   }
 
   /**
@@ -442,13 +456,37 @@ export default class UserRepository {
   }
 
   /**
-   * Get all follower
+   * Function to search followers for a user
    * @param {string} requestingUserId
+   * @param {string[]} userIds to search for. If empty, search for all followers
    * @returns {Promise<UserRelationshipResponseDomain[]>} promise which resolves to true if the user is a follower
    */
-  public getAllFollowers(requestingUserId: string): Promise<UserTypes.PopulatedFollowerRelationshipResponseDomain[]> {
+  public searchFollowers(
+    requestingUserId: string,
+    userIds: string[],
+  ): Promise<UserTypes.PopulatedFollowerRelationshipResponseDomain[]> {
     return new Promise((resolve, reject) => {
-      UserRelationship.find({ primaryUserId: requestingUserId })
+      if (userIds.length === 0) {
+        // search for all followers
+        UserRelationship.find({ primaryUserId: requestingUserId, pending: false, following: true })
+          .populate('secondaryUserId')
+          .lean()
+          .exec()
+          .then((userRelationships: IUserRelationship[]) => {
+            return resolve(
+              userRelationships.map((relationship: IUserRelationship) =>
+                this.userMapper.IUserRelationshipToFollowerRelationshipResponseDomain(relationship),
+              ),
+            );
+          });
+        return;
+      }
+      UserRelationship.find({
+        primaryUserId: requestingUserId,
+        secondaryUserId: { $in: userIds },
+        pending: false,
+        following: true,
+      })
         .populate('secondaryUserId')
         .lean()
         .exec()

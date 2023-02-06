@@ -2,7 +2,8 @@
   "extends": "tsconfig/base.json",
   "compilerOptions": {
     "rootDir": "./src" /* Specify the root folder within your source files. */,
-    "outDir": "./build" /* Specify an output folder for all emitted files. */
+    "outDir": "./build" /* Specify an output folder for all emitted files. */,
+    "strictPropertyInitialization": false /* Enable strict checking of property initialization in classes. */
   },
   "ts-node": {
     "files": true

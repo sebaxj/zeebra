@@ -466,13 +466,13 @@ export const acceptFollowUser = async (req: Request, res: Response) => {
 };
 
 //--------
-// GET '/:username/followers'
+// GET '/followers'
 //--------
-export const getAllFollowers = async (req: Request, res: Response) => {
+export const searchFollowers = async (req: Request, res: Response) => {
   try {
     // get followers
     const userRelationshipDomains: UserTypes.PopulatedFollowerRelationshipResponseDomain[] =
-      await userService.getAllFollowers(req.body.jwt.id);
+      await userService.searchFollowers(req.body.jwt.id, req.body.userIds);
 
     // return OK response
     return res.status(HttpStatus.OK).json(

@@ -45,11 +45,6 @@ const userSchema: Schema<IUser> = new Schema<IUser>(
 );
 
 /*
- * User Indexes
- */
-userSchema.index({ username: 'text', firstName: 'text', lastName: 'text' });
-
-/*
  * email validators
  * must be a valid email
  */
