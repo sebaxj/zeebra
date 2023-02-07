@@ -3,6 +3,8 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import axios, { AxiosError, AxiosResponse } from 'axios';
 import React from 'react';
 import { View, Text, SafeAreaView, StyleSheet, TouchableOpacity, TextInput, FlatList, Image } from 'react-native';
+import FontAwesome5 from 'react-native-vector-icons/FontAwesome5';
+import Ionicons from 'react-native-vector-icons/Ionicons';
 import { searchUsers } from '../api/zeebra.api';
 import { MapStackParamList } from '../types/cameraStack.types';
 
@@ -48,33 +50,25 @@ const styles = StyleSheet.create({
   searchContent: {
     flex: 1,
   },
+  listItemContainer: {
+    marginVertical: 4,
+  },
+  listItem: {
+    height: 40,
+    alignItems: 'center',
+    padding: 4,
+    flex: 1,
+    flexDirection: 'row',
+  },
+  userProfilePicture: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#DEDEDE',
+    marginHorizontal: 6,
+  },
 });
-
-const renderItem = (item: { id: string; picture: string; data: string | object }): JSX.Element => {
-  if (typeof item.data === 'object') {
-    return (
-      <TouchableOpacity onPress={() => console.log(item.id)}>
-        <View style={{ height: 40, alignItems: 'center', padding: 4, flex: 1, flexDirection: 'row' }}>
-          <Image
-            source={{ uri: `https://cdn.zeebra.app/profile-pictures/${item.picture}-50` }}
-            style={{ width: 32, height: 32, borderRadius: 16, borderWidth: 1, borderColor: '#DEDEDE', margin: 6 }}
-          />
-          <View style={{ flex: 1, flexDirection: 'column' }}>
-            <Text style={{ fontSize: 16 }}>{item.data.username}</Text>
-            <Text style={{ fontSize: 12, color: 'gray' }}>{item.data.name}</Text>
-          </View>
-        </View>
-      </TouchableOpacity>
-    );
-  }
-  return (
-    <TouchableOpacity onPress={() => console.log(item.id)}>
-      <View style={{ height: 40, alignItems: 'center', padding: 4, flex: 1, flexDirection: 'row' }}>
-        <Text>{item.data}</Text>
-      </View>
-    </TouchableOpacity>
-  );
-};
 
 interface Feature {
   type: string;
@@ -120,9 +114,73 @@ interface User {
   username: string;
   firstName: string;
   lastName: string;
-  private: boolean;
+  following: boolean;
   verified: boolean;
 }
+
+const renderItem = (item: {
+  id: string;
+  picture?: string;
+  type: string;
+  data: Feature | User | string;
+}): JSX.Element => {
+  if (item.type === 'searchText') {
+    if (item.data === '') return <View />;
+    return (
+      <TouchableOpacity style={styles.listItemContainer} onPress={() => console.log(`search posts for ${item.data}`)}>
+        <View style={styles.listItem}>
+          <FontAwesome5 style={{ marginHorizontal: 6 }} name="search-location" color="gray" size={30} />
+          <Text>{`Search posts for '${item.data}'...`}</Text>
+        </View>
+      </TouchableOpacity>
+    );
+  }
+  if (item.type === 'user') {
+    return (
+      <TouchableOpacity style={styles.listItemContainer} onPress={() => console.log(item)}>
+        <View style={styles.listItem}>
+          <Image
+            source={{ uri: `https://cdn.zeebra.app/profile-pictures/${item.picture}-50` }}
+            style={styles.userProfilePicture}
+          />
+          <View style={{ flex: 1, flexDirection: 'column' }}>
+            <Text style={{ fontSize: 16 }}>{item.data.username}</Text>
+            <Text style={{ fontSize: 12, color: 'gray' }}>{`${item.data.firstName} ${item.data.lastName}`}</Text>
+          </View>
+        </View>
+      </TouchableOpacity>
+    );
+  }
+
+  // return place item
+  let displayName: string;
+  if ((item.data as Feature).properties.type === 'administrative') {
+    // place is a city, state, or country
+    const dataArr: string[] = [
+      (item.data as Feature).properties.namedetails.name,
+      (item.data as Feature).properties.address.state,
+      (item.data as Feature).properties.address.county,
+    ].filter((entry) => entry !== undefined);
+    displayName = dataArr.join(', ');
+  } else {
+    // else, return data as the name, city, and state
+    const dataArr: string[] = [
+      (item.data as Feature).properties.namedetails.name,
+      (item.data as Feature).properties.address.village,
+      (item.data as Feature).properties.address.state,
+    ].filter((entry) => entry !== undefined);
+    displayName = dataArr.join(', ');
+  }
+
+  return (
+    <TouchableOpacity style={styles.listItemContainer} onPress={() => console.log(item.data)}>
+      <View style={styles.listItem}>
+        <Ionicons style={{ marginHorizontal: 6 }} name="location-outline" size={30} />
+        <Text>{displayName}</Text>
+      </View>
+    </TouchableOpacity>
+  );
+};
 
 type SearchProps = NativeStackScreenProps<MapStackParamList, 'Search'>;
 
@@ -133,9 +191,9 @@ function Search(props: SearchProps): JSX.Element {
   const [error, setError] = React.useState('');
   const [loading, setLoading] = React.useState(false);
   const [search, setSearch] = React.useState('');
-  const [searchResponse, setSearchResponse] = React.useState<{ id: string; picture: string; data: string | object }[]>(
-    [],
-  );
+  const [searchResponse, setSearchResponse] = React.useState<
+    { id: string; picture?: string; type: string; data: Feature | User | string }[]
+  >([]);
   const { navigation } = props;
 
   React.useEffect(() => {
@@ -143,40 +201,34 @@ function Search(props: SearchProps): JSX.Element {
     const formattedUsers = users.map((user: User) => ({
       id: user._id,
       picture: user.profilePicture,
+      type: 'user',
       data: {
+        _id: user._id,
+        profilePicture: user.profilePicture,
         username: user.username,
-        name: `${user.firstName} ${user.lastName}`,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        following: user.following,
         verified: user.verified,
-        following: false,
       },
     }));
-    const formattedPlaces = places.map((place) => {
-      if (place.properties.type === 'administrative') {
-        // place is a city, state, or country
-        const dataArr: string[] = [
-          place.properties.namedetails.name,
-          place.properties.address.state,
-          place.properties.address.county,
-        ].filter((item) => item !== undefined);
-        return {
-          id: place.properties.place_id.toString(),
-          data: dataArr.join(', '),
-        };
-      }
-
-      // else, return data as the name, city, and state
-      const dataArr: string[] = [
-        place.properties.namedetails.name,
-        place.properties.address.village,
-        place.properties.address.state,
-      ].filter((item) => item !== undefined);
+    const formattedPlaces = places.map((place: Feature) => {
       return {
         id: place.properties.place_id.toString(),
-        data: dataArr.join(', '),
+        type: 'place',
+        data: place,
       };
     });
 
-    setSearchResponse([{ id: 'searchText', data: search }, ...formattedUsers, ...formattedPlaces]);
+    if (search.length === 0) {
+      setSearchResponse([]);
+    } else {
+      setSearchResponse([
+        { id: 'searchText', type: 'searchText', data: search },
+        ...formattedUsers,
+        ...formattedPlaces,
+      ]);
+    }
   }, [users, places, search]);
 
   // wrap function to get geocoded autocomplete data in useCallback to memoize
@@ -191,10 +243,7 @@ function Search(props: SearchProps): JSX.Element {
         );
 
         // query users
-        // TODO: send query to search for followers/following of current user with all users in userResponse
         const userResponse: { data: any; error: any; meta: any } = await searchUsers(query);
-
-        // TODO: query posts
 
         setUsers(userResponse.data);
         setPlaces(placesResponse.data.features);
@@ -221,8 +270,12 @@ function Search(props: SearchProps): JSX.Element {
             onChangeText={(newText) => {
               if (newText.length > 3) {
                 getAutocomplete(newText);
+                setSearch(newText);
+              } else {
+                setUsers([]);
+                setPlaces([]);
+                setSearch(newText);
               }
-              setSearch(newText);
             }}
             value={search}
             enablesReturnKeyAutomatically
