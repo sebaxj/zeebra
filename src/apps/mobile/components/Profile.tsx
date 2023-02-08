@@ -87,7 +87,7 @@ function Profile(props: ProfileProps): JSX.Element {
     getFollowers()
       .then((res: { data: PopulatedFollowerUserRelationship[]; error: any; meta: any }) => {
         const followerUsers: User[] = res.data.map(
-          (relationship: PopulatedFollowerUserRelationship) => relationship.secondaryUserId,
+          (relationship: PopulatedFollowerUserRelationship) => relationship.primaryUserId,
         );
         setFollowers(followerUsers);
       })
@@ -99,7 +99,7 @@ function Profile(props: ProfileProps): JSX.Element {
     getFollowing()
       .then((res: { data: PopulatedFollowingUserRelationship[]; error: any; meta: any }) => {
         const followerUsers: User[] = res.data.map(
-          (relationship: PopulatedFollowingUserRelationship) => relationship.primaryUserId,
+          (relationship: PopulatedFollowingUserRelationship) => relationship.secondaryUserId,
         );
         setFollowing(followerUsers);
       })

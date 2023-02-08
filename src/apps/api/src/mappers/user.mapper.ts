@@ -45,16 +45,16 @@ export class UserMapper {
     userRelationshipDocument: IUserRelationship,
   ): UserTypes.PopulatedFollowerRelationshipResponseDomain {
     return {
-      primaryUserId: userRelationshipDocument.primaryUserId.toString(),
-      secondaryUserId: {
-        _id: (userRelationshipDocument.secondaryUserId as any)._id.toString(),
-        profilePicture: (userRelationshipDocument.secondaryUserId as any).profilePicture,
-        username: (userRelationshipDocument.secondaryUserId as any).username,
-        firstName: (userRelationshipDocument.secondaryUserId as any).firstName,
-        lastName: (userRelationshipDocument.secondaryUserId as any).lastName,
-        private: (userRelationshipDocument.secondaryUserId as any).private,
-        verified: (userRelationshipDocument.secondaryUserId as any).verified,
+      primaryUserId: {
+        _id: (userRelationshipDocument.primaryUserId as any)._id.toString(),
+        profilePicture: (userRelationshipDocument.primaryUserId as any).profilePicture,
+        username: (userRelationshipDocument.primaryUserId as any).username,
+        firstName: (userRelationshipDocument.primaryUserId as any).firstName,
+        lastName: (userRelationshipDocument.primaryUserId as any).lastName,
+        private: (userRelationshipDocument.primaryUserId as any).private,
+        verified: (userRelationshipDocument.primaryUserId as any).verified,
       },
+      secondaryUserId: userRelationshipDocument.secondaryUserId.toString(),
       pending: userRelationshipDocument.pending as boolean,
       following: userRelationshipDocument.following as boolean,
       blocked: userRelationshipDocument.blocked as boolean,
@@ -83,16 +83,16 @@ export class UserMapper {
     userRelationshipDocument: IUserRelationship,
   ): UserTypes.PopulatedFollowingRelationshipResponseDomain {
     return {
-      primaryUserId: {
-        _id: (userRelationshipDocument.primaryUserId as any)._id.toString(),
-        profilePicture: (userRelationshipDocument.primaryUserId as any).profilePicture,
-        username: (userRelationshipDocument.primaryUserId as any).username,
-        firstName: (userRelationshipDocument.primaryUserId as any).firstName,
-        lastName: (userRelationshipDocument.primaryUserId as any).lastName,
-        private: (userRelationshipDocument.primaryUserId as any).private,
-        verified: (userRelationshipDocument.primaryUserId as any).verified,
+      primaryUserId: userRelationshipDocument.primaryUserId.toString(),
+      secondaryUserId: {
+        _id: (userRelationshipDocument.secondaryUserId as any)._id.toString(),
+        profilePicture: (userRelationshipDocument.secondaryUserId as any).profilePicture,
+        username: (userRelationshipDocument.secondaryUserId as any).username,
+        firstName: (userRelationshipDocument.secondaryUserId as any).firstName,
+        lastName: (userRelationshipDocument.secondaryUserId as any).lastName,
+        private: (userRelationshipDocument.secondaryUserId as any).private,
+        verified: (userRelationshipDocument.secondaryUserId as any).verified,
       },
-      secondaryUserId: userRelationshipDocument.secondaryUserId.toString(),
       pending: userRelationshipDocument.pending as boolean,
       following: userRelationshipDocument.following as boolean,
       blocked: userRelationshipDocument.blocked as boolean,

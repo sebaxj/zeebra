@@ -69,16 +69,16 @@ interface Post {
 }
 
 interface PopulatedFollowerUserRelationship {
-  primaryUserId: string;
-  secondaryUserId: User;
+  primaryUserId: User;
+  secondaryUserId: string;
   pending: false;
   following: true;
   blocked: false;
 }
 
 interface PopulatedFollowingUserRelationship {
-  primaryUserId: User;
-  secondaryUserId: string;
+  primaryUserId: string;
+  secondaryUserId: User;
   pending: false;
   following: true;
   blocked: false;

@@ -468,8 +468,8 @@ export default class UserRepository {
     return new Promise((resolve, reject) => {
       if (userIds.length === 0) {
         // search for all followers
-        UserRelationship.find({ primaryUserId: requestingUserId, pending: false, following: true })
-          .populate('secondaryUserId')
+        UserRelationship.find({ secondaryUserId: requestingUserId, pending: false, following: true })
+          .populate('primaryUserId')
           .lean()
           .exec()
           .then((userRelationships: IUserRelationship[]) => {
@@ -482,12 +482,12 @@ export default class UserRepository {
         return;
       }
       UserRelationship.find({
-        primaryUserId: requestingUserId,
-        secondaryUserId: { $in: userIds },
+        secondaryUserId: requestingUserId,
+        primaryUserId: { $in: userIds },
         pending: false,
         following: true,
       })
-        .populate('secondaryUserId')
+        .populate('primaryUserId')
         .lean()
         .exec()
         .then((userRelationships: IUserRelationship[]) => {
@@ -517,8 +517,8 @@ export default class UserRepository {
     return new Promise((resolve, reject) => {
       if (userIds.length === 0) {
         // search for all followers
-        UserRelationship.find({ secondaryUserId: requestingUserId, pending: false, following: true })
-          .populate('primaryUserId')
+        UserRelationship.find({ primaryUserId: requestingUserId, pending: false, following: true })
+          .populate('secondaryUserId')
           .lean()
           .exec()
           .then((userRelationships: IUserRelationship[]) => {
@@ -531,12 +531,12 @@ export default class UserRepository {
         return;
       }
       UserRelationship.find({
-        secondaryUserId: requestingUserId,
-        primaryUserId: { $in: userIds },
+        primaryUserId: requestingUserId,
+        secondaryUserId: { $in: userIds },
         pending: false,
         following: true,
       })
-        .populate('primaryUserId')
+        .populate('secondaryUserId')
         .lean()
         .exec()
         .then((userRelationships: IUserRelationship[]) => {

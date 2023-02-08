@@ -198,9 +198,8 @@ namespace UserTypes {
   /**
    * PopulatedFollowerRelationshipResponseDomain interface
    */
-  interface PopulatedFollowerRelationshipResponseDomain
-    extends Omit<UserRelationshipResponseDomain, 'secondaryUserId'> {
-    secondaryUserId: {
+  interface PopulatedFollowerRelationshipResponseDomain extends Omit<UserRelationshipResponseDomain, 'primaryUserId'> {
+    primaryUserId: {
       _id: string;
       profilePicture: string;
       username: string;
@@ -219,8 +218,9 @@ namespace UserTypes {
   /**
    * PopulatedFollowingRelationshipResponseDomain interface
    */
-  interface PopulatedFollowingRelationshipResponseDomain extends Omit<UserRelationshipResponseDomain, 'primaryUserId'> {
-    primaryUserId: {
+  interface PopulatedFollowingRelationshipResponseDomain
+    extends Omit<UserRelationshipResponseDomain, 'secondaryUserId'> {
+    secondaryUserId: {
       _id: string;
       profilePicture: string;
       username: string;
