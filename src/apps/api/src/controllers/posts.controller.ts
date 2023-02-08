@@ -50,7 +50,58 @@ export const createPost = async (req: Request | any, res: Response) => {
       .status(HttpStatus.CREATED)
       .json(response(postMapper.postResponseDomainToDto(postResponseDomain), null, null));
   } catch (err: unknown) {
-    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+    // delete post uploaded to S3
+    // extract post media keys
+    const postKeys: string[] = [
+      `${req.file.location}-50`,
+      `${req.file.location}-250`,
+      `${req.file.location}-500`,
+      `${req.file.location}-1000`,
+    ];
+
+    // configure s3 client
+    AWS.config.update({
+      region: AWS_REGION,
+      accessKeyId: process.env.AWS_ACCESS_KEY_ID as string,
+      secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY as string,
+    });
+
+    const s3 = new AWS.S3();
+    const params: AWS.S3.DeleteObjectsRequest = {
+      Bucket: AWS_S3_BUCKET,
+      Delete: {
+        Objects: [
+          { Key: `posts/${postKeys[0]}` },
+          { Key: `posts/${postKeys[1]}` },
+          { Key: `posts/${postKeys[2]}` },
+          { Key: `posts/${postKeys[3]}` },
+        ],
+      },
+    };
+
+    // delete objects from S3 and CloudFront concurrently
+    const deletedPostResponse: Promise<void | PromiseResult<AWS.S3.DeleteObjectsOutput, AWS.AWSError>> = s3
+      .deleteObjects(params)
+      .promise()
+      .catch((S3DeletingErr: unknown) => {
+        // error deleting the post in S3
+        Logger.error(createLog(ErrorCode.AWS_ERROR, `Post: ${req.file.location}.`, S3DeletingErr));
+      });
+    const cloudFrontResponse: Promise<void | AWS.CloudFront.CreateInvalidationResult> = cloudFrontService
+      .invalidateFiles(
+        process.env.AWS_CLOUDFRONT_DIST_ID as string,
+        postKeys.map((key: string) => `/posts/${key}`),
+      )
+      .catch((cloudFrontErr: unknown) => {
+        // error deleting the post in CloudFront
+        Logger.error(createLog(ErrorCode.AWS_ERROR, `Post: ${req.file.location}.`, cloudFrontErr));
+      });
+
+    // wait for both promises to resolve
+    Promise.all([deletedPostResponse, cloudFrontResponse]).then(() => {
+      // return ERROR response
+      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+    });
   }
 };
 
