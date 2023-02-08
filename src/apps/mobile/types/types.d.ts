@@ -53,7 +53,7 @@ interface User {
   username: string;
   firstName: string;
   lastName: string;
-  following: boolean;
+  private: boolean;
   verified: boolean;
 }
 
@@ -78,8 +78,8 @@ namespace NavigationTypes {
 
   // eslint-disable-next-line @typescript-eslint/consistent-type-definitions
   type MapStackParamList = {
-    Map: undefined;
-    Search: undefined;
+    Map: { data?: User };
+    Search: { location?: [number, number] };
     Invite: undefined;
   };
 

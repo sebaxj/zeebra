@@ -95,7 +95,7 @@ function Search(props: SearchProps): JSX.Element {
         username: user.username,
         firstName: user.firstName,
         lastName: user.lastName,
-        following: user.following,
+        private: user.private,
         verified: user.verified,
       },
     }));
@@ -155,7 +155,13 @@ function Search(props: SearchProps): JSX.Element {
     if (item.type === 'searchText') {
       if (item.data === '') return <View />;
       return (
-        <TouchableOpacity style={styles.listItemContainer} onPress={() => console.log(`search posts for ${item.data}`)}>
+        <TouchableOpacity
+          style={styles.listItemContainer}
+          onPress={() => {
+            console.log(`search posts for ${item.data}`);
+            // Keyboard.dismiss();
+          }}
+        >
           <View style={styles.listItem}>
             <FontAwesome5 style={{ marginHorizontal: 6 }} name="search-location" color="gray" size={30} />
             <Text>{`Search posts for '${item.data}'...`}</Text>
