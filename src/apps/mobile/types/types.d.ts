@@ -68,6 +68,22 @@ interface Post {
   privacy: string;
 }
 
+interface PopulatedFollowerUserRelationship {
+  primaryUserId: string;
+  secondaryUserId: User;
+  pending: false;
+  following: true;
+  blocked: false;
+}
+
+interface PopulatedFollowingUserRelationship {
+  primaryUserId: User;
+  secondaryUserId: string;
+  pending: false;
+  following: true;
+  blocked: false;
+}
+
 namespace NavigationTypes {
   // eslint-disable-next-line @typescript-eslint/consistent-type-definitions
   type LoginStackParamList = {

@@ -622,6 +622,29 @@ export default class UserService {
   }
 
   /**
+   * Function to search following for a user
+   * @param {string} requestingUserId
+   * @param {string[]} userIds to search for. If empty, search for all followers
+   * @returns {Promise<UserRelationshipResponseDomain[]>} promise which resolves to true if the user is a follower
+   */
+  public searchFollowing(
+    requestingUserId: string,
+    userIds: string[],
+  ): Promise<UserTypes.PopulatedFollowingRelationshipResponseDomain[]> {
+    return new Promise((resolve, reject) => {
+      this.userRepository
+        .searchFollowing(requestingUserId, userIds)
+        .then((populatedUserRelationships: UserTypes.PopulatedFollowingRelationshipResponseDomain[]) => {
+          return resolve(populatedUserRelationships);
+        })
+        .catch((err: MongooseError) => {
+          // error retrieving user followers
+          return reject(err.message);
+        });
+    });
+  }
+
+  /**
    * Function to follow a user
    * @param {FollowUserRequestDomain} followUserDomain
    * @returns {Promise<UserRelationshipResponseDomain>} the user relationship response domain

@@ -505,6 +505,55 @@ export default class UserRepository {
   }
 
   /**
+   * Function to search following for a user
+   * @param {string} requestingUserId
+   * @param {string[]} userIds to search for. If empty, search for all followers
+   * @returns {Promise<UserRelationshipResponseDomain[]>} promise which resolves to true if the user is a follower
+   */
+  public searchFollowing(
+    requestingUserId: string,
+    userIds: string[],
+  ): Promise<UserTypes.PopulatedFollowingRelationshipResponseDomain[]> {
+    return new Promise((resolve, reject) => {
+      if (userIds.length === 0) {
+        // search for all followers
+        UserRelationship.find({ secondaryUserId: requestingUserId, pending: false, following: true })
+          .populate('primaryUserId')
+          .lean()
+          .exec()
+          .then((userRelationships: IUserRelationship[]) => {
+            return resolve(
+              userRelationships.map((relationship: IUserRelationship) =>
+                this.userMapper.IUserRelationshipToFollowingRelationshipResponseDomain(relationship),
+              ),
+            );
+          });
+        return;
+      }
+      UserRelationship.find({
+        secondaryUserId: requestingUserId,
+        primaryUserId: { $in: userIds },
+        pending: false,
+        following: true,
+      })
+        .populate('primaryUserId')
+        .lean()
+        .exec()
+        .then((userRelationships: IUserRelationship[]) => {
+          return resolve(
+            userRelationships.map((relationship: IUserRelationship) =>
+              this.userMapper.IUserRelationshipToFollowingRelationshipResponseDomain(relationship),
+            ),
+          );
+        })
+        .catch((err: MongooseError) => {
+          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Requesting User ID: ${requestingUserId}`, err.message));
+          return reject(err);
+        });
+    });
+  }
+
+  /**
    * Create new Verification Token in database
    * @param {string} code - the verification code
    * @param {string} userId - the user ID

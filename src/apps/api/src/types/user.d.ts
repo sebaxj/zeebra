@@ -200,13 +200,41 @@ namespace UserTypes {
    */
   interface PopulatedFollowerRelationshipResponseDomain
     extends Omit<UserRelationshipResponseDomain, 'secondaryUserId'> {
-    secondaryUser: { _id: string; profilePicture: string; username: string; firstName: string; lastName: string };
+    secondaryUserId: {
+      _id: string;
+      profilePicture: string;
+      username: string;
+      firstName: string;
+      lastName: string;
+      private: boolean;
+      verified: boolean;
+    };
   }
 
   /**
    * PopulatedFollowerRelationshipResponseDto interface
    */
   interface PopulatedFollowerRelationshipResponseDto extends PopulatedFollowerRelationshipResponseDomain {}
+
+  /**
+   * PopulatedFollowingRelationshipResponseDomain interface
+   */
+  interface PopulatedFollowingRelationshipResponseDomain extends Omit<UserRelationshipResponseDomain, 'primaryUserId'> {
+    primaryUserId: {
+      _id: string;
+      profilePicture: string;
+      username: string;
+      firstName: string;
+      lastName: string;
+      private: boolean;
+      verified: boolean;
+    };
+  }
+
+  /**
+   * PopulatedFollowerRelationshipResponseDto interface
+   */
+  interface PopulatedFollowingRelationshipResponseDto extends PopulatedFollowingRelationshipResponseDomain {}
 
   /**
    * UserPasswordResetRequestDto interface

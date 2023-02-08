@@ -124,3 +124,45 @@ export async function searchUsers(query: string): Promise<{ data: any; error: an
   });
   return response.data;
 }
+
+export async function getFollowers(userIds: string[] = []): Promise<{ data: any; error: any; meta: any }> {
+  CookieManager.clearAll();
+
+  // get JWT
+  const jwt: string | null = await AsyncStorage.getItem('jwt');
+  if (jwt === null) throw new Error('No JWT found');
+
+  // get CSRF Token
+  const csrfToken: { token: string; cookie: string } = await getCsrfToken();
+
+  // submit POST request
+  const response: AxiosResponse = await axios.post(
+    `${Config.API_BASE_URL}/user/followers`,
+    { userIds },
+    {
+      headers: { Cookie: `${jwt};${csrfToken.cookie}`, 'CSRF-Token': csrfToken.token },
+    },
+  );
+  return response.data;
+}
+
+export async function getFollowing(userIds: string[] = []): Promise<{ data: any; error: any; meta: any }> {
+  CookieManager.clearAll();
+
+  // get JWT
+  const jwt: string | null = await AsyncStorage.getItem('jwt');
+  if (jwt === null) throw new Error('No JWT found');
+
+  // get CSRF Token
+  const csrfToken: { token: string; cookie: string } = await getCsrfToken();
+
+  // submit POST request
+  const response: AxiosResponse = await axios.post(
+    `${Config.API_BASE_URL}/user/following`,
+    { userIds },
+    {
+      headers: { Cookie: `${jwt};${csrfToken.cookie}`, 'CSRF-Token': csrfToken.token },
+    },
+  );
+  return response.data;
+}

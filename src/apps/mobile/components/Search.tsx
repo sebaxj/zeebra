@@ -182,7 +182,7 @@ function Search(props: SearchProps): JSX.Element {
             />
             <View style={{ flex: 1, flexDirection: 'column' }}>
               <Text style={{ fontSize: 16 }}>{item.data.username}</Text>
-              <Text style={{ fontSize: 12, color: 'gray' }}>{`${item.data.firstName} ${item.data.lastName}`}</Text>
+              <Text style={{ fontSize: 12, color: '#808080' }}>{`${item.data.firstName} ${item.data.lastName}`}</Text>
             </View>
           </View>
         </TouchableOpacity>

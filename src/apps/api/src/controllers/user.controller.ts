@@ -469,19 +469,43 @@ export const acceptFollowUser = async (req: Request, res: Response) => {
 };
 
 //--------
-// GET '/followers'
+// POST '/followers'
 //--------
 export const searchFollowers = async (req: Request, res: Response) => {
   try {
     // get followers
     const userRelationshipDomains: UserTypes.PopulatedFollowerRelationshipResponseDomain[] =
-      await userService.searchFollowers(req.body.jwt.id, req.body.userIds);
+      await userService.searchFollowers(req.body.jwt.id, req.body.userIds as string[]);
 
     // return OK response
     return res.status(HttpStatus.OK).json(
       response(
         userRelationshipDomains.map((relationship: UserTypes.PopulatedFollowerRelationshipResponseDomain) =>
           userMapper.populatedFollowerRelationshipResponseDomainToDto(relationship),
+        ),
+        null,
+        null,
+      ),
+    );
+  } catch (err: unknown) {
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, `${err}`, null));
+  }
+};
+
+//--------
+// POST '/following'
+//--------
+export const searchFollowing = async (req: Request, res: Response) => {
+  try {
+    // get following
+    const userRelationshipDomains: UserTypes.PopulatedFollowingRelationshipResponseDomain[] =
+      await userService.searchFollowing(req.body.jwt.id, req.body.userIds as string[]);
+
+    // return OK response
+    return res.status(HttpStatus.OK).json(
+      response(
+        userRelationshipDomains.map((relationship: UserTypes.PopulatedFollowingRelationshipResponseDomain) =>
+          userMapper.populatedFollowingRelationshipResponseDomainToDto(relationship),
         ),
         null,
         null,
