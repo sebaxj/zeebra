@@ -4,19 +4,17 @@ import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { getFollowers, getFollowing, searchPosts } from '../api/zeebra.api';
 
-const POST_HEIGHT = 100;
+const POST_HEIGHT = 110;
 
 const styles = StyleSheet.create({
   container: {
-    display: 'flex',
-    flex: 1,
-    height: 200,
+    maxHeight: 250,
     backgroundColor: '#ffffff',
     borderTopRightRadius: 20,
     borderTopLeftRadius: 20,
     shadowColor: '#000000',
     shadowRadius: 5,
-    shadowOpacity: 0.25,
+    shadowOpacity: 0.3,
   },
   header: {
     flex: 1,
@@ -72,7 +70,7 @@ const styles = StyleSheet.create({
   },
   postSection: {
     marginHorizontal: 15,
-    height: 110,
+    alignSelf: 'center',
   },
 });
 
