@@ -166,3 +166,17 @@ export async function getFollowing(userIds: string[] = []): Promise<{ data: any;
   );
   return response.data;
 }
+
+export async function searchPosts(query: string): Promise<{ data: any; error: any; meta: any }> {
+  CookieManager.clearAll();
+
+  // get JWT
+  const jwt: string | null = await AsyncStorage.getItem('jwt');
+  if (jwt === null) throw new Error('No JWT found');
+
+  // submit GET request
+  const response: AxiosResponse = await axios.get(`${Config.API_BASE_URL}/p/search?${query}`, {
+    headers: { Cookie: jwt },
+  });
+  return response.data;
+}
