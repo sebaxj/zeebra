@@ -1,7 +1,7 @@
 import React from 'react';
-import {FlatList, SafeAreaView, StyleSheet, Text, View} from 'react-native';
+import { FlatList, SafeAreaView, StyleSheet, Text, View } from 'react-native';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
-import {useNavigation} from '@react-navigation/native';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 const styles = StyleSheet.create({
   container: {
@@ -32,18 +32,24 @@ const styles = StyleSheet.create({
   },
 });
 
-interface ProfileProps {
-  username: string;
-}
+type ProfileProps = NativeStackScreenProps<NavigationTypes.ProfileStackParamList, 'SearchProfile'>;
 
 function Profile(props: ProfileProps): JSX.Element {
-  const {username} = props;
-  const navigation = useNavigation();
+  const {
+    route: {
+      params: { data },
+    },
+    navigation,
+  } = props;
+  const [posts, setPosts] = React.useState<Post[]>([]);
+
+  React.useEffect(() => {});
 
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.text}>{username}</Text>
+        <Text style={styles.text}>{data.username}</Text>
+        <Text style={styles.text}>{`${data.firstName} ${data.lastName}`}</Text>
         <MaterialIcons name="menu" size={30} onPress={() => navigation.navigate('Settings')} />
       </View>
       <View style={styles.profileInfo}>
@@ -51,9 +57,9 @@ function Profile(props: ProfileProps): JSX.Element {
       </View>
       <View style={styles.postSection}>
         <FlatList
-          data={[{_id: '12345', data: 'test'}]}
-          renderItem={({item}) => <Text>{item.data}</Text>}
-          keyExtractor={item => item._id}
+          data={[{ _id: '12345', data: 'test' }]}
+          renderItem={({ item }) => <Text>{item.data}</Text>}
+          keyExtractor={(item) => item._id}
         />
       </View>
     </SafeAreaView>

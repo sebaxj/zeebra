@@ -35,7 +35,7 @@ function AppStack(): JSX.Element {
           tabBarIcon: ({ color, size }) => <FontAwesome5 name="user-circle" color={color} size={size} />,
         }}
       >
-        {() => <ProfileStack username="sebastian" />}
+        {() => <ProfileStack />}
       </Tab.Screen>
     </Tab.Navigator>
   );

@@ -1,0 +1,91 @@
+interface Feature {
+  type: string;
+  properties: {
+    place_id: number;
+    osm_id: number;
+    osm_type: string;
+    display_name: string;
+    place_rank: number;
+    category: string;
+    type: string;
+    importance: number;
+    icon: string;
+    address: {
+      amenity: string;
+      house_number: string;
+      road: string;
+      village: string;
+      county: string;
+      state: string;
+      'ISO3166-2-lvl4': string;
+      postcode: string;
+      country: string;
+      country_code: string;
+    };
+    namedetails: {
+      name: string;
+      'name:en': string;
+      alt_name: string;
+      old_name: string;
+    };
+  };
+  bbox: number[];
+  geometry: {
+    type: string;
+    coordinates: number[];
+  };
+}
+
+interface GeoJSONPoint {
+  type: 'Point';
+  coordinates: [number, number];
+}
+
+interface GeoJSONReturnData {
+  type: string;
+  licence: string;
+  features: Feature[];
+}
+
+interface User {
+  _id: string;
+  profilePicture: string;
+  username: string;
+  firstName: string;
+  lastName: string;
+  following: boolean;
+  verified: boolean;
+}
+
+interface Post {
+  _id: string;
+  mediaKey: string;
+  owner: string;
+  caption: string;
+  location: GeoJSONPoint;
+  tags: string[];
+  taggedUsers: string[];
+  privacy: string;
+}
+
+namespace NavigationTypes {
+  // eslint-disable-next-line @typescript-eslint/consistent-type-definitions
+  type LoginStackParamList = {
+    Login: undefined;
+    SmsCodeScreen: { tempToken: string };
+    ForgotPassword: undefined;
+  };
+
+  // eslint-disable-next-line @typescript-eslint/consistent-type-definitions
+  type MapStackParamList = {
+    Map: undefined;
+    Search: undefined;
+    Invite: undefined;
+  };
+
+  // eslint-disable-next-line @typescript-eslint/consistent-type-definitions
+  type ProfileStackParamList = {
+    SearchProfile: { data?: User };
+    Settings: { data: User };
+  };
+}

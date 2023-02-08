@@ -3,6 +3,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import Map from './Map';
 import Search from './Search';
 import Invite from './Invite';
+import Profile from './Profile';
 
 const MapStackNav = createNativeStackNavigator();
 
@@ -12,6 +13,7 @@ function MapStack(): JSX.Element {
       <MapStackNav.Screen name="Map" component={Map} options={{ headerShown: false }} />
       <MapStackNav.Screen name="Search" component={Search} options={{ headerShown: false }} />
       <MapStackNav.Screen name="Invite" component={Invite} />
+      <MapStackNav.Screen name="SearchProfile" component={Profile} options={{ headerShown: false }} />
     </MapStackNav.Navigator>
   );
 }

@@ -3,11 +3,19 @@
  */
 declare namespace PostTypes {
   /**
+   * GeoJSON Point interface
+   */
+  interface GeoJSONPoint {
+    type: 'Point';
+    coordinates: [number, number];
+  }
+
+  /**
    * Post Request DTO interface
    */
   interface PostRequestDto {
     owner?: string | undefined;
-    location?: string | undefined;
+    location?: GeoJSONPoint | undefined;
     tags?: string[] | undefined;
     taggedUsers?: string[] | undefined;
   }
@@ -26,7 +34,7 @@ declare namespace PostTypes {
   interface CreatePostRequestDto {
     mediaKey: string;
     owner: string;
-    location: string;
+    location: GeoJSONPoint;
     caption?: string;
     tags?: string[];
     taggedUsers?: string[];
@@ -157,7 +165,7 @@ declare namespace PostTypes {
     mediaKey: string;
     owner: string;
     caption: string;
-    location: string;
+    location: GeoJSONPoint;
     tags: string[];
     taggedUsers: string[];
     privacy: string;

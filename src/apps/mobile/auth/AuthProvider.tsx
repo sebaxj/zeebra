@@ -35,7 +35,6 @@ function AuthProvider({ children }: AuthProviderProps): JSX.Element {
             ?.trim()
             .slice(8);
           const expiresAt = new Date(expiresAtStr as string);
-          console.log(expiresAt < new Date());
           if (expiresAt < new Date()) {
             AsyncStorage.removeItem('jwt');
             setJwt(null);

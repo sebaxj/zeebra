@@ -5,17 +5,14 @@ import Settings from './Settings';
 
 const ProfileStackNav = createNativeStackNavigator();
 
-interface ProfileStackProps {
-  username: string;
-}
-
-function ProfileStack(props: ProfileStackProps): JSX.Element {
-  const { username } = props;
+function ProfileStack(): JSX.Element {
   return (
     <ProfileStackNav.Navigator>
-      <ProfileStackNav.Screen name="Profile" options={{ headerShown: false }}>
-        {() => <Profile username={username} />}
-      </ProfileStackNav.Screen>
+      <ProfileStackNav.Screen
+        name="Profile"
+        component={Profile}
+        options={{ headerShown: false }}
+      ></ProfileStackNav.Screen>
       <ProfileStackNav.Screen name="Settings">{() => <Settings />}</ProfileStackNav.Screen>
     </ProfileStackNav.Navigator>
   );

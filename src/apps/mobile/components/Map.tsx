@@ -18,7 +18,6 @@ import Config from 'react-native-config';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import CookieManager from '@react-native-cookies/cookies';
 import { login } from '../api/zeebra.api';
-import { MapStackParamList } from '../types/cameraStack.types';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 MapboxGL.setAccessToken(Config.MAPBOX_SECRET_KEY as string);
@@ -85,55 +84,7 @@ const styles = StyleSheet.create({
   },
 });
 
-interface Feature {
-  type: string;
-  properties: {
-    place_id: number;
-    osm_id: number;
-    osm_type: string;
-    display_name: string;
-    place_rank: number;
-    category: string;
-    type: string;
-    importance: number;
-    icon: string;
-    namedetails: {
-      name: string;
-      'name:en': string;
-      alt_name: string;
-      old_name: string;
-    };
-  };
-  bbox: number[];
-  geometry: {
-    type: string;
-    coordinates: number[];
-  };
-}
-
-interface FeatureGeocoding {
-  type: string;
-  properties: {
-    geocoding: {
-      type: string;
-      label: string;
-      name: string;
-      admin: any;
-    };
-  };
-  geometry: {
-    type: string;
-    coordinates: number[];
-  };
-}
-
-interface GeoJSONReturnData {
-  type: string;
-  licence: string;
-  features: Feature[];
-}
-
-type MapProps = NativeStackScreenProps<MapStackParamList, 'Map'>;
+type MapProps = NativeStackScreenProps<NavigationTypes.MapStackParamList, 'Map'>;
 
 export default class Map extends Component<
   MapProps,

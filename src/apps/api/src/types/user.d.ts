@@ -58,7 +58,7 @@ namespace UserTypes {
     userId: string;
     inviterName: string;
     inviteUsers: string[];
-    location: string;
+    location: GeoJSONPoint;
   }
 
   /**

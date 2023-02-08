@@ -36,7 +36,7 @@ export const createPost = async (req: Request | any, res: Response) => {
       postMapper.createPostRequestDtoToDomain({
         mediaKey: req.file.location,
         owner: req.jwt.id,
-        location: req.body.location,
+        location: { type: 'Point', coordinates: [req.body.location[0], req.body.location[1]] },
         caption: req.body.caption,
         tags: req.body.tags,
         taggedUsers: req.body.taggedUsers,
@@ -129,7 +129,8 @@ export const searchPosts = async (req: Request, res: Response) => {
         owner: req.query.user !== undefined ? (req.query.user as string) : undefined,
         tags: req.query.filter !== undefined ? (req.query.filter as string).split(' ') : undefined,
         taggedUsers: req.query.taggedUsers !== undefined ? (req.query.taggedUsers as string).split(' ') : undefined,
-        location: req.query.location !== undefined ? (req.query.location as string).toUpperCase() : undefined,
+        location:
+          req.query.location !== undefined ? (req.query.location as unknown as PostTypes.GeoJSONPoint) : undefined,
       }),
       req.body.jwt.id,
     );
@@ -162,7 +163,8 @@ export const getLikedPosts = async (req: Request, res: Response) => {
       postMapper.postRequestDtoToDomain({
         tags: req.query.filter !== undefined ? (req.query.filter as string).split(' ') : undefined,
         taggedUsers: req.query.taggedUsers !== undefined ? (req.query.taggedUsers as string).split(' ') : undefined,
-        location: req.query.location !== undefined ? (req.query.location as string).toUpperCase() : undefined,
+        location:
+          req.query.location !== undefined ? (req.query.location as unknown as PostTypes.GeoJSONPoint) : undefined,
       }),
       req.body.jwt.id,
     );
@@ -192,7 +194,8 @@ export const getSavedPosts = async (req: Request, res: Response) => {
       postMapper.postRequestDtoToDomain({
         tags: req.query.filter !== undefined ? (req.query.filter as string).split(' ') : undefined,
         taggedUsers: req.query.taggedUsers !== undefined ? (req.query.taggedUsers as string).split(' ') : undefined,
-        location: req.query.location !== undefined ? (req.query.location as string).toUpperCase() : undefined,
+        location:
+          req.query.location !== undefined ? (req.query.location as unknown as PostTypes.GeoJSONPoint) : undefined,
       }),
       req.body.jwt.id,
     );

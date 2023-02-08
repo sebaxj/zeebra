@@ -12,7 +12,6 @@ import {
 } from 'react-native';
 import { submitVerificationCode } from '../api/zeebra.api';
 import { useAuth } from '../auth/AuthProvider';
-import { LoginStackParamList } from '../types/cameraStack.types';
 
 const CODE_LENGTH = 6;
 
@@ -56,7 +55,7 @@ const styles = StyleSheet.create({
   },
 });
 
-type SmsCodeScreenProps = NativeStackScreenProps<LoginStackParamList, 'SmsCodeScreen'>;
+type SmsCodeScreenProps = NativeStackScreenProps<NavigationTypes.LoginStackParamList, 'SmsCodeScreen'>;
 
 function SmsCodeScreen(props: SmsCodeScreenProps): JSX.Element {
   const [code, setCode] = React.useState<string>('');

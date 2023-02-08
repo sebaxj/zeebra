@@ -3,9 +3,8 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import Login from './Login';
 import SmsCodeScreen from './SmsCodeScreen';
 import ForgotPassword from './ForgotPassword';
-import { LoginStackParamList } from '../types/cameraStack.types';
 
-const LoginStackNav = createNativeStackNavigator<LoginStackParamList>();
+const LoginStackNav = createNativeStackNavigator<NavigationTypes.LoginStackParamList>();
 
 interface LoginStackProps {}
 
