@@ -2,7 +2,16 @@ import CookieManager from '@react-native-cookies/cookies';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import axios, { AxiosError, AxiosResponse } from 'axios';
 import React from 'react';
-import { View, Text, SafeAreaView, StyleSheet, TouchableOpacity, TextInput, FlatList, Image } from 'react-native';
+import {
+  View,
+  Text,
+  SafeAreaView,
+  StyleSheet,
+  TouchableOpacity,
+  TextInput,
+  FlatList,
+  Image,
+} from 'react-native';
 import FontAwesome5 from 'react-native-vector-icons/FontAwesome5';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { searchUsers } from '../api/zeebra.api';
@@ -163,7 +172,12 @@ function Search(props: SearchProps): JSX.Element {
           }}
         >
           <View style={styles.listItem}>
-            <FontAwesome5 style={{ marginHorizontal: 6 }} name="search-location" color="gray" size={30} />
+            <FontAwesome5
+              style={{ marginHorizontal: 6 }}
+              name="search-location"
+              color="gray"
+              size={30}
+            />
             <Text>{`Search posts for '${item.data}'...`}</Text>
           </View>
         </TouchableOpacity>
@@ -173,7 +187,7 @@ function Search(props: SearchProps): JSX.Element {
       return (
         <TouchableOpacity
           style={styles.listItemContainer}
-          onPress={() => navigation.navigate('SearchProfile', { data: item.data as User })}
+          onPress={() => navigation.navigate('Map', { data: item.data as User, showProfile: true })}
         >
           <View style={styles.listItem}>
             <Image
@@ -182,7 +196,9 @@ function Search(props: SearchProps): JSX.Element {
             />
             <View style={{ flex: 1, flexDirection: 'column' }}>
               <Text style={{ fontSize: 16 }}>{item.data.username}</Text>
-              <Text style={{ fontSize: 12, color: '#808080' }}>{`${item.data.firstName} ${item.data.lastName}`}</Text>
+              <Text
+                style={{ fontSize: 12, color: '#808080' }}
+              >{`${item.data.firstName} ${item.data.lastName}`}</Text>
             </View>
           </View>
         </TouchableOpacity>
@@ -246,7 +262,11 @@ function Search(props: SearchProps): JSX.Element {
         </TouchableOpacity>
       </View>
       <View style={styles.searchContent}>
-        <FlatList data={searchResponse} renderItem={({ item }) => renderItem(item)} keyExtractor={(item) => item.id} />
+        <FlatList
+          data={searchResponse}
+          renderItem={({ item }) => renderItem(item)}
+          keyExtractor={(item) => item.id}
+        />
       </View>
     </SafeAreaView>
   );

@@ -1,17 +1,26 @@
 import React from 'react';
-import { FlatList, Image, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
+import {
+  FlatList,
+  Image,
+  SafeAreaView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { getFollowers, getFollowing, searchPosts } from '../api/zeebra.api';
+import { useAuth } from '../auth/AuthProvider';
+import { scaleFont, moderateScale, verticalScale, horizontalScale } from '../util/Metrics';
+import { useNavigation } from '@react-navigation/native';
 
-const POST_HEIGHT = 110;
+const POST_HEIGHT = horizontalScale(110);
 
 const styles = StyleSheet.create({
   container: {
-    maxHeight: 250,
     backgroundColor: '#ffffff',
-    borderTopRightRadius: 20,
-    borderTopLeftRadius: 20,
+    borderTopRightRadius: moderateScale(20),
+    borderTopLeftRadius: moderateScale(20),
     shadowColor: '#000000',
     shadowRadius: 5,
     shadowOpacity: 0.3,
@@ -20,7 +29,8 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    margin: 15,
+    marginVertical: verticalScale(15),
+    marginHorizontal: horizontalScale(15),
   },
   headerContent: {
     flex: 1,
@@ -28,64 +38,68 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   profilePicture: {
-    width: 60,
-    height: 60,
-    borderRadius: 25,
-    marginRight: 15,
+    width: horizontalScale(60),
+    height: verticalScale(60),
+    borderRadius: moderateScale(25),
+    marginRight: horizontalScale(15),
   },
   profileInfo: {},
   usernameText: {
-    fontSize: 20,
+    fontSize: scaleFont(20),
     fontWeight: 'bold',
   },
   nameText: {
-    fontSize: 16,
+    fontSize: scaleFont(16),
     color: '#808080',
   },
   followButton: {
     backgroundColor: '#1e90ff',
-    width: 100,
-    borderRadius: 6,
-    padding: 5,
+    maxWidth: horizontalScale(120),
+    borderRadius: moderateScale(6),
+    paddingHorizontal: horizontalScale(5),
+    paddingVertical: verticalScale(5),
     alignItems: 'center',
     justifyContent: 'center',
-    marginVertical: 5,
+    marginVertical: verticalScale(5),
   },
   followButtonText: {
     color: '#ffffff',
   },
   followInfo: {
-    marginLeft: 10,
+    marginLeft: horizontalScale(10),
     flex: 1,
     flexDirection: 'row',
     justifyContent: 'space-between',
   },
   followComponent: {
     alignItems: 'center',
-    margin: 5,
+    marginHorizontal: horizontalScale(5),
+    marginVertical: verticalScale(5),
   },
   followComponentText: {
-    fontSize: 14,
+    fontSize: scaleFont(14),
     color: '#808080',
   },
   postSection: {
-    marginHorizontal: 15,
+    marginHorizontal: horizontalScale(15),
     alignSelf: 'center',
+    height: verticalScale(120),
   },
 });
 
 // type ProfileProps = NativeStackScreenProps<NavigationTypes.ProfileStackParamList, 'SearchProfile'>;
 interface ProfileProps {
   user: User;
-  onCancel: () => void;
 }
 
 function Profile(props: ProfileProps): JSX.Element {
-  const { user, onCancel } = props;
+  const { user } = props;
   const [posts, setPosts] = React.useState<Post[]>([]);
   const [followers, setFollowers] = React.useState<User[]>([]);
   const [following, setFollowing] = React.useState<User[]>([]);
   const [refreshing, setRefreshing] = React.useState<boolean>(false);
+  const { decodeJWT } = useAuth();
+  const navigation = useNavigation();
 
   React.useEffect(() => {
     // get posts for user with _id
@@ -98,7 +112,7 @@ function Profile(props: ProfileProps): JSX.Element {
       });
 
     // get number of followers for user with _id
-    getFollowers()
+    getFollowers(user._id)
       .then((res: { data: PopulatedFollowerUserRelationship[]; error: any; meta: any }) => {
         const followerUsers: User[] = res.data.map(
           (relationship: PopulatedFollowerUserRelationship) => relationship.primaryUserId,
@@ -110,7 +124,7 @@ function Profile(props: ProfileProps): JSX.Element {
       });
 
     // get number of following for user with _id
-    getFollowing()
+    getFollowing(user._id)
       .then((res: { data: PopulatedFollowingUserRelationship[]; error: any; meta: any }) => {
         const followerUsers: User[] = res.data.map(
           (relationship: PopulatedFollowingUserRelationship) => relationship.secondaryUserId,
@@ -131,27 +145,27 @@ function Profile(props: ProfileProps): JSX.Element {
     );
   }, []);
 
+  const renderFollowButton = (): JSX.Element => {
+    const { id } = decodeJWT();
+    return id === user._id ? (
+      <TouchableOpacity
+        style={{ ...styles.followButton, backgroundColor: '#EC555E' }}
+        onPress={() => console.log('go to settings page')}
+      >
+        <Text style={styles.followButtonText}>Update Profile</Text>
+      </TouchableOpacity>
+    ) : (
+      <TouchableOpacity style={styles.followButton} onPress={() => console.log('toggle follow')}>
+        <Text style={styles.followButtonText}>Follow</Text>
+      </TouchableOpacity>
+    );
+  };
+
   return (
-    /*
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.text}>{data.username}</Text>
-        <Text style={styles.text}>{`${data.firstName} ${data.lastName}`}</Text>
-        <MaterialIcons name="menu" size={30} onPress={() => navigation.navigate('Settings')} />
-      </View>
-      <View style={styles.profileInfo}>
-        <Text style={styles.text}>Profile Information</Text>
-      </View>
-      <View style={styles.postSection}>
-        <FlatList
-          data={[{ _id: '12345', data: 'test' }]}
-          renderItem={({ item }) => <Text>{item.data}</Text>}
-          keyExtractor={(item) => item._id}
-        />
-      </View>
-    </SafeAreaView>
-      */
-    <SafeAreaView style={styles.container}>
+      <TouchableOpacity onPress={() => navigation.navigate('Map')}>
+        <Text>Cancel</Text>
+      </TouchableOpacity>
       <View style={styles.header}>
         <Image
           source={{ uri: `https://cdn.zeebra.app/profile-pictures/${user.profilePicture}-250` }}
@@ -161,9 +175,7 @@ function Profile(props: ProfileProps): JSX.Element {
           <View style={styles.profileInfo}>
             <Text style={styles.usernameText}>{user.username}</Text>
             <Text style={styles.nameText}>{`${user.firstName} ${user.lastName}`}</Text>
-            <TouchableOpacity style={styles.followButton} onPress={() => console.log('toggle follow')}>
-              <Text style={styles.followButtonText}>Follow</Text>
-            </TouchableOpacity>
+            {renderFollowButton()}
           </View>
           <View style={styles.followInfo}>
             <View style={styles.followComponent}>

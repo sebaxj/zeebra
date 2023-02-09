@@ -74,27 +74,39 @@ router.post('/:username/follow/:followUser', [userSelfAuthenticator], userContro
 //--------
 // POST /:username/followers'
 //--------
-router.post('/followers', [userAuthenticator], userController.searchFollowers);
+router.post('/:id/followers', [userAuthenticator], userController.searchFollowers);
 
 //--------
 // POST /:username/followers'
 //--------
-router.post('/following', [userAuthenticator], userController.searchFollowing);
+router.post('/:id/following', [userAuthenticator], userController.searchFollowing);
 
 //--------
 // POST '/:username/follow/accept/:acceptUser'
 //--------
-router.post('/:username/follow/accept/:acceptUser', [userSelfAuthenticator], userController.acceptFollowUser);
+router.post(
+  '/:username/follow/accept/:acceptUser',
+  [userSelfAuthenticator],
+  userController.acceptFollowUser,
+);
 
 //--------
 // POST '/:username/follow/reject/:rejectUser'
 //--------
-router.post('/:username/follow/reject/:rejectUser', [userSelfAuthenticator], userController.rejectFollowUser);
+router.post(
+  '/:username/follow/reject/:rejectUser',
+  [userSelfAuthenticator],
+  userController.rejectFollowUser,
+);
 
 //--------
 // POST '/:username/unfollow/:unfollowUser'
 //--------
-router.post('/:username/unfollow/:unfollowUser', [userSelfAuthenticator], userController.unfollowUser);
+router.post(
+  '/:username/unfollow/:unfollowUser',
+  [userSelfAuthenticator],
+  userController.unfollowUser,
+);
 
 //--------
 // POST '/block/:username/:blockUser'

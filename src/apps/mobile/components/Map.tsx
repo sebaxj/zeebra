@@ -8,16 +8,6 @@ import Profile from './Profile';
 
 MapboxGL.setAccessToken(Config.MAPBOX_SECRET_KEY as string);
 
-const user: User = {
-  _id: '63e053919952420d0bfb7571',
-  profilePicture: 'default',
-  username: 'sebastian',
-  firstName: 'Sebastian',
-  lastName: 'James',
-  private: false,
-  verified: false,
-};
-
 const styles = StyleSheet.create({
   page: {
     flex: 1,
@@ -57,7 +47,10 @@ const styles = StyleSheet.create({
 
 type MapProps = NativeStackScreenProps<NavigationTypes.MapStackParamList, 'Map'>;
 
-export default class Map extends Component<MapProps, { latitude: number | null; longitude: number | null }> {
+export default class Map extends Component<
+  MapProps,
+  { latitude: number | null; longitude: number | null; showProfile: boolean }
+> {
   constructor(props: MapProps) {
     super(props);
     this.state = {
@@ -73,7 +66,10 @@ export default class Map extends Component<MapProps, { latitude: number | null; 
   render() {
     // destructuring state assignment
     const { latitude, longitude } = this.state;
-    const { navigation } = this.props;
+    const {
+      route: { params },
+      navigation,
+    } = this.props;
 
     /*
     const renderAnnotations = (): JSX.Element => {
@@ -104,12 +100,27 @@ export default class Map extends Component<MapProps, { latitude: number | null; 
       return [-122.419418, 37.774929];
     };
 
+    const renderProfile = (): JSX.Element => {
+      return params ? (
+        <View style={styles.footer}>
+          <Profile user={params.data as User} />
+        </View>
+      ) : (
+        <View />
+      );
+    };
+
     return (
       <View style={styles.page}>
         <View style={styles.container}>
           <View style={styles.header}>
             <View style={styles.searchIcon}>
-              <FontAwesome name="search" size={30} color="black" onPress={() => navigation.navigate('Search')} />
+              <FontAwesome
+                name="search"
+                size={30}
+                color="black"
+                onPress={() => navigation.navigate('Search')}
+              />
             </View>
           </View>
           <MapboxGL.MapView
@@ -120,14 +131,19 @@ export default class Map extends Component<MapProps, { latitude: number | null; 
           >
             <MapboxGL.UserLocation
               onUpdate={(location: MapboxGL.Location) => {
-                this.setState({ latitude: location.coords.latitude, longitude: location.coords.longitude });
+                this.setState({
+                  latitude: location.coords.latitude,
+                  longitude: location.coords.longitude,
+                });
               }}
             />
-            <MapboxGL.Camera zoomLevel={12} animationMode="easeTo" centerCoordinate={getCenterCoordinates()} />
+            <MapboxGL.Camera
+              zoomLevel={12}
+              animationMode="easeTo"
+              centerCoordinate={getCenterCoordinates()}
+            />
           </MapboxGL.MapView>
-          <View style={styles.footer}>
-            <Profile user={user} onCancel={() => console.log('cancel')} />
-          </View>
+          {renderProfile()}
         </View>
       </View>
     );

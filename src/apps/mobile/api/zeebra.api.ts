@@ -22,7 +22,11 @@ export async function login(username: string, password: string): Promise<void> {
       'http://localhost:8080/user/login',
       { username, password },
       {
-        headers: { 'Content-Type': 'application/json', Cookie: csrfToken.cookie, 'CSRF-Token': csrfToken.token },
+        headers: {
+          'Content-Type': 'application/json',
+          Cookie: csrfToken.cookie,
+          'CSRF-Token': csrfToken.token,
+        },
       },
     );
 
@@ -79,7 +83,11 @@ export async function signup(payload: {
   CookieManager.clearAll();
   const csrfToken: { token: string; cookie: string } = await getCsrfToken();
   const response: AxiosResponse = await axios.post('http://localhost:8080/user/register', payload, {
-    headers: { 'Content-Type': 'application/json', Cookie: csrfToken.cookie, 'CSRF-Token': csrfToken.token },
+    headers: {
+      'Content-Type': 'application/json',
+      Cookie: csrfToken.cookie,
+      'CSRF-Token': csrfToken.token,
+    },
   });
 
   // return JWT as the temporary token
@@ -125,7 +133,10 @@ export async function searchUsers(query: string): Promise<{ data: any; error: an
   return response.data;
 }
 
-export async function getFollowers(userIds: string[] = []): Promise<{ data: any; error: any; meta: any }> {
+export async function getFollowers(
+  id: string,
+  userIds: string[] = [],
+): Promise<{ data: any; error: any; meta: any }> {
   CookieManager.clearAll();
 
   // get JWT
@@ -137,7 +148,7 @@ export async function getFollowers(userIds: string[] = []): Promise<{ data: any;
 
   // submit POST request
   const response: AxiosResponse = await axios.post(
-    `${Config.API_BASE_URL}/user/followers`,
+    `${Config.API_BASE_URL}/user/${id}/followers`,
     { userIds },
     {
       headers: { Cookie: `${jwt};${csrfToken.cookie}`, 'CSRF-Token': csrfToken.token },
@@ -146,7 +157,10 @@ export async function getFollowers(userIds: string[] = []): Promise<{ data: any;
   return response.data;
 }
 
-export async function getFollowing(userIds: string[] = []): Promise<{ data: any; error: any; meta: any }> {
+export async function getFollowing(
+  id: string,
+  userIds: string[] = [],
+): Promise<{ data: any; error: any; meta: any }> {
   CookieManager.clearAll();
 
   // get JWT
@@ -158,7 +172,7 @@ export async function getFollowing(userIds: string[] = []): Promise<{ data: any;
 
   // submit POST request
   const response: AxiosResponse = await axios.post(
-    `${Config.API_BASE_URL}/user/following`,
+    `${Config.API_BASE_URL}/user/${id}/following`,
     { userIds },
     {
       headers: { Cookie: `${jwt};${csrfToken.cookie}`, 'CSRF-Token': csrfToken.token },

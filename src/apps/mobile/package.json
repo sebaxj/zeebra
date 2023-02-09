@@ -19,6 +19,7 @@
     "@react-navigation/native-stack": "^6.9.8",
     "@rnmapbox/maps": "github:rnmapbox/maps#main",
     "axios": "^1.2.3",
+    "jwt-decode": "^3.1.2",
     "react": "18.2.0",
     "react-native": "0.71.0",
     "react-native-camera": "^4.2.1",

@@ -13,7 +13,11 @@ function MapStack(): JSX.Element {
       <MapStackNav.Screen name="Map" component={Map} options={{ headerShown: false }} />
       <MapStackNav.Screen name="Search" component={Search} options={{ headerShown: false }} />
       <MapStackNav.Screen name="Invite" component={Invite} />
-      <MapStackNav.Screen name="SearchProfile" component={Profile} options={{ headerShown: false }} />
+      <MapStackNav.Screen
+        name="SearchProfile"
+        component={Profile}
+        options={{ headerShown: false }}
+      />
     </MapStackNav.Navigator>
   );
 }
