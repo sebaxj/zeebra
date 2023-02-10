@@ -1,5 +1,7 @@
 import React from 'react';
 import {
+  Animated,
+  Dimensions,
   FlatList,
   Image,
   SafeAreaView,
@@ -8,11 +10,11 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { Directions, Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { useNavigation } from '@react-navigation/native';
 import { getFollowers, getFollowing, searchPosts } from '../api/zeebra.api';
 import { useAuth } from '../auth/AuthProvider';
 import { scaleFont, moderateScale, verticalScale, horizontalScale } from '../util/Metrics';
-import { useNavigation } from '@react-navigation/native';
 
 const POST_HEIGHT = horizontalScale(110);
 
@@ -26,7 +28,6 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.3,
   },
   header: {
-    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     marginVertical: verticalScale(15),
@@ -81,9 +82,9 @@ const styles = StyleSheet.create({
     color: '#808080',
   },
   postSection: {
+    marginTop: verticalScale(10),
     marginHorizontal: horizontalScale(15),
     alignSelf: 'center',
-    height: verticalScale(120),
   },
 });
 
@@ -98,6 +99,8 @@ function Profile(props: ProfileProps): JSX.Element {
   const [followers, setFollowers] = React.useState<User[]>([]);
   const [following, setFollowing] = React.useState<User[]>([]);
   const [refreshing, setRefreshing] = React.useState<boolean>(false);
+  const [cardHeight, setCardHeight] = React.useState(new Animated.Value(verticalScale(250)));
+  const [fullHeight, setFullHeight] = React.useState<boolean>(false);
   const { decodeJWT } = useAuth();
   const navigation = useNavigation();
 
@@ -140,7 +143,12 @@ function Profile(props: ProfileProps): JSX.Element {
     return (
       <Image
         source={{ uri: `https://cdn.zeebra.app/posts/${item.mediaKey}-250` }}
-        style={{ width: POST_HEIGHT, height: POST_HEIGHT }}
+        style={{
+          width: POST_HEIGHT,
+          height: POST_HEIGHT,
+          marginHorizontal: horizontalScale(1),
+          marginBottom: verticalScale(2),
+        }}
       />
     );
   }, []);
@@ -161,60 +169,81 @@ function Profile(props: ProfileProps): JSX.Element {
     );
   };
 
+  const flingUp = Gesture.Fling()
+    .direction(Directions.UP)
+    .onStart(() => {
+      Animated.spring(cardHeight, {
+        toValue: new Animated.Value(Dimensions.get('window').height),
+        useNativeDriver: false,
+      }).start(() => setFullHeight(true));
+    });
+  const flingDown = Gesture.Fling()
+    .direction(Directions.DOWN)
+    .onStart(() => {
+      Animated.spring(cardHeight, {
+        toValue: fullHeight ? new Animated.Value(250) : new Animated.Value(20),
+        useNativeDriver: false,
+      }).start(() => (fullHeight ? setFullHeight(false) : navigation.navigate('Map')));
+    });
+  const composedGestures = Gesture.Race(flingUp, flingDown);
+
   return (
-    <SafeAreaView style={styles.container}>
-      <TouchableOpacity onPress={() => navigation.navigate('Map')}>
-        <Text>Cancel</Text>
-      </TouchableOpacity>
-      <View style={styles.header}>
-        <Image
-          source={{ uri: `https://cdn.zeebra.app/profile-pictures/${user.profilePicture}-250` }}
-          style={styles.profilePicture}
-        />
-        <View style={styles.headerContent}>
-          <View style={styles.profileInfo}>
-            <Text style={styles.usernameText}>{user.username}</Text>
-            <Text style={styles.nameText}>{`${user.firstName} ${user.lastName}`}</Text>
-            {renderFollowButton()}
-          </View>
-          <View style={styles.followInfo}>
-            <View style={styles.followComponent}>
-              <Text style={styles.followComponentText}>Followers</Text>
-              <Text style={styles.followComponentText}>{followers.length}</Text>
+    <GestureDetector gesture={composedGestures}>
+      <SafeAreaView
+        style={{ ...styles.container, maxHeight: fullHeight ? verticalScale(700) : 'auto' }}
+      >
+        <Animated.View style={{ height: fullHeight ? cardHeight : 'auto' }}>
+          <View style={styles.header}>
+            <Image
+              source={{ uri: `https://cdn.zeebra.app/profile-pictures/${user.profilePicture}-250` }}
+              style={styles.profilePicture}
+            />
+            <View style={styles.headerContent}>
+              <View style={styles.profileInfo}>
+                <Text style={styles.usernameText}>{user.username}</Text>
+                <Text style={styles.nameText}>{`${user.firstName} ${user.lastName}`}</Text>
+                {renderFollowButton()}
+              </View>
+              <View style={styles.followInfo}>
+                <View style={styles.followComponent}>
+                  <Text style={styles.followComponentText}>Followers</Text>
+                  <Text style={styles.followComponentText}>{followers.length}</Text>
+                </View>
+                <View style={styles.followComponent}>
+                  <Text style={styles.followComponentText}>Following</Text>
+                  <Text style={styles.followComponentText}>{following.length}</Text>
+                </View>
+              </View>
             </View>
-            <View style={styles.followComponent}>
-              <Text style={styles.followComponentText}>Following</Text>
-              <Text style={styles.followComponentText}>{following.length}</Text>
-            </View>
           </View>
-        </View>
-      </View>
-      <FlatList
-        style={styles.postSection}
-        data={posts}
-        renderItem={({ item }) => renderPost(item)}
-        keyExtractor={(item) => item._id}
-        horizontal={false}
-        numColumns={3}
-        getItemLayout={(data, index) => {
-          return { length: POST_HEIGHT, offset: POST_HEIGHT * index, index };
-        }}
-        refreshing={refreshing}
-        onRefresh={() => {
-          setRefreshing(true);
-          searchPosts(`user=${user._id}`)
-            .then((res: { data: Post[]; error: any; meta: any }) => {
-              setPosts(res.data);
-            })
-            .catch((err: unknown) => {
-              console.log(err);
-            })
-            .finally(() => {
-              setRefreshing(false);
-            });
-        }}
-      />
-    </SafeAreaView>
+          <FlatList
+            style={styles.postSection}
+            data={posts}
+            renderItem={({ item }) => renderPost(item)}
+            keyExtractor={(item) => item._id}
+            horizontal={false}
+            numColumns={3}
+            getItemLayout={(data, index) => {
+              return { length: POST_HEIGHT, offset: POST_HEIGHT * index, index };
+            }}
+            refreshing={refreshing}
+            onRefresh={() => {
+              setRefreshing(true);
+              searchPosts(`user=${user._id}`)
+                .then((res: { data: Post[]; error: any; meta: any }) => {
+                  setPosts(res.data);
+                })
+                .catch((err: unknown) => {
+                  console.log(err);
+                })
+                .finally(() => {
+                  setRefreshing(false);
+                });
+            }}
+          />
+        </Animated.View>
+      </SafeAreaView>
+    </GestureDetector>
   );
 }
 
