@@ -104,6 +104,28 @@ function Profile(props: ProfileProps): JSX.Element {
   const { decodeJWT } = useAuth();
   const navigation = useNavigation();
 
+  ////
+  const [activated, setActivated] = React.useState(false);
+  const [upperAnimation, setUpperAnimation] = React.useState(new Animated.Value(0));
+  const [lowerAnimation, setLowerAnimation] = React.useState(new Animated.Value(0));
+  const animatedStyles = {
+    lower: {
+      transform: [
+        {
+          translateY: lowerAnimation,
+        },
+      ],
+    },
+    upper: {
+      transform: [
+        {
+          translateY: upperAnimation,
+        },
+      ],
+    },
+  };
+  //////
+
   React.useEffect(() => {
     // get posts for user with _id
     searchPosts(`user=${user._id}`)
@@ -172,10 +194,21 @@ function Profile(props: ProfileProps): JSX.Element {
   const flingUp = Gesture.Fling()
     .direction(Directions.UP)
     .onStart(() => {
-      Animated.spring(cardHeight, {
-        toValue: new Animated.Value(Dimensions.get('window').height),
-        useNativeDriver: false,
-      }).start(() => setFullHeight(true));
+      setActivated(!activated);
+      // Animated.timing(upperAnimation, {
+      //   toValue: activated ? 0 : 250,
+      //   duration: 300,
+      //   useNativeDriver: true,
+      // }).start();
+      Animated.timing(lowerAnimation, {
+        toValue: activated ? 0 : -250,
+        duration: 300,
+        useNativeDriver: true,
+      }).start();
+      //   Animated.spring(cardHeight, {
+      //     toValue: new Animated.Value(Dimensions.get('window').height),
+      //     useNativeDriver: false,
+      //   }).start(() => setFullHeight(true));
     });
   const flingDown = Gesture.Fling()
     .direction(Directions.DOWN)
@@ -192,7 +225,7 @@ function Profile(props: ProfileProps): JSX.Element {
       <SafeAreaView
         style={{ ...styles.container, maxHeight: fullHeight ? verticalScale(700) : 'auto' }}
       >
-        <Animated.View style={{ height: fullHeight ? cardHeight : 'auto' }}>
+        <Animated.View style={[{ height: fullHeight ? cardHeight : 'auto' }, animatedStyles.lower]}>
           <View style={styles.header}>
             <Image
               source={{ uri: `https://cdn.zeebra.app/profile-pictures/${user.profilePicture}-250` }}
