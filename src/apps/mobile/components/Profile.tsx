@@ -99,32 +99,12 @@ function Profile(props: ProfileProps): JSX.Element {
   const [followers, setFollowers] = React.useState<User[]>([]);
   const [following, setFollowing] = React.useState<User[]>([]);
   const [refreshing, setRefreshing] = React.useState<boolean>(false);
-  const [cardHeight, setCardHeight] = React.useState(new Animated.Value(verticalScale(250)));
   const [fullHeight, setFullHeight] = React.useState<boolean>(false);
+  const [cardHeight, setCardHeight] = React.useState<Animated.Value>(
+    new Animated.Value(verticalScale(280)),
+  );
   const { decodeJWT } = useAuth();
   const navigation = useNavigation();
-
-  ////
-  const [activated, setActivated] = React.useState(false);
-  const [upperAnimation, setUpperAnimation] = React.useState(new Animated.Value(0));
-  const [lowerAnimation, setLowerAnimation] = React.useState(new Animated.Value(0));
-  const animatedStyles = {
-    lower: {
-      transform: [
-        {
-          translateY: lowerAnimation,
-        },
-      ],
-    },
-    upper: {
-      transform: [
-        {
-          translateY: upperAnimation,
-        },
-      ],
-    },
-  };
-  //////
 
   React.useEffect(() => {
     // get posts for user with _id
@@ -194,27 +174,16 @@ function Profile(props: ProfileProps): JSX.Element {
   const flingUp = Gesture.Fling()
     .direction(Directions.UP)
     .onStart(() => {
-      setActivated(!activated);
-      // Animated.timing(upperAnimation, {
-      //   toValue: activated ? 0 : 250,
-      //   duration: 300,
-      //   useNativeDriver: true,
-      // }).start();
-      Animated.timing(lowerAnimation, {
-        toValue: activated ? 0 : -250,
-        duration: 300,
-        useNativeDriver: true,
-      }).start();
-      //   Animated.spring(cardHeight, {
-      //     toValue: new Animated.Value(Dimensions.get('window').height),
-      //     useNativeDriver: false,
-      //   }).start(() => setFullHeight(true));
+      Animated.spring(cardHeight, {
+        toValue: new Animated.Value(700),
+        useNativeDriver: false,
+      }).start(() => setFullHeight(true));
     });
   const flingDown = Gesture.Fling()
     .direction(Directions.DOWN)
     .onStart(() => {
       Animated.spring(cardHeight, {
-        toValue: fullHeight ? new Animated.Value(250) : new Animated.Value(20),
+        toValue: fullHeight ? new Animated.Value(verticalScale(280)) : new Animated.Value(0),
         useNativeDriver: false,
       }).start(() => (fullHeight ? setFullHeight(false) : navigation.navigate('Map')));
     });
@@ -222,10 +191,8 @@ function Profile(props: ProfileProps): JSX.Element {
 
   return (
     <GestureDetector gesture={composedGestures}>
-      <SafeAreaView
-        style={{ ...styles.container, maxHeight: fullHeight ? verticalScale(700) : 'auto' }}
-      >
-        <Animated.View style={[{ height: fullHeight ? cardHeight : 'auto' }, animatedStyles.lower]}>
+      <SafeAreaView style={styles.container}>
+        <Animated.View style={{ height: cardHeight }}>
           <View style={styles.header}>
             <Image
               source={{ uri: `https://cdn.zeebra.app/profile-pictures/${user.profilePicture}-250` }}
