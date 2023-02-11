@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { Directions, Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useNavigation } from '@react-navigation/native';
+import Entypo from 'react-native-vector-icons/Entypo';
 import { getFollowers, getFollowing, searchPosts } from '../api/zeebra.api';
 import { useAuth } from '../auth/AuthProvider';
 import { scaleFont, moderateScale, verticalScale, horizontalScale } from '../util/Metrics';
@@ -55,10 +56,11 @@ const styles = StyleSheet.create({
   },
   followButton: {
     backgroundColor: '#1e90ff',
-    maxWidth: horizontalScale(120),
+    width: horizontalScale(120),
     borderRadius: moderateScale(6),
     paddingHorizontal: horizontalScale(5),
     paddingVertical: verticalScale(5),
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     marginVertical: verticalScale(5),
@@ -89,14 +91,16 @@ const styles = StyleSheet.create({
 });
 
 interface ProfileProps {
-  user: User;
+  user?: User;
+  postViews?: Post[];
 }
 
 function Profile(props: ProfileProps): JSX.Element {
-  const { user } = props;
+  const { user, postViews } = props;
   const [posts, setPosts] = React.useState<Post[]>([]);
   const [followers, setFollowers] = React.useState<User[]>([]);
   const [following, setFollowing] = React.useState<User[]>([]);
+  const [isFollowing, setIsFollowing] = React.useState<boolean>(false);
   const [refreshing, setRefreshing] = React.useState<boolean>(false);
   const [fullHeight, setFullHeight] = React.useState<boolean>(false);
   const [cardHeight, setCardHeight] = React.useState<Animated.Value>(
@@ -110,7 +114,7 @@ function Profile(props: ProfileProps): JSX.Element {
 
   React.useEffect(() => {
     // get posts for user with _id
-    searchPosts(`user=${user._id}`)
+    searchPosts(`user=${user?._id}`)
       .then((res: { data: Post[]; error: any; meta: any }) => {
         setPosts(res.data);
       })
@@ -119,7 +123,7 @@ function Profile(props: ProfileProps): JSX.Element {
       });
 
     // get number of followers for user with _id
-    getFollowers(user._id)
+    getFollowers(user?._id as string)
       .then((res: { data: PopulatedFollowerUserRelationship[]; error: any; meta: any }) => {
         const followerUsers: User[] = res.data.map(
           (relationship: PopulatedFollowerUserRelationship) => relationship.primaryUserId,
@@ -131,7 +135,7 @@ function Profile(props: ProfileProps): JSX.Element {
       });
 
     // get number of following for user with _id
-    getFollowing(user._id)
+    getFollowing(user?._id as string)
       .then((res: { data: PopulatedFollowingUserRelationship[]; error: any; meta: any }) => {
         const followerUsers: User[] = res.data.map(
           (relationship: PopulatedFollowingUserRelationship) => relationship.secondaryUserId,
@@ -141,7 +145,18 @@ function Profile(props: ProfileProps): JSX.Element {
       .catch((err: unknown) => {
         console.log(err);
       });
-  }, [user]);
+
+    // check if user is following
+    getFollowers(user?._id as string, [decodeJWT().id])
+      .then((res: { data: PopulatedFollowerUserRelationship[]; error: any; meta: any }) => {
+        if (res.data.length > 0) {
+          setIsFollowing(true);
+        }
+      })
+      .catch((err: unknown) => {
+        console.log(err);
+      });
+  }, [user, decodeJWT]);
 
   const renderPost = React.useCallback((item: Post): JSX.Element => {
     return (
@@ -157,9 +172,43 @@ function Profile(props: ProfileProps): JSX.Element {
     );
   }, []);
 
+  const renderPostList = React.useCallback((): JSX.Element => {
+    return posts.length === 0 ? (
+      <View style={styles.postSection}>
+        <Text style={{ fontSize: scaleFont(16) }}>No posts yet</Text>
+      </View>
+    ) : (
+      <FlatList
+        style={styles.postSection}
+        data={posts}
+        renderItem={({ item }) => renderPost(item)}
+        keyExtractor={(item) => item._id}
+        horizontal={false}
+        numColumns={3}
+        getItemLayout={(data, index) => {
+          return { length: POST_HEIGHT, offset: POST_HEIGHT * index, index };
+        }}
+        refreshing={refreshing}
+        onRefresh={() => {
+          setRefreshing(true);
+          searchPosts(`user=${user?._id}`)
+            .then((res: { data: Post[]; error: any; meta: any }) => {
+              setPosts(res.data);
+            })
+            .catch((err: unknown) => {
+              console.log(err);
+            })
+            .finally(() => {
+              setRefreshing(false);
+            });
+        }}
+      />
+    );
+  }, [posts, refreshing, renderPost, user]);
+
   const renderFollowButton = (): JSX.Element => {
     const { id } = decodeJWT();
-    return id === user._id ? (
+    return id === user?._id ? (
       <TouchableOpacity
         style={{ ...styles.followButton, backgroundColor: '#EC555E' }}
         onPress={() => console.log('go to settings page')}
@@ -167,8 +216,18 @@ function Profile(props: ProfileProps): JSX.Element {
         <Text style={styles.followButtonText}>Update Profile</Text>
       </TouchableOpacity>
     ) : (
-      <TouchableOpacity style={styles.followButton} onPress={() => console.log('toggle follow')}>
-        <Text style={styles.followButtonText}>Follow</Text>
+      <TouchableOpacity
+        style={
+          isFollowing ? { ...styles.followButton, backgroundColor: '#EC555E' } : styles.followButton
+        }
+        onPress={() => console.log('toggle follow')}
+      >
+        {isFollowing ? (
+          <Entypo style={{ marginRight: horizontalScale(5) }} name="check" color="#ffffff" />
+        ) : (
+          <View />
+        )}
+        <Text style={styles.followButtonText}>{isFollowing ? 'Following' : 'Follow'}</Text>
       </TouchableOpacity>
     );
   };
@@ -209,13 +268,13 @@ function Profile(props: ProfileProps): JSX.Element {
       >
         <View style={styles.header}>
           <Image
-            source={{ uri: `https://cdn.zeebra.app/profile-pictures/${user.profilePicture}-250` }}
+            source={{ uri: `https://cdn.zeebra.app/profile-pictures/${user?.profilePicture}-250` }}
             style={styles.profilePicture}
           />
           <View style={styles.headerContent}>
             <View style={styles.profileInfo}>
-              <Text style={styles.usernameText}>{user.username}</Text>
-              <Text style={styles.nameText}>{`${user.firstName} ${user.lastName}`}</Text>
+              <Text style={styles.usernameText}>{user?.username}</Text>
+              <Text style={styles.nameText}>{`${user?.firstName} ${user?.lastName}`}</Text>
               {renderFollowButton()}
             </View>
             <View style={styles.followInfo}>
@@ -230,34 +289,23 @@ function Profile(props: ProfileProps): JSX.Element {
             </View>
           </View>
         </View>
-        <FlatList
-          style={styles.postSection}
-          data={posts}
-          renderItem={({ item }) => renderPost(item)}
-          keyExtractor={(item) => item._id}
-          horizontal={false}
-          numColumns={3}
-          getItemLayout={(data, index) => {
-            return { length: POST_HEIGHT, offset: POST_HEIGHT * index, index };
-          }}
-          refreshing={refreshing}
-          onRefresh={() => {
-            setRefreshing(true);
-            searchPosts(`user=${user._id}`)
-              .then((res: { data: Post[]; error: any; meta: any }) => {
-                setPosts(res.data);
-              })
-              .catch((err: unknown) => {
-                console.log(err);
-              })
-              .finally(() => {
-                setRefreshing(false);
-              });
-          }}
-        />
+        {renderPostList()}
       </Animated.View>
     </GestureDetector>
   );
 }
+
+Profile.defaultProps = {
+  user: {
+    _id: '',
+    profilePicture: 'default',
+    username: '',
+    firstName: '',
+    lastName: '',
+    private: false,
+    verified: false,
+  },
+  postViews: [],
+};
 
 export default Profile;

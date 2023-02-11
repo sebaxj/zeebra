@@ -103,7 +103,7 @@ export default class Map extends Component<
     const renderProfile = (): JSX.Element => {
       return params ? (
         <View style={styles.footer}>
-          <Profile user={params.data as User} />
+          <Profile key={(params.data as User)._id} user={params.data as User} />
         </View>
       ) : (
         <View />
