@@ -88,7 +88,6 @@ const styles = StyleSheet.create({
   },
 });
 
-// type ProfileProps = NativeStackScreenProps<NavigationTypes.ProfileStackParamList, 'SearchProfile'>;
 interface ProfileProps {
   user: User;
 }
@@ -102,6 +101,9 @@ function Profile(props: ProfileProps): JSX.Element {
   const [fullHeight, setFullHeight] = React.useState<boolean>(false);
   const [cardHeight, setCardHeight] = React.useState<Animated.Value>(
     new Animated.Value(verticalScale(280)),
+  );
+  const [cardTransistion, setCardTransistion] = React.useState<Animated.Value>(
+    new Animated.Value(0),
   );
   const { decodeJWT } = useAuth();
   const navigation = useNavigation();
@@ -175,74 +177,85 @@ function Profile(props: ProfileProps): JSX.Element {
     .direction(Directions.UP)
     .onStart(() => {
       Animated.spring(cardHeight, {
-        toValue: new Animated.Value(700),
+        toValue: verticalScale(680),
         useNativeDriver: false,
       }).start(() => setFullHeight(true));
     });
   const flingDown = Gesture.Fling()
     .direction(Directions.DOWN)
     .onStart(() => {
-      Animated.spring(cardHeight, {
-        toValue: fullHeight ? new Animated.Value(verticalScale(280)) : new Animated.Value(0),
-        useNativeDriver: false,
-      }).start(() => (fullHeight ? setFullHeight(false) : navigation.navigate('Map')));
+      if (fullHeight) {
+        Animated.spring(cardHeight, {
+          toValue: verticalScale(280),
+          useNativeDriver: false,
+        }).start(() => setFullHeight(false));
+      } else {
+        Animated.spring(cardTransistion, {
+          toValue: verticalScale(320),
+          useNativeDriver: false,
+        }).start(() => navigation.navigate('Map'));
+      }
     });
   const composedGestures = Gesture.Race(flingUp, flingDown);
 
   return (
     <GestureDetector gesture={composedGestures}>
-      <SafeAreaView style={styles.container}>
-        <Animated.View style={{ height: cardHeight }}>
-          <View style={styles.header}>
-            <Image
-              source={{ uri: `https://cdn.zeebra.app/profile-pictures/${user.profilePicture}-250` }}
-              style={styles.profilePicture}
-            />
-            <View style={styles.headerContent}>
-              <View style={styles.profileInfo}>
-                <Text style={styles.usernameText}>{user.username}</Text>
-                <Text style={styles.nameText}>{`${user.firstName} ${user.lastName}`}</Text>
-                {renderFollowButton()}
+      <Animated.View
+        style={{
+          ...styles.container,
+          height: cardHeight,
+          transform: [{ translateY: cardTransistion }],
+        }}
+      >
+        <View style={styles.header}>
+          <Image
+            source={{ uri: `https://cdn.zeebra.app/profile-pictures/${user.profilePicture}-250` }}
+            style={styles.profilePicture}
+          />
+          <View style={styles.headerContent}>
+            <View style={styles.profileInfo}>
+              <Text style={styles.usernameText}>{user.username}</Text>
+              <Text style={styles.nameText}>{`${user.firstName} ${user.lastName}`}</Text>
+              {renderFollowButton()}
+            </View>
+            <View style={styles.followInfo}>
+              <View style={styles.followComponent}>
+                <Text style={styles.followComponentText}>Followers</Text>
+                <Text style={styles.followComponentText}>{followers.length}</Text>
               </View>
-              <View style={styles.followInfo}>
-                <View style={styles.followComponent}>
-                  <Text style={styles.followComponentText}>Followers</Text>
-                  <Text style={styles.followComponentText}>{followers.length}</Text>
-                </View>
-                <View style={styles.followComponent}>
-                  <Text style={styles.followComponentText}>Following</Text>
-                  <Text style={styles.followComponentText}>{following.length}</Text>
-                </View>
+              <View style={styles.followComponent}>
+                <Text style={styles.followComponentText}>Following</Text>
+                <Text style={styles.followComponentText}>{following.length}</Text>
               </View>
             </View>
           </View>
-          <FlatList
-            style={styles.postSection}
-            data={posts}
-            renderItem={({ item }) => renderPost(item)}
-            keyExtractor={(item) => item._id}
-            horizontal={false}
-            numColumns={3}
-            getItemLayout={(data, index) => {
-              return { length: POST_HEIGHT, offset: POST_HEIGHT * index, index };
-            }}
-            refreshing={refreshing}
-            onRefresh={() => {
-              setRefreshing(true);
-              searchPosts(`user=${user._id}`)
-                .then((res: { data: Post[]; error: any; meta: any }) => {
-                  setPosts(res.data);
-                })
-                .catch((err: unknown) => {
-                  console.log(err);
-                })
-                .finally(() => {
-                  setRefreshing(false);
-                });
-            }}
-          />
-        </Animated.View>
-      </SafeAreaView>
+        </View>
+        <FlatList
+          style={styles.postSection}
+          data={posts}
+          renderItem={({ item }) => renderPost(item)}
+          keyExtractor={(item) => item._id}
+          horizontal={false}
+          numColumns={3}
+          getItemLayout={(data, index) => {
+            return { length: POST_HEIGHT, offset: POST_HEIGHT * index, index };
+          }}
+          refreshing={refreshing}
+          onRefresh={() => {
+            setRefreshing(true);
+            searchPosts(`user=${user._id}`)
+              .then((res: { data: Post[]; error: any; meta: any }) => {
+                setPosts(res.data);
+              })
+              .catch((err: unknown) => {
+                console.log(err);
+              })
+              .finally(() => {
+                setRefreshing(false);
+              });
+          }}
+        />
+      </Animated.View>
     </GestureDetector>
   );
 }

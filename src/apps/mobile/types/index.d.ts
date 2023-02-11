@@ -96,12 +96,40 @@ namespace NavigationTypes {
   type MapStackParamList = {
     Map: { data?: User };
     Search: { location?: [number, number] };
+    Profile: undefined;
     Invite: undefined;
   };
 
   // eslint-disable-next-line @typescript-eslint/consistent-type-definitions
   type ProfileStackParamList = {
-    SearchProfile: { data?: User };
+    MyProfile: undefined;
     Settings: { data: User };
+  };
+
+  // eslint-disable-next-line @typescript-eslint/consistent-type-definitions
+  type CameraStackParamList = {
+    Camera: undefined;
+    CameraViewer: {
+      data: {
+        width: number;
+        height: number;
+        uri: string;
+        base64?: string;
+        exif?: { [name: string]: any };
+        pictureOrientation: number;
+        deviceOrientation: number;
+      };
+    };
+    CreatePost: {
+      data: {
+        width: number;
+        height: number;
+        uri: string;
+        base64?: string;
+        exif?: { [name: string]: any };
+        pictureOrientation: number;
+        deviceOrientation: number;
+      };
+    };
   };
 }

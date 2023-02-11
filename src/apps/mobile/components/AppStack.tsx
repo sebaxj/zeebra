@@ -15,11 +15,13 @@ function AppStack(): JSX.Element {
       backBehavior="order"
     >
       <Tab.Screen
-        name="Map"
+        name="MapStack"
         component={MapStack}
         options={{
           tabBarBadge: 3,
-          tabBarIcon: ({ color, size }) => <FontAwesome5 name="globe-americas" color={color} size={size} />,
+          tabBarIcon: ({ color, size }) => (
+            <FontAwesome5 name="globe-americas" color={color} size={size} />
+          ),
         }}
       />
       <Tab.Screen
@@ -32,7 +34,9 @@ function AppStack(): JSX.Element {
       <Tab.Screen
         name="ProfileStack"
         options={{
-          tabBarIcon: ({ color, size }) => <FontAwesome5 name="user-circle" color={color} size={size} />,
+          tabBarIcon: ({ color, size }) => (
+            <FontAwesome5 name="user-circle" color={color} size={size} />
+          ),
         }}
       >
         {() => <ProfileStack />}

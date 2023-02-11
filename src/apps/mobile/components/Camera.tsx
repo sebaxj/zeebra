@@ -1,8 +1,7 @@
-import React, {PureComponent} from 'react';
-import {Pressable, StyleSheet, View} from 'react-native';
-import {RNCamera, TakePictureResponse} from 'react-native-camera';
-import {NativeStackScreenProps} from '@react-navigation/native-stack';
-import {RootStackParamList} from '../types/cameraStack.types';
+import React, { PureComponent } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { RNCamera, TakePictureResponse } from 'react-native-camera';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 const styles = StyleSheet.create({
   container: {
@@ -38,7 +37,7 @@ interface VideoReturnObject {
   isRecordingInterrupted: boolean;
 }
 
-type CameraProps = NativeStackScreenProps<RootStackParamList, 'Camera'>;
+type CameraProps = NativeStackScreenProps<NavigationTypes.CameraStackParamList, 'Camera'>;
 
 export default class Camera extends PureComponent<
   CameraProps,
@@ -60,7 +59,7 @@ export default class Camera extends PureComponent<
    */
   private takePicture = async (): Promise<void> => {
     if (this.camera) {
-      const {navigation} = this.props;
+      const { navigation } = this.props;
       try {
         const options = {
           quality: 0.85,
@@ -69,7 +68,7 @@ export default class Camera extends PureComponent<
           writeExif: true,
         };
         const data: TakePictureResponse = await this.camera.takePictureAsync(options);
-        navigation.navigate('CameraViewer', {data});
+        navigation.navigate('CameraViewer', { data });
       } catch (error: unknown) {
         console.log(error);
       }
@@ -95,13 +94,13 @@ export default class Camera extends PureComponent<
   };
 
   render() {
-    const {type} = this.state;
+    const { type } = this.state;
 
     return (
       <View style={styles.container}>
         <RNCamera
           style={styles.camera}
-          ref={ref => {
+          ref={(ref) => {
             this.camera = ref;
           }}
           type={type}
@@ -124,8 +123,8 @@ export default class Camera extends PureComponent<
           defaultVideoQuality={RNCamera.Constants.VideoQuality['1080p']}
           onDoubleTap={() => {
             type === RNCamera.Constants.Type.back
-              ? this.setState({type: RNCamera.Constants.Type.front})
-              : this.setState({type: RNCamera.Constants.Type.back});
+              ? this.setState({ type: RNCamera.Constants.Type.front })
+              : this.setState({ type: RNCamera.Constants.Type.back });
           }}
         />
         <View style={styles.buttonContainer}>

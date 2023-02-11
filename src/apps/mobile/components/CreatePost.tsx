@@ -10,9 +10,6 @@ import {
   View,
 } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import CookieManager from '@react-native-cookies/cookies';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { RootStackParamList } from '../types/cameraStack.types';
 import { postImage } from '../api/zeebra.api';
 
 const styles = StyleSheet.create({
@@ -25,7 +22,7 @@ const styles = StyleSheet.create({
   },
 });
 
-type CreatePostProps = NativeStackScreenProps<RootStackParamList, 'CreatePost'>;
+type CreatePostProps = NativeStackScreenProps<NavigationTypes.CameraStackParamList, 'CreatePost'>;
 
 function CreatePost(props: CreatePostProps): JSX.Element {
   // track caption text
