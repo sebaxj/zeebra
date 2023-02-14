@@ -349,7 +349,7 @@ function Profile(props: ProfileProps): JSX.Element {
       return (
         <TouchableOpacity
           style={{ ...styles.followButton, backgroundColor: '#EC555E' }}
-          onPress={() => console.log('go to settings page')}
+          onPress={() => navigation.navigate('Settings', { data: user })}
         >
           <Text style={styles.followButtonText}>Update Profile</Text>
         </TouchableOpacity>

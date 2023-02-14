@@ -77,7 +77,7 @@ export default class Map extends Component<
 
   render() {
     // destructuring state assignment
-    const { latitude, longitude, focusedPost } = this.state;
+    const { latitude, longitude } = this.state;
     const {
       route: { params },
       navigation,

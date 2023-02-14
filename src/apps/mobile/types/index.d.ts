@@ -104,6 +104,7 @@ namespace NavigationTypes {
     Search: { location?: [number, number] };
     Profile: undefined;
     Invite: undefined;
+    Settings: { data: User };
   };
 
   // eslint-disable-next-line @typescript-eslint/consistent-type-definitions

@@ -4,6 +4,7 @@ import Map from './Map';
 import Search from './Search';
 import Invite from './Invite';
 import Profile from './Profile';
+import Settings from './Settings';
 
 const MapStackNav = createNativeStackNavigator();
 
@@ -18,6 +19,7 @@ function MapStack(): JSX.Element {
         component={Profile}
         options={{ headerShown: false }}
       />
+      <MapStackNav.Screen name="Settings" component={Settings} />
     </MapStackNav.Navigator>
   );
 }
