@@ -444,7 +444,7 @@ export const searchUser = async (req: Request, res: Response) => {
 };
 
 //--------
-// POST '/:username/follow/:followUser'
+// POST '/follow/:followUser'
 //--------
 export const followUser = async (req: Request, res: Response) => {
   try {
@@ -581,7 +581,7 @@ export const rejectFollowUser = async (req: Request, res: Response) => {
 };
 
 //--------
-// post '/:username/unfollow/:unfollowUser'
+// post '/unfollow/:unfollowUser'
 //--------
 export const unfollowUser = async (req: Request, res: Response) => {
   try {
@@ -708,19 +708,17 @@ export const inviteUsers = async (req: Request, res: Response) => {
     );
 
     // return OK response
-    return res
-      .status(HttpStatus.OK)
-      .json(
-        response(
-          {
-            response: userInviteResponse,
-            invited: req.body.inviteUsers,
-            location: req.body.location,
-          },
-          null,
-          null,
-        ),
-      );
+    return res.status(HttpStatus.OK).json(
+      response(
+        {
+          response: userInviteResponse,
+          invited: req.body.inviteUsers,
+          location: req.body.location,
+        },
+        null,
+        null,
+      ),
+    );
   } catch (err: unknown) {
     return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, `${err}`, null));
   }

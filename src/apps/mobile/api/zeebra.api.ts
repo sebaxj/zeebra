@@ -96,27 +96,22 @@ export async function signup(payload: {
 }
 
 export async function submitVerificationCode(code: string, tempToken: string): Promise<void> {
-  try {
-    CookieManager.clearAll();
-    const csrfToken: { token: string; cookie: string } = await getCsrfToken();
-    const response: AxiosResponse = await axios.post(
-      `${Config.API_BASE_URL}/user/verify?code=${code}`,
-      {},
-      {
-        headers: {
-          Cookie: `${tempToken};${csrfToken.cookie}`,
-          'CSRF-Token': csrfToken.token,
-        },
+  CookieManager.clearAll();
+  const csrfToken: { token: string; cookie: string } = await getCsrfToken();
+  const response: AxiosResponse = await axios.post(
+    `${Config.API_BASE_URL}/user/verify?code=${code}`,
+    {},
+    {
+      headers: {
+        Cookie: `${tempToken};${csrfToken.cookie}`,
+        'CSRF-Token': csrfToken.token,
       },
-    );
+    },
+  );
 
-    // store JWT in AsyncStorage
-    if (response.headers['set-cookie'] === undefined) throw new Error('No JWT found');
-    await AsyncStorage.setItem('jwt', response.headers['set-cookie'][0]);
-  } catch (error: unknown) {
-    console.log(error);
-    throw new Error('no JWT returned from server.');
-  }
+  // store JWT in AsyncStorage
+  if (response.headers['set-cookie'] === undefined) throw new Error('No JWT found');
+  await AsyncStorage.setItem('jwt', response.headers['set-cookie'][0]);
 }
 
 export async function searchUsers(query: string): Promise<{ data: any; error: any; meta: any }> {
@@ -191,6 +186,156 @@ export async function searchPosts(query: string): Promise<{ data: any; error: an
   // submit GET request
   const response: AxiosResponse = await axios.get(`${Config.API_BASE_URL}/p/search?${query}`, {
     headers: { Cookie: jwt },
+  });
+  return response.data;
+}
+
+export async function followUser(
+  followUsername: string,
+): Promise<{ data: any; error: any; meta: any }> {
+  CookieManager.clearAll();
+
+  // get JWT
+  const jwt: string | null = await AsyncStorage.getItem('jwt');
+  if (jwt === null) throw new Error('No JWT found');
+
+  // get CSRF Token
+  const csrfToken: { token: string; cookie: string } = await getCsrfToken();
+
+  // submit POST request
+  const response: AxiosResponse = await axios.post(
+    `${Config.API_BASE_URL}/user/follow/${followUsername}`,
+    {},
+    {
+      headers: { Cookie: `${jwt};${csrfToken.cookie}`, 'CSRF-Token': csrfToken.token },
+    },
+  );
+  return response.data;
+}
+
+export async function unfollowUser(
+  unfollowUsername: string,
+): Promise<{ data: any; error: any; meta: any }> {
+  CookieManager.clearAll();
+
+  // get JWT
+  const jwt: string | null = await AsyncStorage.getItem('jwt');
+  if (jwt === null) throw new Error('No JWT found');
+
+  // get CSRF Token
+  const csrfToken: { token: string; cookie: string } = await getCsrfToken();
+
+  // submit POST request
+  const response: AxiosResponse = await axios.post(
+    `${Config.API_BASE_URL}/user/unfollow/${unfollowUsername}`,
+    {},
+    {
+      headers: { Cookie: `${jwt};${csrfToken.cookie}`, 'CSRF-Token': csrfToken.token },
+    },
+  );
+  return response.data;
+}
+
+export async function likePost(id: string): Promise<{ data: any; error: any; meta: any }> {
+  CookieManager.clearAll();
+
+  // get JWT
+  const jwt: string | null = await AsyncStorage.getItem('jwt');
+  if (jwt === null) throw new Error('No JWT found');
+
+  // get CSRF Token
+  const csrfToken: { token: string; cookie: string } = await getCsrfToken();
+
+  // submit POST request
+  const response: AxiosResponse = await axios.post(
+    `${Config.API_BASE_URL}/p/${id}/like`,
+    {},
+    {
+      headers: { Cookie: `${jwt};${csrfToken.cookie}`, 'CSRF-Token': csrfToken.token },
+    },
+  );
+  return response.data;
+}
+
+export async function unlikePost(id: string): Promise<{ data: any; error: any; meta: any }> {
+  CookieManager.clearAll();
+
+  // get JWT
+  const jwt: string | null = await AsyncStorage.getItem('jwt');
+  if (jwt === null) throw new Error('No JWT found');
+
+  // get CSRF Token
+  const csrfToken: { token: string; cookie: string } = await getCsrfToken();
+
+  // submit POST request
+  const response: AxiosResponse = await axios.delete(`${Config.API_BASE_URL}/p/${id}/unlike`, {
+    headers: { Cookie: `${jwt};${csrfToken.cookie}`, 'CSRF-Token': csrfToken.token },
+  });
+  return response.data;
+}
+
+export async function savePost(id: string): Promise<ApiResponse> {
+  CookieManager.clearAll();
+
+  // get JWT
+  const jwt: string | null = await AsyncStorage.getItem('jwt');
+  if (jwt === null) throw new Error('No JWT found');
+
+  // get CSRF Token
+  const csrfToken: { token: string; cookie: string } = await getCsrfToken();
+
+  // submit POST request
+  const response: AxiosResponse = await axios.post(
+    `${Config.API_BASE_URL}/p/${id}/save`,
+    {},
+    {
+      headers: { Cookie: `${jwt};${csrfToken.cookie}`, 'CSRF-Token': csrfToken.token },
+    },
+  );
+  return response.data;
+}
+
+export async function unsavePost(id: string): Promise<ApiResponse> {
+  CookieManager.clearAll();
+
+  // get JWT
+  const jwt: string | null = await AsyncStorage.getItem('jwt');
+  if (jwt === null) throw new Error('No JWT found');
+
+  // get CSRF Token
+  const csrfToken: { token: string; cookie: string } = await getCsrfToken();
+
+  // submit POST request
+  const response: AxiosResponse = await axios.delete(`${Config.API_BASE_URL}/p/${id}/unsave`, {
+    headers: { Cookie: `${jwt};${csrfToken.cookie}`, 'CSRF-Token': csrfToken.token },
+  });
+  return response.data;
+}
+
+export async function getLikedPosts(): Promise<ApiResponse> {
+  CookieManager.clearAll();
+
+  // get JWT
+  const jwt: string | null = await AsyncStorage.getItem('jwt');
+  if (jwt === null) throw new Error('No JWT found');
+
+  // submit GET request
+  const response: AxiosResponse = await axios.get(`${Config.API_BASE_URL}/p/liked`, {
+    headers: { Cookie: `${jwt}` },
+  });
+  return response.data;
+}
+
+export async function getSavedPosts(): Promise<ApiResponse> {
+  CookieManager.clearAll();
+
+  // get JWT
+  const jwt: string | null = await AsyncStorage.getItem('jwt');
+  if (jwt === null) throw new Error('No JWT found');
+
+  // submit GET request
+  const response: AxiosResponse = await axios.get(`${Config.API_BASE_URL}/p/saved`, {
+    headers: { Cookie: `${jwt}` },
   });
   return response.data;
 }

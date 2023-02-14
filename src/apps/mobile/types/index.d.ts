@@ -84,6 +84,12 @@ interface PopulatedFollowingUserRelationship {
   blocked: false;
 }
 
+interface ApiResponse {
+  data: any;
+  error: any;
+  meta: any;
+}
+
 namespace NavigationTypes {
   // eslint-disable-next-line @typescript-eslint/consistent-type-definitions
   type LoginStackParamList = {

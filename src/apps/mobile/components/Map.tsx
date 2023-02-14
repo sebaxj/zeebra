@@ -49,7 +49,7 @@ type MapProps = NativeStackScreenProps<NavigationTypes.MapStackParamList, 'Map'>
 
 export default class Map extends Component<
   MapProps,
-  { latitude: number | null; longitude: number | null; showProfile: boolean }
+  { latitude: number | null; longitude: number | null; focusedPost?: Post }
 > {
   constructor(props: MapProps) {
     super(props);
@@ -63,9 +63,21 @@ export default class Map extends Component<
     MapboxGL.setTelemetryEnabled(false);
   }
 
+  /**
+   * Function to set focusedPost state
+   * @param {Post} post
+   */
+  setFocusedPost = (post: Post) => {
+    this.setState({
+      focusedPost: post,
+      latitude: post.location.coordinates[1],
+      longitude: post.location.coordinates[0],
+    });
+  };
+
   render() {
     // destructuring state assignment
-    const { latitude, longitude } = this.state;
+    const { latitude, longitude, focusedPost } = this.state;
     const {
       route: { params },
       navigation,
@@ -103,7 +115,11 @@ export default class Map extends Component<
     const renderProfile = (): JSX.Element => {
       return params ? (
         <View style={styles.footer}>
-          <Profile key={(params.data as User)._id} user={params.data as User} />
+          <Profile
+            key={(params.data as User)._id}
+            user={params.data as User}
+            setFocusedPost={this.setFocusedPost}
+          />
         </View>
       ) : (
         <View />
