@@ -272,7 +272,7 @@ export const updateProfilePicture = async (req: Request, res: Response) => {
 };
 
 //--------
-// PUT '/:username'
+// PUT '/:id'
 //--------
 export const updateUser = async (req: Request, res: Response) => {
   try {
@@ -301,7 +301,6 @@ export const updateUser = async (req: Request, res: Response) => {
     const userResponseDomain: UserTypes.UserResponseDomain = await userService.updateUser(
       userMapper.userRequestDtoToDomain({
         _id: req.body.jwt.id as string,
-        username: req.params.username as string,
       }),
       updateUserRequestDomain,
     );
@@ -324,7 +323,7 @@ export const updateUser = async (req: Request, res: Response) => {
 };
 
 //--------
-// PUT '/:username/password'
+// PUT '/:id/password'
 //--------
 export const updatePassword = async (req: Request, res: Response) => {
   try {
@@ -339,7 +338,6 @@ export const updatePassword = async (req: Request, res: Response) => {
     const userResponseDomain: UserTypes.UserResponseDomain = await userService.updateUserPassword(
       userMapper.userRequestDtoToDomain({
         _id: req.body.jwt.id,
-        username: req.params.username as string,
         password: req.body.password,
       }),
       req.body.newPassword,

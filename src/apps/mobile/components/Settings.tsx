@@ -1,7 +1,19 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React from 'react';
-import { SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import {
+  Image,
+  SafeAreaView,
+  StyleSheet,
+  Switch,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { TextInput } from 'react-native-gesture-handler';
+import { updateUser, updateUserPassword } from '../api/zeebra.api';
 import { useAuth } from '../auth/AuthProvider';
+import { horizontalScale, moderateScale, verticalScale } from '../util/Metrics';
 
 const styles = StyleSheet.create({
   container: {
@@ -10,30 +22,294 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
+  contentContainer: {
+    flex: 1,
+    width: '100%',
+  },
+  updateButton: {
+    backgroundColor: '#EC555E',
+    padding: 2,
+    height: verticalScale(40),
+    fontSize: moderateScale(16),
+    justifyContent: 'center',
+    alignItems: 'center',
+    width: '100%',
+  },
+  actionButton: {
+    borderColor: '#EC555E',
+    borderWidth: 2,
+    borderRadius: moderateScale(8),
+    paddingVertical: verticalScale(2),
+    paddingHorizontal: horizontalScale(30),
+    height: verticalScale(40),
+    fontSize: moderateScale(16),
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  header: {
+    height: verticalScale(150),
+    width: '100%',
+    borderBottomColor: '#DEDEDE',
+    borderBottomWidth: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  profilePicture: {
+    height: verticalScale(100),
+    width: horizontalScale(100),
+    borderRadius: moderateScale(100),
+  },
+  changeProfilePictureButton: {
+    marginTop: verticalScale(10),
+  },
+  changeProfilePictureButtonText: {
+    color: 'blue',
+    fontSize: moderateScale(12),
+  },
+  profileSection: {
+    borderBottomColor: '#DEDEDE',
+    borderBottomWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    width: '100%',
+    gap: horizontalScale(10),
+    paddingVertical: verticalScale(10),
+    paddingHorizontal: horizontalScale(10),
+  },
+  changePasswordSection: {
+    borderBottomColor: '#DEDEDE',
+    borderBottomWidth: 1,
+    flexDirection: 'column',
+    width: '100%',
+  },
+  changePasswordSubsection: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    width: '100%',
+    gap: horizontalScale(10),
+    paddingVertical: verticalScale(10),
+    paddingHorizontal: horizontalScale(10),
+  },
+  changePasswordSectionText: {
+    width: '30%',
+    fontSize: moderateScale(14),
+  },
+  profileSectionText: {
+    width: '20%',
+    fontSize: moderateScale(14),
+  },
+  input: {
+    fontSize: moderateScale(14),
+    width: '80%',
+  },
+  actionButtonContainer: {
+    flex: 1,
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: verticalScale(20),
+  },
+  actionButtonView: {
+    width: '60%',
+  },
+  errorTextContainer: {
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingTop: verticalScale(15),
+  },
+  errorText: {
+    color: 'red',
+    fontSize: moderateScale(12),
+  },
+  successTextContainer: {
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingTop: verticalScale(15),
+  },
+  successText: {
+    color: 'green',
+    fontSize: moderateScale(12),
+  },
 });
 
-interface SettingsProps {}
+type SettingsProps = NativeStackScreenProps<NavigationTypes.ProfileStackParamList, 'Settings'>;
 
 function Settings(props: SettingsProps): JSX.Element {
+  const {
+    route: {
+      params: { data },
+    },
+  } = props;
   const auth = useAuth();
+  const [user, setUser] = React.useState<User>(data);
+  const [firstName, setFirstName] = React.useState<string>(user.firstName);
+  const [lastName, setLastName] = React.useState<string>(user.lastName);
+  const [username, setUsername] = React.useState<string>(user.username);
+  const [isPrivate, setIsPrivate] = React.useState<boolean>(user.private);
+  const toggleSwitch = () => setIsPrivate((previousState) => !previousState);
+  const [oldPassword, setOldPassword] = React.useState<string>('');
+  const [newPassword, setNewPassword] = React.useState<string>('');
+  const [confirmPassword, setConfirmPassword] = React.useState<string>('');
+  const [error, setError] = React.useState<string>('');
+  const [success, setSuccess] = React.useState<string>('');
 
   return (
     <SafeAreaView style={styles.container}>
-      <TouchableOpacity onPress={auth.signOut}>
-        <View
-          style={{
-            backgroundColor: '#EC555E',
-            padding: 2,
-            borderRadius: 6,
-            marginVertical: 10,
-            height: 30,
-            justifyContent: 'center',
-            alignItems: 'center',
-            width: 200,
-          }}
-        >
-          <Text style={{ color: 'white', fontSize: 18 }}>Log Out</Text>
+      <View style={styles.contentContainer}>
+        <View style={styles.header}>
+          <Image
+            source={{ uri: `https://cdn.zeebra.app/profile-pictures/${user.profilePicture}-500` }}
+            style={styles.profilePicture}
+          />
+          <TouchableOpacity
+            style={styles.changeProfilePictureButton}
+            onPress={() => console.log('change profile picture')}
+          >
+            <Text style={styles.changeProfilePictureButtonText}>Change Profile Picture</Text>
+          </TouchableOpacity>
         </View>
+        <View style={styles.profileSection}>
+          <Text style={styles.profileSectionText}>Username</Text>
+          <TextInput style={styles.input} value={username} onChangeText={setUsername} />
+        </View>
+        <View style={styles.profileSection}>
+          <Text style={styles.profileSectionText}>First Name</Text>
+          <TextInput style={styles.input} value={firstName} onChangeText={setFirstName} />
+        </View>
+        <View style={styles.profileSection}>
+          <Text style={styles.profileSectionText}>Last Name</Text>
+          <TextInput style={styles.input} value={lastName} onChangeText={setLastName} />
+        </View>
+        <View style={styles.profileSection}>
+          <Text style={styles.profileSectionText}>Private</Text>
+          <Switch
+            trackColor={{ false: '#3e3e3e', true: '#81b0ff' }}
+            thumbColor="#f4f3f4"
+            ios_backgroundColor="#3e3e3e"
+            onValueChange={toggleSwitch}
+            value={isPrivate}
+          />
+        </View>
+        <View style={styles.changePasswordSection}>
+          <View style={styles.changePasswordSubsection}>
+            <Text style={styles.changePasswordSectionText}>Old Password</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="Old Password"
+              spellCheck={false}
+              autoCorrect={false}
+              autoCapitalize="none"
+              textContentType="password"
+              onChangeText={(newText) => setOldPassword(newText)}
+              value={oldPassword}
+              secureTextEntry
+              blurOnSubmit
+            />
+          </View>
+          <View style={styles.changePasswordSubsection}>
+            <Text style={styles.changePasswordSectionText}>New Password</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="New Password"
+              spellCheck={false}
+              autoCorrect={false}
+              autoCapitalize="none"
+              textContentType="password"
+              onChangeText={(newText) => setNewPassword(newText)}
+              value={newPassword}
+              secureTextEntry
+              blurOnSubmit
+            />
+          </View>
+          <View style={styles.changePasswordSubsection}>
+            <Text style={styles.changePasswordSectionText}>New Password</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="Confirm New Password"
+              spellCheck={false}
+              autoCorrect={false}
+              autoCapitalize="none"
+              textContentType="password"
+              onChangeText={(newText) => setConfirmPassword(newText)}
+              value={confirmPassword}
+              secureTextEntry
+              blurOnSubmit
+            />
+          </View>
+        </View>
+        {error ? (
+          <View style={styles.errorTextContainer}>
+            <Text style={styles.errorText}>{error}</Text>
+          </View>
+        ) : null}
+        {success ? (
+          <View style={styles.successTextContainer}>
+            <Text style={styles.successText}>{success}</Text>
+          </View>
+        ) : null}
+        <View style={styles.actionButtonContainer}>
+          <View style={styles.actionButtonView}>
+            <TouchableOpacity
+              style={styles.actionButton}
+              onPress={() => {
+                // verify input
+                if (newPassword !== confirmPassword) {
+                  // set error
+                  setError('Passwords do not match');
+                } else if (
+                  !/(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[!@#\$%\^&\*])(?=.{8,})/.test(newPassword)
+                ) {
+                  // set error
+                  setError(
+                    'Password must be at least 8 characters long and contain at least one uppercase letter, one lowercase letter, one number, and one special character.',
+                  );
+                } else {
+                  // update password
+                  updateUserPassword(auth.decodeJWT().id, { password: oldPassword, newPassword })
+                    .then((response: ApiResponse) => {
+                      setError('');
+                      setOldPassword('');
+                      setNewPassword('');
+                      setConfirmPassword('');
+                      setSuccess('Password updated successfully');
+                    })
+                    .catch((err: unknown) => {
+                      setError(`${err}`);
+                    });
+                }
+              }}
+            >
+              <Text style={{ color: '#EC555E', fontSize: moderateScale(18) }}>Change Password</Text>
+            </TouchableOpacity>
+          </View>
+          <View style={styles.actionButtonView}>
+            <TouchableOpacity style={styles.actionButton} onPress={auth.signOut}>
+              <Text style={{ color: '#EC555E', fontSize: moderateScale(18) }}>Log Out</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </View>
+      <TouchableOpacity
+        style={styles.updateButton}
+        onPress={() => {
+          updateUser(auth.decodeJWT().id, { username, firstName, lastName, private: isPrivate })
+            .then((response: ApiResponse) => {
+              setUser(response.data);
+              setFirstName(response.data.firstName);
+              setLastName(response.data.lastName);
+              setUsername(response.data.username);
+              setIsPrivate(response.data.private);
+              setError('');
+              setSuccess('Profile updated successfully');
+            })
+            .catch((err: unknown) => {
+              setError(`${err}`);
+            });
+        }}
+      >
+        <Text style={{ color: '#FFFFFF', fontSize: moderateScale(18) }}>Update Profile</Text>
       </TouchableOpacity>
     </SafeAreaView>
   );

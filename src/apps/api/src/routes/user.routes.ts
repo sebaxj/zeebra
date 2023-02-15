@@ -49,12 +49,12 @@ router.put(
 //--------
 // PUT '/:username'
 //--------
-router.put('/:username', [userSelfAuthenticator], userController.updateUser);
+router.put('/:id', [userAuthenticator], userController.updateUser);
 
 //--------
-// PUT '/password/:username'
+// PUT '/:id/password'
 //--------
-router.put('/:username/password', [userSelfAuthenticator], userController.updatePassword);
+router.put('/:id/password', [userAuthenticator], userController.updatePassword);
 
 //--------
 // PUT '/password-reset'

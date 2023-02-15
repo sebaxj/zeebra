@@ -353,3 +353,52 @@ export async function getUser(id: string): Promise<ApiResponse> {
   });
   return response.data;
 }
+
+export async function updateUser(
+  id: string,
+  updates: { username: string; firstName: string; lastName: string; private: boolean },
+): Promise<ApiResponse> {
+  CookieManager.clearAll();
+
+  // get JWT
+  const jwt: string | null = await AsyncStorage.getItem('jwt');
+  if (jwt === null) throw new Error('No JWT found');
+
+  // get CSRF Token
+  const csrfToken: { token: string; cookie: string } = await getCsrfToken();
+
+  // submit POST request
+  const response: AxiosResponse = await axios.put(`${Config.API_BASE_URL}/user/${id}`, updates, {
+    headers: { Cookie: `${jwt};${csrfToken.cookie}`, 'CSRF-Token': csrfToken.token },
+  });
+
+  // store JWT in AsyncStorage
+  if (response.headers['set-cookie'] === undefined) throw new Error('No JWT found');
+  await AsyncStorage.setItem('jwt', response.headers['set-cookie'][0]);
+  return response.data;
+}
+
+export async function updateUserPassword(
+  id: string,
+  updates: { password: string; newPassword: string },
+): Promise<ApiResponse> {
+  CookieManager.clearAll();
+
+  // get JWT
+  const jwt: string | null = await AsyncStorage.getItem('jwt');
+  if (jwt === null) throw new Error('No JWT found');
+
+  // get CSRF Token
+  const csrfToken: { token: string; cookie: string } = await getCsrfToken();
+
+  // submit POST request
+  const response: AxiosResponse = await axios.put(
+    `${Config.API_BASE_URL}/user/${id}/password`,
+    updates,
+    {
+      headers: { Cookie: `${jwt};${csrfToken.cookie}`, 'CSRF-Token': csrfToken.token },
+    },
+  );
+
+  return response.data;
+}

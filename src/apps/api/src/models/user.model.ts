@@ -30,7 +30,13 @@ export interface IUser {
 const userSchema: Schema<IUser> = new Schema<IUser>(
   {
     profilePicture: { type: String, default: DEFAULT_PROFILE_PICTURE_URL },
-    username: { type: String, lowercase: true, minlength: 3, required: true, index: { unique: true } },
+    username: {
+      type: String,
+      lowercase: true,
+      minlength: 3,
+      required: true,
+      index: { unique: true },
+    },
     password: { type: String, minlength: 8, required: true },
     email: { type: String, lowercase: true, required: false, unique: false },
     firstName: { type: String, required: true },
@@ -53,20 +59,34 @@ userSchema.path('email').validate(async (email: string): Promise<boolean> => {
   return emailRegex.test(email);
 }, 'Email must be valid.');
 
+/*
+ * password validators
+ * password must contains at least 8 characters, at least 1 lowercase letter,
+ * 1 uppercase letter, 1 special character, and 1 number
+ */
+userSchema.path('password').validate(async (password: string): Promise<boolean> => {
+  const passwordRegex = /(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[!@#\$%\^&\*])(?=.{8,})/;
+  return passwordRegex.test(password);
+}, 'Password must contain at least 8 characters, 1 lowercase letter, 1 uppercase letter, 1 special character, 1 number.');
+
 // hash password before saving
 userSchema.pre<IUser>(/^findOneAndUpdate$/, function (next) {
   const user: IUser | any = this;
 
   if (user._update.$set.password != null) {
-    bcrypt.hash(user._update.$set.password, SALT_WORK_FACTOR, (err: CallbackError | undefined, hash: string) => {
-      if (err) {
-        // error hashing the token
-        return next(err);
-      }
-      // overwrite the plain text token with the hashed token
-      user._update.$set.password = hash;
-      next();
-    });
+    bcrypt.hash(
+      user._update.$set.password,
+      SALT_WORK_FACTOR,
+      (err: CallbackError | undefined, hash: string) => {
+        if (err) {
+          // error hashing the token
+          return next(err);
+        }
+        // overwrite the plain text token with the hashed token
+        user._update.$set.password = hash;
+        next();
+      },
+    );
   } else {
     return next();
   }

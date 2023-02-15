@@ -27,6 +27,7 @@ import {
   getFollowing,
   getLikedPosts,
   getSavedPosts,
+  getUser,
   likePost,
   savePost,
   searchPosts,
@@ -274,7 +275,8 @@ interface ProfileProps {
 }
 
 function Profile(props: ProfileProps): JSX.Element {
-  const { user, setFocusedPost, disableCloseButton } = props;
+  const { setFocusedPost, disableCloseButton } = props;
+  const [user, setUser] = React.useState<User>(props.user);
   const [posts, setPosts] = React.useState<Post[]>([]);
   const [followers, setFollowers] = React.useState<User[]>([]);
   const [following, setFollowing] = React.useState<User[]>([]);
@@ -337,6 +339,15 @@ function Profile(props: ProfileProps): JSX.Element {
         if (res.data.length > 0) {
           setIsFollowing(true);
         }
+      })
+      .catch((err: unknown) => {
+        console.log(err);
+      });
+
+    // refresh user
+    getUser(user._id as string)
+      .then((response: ApiResponse) => {
+        setUser(response.data);
       })
       .catch((err: unknown) => {
         console.log(err);

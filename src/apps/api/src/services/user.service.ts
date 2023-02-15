@@ -501,11 +501,7 @@ export default class UserService {
       }
       // update user and return the result
       this.userRepository
-        .updateUser(
-          { _id: userRequestDomain._id as string, username: userRequestDomain.username as string },
-          updates,
-          true,
-        )
+        .updateUser({ _id: userRequestDomain._id as string }, updates, true)
         .then((updatedUserDomain: UserTypes.UserResponseDomain) => {
           return resolve(updatedUserDomain);
         })
@@ -534,7 +530,6 @@ export default class UserService {
       this.userRepository
         .getUser({
           _id: userRequestDomain._id as string,
-          username: userRequestDomain.username as string,
         })
         .then((userResponseDomain: UserTypes.UserResponseDomain) => {
           // check if the password is validated
@@ -562,7 +557,6 @@ export default class UserService {
                 .updateUser(
                   {
                     _id: userRequestDomain._id as string,
-                    username: userRequestDomain.username as string,
                   },
                   { password: newPassword },
                   true,
