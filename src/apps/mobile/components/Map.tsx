@@ -1,10 +1,11 @@
 import React, { Component } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import MapboxGL from '@rnmapbox/maps';
 import FontAwesome from 'react-native-vector-icons/FontAwesome';
 import Config from 'react-native-config';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import Profile from './Profile';
+import { horizontalScale, moderateScale, verticalScale } from '../util/Metrics';
 
 MapboxGL.setAccessToken(Config.MAPBOX_SECRET_KEY as string);
 
@@ -25,24 +26,38 @@ const styles = StyleSheet.create({
   },
   header: {
     position: 'absolute',
-    top: 40,
+    top: verticalScale(40),
     width: '100%',
     zIndex: 1,
-  },
-  searchIcon: {
-    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'flex-end',
-    maxHeight: 40,
-    margin: 10,
+    justifyContent: 'space-between',
+    paddingHorizontal: horizontalScale(20),
+    paddingVertical: verticalScale(10),
   },
+  searchIcon: {},
   footer: {
     position: 'absolute',
     bottom: 0,
     width: '100%',
     zIndex: 1,
   },
+  inviteButton: {
+    width: horizontalScale(30),
+    height: verticalScale(30),
+    borderRadius: moderateScale(30),
+    backgroundColor: '#000000',
+    shadowColor: '#000000',
+    shadowOpacity: 0.8,
+    shadowRadius: 2,
+    shadowOffset: {
+      height: 1,
+      width: 1,
+    },
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  inviteButtonIcon: {},
 });
 
 type MapProps = NativeStackScreenProps<NavigationTypes.MapStackParamList, 'Map'>;
@@ -130,6 +145,12 @@ export default class Map extends Component<
       <View style={styles.page}>
         <View style={styles.container}>
           <View style={styles.header}>
+            <TouchableOpacity
+              style={styles.inviteButton}
+              onPress={() => navigation.navigate('Invite')}
+            >
+              <FontAwesome name="send" size={20} color="white" style={styles.inviteButtonIcon} />
+            </TouchableOpacity>
             <View style={styles.searchIcon}>
               <FontAwesome
                 name="search"

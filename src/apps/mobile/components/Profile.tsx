@@ -270,10 +270,11 @@ const RenderPost = React.memo(({ item }: { item: Post }): JSX.Element => {
 interface ProfileProps {
   user: User;
   setFocusedPost: (post: Post) => void;
+  disableCloseButton?: boolean;
 }
 
 function Profile(props: ProfileProps): JSX.Element {
-  const { user, setFocusedPost } = props;
+  const { user, setFocusedPost, disableCloseButton } = props;
   const [posts, setPosts] = React.useState<Post[]>([]);
   const [followers, setFollowers] = React.useState<User[]>([]);
   const [following, setFollowing] = React.useState<User[]>([]);
@@ -545,7 +546,7 @@ function Profile(props: ProfileProps): JSX.Element {
           toValue: verticalScale(280),
           useNativeDriver: false,
         }).start(() => setFullHeight(false));
-      } else {
+      } else if (!disableCloseButton) {
         Animated.spring(cardTransistion, {
           toValue: verticalScale(320),
           useNativeDriver: false,

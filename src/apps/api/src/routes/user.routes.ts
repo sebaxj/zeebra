@@ -116,9 +116,9 @@ router.post('/:username/unblock/:unblockUser', [userSelfAuthenticator], userCont
 router.get('/search?', [userAuthenticator], userController.searchUser);
 
 //--------
-// GET '/:username'
+// GET '/:id'
 //--------
-router.get('/:username', [userAuthenticator], userController.getUser);
+router.get('/:id', [userAuthenticator], userController.getUser);
 
 //--------
 // POST '/:username/report/:reportUser'

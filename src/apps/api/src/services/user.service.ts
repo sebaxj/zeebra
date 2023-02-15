@@ -266,7 +266,7 @@ export default class UserService {
   ): Promise<UserTypes.UserResponseFullDto | UserTypes.UserResponseRestrictedDto> {
     return new Promise((resolve, reject) => {
       this.userRepository
-        .getUser({ username: userRequestDomain.username as string })
+        .getUser({ _id: userRequestDomain._id as string })
         .then((userResponseDomain: UserTypes.UserResponseDomain) => {
           if (userResponseDomain._id === _id) {
             // return full user

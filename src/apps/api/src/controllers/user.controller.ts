@@ -397,7 +397,7 @@ export const userResetPassword = async (req: Request, res: Response) => {
 };
 
 //--------
-// GET '/:username'
+// GET '/:id'
 //--------
 export const getUser = async (req: Request, res: Response) => {
   try {
@@ -406,7 +406,7 @@ export const getUser = async (req: Request, res: Response) => {
       | UserTypes.UserResponseFullDto
       | UserTypes.UserResponseRestrictedDto
       | null = await userService.getUser(
-      userMapper.userRequestDtoToDomain({ username: req.params.username as string }),
+      userMapper.userRequestDtoToDomain({ _id: req.params.id as string }),
       req.body.jwt.id,
     );
 

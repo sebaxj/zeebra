@@ -9,7 +9,7 @@ function ProfileStack(): JSX.Element {
   return (
     <ProfileStackNav.Navigator>
       <ProfileStackNav.Screen
-        name="EditProfile"
+        name="MyProfile"
         component={MyProfile}
         options={{ headerShown: false }}
       />
