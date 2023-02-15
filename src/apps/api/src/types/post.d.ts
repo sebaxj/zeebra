@@ -18,6 +18,7 @@ declare namespace PostTypes {
     location?: GeoJSONPoint | undefined;
     tags?: string[] | undefined;
     taggedUsers?: string[] | undefined;
+    coordinates?: [number, number] | undefined;
   }
 
   /**

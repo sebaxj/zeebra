@@ -22,7 +22,7 @@ router.post(
 router.put('/:id', [userAuthenticator], postsController.updatePost);
 
 //--------
-// GET '/p/search?user=user&filter=filter&location=location'
+// GET '/p/search?user=user&filter=filter&longitude=longitude&latitude=latitude'
 //--------
 router.get('/search?', [userAuthenticator], postsController.searchPosts);
 

@@ -171,6 +171,7 @@ export class PostService {
    * @param {Promise<PostRequestDomain[]>} postRequestDomain - the post request domain
    * @returns {Promise<PopulatedPostResponseDomain[]>} - the populated post response domain
    */
+  /*
   private getAllPostsByFiltersFromDatabaseAndPopulate(
     postRequestDomain: PostTypes.PostRequestDomain,
   ): Promise<PostTypes.PopulatedPostResponseDomain[]> {
@@ -210,6 +211,7 @@ export class PostService {
         });
     });
   }
+*/
 
   /**
    * Private method to get all saved posts by filters, sorted by descending createdAt date, and populate owner with private field
@@ -730,6 +732,7 @@ export class PostService {
     userId: string,
   ): Promise<PostTypes.PopulatedPostResponseDomain[]> {
     return new Promise((resolve, reject) => {
+      /*
       if (this.userService == undefined) return reject('userService is undefined');
       const postResponseDomains: Promise<PostTypes.PopulatedPostResponseDomain[]> =
         this.getAllPostsByFiltersFromDatabaseAndPopulate(postRequestDomain);
@@ -765,6 +768,15 @@ export class PostService {
         .catch((err: MongooseError) => {
           // error retrieving the posts or user relationships
           return reject(err.name);
+        });
+*/
+      this.postRepository
+        .searchPosts(postRequestDomain, userId)
+        .then((posts: PostTypes.PopulatedPostResponseDomain[]) => {
+          return resolve(posts);
+        })
+        .catch((err: MongooseError) => {
+          return reject(err.message);
         });
     });
   }

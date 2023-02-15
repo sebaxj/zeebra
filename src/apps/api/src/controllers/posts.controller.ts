@@ -28,7 +28,9 @@ export const createPost = async (req: Request | any, res: Response) => {
     if (req.file == undefined) {
       // there was a problem with file upload to s3
       Logger.error(createLog(ErrorCode.AWS_ERROR, `Post Owner: ${req.jwt.id}.`, null));
-      return res.status(HttpStatus.BAD_REQUEST).json(response(null, 'Error uploading the post to S3.', null));
+      return res
+        .status(HttpStatus.BAD_REQUEST)
+        .json(response(null, 'Error uploading the post to S3.', null));
     }
 
     // create the new post
@@ -80,22 +82,28 @@ export const createPost = async (req: Request | any, res: Response) => {
     };
 
     // delete objects from S3 and CloudFront concurrently
-    const deletedPostResponse: Promise<void | PromiseResult<AWS.S3.DeleteObjectsOutput, AWS.AWSError>> = s3
+    const deletedPostResponse: Promise<void | PromiseResult<
+      AWS.S3.DeleteObjectsOutput,
+      AWS.AWSError
+    >> = s3
       .deleteObjects(params)
       .promise()
       .catch((S3DeletingErr: unknown) => {
         // error deleting the post in S3
         Logger.error(createLog(ErrorCode.AWS_ERROR, `Post: ${req.file.location}.`, S3DeletingErr));
       });
-    const cloudFrontResponse: Promise<void | AWS.CloudFront.CreateInvalidationResult> = cloudFrontService
-      .invalidateFiles(
-        process.env.AWS_CLOUDFRONT_DIST_ID as string,
-        postKeys.map((key: string) => `/posts/${key}`),
-      )
-      .catch((cloudFrontErr: unknown) => {
-        // error deleting the post in CloudFront
-        Logger.error(createLog(ErrorCode.AWS_ERROR, `Post: ${req.file.location}.`, cloudFrontErr));
-      });
+    const cloudFrontResponse: Promise<void | AWS.CloudFront.CreateInvalidationResult> =
+      cloudFrontService
+        .invalidateFiles(
+          process.env.AWS_CLOUDFRONT_DIST_ID as string,
+          postKeys.map((key: string) => `/posts/${key}`),
+        )
+        .catch((cloudFrontErr: unknown) => {
+          // error deleting the post in CloudFront
+          Logger.error(
+            createLog(ErrorCode.AWS_ERROR, `Post: ${req.file.location}.`, cloudFrontErr),
+          );
+        });
 
     // wait for both promises to resolve
     Promise.all([deletedPostResponse, cloudFrontResponse]).then(() => {
@@ -111,7 +119,9 @@ export const createPost = async (req: Request | any, res: Response) => {
 export const updatePost = async (req: Request, res: Response) => {
   try {
     // make sure the post owner is the current user
-    const postDomain: PostTypes.PostResponseDomain = await postService.getPostById(req.params.id as string);
+    const postDomain: PostTypes.PostResponseDomain = await postService.getPostById(
+      req.params.id as string,
+    );
     if (postDomain.owner.toString() !== req.body.jwt.id) {
       Logger.error(
         createLog(
@@ -136,7 +146,9 @@ export const updatePost = async (req: Request, res: Response) => {
     );
 
     // return OK response
-    return res.status(HttpStatus.OK).json(response(postMapper.postResponseDomainToDto(postResponseDomain), null, null));
+    return res
+      .status(HttpStatus.OK)
+      .json(response(postMapper.postResponseDomainToDto(postResponseDomain), null, null));
   } catch (err: unknown) {
     return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
   }
@@ -148,7 +160,9 @@ export const updatePost = async (req: Request, res: Response) => {
 export const getPost = async (req: Request, res: Response) => {
   try {
     // get the post
-    const postResponseDomain: PostTypes.PostResponseDomain = await postService.getPostById(req.params.id as string);
+    const postResponseDomain: PostTypes.PostResponseDomain = await postService.getPostById(
+      req.params.id as string,
+    );
 
     // check for blocked relationship
     const blockedUserRelationship: boolean = await userService.checkBlockedOrPrivateUser(
@@ -157,13 +171,17 @@ export const getPost = async (req: Request, res: Response) => {
     );
     if (blockedUserRelationship === true) {
       // return FORBIDDEN response
-      return res.status(HttpStatus.FORBIDDEN).json(response(null, ErrorCode.USER_UNAVAILABLE, null));
+      return res
+        .status(HttpStatus.FORBIDDEN)
+        .json(response(null, ErrorCode.USER_UNAVAILABLE, null));
     }
 
     // TODO: get similar posts for the same general location, as well as other similar filters to recommend to view next
 
     // return OK response
-    return res.status(HttpStatus.OK).json(response(postMapper.postResponseDomainToDto(postResponseDomain), null, null));
+    return res
+      .status(HttpStatus.OK)
+      .json(response(postMapper.postResponseDomainToDto(postResponseDomain), null, null));
   } catch (err: unknown) {
     return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
   }
@@ -175,16 +193,23 @@ export const getPost = async (req: Request, res: Response) => {
 export const searchPosts = async (req: Request, res: Response) => {
   try {
     // get all filtered posts
-    const postResponsesDomain: PostTypes.PopulatedPostResponseDomain[] = await postService.getAllPostsByFilters(
-      postMapper.postRequestDtoToDomain({
-        owner: req.query.user !== undefined ? (req.query.user as string) : undefined,
-        tags: req.query.filter !== undefined ? (req.query.filter as string).split(' ') : undefined,
-        taggedUsers: req.query.taggedUsers !== undefined ? (req.query.taggedUsers as string).split(' ') : undefined,
-        location:
-          req.query.location !== undefined ? (req.query.location as unknown as PostTypes.GeoJSONPoint) : undefined,
-      }),
-      req.body.jwt.id,
-    );
+    const postResponsesDomain: PostTypes.PopulatedPostResponseDomain[] =
+      await postService.getAllPostsByFilters(
+        postMapper.postRequestDtoToDomain({
+          owner: req.query.user !== undefined ? (req.query.user as string) : undefined,
+          tags:
+            req.query.filter !== undefined ? (req.query.filter as string).split(' ') : undefined,
+          taggedUsers:
+            req.query.taggedUsers !== undefined
+              ? (req.query.taggedUsers as string).split(' ')
+              : undefined,
+          coordinates:
+            req.query.longitude !== undefined && req.query.latitude !== undefined
+              ? [req.query.longitude as unknown as number, req.query.latitude as unknown as number]
+              : undefined,
+        }),
+        req.body.jwt.id,
+      );
 
     // TODO: when getting posts, for each post location, check for non-private posts made at the same location
     // or near-by, made in the last 2 hours, posted by friends or friends of friends.
@@ -210,15 +235,22 @@ export const searchPosts = async (req: Request, res: Response) => {
 export const getLikedPosts = async (req: Request, res: Response) => {
   try {
     // get all filtered liked posts
-    const postResponsesDomain: PostTypes.PopulatedPostResponseDomain[] = await postService.getAllLikedPostsByFilters(
-      postMapper.postRequestDtoToDomain({
-        tags: req.query.filter !== undefined ? (req.query.filter as string).split(' ') : undefined,
-        taggedUsers: req.query.taggedUsers !== undefined ? (req.query.taggedUsers as string).split(' ') : undefined,
-        location:
-          req.query.location !== undefined ? (req.query.location as unknown as PostTypes.GeoJSONPoint) : undefined,
-      }),
-      req.body.jwt.id,
-    );
+    const postResponsesDomain: PostTypes.PopulatedPostResponseDomain[] =
+      await postService.getAllLikedPostsByFilters(
+        postMapper.postRequestDtoToDomain({
+          tags:
+            req.query.filter !== undefined ? (req.query.filter as string).split(' ') : undefined,
+          taggedUsers:
+            req.query.taggedUsers !== undefined
+              ? (req.query.taggedUsers as string).split(' ')
+              : undefined,
+          location:
+            req.query.location !== undefined
+              ? (req.query.location as unknown as PostTypes.GeoJSONPoint)
+              : undefined,
+        }),
+        req.body.jwt.id,
+      );
 
     // return OK response
     return res.status(HttpStatus.OK).json(
@@ -241,15 +273,22 @@ export const getLikedPosts = async (req: Request, res: Response) => {
 export const getSavedPosts = async (req: Request, res: Response) => {
   try {
     // get all filtered liked posts
-    const postResponsesDomain: PostTypes.PopulatedPostResponseDomain[] = await postService.getAllSavedPostsByFilters(
-      postMapper.postRequestDtoToDomain({
-        tags: req.query.filter !== undefined ? (req.query.filter as string).split(' ') : undefined,
-        taggedUsers: req.query.taggedUsers !== undefined ? (req.query.taggedUsers as string).split(' ') : undefined,
-        location:
-          req.query.location !== undefined ? (req.query.location as unknown as PostTypes.GeoJSONPoint) : undefined,
-      }),
-      req.body.jwt.id,
-    );
+    const postResponsesDomain: PostTypes.PopulatedPostResponseDomain[] =
+      await postService.getAllSavedPostsByFilters(
+        postMapper.postRequestDtoToDomain({
+          tags:
+            req.query.filter !== undefined ? (req.query.filter as string).split(' ') : undefined,
+          taggedUsers:
+            req.query.taggedUsers !== undefined
+              ? (req.query.taggedUsers as string).split(' ')
+              : undefined,
+          location:
+            req.query.location !== undefined
+              ? (req.query.location as unknown as PostTypes.GeoJSONPoint)
+              : undefined,
+        }),
+        req.body.jwt.id,
+      );
 
     // return OK response
     return res.status(HttpStatus.OK).json(
@@ -272,7 +311,9 @@ export const getSavedPosts = async (req: Request, res: Response) => {
 export const likePost = async (req: Request, res: Response) => {
   try {
     // get post by id
-    const postResponseDomain: PostTypes.PostResponseDomain = await postService.getPostById(req.params.id as string);
+    const postResponseDomain: PostTypes.PostResponseDomain = await postService.getPostById(
+      req.params.id as string,
+    );
 
     // like the post
     const likedPostResponseDomain: PostTypes.LikedPostResponseDomain = await postService.likePost(
@@ -299,7 +340,10 @@ export const unlikePost = async (req: Request, res: Response) => {
   try {
     // unlike the post
     const postResponseDomain: PostTypes.LikedPostResponseDomain = await postService.unlikePost(
-      postMapper.unlikePostRequestDtoToDomain({ postId: req.params.id as string, likedById: req.body.jwt.id }),
+      postMapper.unlikePostRequestDtoToDomain({
+        postId: req.params.id as string,
+        likedById: req.body.jwt.id,
+      }),
     );
 
     // return OK response
@@ -317,7 +361,9 @@ export const unlikePost = async (req: Request, res: Response) => {
 export const savePost = async (req: Request, res: Response) => {
   try {
     // get post by id
-    const postResponseDomain: PostTypes.PostResponseDomain = await postService.getPostById(req.params.id as string);
+    const postResponseDomain: PostTypes.PostResponseDomain = await postService.getPostById(
+      req.params.id as string,
+    );
 
     // like the post
     const savedPostResponseDomain: PostTypes.SavedPostResponseDomain = await postService.savePost(
@@ -344,7 +390,10 @@ export const unsavePost = async (req: Request, res: Response) => {
   try {
     // unsave the post
     const postResponseDomain: PostTypes.SavedPostResponseDomain = await postService.unsavePost(
-      postMapper.unsavePostRequestDtoToDomain({ postId: req.params.id as string, savedById: req.body.jwt.id }),
+      postMapper.unsavePostRequestDtoToDomain({
+        postId: req.params.id as string,
+        savedById: req.body.jwt.id,
+      }),
     );
 
     // return OK response
@@ -362,21 +411,30 @@ export const unsavePost = async (req: Request, res: Response) => {
 export const reportPost = async (req: Request, res: Response) => {
   try {
     // get post by id
-    const postResponseDomain: PostTypes.PostResponseDomain = await postService.getPostById(req.params.id as string);
+    const postResponseDomain: PostTypes.PostResponseDomain = await postService.getPostById(
+      req.params.id as string,
+    );
 
     // report the post
-    const reportedPostResponseDomain: PostTypes.ReportedPostResponseDomain = await postService.reportPost(
-      postMapper.createReportedPostRequestDtoToDomain({
-        postId: postResponseDomain._id,
-        reportedById: req.body.jwt.id,
-      }),
-      postResponseDomain,
-    );
+    const reportedPostResponseDomain: PostTypes.ReportedPostResponseDomain =
+      await postService.reportPost(
+        postMapper.createReportedPostRequestDtoToDomain({
+          postId: postResponseDomain._id,
+          reportedById: req.body.jwt.id,
+        }),
+        postResponseDomain,
+      );
 
     // return OK response
     return res
       .status(HttpStatus.OK)
-      .json(response(postMapper.reportedPostResponseDomainToDto(reportedPostResponseDomain), null, null));
+      .json(
+        response(
+          postMapper.reportedPostResponseDomainToDto(reportedPostResponseDomain),
+          null,
+          null,
+        ),
+      );
   } catch (err: unknown) {
     return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
   }
@@ -388,7 +446,9 @@ export const reportPost = async (req: Request, res: Response) => {
 export const deletePost = async (req: Request, res: Response) => {
   try {
     // make sure the post owner is the current user
-    const postDomain: PostTypes.PostResponseDomain = await postService.getPostById(req.params.id as string);
+    const postDomain: PostTypes.PostResponseDomain = await postService.getPostById(
+      req.params.id as string,
+    );
     if (postDomain.owner.toString() !== (req as Request & { jwt: { id: string } }).jwt.id) {
       Logger.error(
         createLog(
@@ -401,9 +461,8 @@ export const deletePost = async (req: Request, res: Response) => {
     }
 
     // delete post, liked post, saved post, and reported post documents
-    const deletedPostResponseDomain: PostTypes.DeletedPostResponseDomain = await postService.deletePost(
-      req.params.id as string,
-    );
+    const deletedPostResponseDomain: PostTypes.DeletedPostResponseDomain =
+      await postService.deletePost(req.params.id as string);
 
     // extract post media keys
     const postKeys: string[] = [
@@ -434,26 +493,38 @@ export const deletePost = async (req: Request, res: Response) => {
     };
 
     // delete objects from S3 and CloudFront concurrently
-    const deletedPostResponse: Promise<void | PromiseResult<AWS.S3.DeleteObjectsOutput, AWS.AWSError>> = s3
+    const deletedPostResponse: Promise<void | PromiseResult<
+      AWS.S3.DeleteObjectsOutput,
+      AWS.AWSError
+    >> = s3
       .deleteObjects(params)
       .promise()
       .catch((S3DeletingErr: unknown) => {
         // error deleting the post in S3
         Logger.error(
-          createLog(ErrorCode.AWS_ERROR, `Post: ${deletedPostResponseDomain.deletedPost.mediaKey}.`, S3DeletingErr),
+          createLog(
+            ErrorCode.AWS_ERROR,
+            `Post: ${deletedPostResponseDomain.deletedPost.mediaKey}.`,
+            S3DeletingErr,
+          ),
         );
       });
-    const cloudFrontResponse: Promise<void | AWS.CloudFront.CreateInvalidationResult> = cloudFrontService
-      .invalidateFiles(
-        process.env.AWS_CLOUDFRONT_DIST_ID as string,
-        postKeys.map((key: string) => '/posts/' + key),
-      )
-      .catch((cloudFrontErr: unknown) => {
-        // error deleting the post in CloudFront
-        Logger.error(
-          createLog(ErrorCode.AWS_ERROR, `Post: ${deletedPostResponseDomain.deletedPost.mediaKey}.`, cloudFrontErr),
-        );
-      });
+    const cloudFrontResponse: Promise<void | AWS.CloudFront.CreateInvalidationResult> =
+      cloudFrontService
+        .invalidateFiles(
+          process.env.AWS_CLOUDFRONT_DIST_ID as string,
+          postKeys.map((key: string) => '/posts/' + key),
+        )
+        .catch((cloudFrontErr: unknown) => {
+          // error deleting the post in CloudFront
+          Logger.error(
+            createLog(
+              ErrorCode.AWS_ERROR,
+              `Post: ${deletedPostResponseDomain.deletedPost.mediaKey}.`,
+              cloudFrontErr,
+            ),
+          );
+        });
 
     // wait for both promises to resolve
     Promise.all([deletedPostResponse, cloudFrontResponse]).then(
