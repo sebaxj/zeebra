@@ -352,7 +352,7 @@ function Profile(props: ProfileProps): JSX.Element {
       .catch((err: unknown) => {
         console.log(err);
       });
-  }, [user, decodeJWT]);
+  }, [decodeJWT]);
 
   const renderFollowButton = React.useMemo((): JSX.Element => {
     const { id } = decodeJWT();

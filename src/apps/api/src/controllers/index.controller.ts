@@ -37,16 +37,47 @@ export const healthCheck = (req: Request, res: Response) => {
 export const getFeed = async (req: Request, res: Response) => {
   try {
     // get all filtered posts
-    const postResponsesDomain: PostTypes.PopulatedPostResponseDomain[] = await postService.getAllPostsByFilters(
-      postMapper.postRequestDtoToDomain({
-        owner: req.query.user !== undefined ? (req.query.user as string) : undefined,
-        tags: req.query.filter !== undefined ? (req.query.filter as string).split(' ') : undefined,
-        taggedUsers: req.query.taggedUsers !== undefined ? (req.query.taggedUsers as string).split(' ') : undefined,
-        location:
-          req.query.location !== undefined ? (req.query.location as unknown as PostTypes.GeoJSONPoint) : undefined,
-      }),
-      req.body.jwt.id,
+    const postResponsesDomain: PostTypes.PopulatedPostResponseDomain[] =
+      await postService.getAllPostsByFilters(
+        postMapper.postRequestDtoToDomain({
+          owner: req.query.user !== undefined ? (req.query.user as string) : undefined,
+          tags:
+            req.query.filter !== undefined ? (req.query.filter as string).split(' ') : undefined,
+          taggedUsers:
+            req.query.taggedUsers !== undefined
+              ? (req.query.taggedUsers as string).split(' ')
+              : undefined,
+          location:
+            req.query.location !== undefined
+              ? (req.query.location as unknown as PostTypes.GeoJSONPoint)
+              : undefined,
+        }),
+        req.body.jwt.id,
+      );
+
+    // return OK response
+    return res.status(HttpStatus.OK).json(
+      response(
+        postResponsesDomain.map((post: PostTypes.PopulatedPostResponseDomain) => {
+          return postMapper.populatedPostResponseDomainToDto(post);
+        }),
+        null,
+        null,
+      ),
     );
+  } catch (err: unknown) {
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+  }
+};
+
+//--------
+// GET '/feed/new'
+//--------
+export const generateFeed = async (req: Request, res: Response) => {
+  try {
+    // get all filtered posts
+    const postResponsesDomain: PostTypes.PopulatedPostResponseDomain[] =
+      await postService.generateFeed(req.body.jwt.id, req.body.coordinates);
 
     // return OK response
     return res.status(HttpStatus.OK).json(
