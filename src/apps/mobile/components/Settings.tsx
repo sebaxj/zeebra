@@ -47,12 +47,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   header: {
-    height: verticalScale(150),
+    flex: 1,
     width: '100%',
     borderBottomColor: '#DEDEDE',
     borderBottomWidth: 1,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  fieldSection: {
+    flex: 2,
   },
   profilePicture: {
     height: verticalScale(100),
@@ -170,73 +173,75 @@ function Settings(props: SettingsProps): JSX.Element {
             <Text style={styles.changeProfilePictureButtonText}>Change Profile Picture</Text>
           </TouchableOpacity>
         </View>
-        <View style={styles.profileSection}>
-          <Text style={styles.profileSectionText}>Username</Text>
-          <TextInput style={styles.input} value={username} onChangeText={setUsername} />
-        </View>
-        <View style={styles.profileSection}>
-          <Text style={styles.profileSectionText}>First Name</Text>
-          <TextInput style={styles.input} value={firstName} onChangeText={setFirstName} />
-        </View>
-        <View style={styles.profileSection}>
-          <Text style={styles.profileSectionText}>Last Name</Text>
-          <TextInput style={styles.input} value={lastName} onChangeText={setLastName} />
-        </View>
-        <View style={styles.profileSection}>
-          <Text style={styles.profileSectionText}>Private</Text>
-          <Switch
-            trackColor={{ false: '#3e3e3e', true: '#81b0ff' }}
-            thumbColor="#f4f3f4"
-            ios_backgroundColor="#3e3e3e"
-            onValueChange={toggleSwitch}
-            value={isPrivate}
-          />
-        </View>
-        <View style={styles.changePasswordSection}>
-          <View style={styles.changePasswordSubsection}>
-            <Text style={styles.changePasswordSectionText}>Old Password</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="Old Password"
-              spellCheck={false}
-              autoCorrect={false}
-              autoCapitalize="none"
-              textContentType="password"
-              onChangeText={(newText) => setOldPassword(newText)}
-              value={oldPassword}
-              secureTextEntry
-              blurOnSubmit
+        <View style={styles.fieldSection}>
+          <View style={styles.profileSection}>
+            <Text style={styles.profileSectionText}>Username</Text>
+            <TextInput style={styles.input} value={username} onChangeText={setUsername} />
+          </View>
+          <View style={styles.profileSection}>
+            <Text style={styles.profileSectionText}>First Name</Text>
+            <TextInput style={styles.input} value={firstName} onChangeText={setFirstName} />
+          </View>
+          <View style={styles.profileSection}>
+            <Text style={styles.profileSectionText}>Last Name</Text>
+            <TextInput style={styles.input} value={lastName} onChangeText={setLastName} />
+          </View>
+          <View style={styles.profileSection}>
+            <Text style={styles.profileSectionText}>Private</Text>
+            <Switch
+              trackColor={{ false: '#3e3e3e', true: '#81b0ff' }}
+              thumbColor="#f4f3f4"
+              ios_backgroundColor="#3e3e3e"
+              onValueChange={toggleSwitch}
+              value={isPrivate}
             />
           </View>
-          <View style={styles.changePasswordSubsection}>
-            <Text style={styles.changePasswordSectionText}>New Password</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="New Password"
-              spellCheck={false}
-              autoCorrect={false}
-              autoCapitalize="none"
-              textContentType="password"
-              onChangeText={(newText) => setNewPassword(newText)}
-              value={newPassword}
-              secureTextEntry
-              blurOnSubmit
-            />
-          </View>
-          <View style={styles.changePasswordSubsection}>
-            <Text style={styles.changePasswordSectionText}>New Password</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="Confirm New Password"
-              spellCheck={false}
-              autoCorrect={false}
-              autoCapitalize="none"
-              textContentType="password"
-              onChangeText={(newText) => setConfirmPassword(newText)}
-              value={confirmPassword}
-              secureTextEntry
-              blurOnSubmit
-            />
+          <View style={styles.changePasswordSection}>
+            <View style={styles.changePasswordSubsection}>
+              <Text style={styles.changePasswordSectionText}>Old Password</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Old Password"
+                spellCheck={false}
+                autoCorrect={false}
+                autoCapitalize="none"
+                textContentType="password"
+                onChangeText={(newText) => setOldPassword(newText)}
+                value={oldPassword}
+                secureTextEntry
+                blurOnSubmit
+              />
+            </View>
+            <View style={styles.changePasswordSubsection}>
+              <Text style={styles.changePasswordSectionText}>New Password</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="New Password"
+                spellCheck={false}
+                autoCorrect={false}
+                autoCapitalize="none"
+                textContentType="password"
+                onChangeText={(newText) => setNewPassword(newText)}
+                value={newPassword}
+                secureTextEntry
+                blurOnSubmit
+              />
+            </View>
+            <View style={styles.changePasswordSubsection}>
+              <Text style={styles.changePasswordSectionText}>New Password</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Confirm New Password"
+                spellCheck={false}
+                autoCorrect={false}
+                autoCapitalize="none"
+                textContentType="password"
+                onChangeText={(newText) => setConfirmPassword(newText)}
+                value={confirmPassword}
+                secureTextEntry
+                blurOnSubmit
+              />
+            </View>
           </View>
         </View>
         {error ? (
