@@ -1,6 +1,5 @@
 module.exports = {
   root: true,
-  plugins: ['react', '@typescript-eslint'],
   extends: [
     'eslint:recommended',
     'plugin:react/recommended',
@@ -8,8 +7,7 @@ module.exports = {
     'airbnb',
     'airbnb/hooks',
     'airbnb-typescript',
-    'prettier/prettier',
-    // 'plugin:prettier/recommended',
+    'plugin:prettier/recommended',
   ],
   // parser options for typescript
   parser: '@typescript-eslint/parser',
@@ -20,7 +18,6 @@ module.exports = {
   rules: {
     // 0 = 'off', 1 = 'warn', 2 = 'error'
     '@typescript-eslint/no-explicit-any': 'warn',
-    // to enforce using type for object type definitions, can be type or interface
     '@typescript-eslint/consistent-type-definitions': ['error', 'interface'],
     'no-console': 'warn',
     'no-unreachable': 'error',
@@ -30,6 +27,7 @@ module.exports = {
     'react/prop-types': 'off',
     'comma-dangle': 'off',
     'no-underscore-dangle': 'off',
+    'max-len': ['error', { code: 100, tabWidth: 2 }],
   },
   env: {
     jest: true,

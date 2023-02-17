@@ -27,7 +27,7 @@ export const healthCheck = (req: Request, res: Response) => {
     return res.status(HttpStatus.OK).json(response(healthcheck, null, null));
   } catch (err: unknown) {
     healthcheck.message = err as string;
-    res.status(HttpStatus.SERVER_UNAVAILABLE).json(response(null, healthcheck, null));
+    return res.status(HttpStatus.SERVER_UNAVAILABLE).json(response(null, healthcheck, null));
   }
 };
 

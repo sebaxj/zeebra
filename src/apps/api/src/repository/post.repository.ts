@@ -367,7 +367,154 @@ export default class PostRepository {
           ...postRequestDomain,
         };
       } else {
-        aggregateQuery.push({ query: postRequestDomain });
+        const geoNearQuery: any = postRequestDomain;
+        if (geoNearQuery.owner) geoNearQuery.owner = new ObjectId(geoNearQuery.owner);
+        aggregateQuery.push(
+          // query for posts
+          {
+            $match: {
+              ...geoNearQuery,
+            },
+          },
+          // get follower relationships for the requesting user as the primaryUserId
+          // and the owner as the secondaryUserId
+          {
+            $lookup: {
+              from: 'user-relationships',
+              let: {
+                ownerId: '$owner',
+                requestingUserId: requestingUserMongoId,
+              },
+              pipeline: [
+                {
+                  $match: {
+                    $expr: {
+                      $and: [
+                        {
+                          $eq: ['$secondaryUserId', '$$ownerId'],
+                        },
+                        {
+                          $eq: ['$primaryUserId', '$$requestingUserId'],
+                        },
+                        {
+                          $eq: ['$following', true],
+                        },
+                      ],
+                    },
+                  },
+                },
+              ],
+              as: 'relationship',
+            },
+          },
+
+          // get blocked relationships involving the owner and the requesting user
+          {
+            $lookup: {
+              from: 'user-relationships',
+              let: { ownerId: '$owner' },
+              pipeline: [
+                {
+                  $match: {
+                    $expr: {
+                      $and: [
+                        {
+                          $or: [
+                            {
+                              $eq: ['$$ownerId', '$primaryUserId'],
+                            },
+                            {
+                              $eq: ['$$ownerId', '$secondaryUserId'],
+                            },
+                          ],
+                        },
+                        { $eq: ['$blocked', true] },
+                        {
+                          $ne: ['$$ownerId', requestingUserMongoId],
+                        },
+                      ],
+                    },
+                  },
+                },
+              ],
+              as: 'blocked_user',
+            },
+          },
+
+          // filter out posts where the owner is in a blocked relationship with the requesting user
+          {
+            $match: {
+              blocked_user: {
+                $eq: [],
+              },
+            },
+          },
+
+          // populate the owner field
+          {
+            $lookup: {
+              from: 'users',
+              localField: 'owner',
+              foreignField: '_id',
+              as: 'owner',
+            },
+          },
+          {
+            $addFields: {
+              owner: {
+                $arrayElemAt: ['$owner', 0],
+              },
+            },
+          },
+
+          // filter out posts from private owners who aren't followed
+          {
+            $match: {
+              $expr: {
+                $or: [
+                  {
+                    $eq: ['$owner.private', false],
+                  },
+                  {
+                    $eq: ['$owner._id', requestingUserMongoId],
+                  },
+                  {
+                    $and: [
+                      {
+                        $eq: ['$owner.private', true],
+                      },
+                      {
+                        $anyElementTrue: {
+                          $map: {
+                            input: '$relationship',
+                            in: {
+                              $and: [
+                                {
+                                  $eq: ['$$this.secondaryUserId', '$owner._id'],
+                                },
+                                {
+                                  $eq: ['$$this.following', true],
+                                },
+                              ],
+                            },
+                          },
+                        },
+                      },
+                    ],
+                  },
+                ],
+              },
+            },
+          },
+          {
+            $sort: {
+              createdAt: -1,
+            },
+          },
+          {
+            $limit: 20,
+          },
+        );
       }
 
       // execute aggregate query

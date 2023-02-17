@@ -467,8 +467,12 @@ function Profile(props: ProfileProps): JSX.Element {
   }, [user, followers, following, renderFollowButton]);
 
   const listEmptyComponent = React.useMemo((): JSX.Element => {
-    return <Text style={styles.noPostsText}>No posts yet</Text>;
-  }, []);
+    return user.private && !isFollowing ? (
+      <Text style={styles.noPostsText}>User is private</Text>
+    ) : (
+      <Text style={styles.noPostsText}>No posts yet</Text>
+    );
+  }, [isFollowing, user.private]);
 
   const keyExtractor = React.useCallback((item: Post): string => item._id, []);
 

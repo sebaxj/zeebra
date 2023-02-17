@@ -1,11 +1,13 @@
 import React, { Component } from 'react';
-import { StyleSheet, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import MapboxGL from '@rnmapbox/maps';
 import FontAwesome from 'react-native-vector-icons/FontAwesome';
+import Ionicons from 'react-native-vector-icons/Ionicons';
 import Config from 'react-native-config';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import Profile from './Profile';
 import { horizontalScale, moderateScale, verticalScale } from '../util/Metrics';
+import { searchPosts } from '../api/zeebra.api';
 
 MapboxGL.setAccessToken(Config.MAPBOX_SECRET_KEY as string);
 
@@ -42,7 +44,7 @@ const styles = StyleSheet.create({
     width: '100%',
     zIndex: 1,
   },
-  inviteButton: {
+  buttonContainer: {
     width: horizontalScale(30),
     height: verticalScale(30),
     borderRadius: moderateScale(30),
@@ -57,25 +59,74 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  inviteButtonIcon: {},
+  activityAndInviteGroup: {
+    gap: horizontalScale(10),
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  notificationNumberContainer: {
+    position: 'absolute',
+    alignSelf: 'flex-end',
+    height: verticalScale(14),
+    width: horizontalScale(14),
+    backgroundColor: 'red',
+    borderRadius: moderateScale(14),
+    zIndex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  notificationNumber: {
+    fontSize: moderateScale(12),
+    color: 'white',
+  },
 });
 
 type MapProps = NativeStackScreenProps<NavigationTypes.MapStackParamList, 'Map'>;
 
 export default class Map extends Component<
   MapProps,
-  { latitude: number | null; longitude: number | null; focusedPost?: Post }
+  {
+    latitude: number | null;
+    longitude: number | null;
+    feedGenerated: boolean;
+    feed: Post[];
+    focusedPost?: Post;
+  }
 > {
   constructor(props: MapProps) {
     super(props);
     this.state = {
       latitude: null,
       longitude: null,
+      feedGenerated: false,
+      feed: [],
     };
   }
 
   componentDidMount() {
     MapboxGL.setTelemetryEnabled(false);
+  }
+
+  componentDidUpdate() {
+    const { latitude, longitude, feedGenerated } = this.state;
+    if (!feedGenerated && latitude && longitude) {
+      // generate feed
+      const longitudeString =
+        longitude < 0 ? `%2D${longitude.toString().slice(1)}` : `${longitude}`;
+
+      searchPosts(`longitude=${longitudeString}&latitude=${latitude}`)
+        .then((response: ApiResponse) => {
+          this.setState({
+            feed: response.data,
+            feedGenerated: true,
+          });
+          this.setFocusedPost(response.data[0]);
+        })
+        .catch((err: unknown) => {
+          console.log(err);
+        });
+    }
   }
 
   /**
@@ -145,16 +196,29 @@ export default class Map extends Component<
       <View style={styles.page}>
         <View style={styles.container}>
           <View style={styles.header}>
-            <TouchableOpacity
-              style={styles.inviteButton}
-              onPress={() => navigation.navigate('Invite')}
-            >
-              <FontAwesome name="send" size={20} color="white" style={styles.inviteButtonIcon} />
-            </TouchableOpacity>
+            <View style={styles.activityAndInviteGroup}>
+              <View>
+                <View style={styles.notificationNumberContainer}>
+                  <Text style={styles.notificationNumber}>4</Text>
+                </View>
+                <TouchableOpacity
+                  style={styles.buttonContainer}
+                  onPress={() => navigation.navigate('Activity')}
+                >
+                  <Ionicons name="ios-notifications" size={moderateScale(25)} color="white" />
+                </TouchableOpacity>
+              </View>
+              <TouchableOpacity
+                style={styles.buttonContainer}
+                onPress={() => navigation.navigate('Invite')}
+              >
+                <FontAwesome name="send" size={moderateScale(20)} color="white" />
+              </TouchableOpacity>
+            </View>
             <View style={styles.searchIcon}>
               <FontAwesome
                 name="search"
-                size={30}
+                size={moderateScale(30)}
                 color="black"
                 onPress={() => navigation.navigate('Search')}
               />

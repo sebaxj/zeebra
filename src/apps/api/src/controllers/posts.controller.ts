@@ -192,11 +192,12 @@ export const getPost = async (req: Request, res: Response) => {
 //--------
 export const searchPosts = async (req: Request, res: Response) => {
   try {
+    console.log(req.query.filter);
     // get all filtered posts
     const postResponsesDomain: PostTypes.PopulatedPostResponseDomain[] =
       await postService.getAllPostsByFilters(
         postMapper.postRequestDtoToDomain({
-          owner: req.query.user !== undefined ? (req.query.user as string) : undefined,
+          owner: req.query.user as string | undefined,
           tags:
             req.query.filter !== undefined ? (req.query.filter as string).split(' ') : undefined,
           taggedUsers:
