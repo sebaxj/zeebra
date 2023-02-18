@@ -88,7 +88,6 @@ interface PostCardProps {
 
 function PostCard(props: PostCardProps): JSX.Element {
   const { populatedPosts, setFocusedPost, onSwipeDown } = props;
-  const [posts, setPosts] = React.useState<PopulatedPost[]>(populatedPosts);
   const [refreshing, setRefreshing] = React.useState<boolean>(false);
   const [fullHeight, setFullHeight] = React.useState<boolean>(false);
   const [cardHeight, setCardHeight] = React.useState<Animated.Value>(
@@ -143,7 +142,7 @@ function PostCard(props: PostCardProps): JSX.Element {
       >
         <FlatList
           style={styles.profileContent}
-          data={posts}
+          data={populatedPosts}
           renderItem={({ item }) => <Post item={item} height={POST_HEIGHT} width={POST_HEIGHT} />}
           keyExtractor={keyExtractor}
           getItemLayout={(data, index) => {
