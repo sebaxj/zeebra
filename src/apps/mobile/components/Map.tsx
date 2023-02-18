@@ -117,10 +117,7 @@ export default class Map extends Component<
 
       searchPosts(`longitude=${longitudeString}&latitude=${latitude}`)
         .then((response: ApiResponse) => {
-          this.setState({
-            feed: response.data,
-            feedGenerated: true,
-          });
+          this.setState({ feed: response.data, feedGenerated: true });
           this.setFocusedPost(response.data[0]);
         })
         .catch((err: unknown) => {
@@ -143,22 +140,11 @@ export default class Map extends Component<
 
   render() {
     // destructuring state assignment
-    const { latitude, longitude } = this.state;
+    const { latitude, longitude, feed, focusedPost } = this.state;
     const {
       route: { params },
       navigation,
     } = this.props;
-
-    /*
-    const renderAnnotations = (): JSX.Element => {
-      return (
-        <MapboxGL.ShapeSource id="pointSource" shape={featureCollection}>
-          <MapboxGL.HeatmapLayer id="pointHeatmap" sourceID="pointSource" style={{ heatmapRadius: 60 }} />
-          <MapboxGL.CircleLayer id="point" style={{ circleColor: 'red', circleRadius: 10 }} />
-        </MapboxGL.ShapeSource>
-      );
-    };
-    */
 
     const getCenterCoordinates = (): [number, number] => {
       // if a search is active, return the center of the search results
@@ -239,14 +225,33 @@ export default class Map extends Component<
               }}
             />
             <MapboxGL.Camera
-              zoomLevel={12}
+              zoomLevel={8}
               animationMode="easeTo"
+              followUserLocation={false}
               centerCoordinate={getCenterCoordinates()}
             />
+            {feed.length > 0 ? <MapPin post={feed[1]} /> : null}
           </MapboxGL.MapView>
           {renderProfile()}
         </View>
       </View>
     );
   }
+}
+
+function MapPin({ post }: { post: Post }): JSX.Element {
+  return (
+    <MapboxGL.MarkerView coordinate={post.location.coordinates}>
+      <View
+        style={{
+          height: verticalScale(20),
+          width: horizontalScale(20),
+          backgroundColor: 'red',
+          borderRadius: moderateScale(20),
+        }}
+      >
+        <Text>1</Text>
+      </View>
+    </MapboxGL.MarkerView>
+  );
 }

@@ -550,13 +550,14 @@ function Profile(props: ProfileProps): JSX.Element {
     .onStart(() => {
       Animated.spring(cardHeight, {
         toValue: verticalScale(680),
+        speed: 10,
         useNativeDriver: false,
       }).start(() => setFullHeight(true));
     });
   const flingDown = Gesture.Fling()
     .direction(Directions.DOWN)
     .onStart(() => {
-      if (fullHeight) {
+      if (cardHeight > new Animated.Value(verticalScale(280)) || fullHeight) {
         Animated.spring(cardHeight, {
           toValue: verticalScale(280),
           useNativeDriver: false,
