@@ -9,34 +9,21 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import {
-  Directions,
-  Gesture,
-  GestureDetector,
-  State,
-  TapGestureHandler,
-  TapGestureHandlerStateChangeEvent,
-} from 'react-native-gesture-handler';
+import { Directions, Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useNavigation } from '@react-navigation/native';
 import Entypo from 'react-native-vector-icons/Entypo';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
-import FontAwesome from 'react-native-vector-icons/FontAwesome';
 import {
   followUser,
   getFollowers,
   getFollowing,
-  getLikedPosts,
-  getSavedPosts,
   getUser,
-  likePost,
-  savePost,
   searchPosts,
   unfollowUser,
-  unlikePost,
-  unsavePost,
 } from '../api/zeebra.api';
 import { useAuth } from '../auth/AuthProvider';
 import { scaleFont, moderateScale, verticalScale, horizontalScale } from '../util/Metrics';
+import Post from './Post';
 
 const POST_HEIGHT = Dimensions.get('window').width;
 
@@ -112,160 +99,6 @@ const styles = StyleSheet.create({
     color: '#808080',
     textAlign: 'center',
   },
-  postActions: {
-    flex: 1,
-    alignSelf: 'flex-end',
-    justifyContent: 'flex-end',
-    paddingVertical: verticalScale(10),
-    paddingHorizontal: horizontalScale(10),
-    gap: horizontalScale(10),
-    position: 'absolute',
-    height: POST_HEIGHT,
-  },
-  postActionIcons: {
-    alignItems: 'center',
-  },
-});
-
-const RenderPost = React.memo(({ item }: { item: Post }): JSX.Element => {
-  const [liked, setLiked] = React.useState<boolean>(false);
-  const [saved, setSaved] = React.useState<boolean>(false);
-
-  // like/unlike on double tap
-  const doubleTapRef = React.createRef<TapGestureHandler>();
-  const onDoubleTap = React.useCallback(
-    (event: TapGestureHandlerStateChangeEvent) => {
-      if (event.nativeEvent.state === State.ACTIVE) {
-        if (liked) {
-          unlikePost(item._id)
-            .then(() => setLiked(false))
-            .catch((err: unknown) => {
-              // TODO: Show error
-              console.log(err);
-            });
-        } else {
-          likePost(item._id)
-            .then(() => setLiked(true))
-            .catch((err: unknown) => {
-              // TODO: Show error
-              console.log(err);
-            });
-        }
-      }
-    },
-    [item._id, liked],
-  );
-
-  React.useEffect(() => {
-    // check if post is liked
-    getLikedPosts()
-      .then((posts: ApiResponse) => {
-        const foundPost: Post | undefined = posts.data.find((post: Post) => post._id === item._id);
-        if (foundPost) setLiked(true);
-      })
-      .catch((err: unknown) => {
-        // TODO: handle error
-        console.log(err);
-      });
-
-    // check if post is saved
-    getSavedPosts()
-      .then((posts: ApiResponse) => {
-        const foundPost: Post | undefined = posts.data.find((post: Post) => post._id === item._id);
-        if (foundPost) setSaved(true);
-      })
-      .catch((err: unknown) => {
-        // TODO: handle error
-        console.log(err);
-      });
-  }, [liked, saved, item._id]);
-
-  return (
-    <View>
-      <TapGestureHandler ref={doubleTapRef} numberOfTaps={2} onHandlerStateChange={onDoubleTap}>
-        <Image
-          source={{ uri: `https://cdn.zeebra.app/posts/${item.mediaKey}-500` }}
-          style={{
-            width: POST_HEIGHT,
-            height: POST_HEIGHT,
-            marginBottom: verticalScale(2),
-          }}
-        />
-      </TapGestureHandler>
-      <View style={styles.postActions}>
-        <View>
-          {liked ? (
-            <FontAwesome
-              name="heart"
-              onPress={() => {
-                unlikePost(item._id)
-                  .then(() => setLiked(false))
-                  .catch((err: unknown) => {
-                    // TODO: Show error
-                    console.log(err);
-                  });
-              }}
-              size={scaleFont(30)}
-              color="#EC555E"
-            />
-          ) : (
-            <FontAwesome
-              name="heart-o"
-              onPress={() => {
-                likePost(item._id)
-                  .then(() => setLiked(true))
-                  .catch((err: unknown) => {
-                    // TODO: Show error
-                    console.log(err);
-                  });
-              }}
-              size={scaleFont(30)}
-              color="white"
-            />
-          )}
-        </View>
-        <View style={styles.postActionIcons}>
-          {saved ? (
-            <FontAwesome
-              name="bookmark"
-              onPress={() => {
-                unsavePost(item._id)
-                  .then(() => setSaved(false))
-                  .catch((err: unknown) => {
-                    // TODO: Show error
-                    console.log(err);
-                  });
-              }}
-              size={scaleFont(30)}
-              color="#EC555E"
-            />
-          ) : (
-            <FontAwesome
-              name="bookmark-o"
-              onPress={() => {
-                savePost(item._id)
-                  .then(() => setSaved(true))
-                  .catch((err: unknown) => {
-                    // TODO: Show error
-                    console.log(err);
-                  });
-              }}
-              size={scaleFont(30)}
-              color="white"
-            />
-          )}
-        </View>
-        {/*
-        <FontAwesome
-          name="share"
-          onPress={() => console.log('share')}
-          size={scaleFont(30)}
-          color="white"
-        />
-        */}
-      </View>
-    </View>
-  );
 });
 
 interface ProfileProps {
@@ -352,7 +185,7 @@ function Profile(props: ProfileProps): JSX.Element {
       .catch((err: unknown) => {
         console.log(err);
       });
-  }, [decodeJWT]);
+  }, [decodeJWT, user._id]);
 
   const renderFollowButton = React.useMemo((): JSX.Element => {
     const { id } = decodeJWT();
@@ -481,7 +314,7 @@ function Profile(props: ProfileProps): JSX.Element {
       <FlatList
         style={styles.profileContent}
         data={posts}
-        renderItem={({ item }) => <RenderPost item={item} />}
+        renderItem={({ item }) => <Post item={item} height={POST_HEIGHT} width={POST_HEIGHT} />}
         keyExtractor={keyExtractor}
         getItemLayout={(data, index) => {
           return {

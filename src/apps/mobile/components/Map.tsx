@@ -1,5 +1,5 @@
 import React, { Component } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import MapboxGL from '@rnmapbox/maps';
 import FontAwesome from 'react-native-vector-icons/FontAwesome';
 import Ionicons from 'react-native-vector-icons/Ionicons';
@@ -8,6 +8,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import Profile from './Profile';
 import { horizontalScale, moderateScale, verticalScale } from '../util/Metrics';
 import { searchPosts } from '../api/zeebra.api';
+import PostCard from './PostCard';
 
 MapboxGL.setAccessToken(Config.MAPBOX_SECRET_KEY as string);
 
@@ -21,7 +22,7 @@ const styles = StyleSheet.create({
   container: {
     height: '100%',
     width: '100%',
-    backgroundColor: 'white',
+    backgroundColor: '#FFFFFF',
   },
   map: {
     flex: 1,
@@ -70,7 +71,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-end',
     height: verticalScale(14),
     width: horizontalScale(14),
-    backgroundColor: 'red',
+    backgroundColor: '#FF0000',
     borderRadius: moderateScale(14),
     zIndex: 1,
     justifyContent: 'center',
@@ -78,7 +79,7 @@ const styles = StyleSheet.create({
   },
   notificationNumber: {
     fontSize: moderateScale(12),
-    color: 'white',
+    color: '#FFFFFF',
   },
 });
 
@@ -90,8 +91,9 @@ export default class Map extends Component<
     latitude: number | null;
     longitude: number | null;
     feedGenerated: boolean;
-    feed: Post[];
-    focusedPost?: Post;
+    feed: PopulatedPost[];
+    focusedPost?: Post | PopulatedPost;
+    showPostCard: boolean;
   }
 > {
   constructor(props: MapProps) {
@@ -100,6 +102,7 @@ export default class Map extends Component<
       latitude: null,
       longitude: null,
       feedGenerated: false,
+      showPostCard: false,
       feed: [],
     };
   }
@@ -140,7 +143,7 @@ export default class Map extends Component<
 
   render() {
     // destructuring state assignment
-    const { latitude, longitude, feed, focusedPost } = this.state;
+    const { latitude, longitude, feed, focusedPost, showPostCard } = this.state;
     const {
       route: { params },
       navigation,
@@ -171,6 +174,21 @@ export default class Map extends Component<
             key={(params.data as User)._id}
             user={params.data as User}
             setFocusedPost={this.setFocusedPost}
+          />
+        </View>
+      ) : (
+        <View />
+      );
+    };
+
+    const renderPosts = (): JSX.Element => {
+      return showPostCard && feed.length > 0 ? (
+        <View style={styles.footer}>
+          <PostCard
+            key={feed.map((post: PopulatedPost) => post._id).join('')}
+            populatedPosts={feed}
+            setFocusedPost={this.setFocusedPost}
+            onSwipeDown={() => this.setState({ showPostCard: false })}
           />
         </View>
       ) : (
@@ -230,28 +248,45 @@ export default class Map extends Component<
               followUserLocation={false}
               centerCoordinate={getCenterCoordinates()}
             />
-            {feed.length > 0 ? <MapPin post={feed[1]} /> : null}
+            {feed.length > 0 ? (
+              <MapPin post={feed[1]} onClick={() => this.setState({ showPostCard: true })} />
+            ) : null}
           </MapboxGL.MapView>
           {renderProfile()}
+          {renderPosts()}
         </View>
       </View>
     );
   }
 }
 
-function MapPin({ post }: { post: Post }): JSX.Element {
+function MapPin({ post, onClick }: { post: PopulatedPost; onClick: () => void }): JSX.Element {
+  // TODO: navigate to posts view when pressed
   return (
-    <MapboxGL.MarkerView coordinate={post.location.coordinates}>
-      <View
-        style={{
-          height: verticalScale(20),
-          width: horizontalScale(20),
-          backgroundColor: 'red',
-          borderRadius: moderateScale(20),
-        }}
-      >
-        <Text>1</Text>
-      </View>
+    <MapboxGL.MarkerView
+      coordinate={post.location.coordinates}
+      anchor={{ x: 0.5, y: 0 }}
+      allowOverlap
+    >
+      <TouchableOpacity onPress={() => onClick()}>
+        <View
+          style={{
+            height: verticalScale(40),
+            width: horizontalScale(40),
+            borderWidth: 1,
+            borderColor: '#EC555E',
+            backgroundColor: '#FFFFFF',
+            borderRadius: moderateScale(40),
+          }}
+        >
+          <Image
+            source={{
+              uri: `https://cdn.zeebra.app/profile-pictures/${post.owner.profilePicture}-250`,
+            }}
+            style={{ height: '100%', width: '100%' }}
+          />
+        </View>
+      </TouchableOpacity>
     </MapboxGL.MarkerView>
   );
 }

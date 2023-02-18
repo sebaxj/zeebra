@@ -6,6 +6,7 @@ import Invite from './Invite';
 import Profile from './Profile';
 import Settings from './Settings';
 import Activity from './Activity';
+import PostCard from './PostCard';
 
 const MapStackNav = createNativeStackNavigator();
 
@@ -22,6 +23,7 @@ function MapStack(): JSX.Element {
         options={{ headerShown: false }}
       />
       <MapStackNav.Screen name="Settings" component={Settings} />
+      <MapStackNav.Screen name="PostCard" component={PostCard} />
     </MapStackNav.Navigator>
   );
 }

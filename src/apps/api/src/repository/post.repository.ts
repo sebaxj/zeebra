@@ -1,6 +1,7 @@
 import { MongoError, ObjectId } from 'mongodb';
 import { PostMapper } from '../mappers/post.mapper';
 import { IPost } from '../models/post.model';
+import { IUser } from '../models/user.model';
 import { createLog, Logger } from '../utils/logger';
 
 export default class PostRepository {
@@ -178,7 +179,9 @@ export default class PostRepository {
         },
       ]).toArray();
 
-      return posts.map((post: IPost) => this.postMapper.IPostToPopulatedPostResponseDomain(post));
+      return posts.map((post: Omit<IPost, 'owner'> & { owner: IUser }) =>
+        this.postMapper.IPostToPopulatedPostResponseDomain(post),
+      );
     } catch (err: unknown) {
       Logger.error(
         createLog(
@@ -520,7 +523,9 @@ export default class PostRepository {
       // execute aggregate query
       const posts = await this.MongoService.Posts.aggregate(aggregateQuery).toArray();
 
-      return posts.map((post: IPost) => this.postMapper.IPostToPopulatedPostResponseDomain(post));
+      return posts.map((post: Omit<IPost, 'owner'> & { owner: IUser }) =>
+        this.postMapper.IPostToPopulatedPostResponseDomain(post),
+      );
     } catch (err: unknown) {
       Logger.error(
         createLog(

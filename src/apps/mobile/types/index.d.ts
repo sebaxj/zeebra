@@ -68,6 +68,10 @@ interface Post {
   privacy: string;
 }
 
+interface PopulatedPost extends Omit<Post, 'owner'> {
+  owner: User;
+}
+
 interface PopulatedFollowerUserRelationship {
   primaryUserId: User;
   secondaryUserId: string;
@@ -104,6 +108,8 @@ namespace NavigationTypes {
     Search: { location?: [number, number] };
     Profile: undefined;
     Invite: undefined;
+    Activity: undefined;
+    PostCard: undefined;
     Settings: { data: User };
   };
 

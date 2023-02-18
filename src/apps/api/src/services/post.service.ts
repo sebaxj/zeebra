@@ -222,7 +222,7 @@ export class PostService {
   private getAllSavedPostsByFiltersFromDatabaseAndPopulate(
     postRequestDomain: PostTypes.PostRequestDomain,
     requestingId: string,
-  ): Promise<PostTypes.PopulatedPostResponseDomain[]> {
+  ): Promise<PostTypes.PostResponseDomain[]> {
     return new Promise((resolve, reject) => {
       SavedPost.find({ savedById: requestingId })
         .populate({
@@ -246,9 +246,7 @@ export class PostService {
           }
           return resolve(
             posts.map((post: ISavedPost) => {
-              return this.postMapper.IPostToPopulatedPostResponseDomain(
-                post.postId as unknown as IPost,
-              );
+              return this.postMapper.IPostToPostResponseDomain(post.postId as unknown as IPost);
             }),
           );
         })
@@ -271,7 +269,7 @@ export class PostService {
   private getAllLikedPostsByFiltersFromDatabaseAndPopulate(
     postRequestDomain: PostTypes.PostRequestDomain,
     requestingId: string,
-  ): Promise<PostTypes.PopulatedPostResponseDomain[]> {
+  ): Promise<PostTypes.PostResponseDomain[]> {
     return new Promise((resolve, reject) => {
       LikedPost.find({ likedById: requestingId })
         .populate({
@@ -295,9 +293,7 @@ export class PostService {
           }
           return resolve(
             posts.map((post: ILikedPost) => {
-              return this.postMapper.IPostToPopulatedPostResponseDomain(
-                post.postId as unknown as IPost,
-              );
+              return this.postMapper.IPostToPostResponseDomain(post.postId as unknown as IPost);
             }),
           );
         })
@@ -732,44 +728,6 @@ export class PostService {
     userId: string,
   ): Promise<PostTypes.PopulatedPostResponseDomain[]> {
     return new Promise((resolve, reject) => {
-      /*
-      if (this.userService == undefined) return reject('userService is undefined');
-      const postResponseDomains: Promise<PostTypes.PopulatedPostResponseDomain[]> =
-        this.getAllPostsByFiltersFromDatabaseAndPopulate(postRequestDomain);
-      const userRelationshipDomains: Promise<UserTypes.UserRelationshipResponseDomain[]> =
-        this.userRepository.getAllUserRelationshipsForSingleUserFromDatabase(userId);
-      Promise.all([postResponseDomains, userRelationshipDomains])
-        .then(
-          (
-            results: [
-              PostTypes.PopulatedPostResponseDomain[],
-              UserTypes.UserRelationshipResponseDomain[],
-            ],
-          ) => {
-            const populatedPostsResponseDomain: PostTypes.PopulatedPostResponseDomain[] =
-              results[0].filter((post: PostTypes.PopulatedPostResponseDomain) => {
-                // only return posts where the owner hasn't blocked the requesting user
-                // or the requesting user hasn't blocked the owner
-                // TODO: filter out posts from private users who aren't followed
-                // TODO: allow posts from friends of friends when that privacy selection is used on a post
-                if (post.owner._id === userId) return true;
-                const userRelationship: UserTypes.UserRelationshipResponseDomain | undefined =
-                  results[1].find(
-                    (userRelationship: UserTypes.UserRelationshipResponseDomain) =>
-                      (userRelationship.primaryUserId === post.owner._id ||
-                        userRelationship.secondaryUserId === post.owner._id) &&
-                      userRelationship.blocked === true,
-                  );
-                return userRelationship ? false : true;
-              });
-            return resolve(populatedPostsResponseDomain);
-          },
-        )
-        .catch((err: MongooseError) => {
-          // error retrieving the posts or user relationships
-          return reject(err.name);
-        });
-*/
       this.postRepository
         .searchPosts(postRequestDomain, userId)
         .then((posts: PostTypes.PopulatedPostResponseDomain[]) => {
@@ -790,37 +748,35 @@ export class PostService {
   public getAllLikedPostsByFilters(
     postRequestDomain: PostTypes.PostRequestDomain,
     userId: string,
-  ): Promise<PostTypes.PopulatedPostResponseDomain[]> {
+  ): Promise<PostTypes.PostResponseDomain[]> {
     return new Promise((resolve, reject) => {
       if (this.userService == undefined) return reject('userService is undefined');
-      const postResponseDomains: Promise<PostTypes.PopulatedPostResponseDomain[]> =
+      const postResponseDomains: Promise<PostTypes.PostResponseDomain[]> =
         this.getAllLikedPostsByFiltersFromDatabaseAndPopulate(postRequestDomain, userId);
       const userRelationshipDomains: Promise<UserTypes.UserRelationshipResponseDomain[]> =
         this.userRepository.getAllUserRelationshipsForSingleUserFromDatabase(userId);
       Promise.all([postResponseDomains, userRelationshipDomains])
         .then(
           (
-            results: [
-              PostTypes.PopulatedPostResponseDomain[],
-              UserTypes.UserRelationshipResponseDomain[],
-            ],
+            results: [PostTypes.PostResponseDomain[], UserTypes.UserRelationshipResponseDomain[]],
           ) => {
-            const populatedPostsResponseDomain: PostTypes.PopulatedPostResponseDomain[] =
-              results[0].filter((post: PostTypes.PopulatedPostResponseDomain) => {
+            const populatedPostsResponseDomain: PostTypes.PostResponseDomain[] = results[0].filter(
+              (post: PostTypes.PostResponseDomain) => {
                 // only return posts where the owner hasn't blocked the requesting user
                 // or the requesting user hasn't blocked the owner
                 // TODO: filter out posts from private users who aren't followed
                 // TODO: allow posts from friends of friends when that privacy selection is used on a post
-                if (post.owner._id === userId) return true;
+                if (post.owner === userId) return true;
                 const userRelationship: UserTypes.UserRelationshipResponseDomain | undefined =
                   results[1].find(
                     (userRelationship: UserTypes.UserRelationshipResponseDomain) =>
-                      (userRelationship.primaryUserId === post.owner._id ||
-                        userRelationship.secondaryUserId === post.owner._id) &&
+                      (userRelationship.primaryUserId === post.owner ||
+                        userRelationship.secondaryUserId === post.owner) &&
                       userRelationship.blocked === true,
                   );
                 return userRelationship ? false : true;
-              });
+              },
+            );
             return resolve(populatedPostsResponseDomain);
           },
         )
@@ -840,37 +796,35 @@ export class PostService {
   public getAllSavedPostsByFilters(
     postRequestDomain: PostTypes.PostRequestDomain,
     userId: string,
-  ): Promise<PostTypes.PopulatedPostResponseDomain[]> {
+  ): Promise<PostTypes.PostResponseDomain[]> {
     return new Promise((resolve, reject) => {
       if (this.userService == undefined) return reject('userService is undefined');
-      const postResponseDomains: Promise<PostTypes.PopulatedPostResponseDomain[]> =
+      const postResponseDomains: Promise<PostTypes.PostResponseDomain[]> =
         this.getAllSavedPostsByFiltersFromDatabaseAndPopulate(postRequestDomain, userId);
       const userRelationshipDomains: Promise<UserTypes.UserRelationshipResponseDomain[]> =
         this.userRepository.getAllUserRelationshipsForSingleUserFromDatabase(userId);
       Promise.all([postResponseDomains, userRelationshipDomains])
         .then(
           (
-            results: [
-              PostTypes.PopulatedPostResponseDomain[],
-              UserTypes.UserRelationshipResponseDomain[],
-            ],
+            results: [PostTypes.PostResponseDomain[], UserTypes.UserRelationshipResponseDomain[]],
           ) => {
-            const populatedPostsResponseDomain: PostTypes.PopulatedPostResponseDomain[] =
-              results[0].filter((post: PostTypes.PopulatedPostResponseDomain) => {
+            const populatedPostsResponseDomain: PostTypes.PostResponseDomain[] = results[0].filter(
+              (post: PostTypes.PostResponseDomain) => {
                 // only return posts where the owner hasn't blocked the requesting user
                 // or the requesting user hasn't blocked the owner
                 // TODO: filter out posts from private users who aren't followed
                 // TODO: allow posts from friends of friends when that privacy selection is used on a post
-                if (post.owner._id === userId) return true;
+                if (post.owner === userId) return true;
                 const userRelationship: UserTypes.UserRelationshipResponseDomain | undefined =
                   results[1].find(
                     (userRelationship: UserTypes.UserRelationshipResponseDomain) =>
-                      (userRelationship.primaryUserId === post.owner._id ||
-                        userRelationship.secondaryUserId === post.owner._id) &&
+                      (userRelationship.primaryUserId === post.owner ||
+                        userRelationship.secondaryUserId === post.owner) &&
                       userRelationship.blocked === true,
                   );
                 return userRelationship ? false : true;
-              });
+              },
+            );
             return resolve(populatedPostsResponseDomain);
           },
         )

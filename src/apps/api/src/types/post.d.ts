@@ -181,7 +181,7 @@ declare namespace PostTypes {
    * Post Response Domain interface with a populated owner field with _id and private
    */
   interface PopulatedPostResponseDomain extends Omit<PostResponseDomain, 'owner'> {
-    owner: { _id: string; private: boolean };
+    owner: UserTypes.UserResponseRestrictedDto;
   }
 
   /**

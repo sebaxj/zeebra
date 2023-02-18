@@ -236,7 +236,7 @@ export const searchPosts = async (req: Request, res: Response) => {
 export const getLikedPosts = async (req: Request, res: Response) => {
   try {
     // get all filtered liked posts
-    const postResponsesDomain: PostTypes.PopulatedPostResponseDomain[] =
+    const postResponsesDomain: PostTypes.PostResponseDomain[] =
       await postService.getAllLikedPostsByFilters(
         postMapper.postRequestDtoToDomain({
           tags:
@@ -256,8 +256,8 @@ export const getLikedPosts = async (req: Request, res: Response) => {
     // return OK response
     return res.status(HttpStatus.OK).json(
       response(
-        postResponsesDomain.map((post: PostTypes.PopulatedPostResponseDomain) => {
-          return postMapper.populatedPostResponseDomainToDto(post);
+        postResponsesDomain.map((post: PostTypes.PostResponseDomain) => {
+          return postMapper.postResponseDomainToDto(post);
         }),
         null,
         null,
@@ -274,7 +274,7 @@ export const getLikedPosts = async (req: Request, res: Response) => {
 export const getSavedPosts = async (req: Request, res: Response) => {
   try {
     // get all filtered liked posts
-    const postResponsesDomain: PostTypes.PopulatedPostResponseDomain[] =
+    const postResponsesDomain: PostTypes.PostResponseDomain[] =
       await postService.getAllSavedPostsByFilters(
         postMapper.postRequestDtoToDomain({
           tags:
@@ -294,8 +294,8 @@ export const getSavedPosts = async (req: Request, res: Response) => {
     // return OK response
     return res.status(HttpStatus.OK).json(
       response(
-        postResponsesDomain.map((post: PostTypes.PopulatedPostResponseDomain) => {
-          return postMapper.populatedPostResponseDomainToDto(post);
+        postResponsesDomain.map((post: PostTypes.PostResponseDomain) => {
+          return postMapper.postResponseDomainToDto(post);
         }),
         null,
         null,
