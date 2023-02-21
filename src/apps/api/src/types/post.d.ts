@@ -19,6 +19,11 @@ declare namespace PostTypes {
     tags?: string[] | undefined;
     taggedUsers?: string[] | undefined;
     coordinates?: [number, number] | undefined;
+    properties?:
+      | {
+          name: string;
+        }
+      | undefined;
   }
 
   /**
@@ -36,6 +41,9 @@ declare namespace PostTypes {
     mediaKey: string;
     owner: string;
     location: GeoJSONPoint;
+    properties: {
+      name: string;
+    };
     caption?: string;
     tags?: string[];
     taggedUsers?: string[];
@@ -146,6 +154,9 @@ declare namespace PostTypes {
    * UpdatePostRequestDto interface
    */
   interface UpdatePostRequestDto {
+    properties?: {
+      name: string;
+    };
     location?: string;
     caption?: string;
     tags?: string[];
@@ -167,6 +178,9 @@ declare namespace PostTypes {
     owner: string;
     caption: string;
     location: GeoJSONPoint;
+    properties: {
+      name: string;
+    };
     tags: string[];
     taggedUsers: string[];
     privacy: string;

@@ -13,6 +13,9 @@ export interface IPost {
   owner: Schema.Types.ObjectId;
   caption: string;
   location: PostTypes.GeoJSONPoint;
+  properties: {
+    name: string;
+  };
   tags: string[];
   taggedUsers: Schema.Types.ObjectId[];
   privacy: string;
@@ -37,6 +40,7 @@ export const postSchema: Schema<IPost> = new Schema<IPost>(
         required: true,
       },
     },
+    properties: { type: { name: String }, required: true },
     tags: { type: [String], required: true, min: 1, lowercase: true },
     taggedUsers: { type: [Schema.Types.ObjectId], ref: 'users', required: false },
     privacy: {

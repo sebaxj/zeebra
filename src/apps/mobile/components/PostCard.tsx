@@ -1,5 +1,14 @@
 import React from 'react';
-import { Animated, Dimensions, FlatList, StyleSheet } from 'react-native';
+import {
+  Animated,
+  Dimensions,
+  FlatList,
+  Image,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { Directions, Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { scaleFont, moderateScale, verticalScale, horizontalScale } from '../util/Metrics';
 import Post from './Post';
@@ -15,68 +24,36 @@ const styles = StyleSheet.create({
     shadowRadius: 5,
     shadowOpacity: 0.3,
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: verticalScale(15),
-    marginHorizontal: horizontalScale(15),
-  },
-  headerContent: {
-    flex: 1,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  profilePicture: {
-    width: horizontalScale(60),
-    height: verticalScale(60),
-    borderRadius: moderateScale(25),
-    marginRight: horizontalScale(15),
-  },
-  usernameText: {
-    fontSize: scaleFont(20),
-    fontWeight: 'bold',
-  },
-  nameText: {
-    fontSize: scaleFont(16),
-    color: '#808080',
-  },
-  followButton: {
-    backgroundColor: '#1e90ff',
-    width: horizontalScale(120),
-    borderRadius: moderateScale(6),
-    paddingHorizontal: horizontalScale(5),
-    paddingVertical: verticalScale(5),
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginVertical: verticalScale(5),
-  },
-  followButtonText: {
-    color: '#ffffff',
-  },
-  followInfo: {
-    marginLeft: horizontalScale(10),
-    flex: 1,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  followComponent: {
-    alignItems: 'center',
-    marginHorizontal: horizontalScale(5),
-    marginVertical: verticalScale(5),
-  },
-  followComponentText: {
-    fontSize: scaleFont(14),
-    color: '#808080',
-  },
-  profileContent: {
-    marginTop: verticalScale(25),
+  postList: {
+    marginTop: verticalScale(30),
     width: '100%',
   },
-  noPostsText: {
-    fontSize: scaleFont(16),
-    color: '#808080',
-    textAlign: 'center',
+  postHeader: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-start',
+    marginHorizontal: horizontalScale(20),
+    marginVertical: verticalScale(10),
+  },
+  profilePicture: {
+    width: moderateScale(40),
+    height: moderateScale(40),
+    borderRadius: moderateScale(40),
+    marginRight: horizontalScale(10),
+  },
+  postTitle: {
+    flex: 1,
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    justifyContent: 'center',
+  },
+  postFooter: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: horizontalScale(10),
+    marginHorizontal: horizontalScale(10),
   },
 });
 
@@ -104,6 +81,33 @@ function PostCard(props: PostCardProps): JSX.Element {
   });
 
   const keyExtractor = React.useCallback((item: PopulatedPost): string => item._id, []);
+  const renderPost = React.useCallback((item: PopulatedPost): JSX.Element => {
+    return (
+      <View style={{ marginBottom: verticalScale(10) }}>
+        <View style={styles.postHeader}>
+          <Image
+            source={{
+              uri: `https://cdn.zeebra.app/profile-pictures/${item.owner.profilePicture}-50`,
+            }}
+            style={styles.profilePicture}
+          />
+          <View style={styles.postTitle}>
+            <TouchableOpacity onPress={() => console.log('go to user page')}>
+              <Text>{item.owner.username}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={() => console.log('go to location')}>
+              <Text>{item.properties.name}</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+        <Post item={item} height={POST_HEIGHT} width={POST_HEIGHT} />
+        <View style={styles.postFooter}>
+          <Text style={{ fontWeight: 'bold' }}>{item.owner.username}</Text>
+          <Text>{item.caption}</Text>
+        </View>
+      </View>
+    );
+  }, []);
 
   const flingUp = Gesture.Fling()
     .direction(Directions.UP)
@@ -141,9 +145,9 @@ function PostCard(props: PostCardProps): JSX.Element {
         }}
       >
         <FlatList
-          style={styles.profileContent}
+          style={styles.postList}
           data={populatedPosts}
-          renderItem={({ item }) => <Post item={item} height={POST_HEIGHT} width={POST_HEIGHT} />}
+          renderItem={({ item }) => renderPost(item)}
           keyExtractor={keyExtractor}
           getItemLayout={(data, index) => {
             return {
@@ -167,4 +171,4 @@ function PostCard(props: PostCardProps): JSX.Element {
   );
 }
 
-export default PostCard;
+export default React.memo(PostCard);

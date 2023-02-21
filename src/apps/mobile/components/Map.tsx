@@ -83,6 +83,32 @@ const styles = StyleSheet.create({
   },
 });
 
+function MapPin({ post, onClick }: { post: PopulatedPost; onClick: () => void }): JSX.Element {
+  return (
+    <MapboxGL.MarkerView coordinate={post.location.coordinates} allowOverlap>
+      <TouchableOpacity onPress={() => onClick()}>
+        <View
+          style={{
+            height: verticalScale(40),
+            width: horizontalScale(40),
+            borderWidth: 1,
+            borderColor: '#EC555E',
+            backgroundColor: '#FFFFFF',
+            borderRadius: moderateScale(40),
+          }}
+        >
+          <Image
+            source={{
+              uri: `https://cdn.zeebra.app/profile-pictures/${post.owner.profilePicture}-50`,
+            }}
+            style={{ height: '100%', width: '100%' }}
+          />
+        </View>
+      </TouchableOpacity>
+    </MapboxGL.MarkerView>
+  );
+}
+
 type MapProps = NativeStackScreenProps<NavigationTypes.MapStackParamList, 'Map'>;
 
 export default class Map extends Component<
@@ -92,6 +118,7 @@ export default class Map extends Component<
     longitude: number | null;
     feedGenerated: boolean;
     feed: PopulatedPost[];
+    feedPins: JSX.Element[];
     focusedPost?: Post | PopulatedPost;
     showPostCard: boolean;
   }
@@ -104,6 +131,7 @@ export default class Map extends Component<
       feedGenerated: false,
       showPostCard: false,
       feed: [],
+      feedPins: [],
     };
   }
 
@@ -120,7 +148,29 @@ export default class Map extends Component<
 
       searchPosts(`longitude=${longitudeString}&latitude=${latitude}`)
         .then((response: ApiResponse) => {
-          this.setState({ feed: response.data, feedGenerated: true });
+          this.setState({
+            feed: response.data,
+            feedPins: response.data.map((post: PopulatedPost) => (
+              <MapPin
+                post={post}
+                onClick={() => {
+                  const { feed } = this.state;
+
+                  // get index of clicked post
+                  const postIndex = feed.findIndex((p) => p._id === post._id);
+
+                  // remove the item at the index and return it
+                  const postToMove = feed.splice(postIndex, 1)[0];
+
+                  // add the removed element to the beginning of the array
+                  feed.unshift(postToMove);
+
+                  this.setState({ showPostCard: true });
+                }}
+              />
+            )),
+            feedGenerated: true,
+          });
           this.setFocusedPost(response.data[0]);
         })
         .catch((err: unknown) => {
@@ -143,7 +193,7 @@ export default class Map extends Component<
 
   render() {
     // destructuring state assignment
-    const { latitude, longitude, feed, focusedPost, showPostCard } = this.state;
+    const { latitude, longitude, feed, focusedPost, showPostCard, feedPins } = this.state;
     const {
       route: { params },
       navigation,
@@ -182,6 +232,7 @@ export default class Map extends Component<
     };
 
     const renderPosts = (): JSX.Element => {
+      // TODO: when called, shift the post which was clicked to the top of the feed
       return showPostCard && feed.length > 0 ? (
         <View style={styles.footer}>
           <PostCard
@@ -248,9 +299,7 @@ export default class Map extends Component<
               followUserLocation={false}
               centerCoordinate={getCenterCoordinates()}
             />
-            {feed.length > 0 ? (
-              <MapPin post={feed[1]} onClick={() => this.setState({ showPostCard: true })} />
-            ) : null}
+            {feedPins.length > 0 ? feedPins : null}
           </MapboxGL.MapView>
           {renderProfile()}
           {renderPosts()}
@@ -258,35 +307,4 @@ export default class Map extends Component<
       </View>
     );
   }
-}
-
-function MapPin({ post, onClick }: { post: PopulatedPost; onClick: () => void }): JSX.Element {
-  // TODO: navigate to posts view when pressed
-  return (
-    <MapboxGL.MarkerView
-      coordinate={post.location.coordinates}
-      anchor={{ x: 0.5, y: 0 }}
-      allowOverlap
-    >
-      <TouchableOpacity onPress={() => onClick()}>
-        <View
-          style={{
-            height: verticalScale(40),
-            width: horizontalScale(40),
-            borderWidth: 1,
-            borderColor: '#EC555E',
-            backgroundColor: '#FFFFFF',
-            borderRadius: moderateScale(40),
-          }}
-        >
-          <Image
-            source={{
-              uri: `https://cdn.zeebra.app/profile-pictures/${post.owner.profilePicture}-250`,
-            }}
-            style={{ height: '100%', width: '100%' }}
-          />
-        </View>
-      </TouchableOpacity>
-    </MapboxGL.MarkerView>
-  );
 }

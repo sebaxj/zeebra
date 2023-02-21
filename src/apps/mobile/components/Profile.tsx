@@ -419,4 +419,4 @@ function Profile(props: ProfileProps): JSX.Element {
   );
 }
 
-export default Profile;
+export default React.memo(Profile);

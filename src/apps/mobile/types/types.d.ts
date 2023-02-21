@@ -63,6 +63,9 @@ interface Post {
   owner: string;
   caption: string;
   location: GeoJSONPoint;
+  properties: {
+    name: string;
+  };
   tags: string[];
   taggedUsers: string[];
   privacy: string;

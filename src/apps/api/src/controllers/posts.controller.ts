@@ -39,6 +39,7 @@ export const createPost = async (req: Request | any, res: Response) => {
         mediaKey: req.file.location,
         owner: req.jwt.id,
         location: { type: 'Point', coordinates: [req.body.location[0], req.body.location[1]] },
+        properties: { name: req.body.properties.name },
         caption: req.body.caption,
         tags: req.body.tags,
         taggedUsers: req.body.taggedUsers,
