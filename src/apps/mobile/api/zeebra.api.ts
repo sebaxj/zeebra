@@ -41,13 +41,22 @@ export async function login(username: string, password: string): Promise<void> {
 
 /**
  * Private function to post the image to the server
+ * Location data must be specified in the formaat [longitude, latitude]
  * @param {string} uri of image
+ * @param {[number, number]} location of image
+ * @param {string} caption of image
  */
-export async function postImage(uri: string): Promise<{ data: any; error: any; meta: any }> {
+export async function postImage(
+  uri: string,
+  location: [number, number],
+  caption: string,
+): Promise<{ data: any; error: any; meta: any }> {
   // construct the data form
   const data = new FormData();
   data.append('media', { uri, name: 'post.jpg', type: 'image/jpeg' });
-  data.append('location', 'NEW YORK, NY');
+  data.append('location', location[0]);
+  data.append('location', location[1]);
+  data.append('caption', caption);
 
   try {
     // clear all cookies

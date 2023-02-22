@@ -6,7 +6,7 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import Config from 'react-native-config';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import Profile from './Profile';
-import { horizontalScale, moderateScale, verticalScale } from '../util/Metrics';
+import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../util/Metrics';
 import { searchPosts } from '../api/zeebra.api';
 import PostCard from './PostCard';
 
@@ -260,20 +260,20 @@ export default class Map extends Component<
                   style={styles.buttonContainer}
                   onPress={() => navigation.navigate('Activity')}
                 >
-                  <Ionicons name="ios-notifications" size={moderateScale(25)} color="white" />
+                  <Ionicons name="ios-notifications" size={scaleFont(25)} color="white" />
                 </TouchableOpacity>
               </View>
               <TouchableOpacity
                 style={styles.buttonContainer}
                 onPress={() => navigation.navigate('Invite')}
               >
-                <FontAwesome name="send" size={moderateScale(20)} color="white" />
+                <FontAwesome name="send" size={scaleFont(20)} color="white" />
               </TouchableOpacity>
             </View>
             <View style={styles.searchIcon}>
               <FontAwesome
                 name="search"
-                size={moderateScale(30)}
+                size={scaleFont(30)}
                 color="black"
                 onPress={() => navigation.navigate('Search')}
               />

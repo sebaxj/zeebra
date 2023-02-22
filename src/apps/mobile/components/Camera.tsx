@@ -2,12 +2,11 @@ import React, { PureComponent } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { RNCamera, TakePictureResponse } from 'react-native-camera';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { horizontalScale, moderateScale, verticalScale } from '../util/Metrics';
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    flexDirection: 'column',
-    backgroundColor: 'rgba(0, 0, 0, 0)',
   },
   camera: {
     flex: 1,
@@ -15,15 +14,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   button: {
-    width: 80,
-    height: 80,
-    borderRadius: 100,
-    margin: 10,
-    borderWidth: 4,
-    borderColor: 'white',
+    width: horizontalScale(80),
+    height: verticalScale(80),
+    borderRadius: moderateScale(100),
+    marginHorizontal: horizontalScale(10),
+    marginVertical: verticalScale(10),
+    borderWidth: moderateScale(4),
+    borderColor: '#FFFFFF',
   },
   buttonContainer: {
-    flex: 0,
     flexDirection: 'row',
     justifyContent: 'center',
   },

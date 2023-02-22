@@ -15,6 +15,7 @@ import {
 import FontAwesome5 from 'react-native-vector-icons/FontAwesome5';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { searchUsers } from '../api/zeebra.api';
+import { scaleFont } from '../util/Metrics';
 
 // debouncer function
 const debounce = (callback: (...args: string[]) => Promise<void>, delay: number) => {
@@ -176,7 +177,7 @@ function Search(props: SearchProps): JSX.Element {
               style={{ marginHorizontal: 6 }}
               name="search-location"
               color="gray"
-              size={30}
+              size={scaleFont(30)}
             />
             <Text>{`Search posts for '${item.data}'...`}</Text>
           </View>
@@ -228,7 +229,7 @@ function Search(props: SearchProps): JSX.Element {
     return (
       <TouchableOpacity style={styles.listItemContainer} onPress={() => console.log(item.data)}>
         <View style={styles.listItem}>
-          <Ionicons style={{ marginHorizontal: 6 }} name="location-outline" size={30} />
+          <Ionicons style={{ marginHorizontal: 6 }} name="location-outline" size={scaleFont(30)} />
           <Text>{displayName}</Text>
         </View>
       </TouchableOpacity>

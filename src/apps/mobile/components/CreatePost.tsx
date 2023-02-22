@@ -11,14 +11,45 @@ import {
 } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { postImage } from '../api/zeebra.api';
+import { horizontalScale, scaleFont, verticalScale } from '../util/Metrics';
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    flexDirection: 'column',
   },
   contentContainer: {
     flex: 1, // pushes footer to the bottom of the outer container
+  },
+  postCaption: {
+    borderBottomColor: '#DEDEDE',
+    borderBottomWidth: 1,
+    flexDirection: 'row',
+    paddingHorizontal: horizontalScale(20),
+    paddingVertical: verticalScale(10),
+  },
+  optionsSection: {
+    justifyContent: 'center',
+    borderBottomColor: '#DEDEDE',
+    borderBottomWidth: 1,
+    paddingHorizontal: horizontalScale(20),
+    paddingVertical: verticalScale(10),
+  },
+  postButton: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    height: verticalScale(50),
+    backgroundColor: '#EC555E',
+  },
+  errorSection: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'red',
+    paddingVertical: verticalScale(10),
+    paddingHorizontal: horizontalScale(20),
+  },
+  errorText: {
+    color: '#FFFFFF',
+    fontSize: scaleFont(14),
   },
 });
 
@@ -26,7 +57,10 @@ type CreatePostProps = NativeStackScreenProps<NavigationTypes.CameraStackParamLi
 
 function CreatePost(props: CreatePostProps): JSX.Element {
   // track caption text
-  const [text, setText] = React.useState('');
+  const [text, setText] = React.useState<string>('');
+  const [error, setError] = React.useState<string>('');
+  const [location, setLocation] = React.useState<number[]>([]);
+
   const {
     route: {
       params: { data },
@@ -37,116 +71,61 @@ function CreatePost(props: CreatePostProps): JSX.Element {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.contentContainer}>
-        <View
-          style={{
-            height: 120,
-            borderBottomColor: '#DEDEDE',
-            borderBottomWidth: 1,
-          }}
-        >
-          <KeyboardAvoidingView
-            style={{
-              flex: 1,
-              flexDirection: 'row',
-              marginLeft: 20,
-              marginRight: 20,
-              marginTop: 10,
-              marginBottom: 10,
-            }}
-          >
-            <Image src={data.uri} style={{ height: 100, width: 100 }} />
-            <TextInput
-              multiline
-              maxLength={360}
-              style={{ flex: 1, marginLeft: 10 }}
-              placeholder="Add a caption..."
-              onChangeText={(newText) => setText(newText)}
-              value={text}
-            />
-          </KeyboardAvoidingView>
-        </View>
-        <View
-          style={{
-            justifyContent: 'center',
-            height: 40,
-            borderBottomColor: '#DEDEDE',
-            borderBottomWidth: 1,
-          }}
-        >
-          <View
-            style={{
-              marginLeft: 20,
-              marginRight: 20,
-              marginTop: 10,
-              marginBottom: 10,
-            }}
-          >
-            <TouchableOpacity onPress={() => console.log('set location')}>
-              <Text>Set Location</Text>
-            </TouchableOpacity>
+        {error ? (
+          <View style={styles.errorSection}>
+            <Text style={styles.errorText}>{error}</Text>
           </View>
+        ) : null}
+        <KeyboardAvoidingView style={styles.postCaption}>
+          <Image
+            src={data.uri}
+            style={{ height: verticalScale(100), width: horizontalScale(100) }}
+          />
+          <TextInput
+            multiline
+            maxLength={360}
+            style={{ flex: 1, marginLeft: horizontalScale(10) }}
+            placeholder="Add a caption..."
+            onChangeText={(newText) => setText(newText)}
+            value={text}
+          />
+        </KeyboardAvoidingView>
+        <View style={styles.optionsSection}>
+          <TouchableOpacity onPress={() => console.log('set location')}>
+            <Text>Set Location</Text>
+          </TouchableOpacity>
         </View>
-        <View
-          style={{
-            justifyContent: 'center',
-            height: 40,
-            borderBottomColor: '#DEDEDE',
-            borderBottomWidth: 1,
-          }}
-        >
-          <View
-            style={{
-              marginLeft: 20,
-              marginRight: 20,
-              marginTop: 10,
-              marginBottom: 10,
-            }}
-          >
-            <TouchableOpacity onPress={() => console.log('add tags')}>
-              <Text>Add Tags</Text>
-            </TouchableOpacity>
-          </View>
+        {/*
+        // TODO: implement tags
+        <View style={styles.optionsSection}>
+          <TouchableOpacity onPress={() => console.log('add tags')}>
+            <Text>Add Tags</Text>
+          </TouchableOpacity>
         </View>
-        <View
-          style={{
-            justifyContent: 'center',
-            height: 40,
-            borderBottomColor: '#DEDEDE',
-            borderBottomWidth: 1,
-          }}
-        >
-          <View
-            style={{
-              marginLeft: 20,
-              marginRight: 20,
-              marginTop: 10,
-              marginBottom: 10,
-            }}
-          >
-            <TouchableOpacity onPress={() => console.log('tag people')}>
-              <Text>Tag People</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
+        */}
       </View>
-      <View
-        style={{
-          justifyContent: 'center',
-          alignItems: 'center',
-          height: 50,
-          backgroundColor: '#EC555E',
-        }}
-      >
+      <View style={styles.postButton}>
         <TouchableOpacity
           onPress={() => {
-            postImage(data.uri).then((response: { data: any; error: any; meta: any }) => {
-              if (response.error) console.log(response.error); // TODO: implement logging
-              else console.log(response.data);
+            if (typeof location[0] !== 'number' ?? typeof location[1] !== 'number') {
+              setError('Please set a location');
+              return;
+            }
+            if (!data) {
               navigation.navigate('Camera');
-            });
+            }
+
+            postImage(data.uri, [location[0], location[1]], text)
+              .then((response: ApiResponse) => {
+                navigation.navigate('Camera');
+              })
+              .catch((err: unknown) => {
+                // TODO: implement handler
+                setError('Error posting image');
+              });
           }}
         >
-          <Text style={{ color: '#FFFFFF', fontSize: 24 }}>Post</Text>
+          <Text style={{ color: '#FFFFFF', fontSize: scaleFont(24) }}>Post</Text>
         </TouchableOpacity>
       </View>
     </SafeAreaView>

@@ -102,8 +102,8 @@ function PostCard(props: PostCardProps): JSX.Element {
         </View>
         <Post item={item} height={POST_HEIGHT} width={POST_HEIGHT} />
         <View style={styles.postFooter}>
-          <Text style={{ fontWeight: 'bold' }}>{item.owner.username}</Text>
-          <Text>{item.caption}</Text>
+          {item.caption ? <Text style={{ fontWeight: 'bold' }}>{item.owner.username}</Text> : null}
+          {item.caption ? <Text>{item.caption}</Text> : null}
         </View>
       </View>
     );
