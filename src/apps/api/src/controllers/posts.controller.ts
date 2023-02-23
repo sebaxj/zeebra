@@ -39,7 +39,7 @@ export const createPost = async (req: Request | any, res: Response) => {
         mediaKey: req.file.location,
         owner: req.jwt.id,
         location: { type: 'Point', coordinates: [req.body.location[0], req.body.location[1]] },
-        properties: { name: req.body.properties.name },
+        properties: { name: req.body.name },
         caption: req.body.caption,
         tags: req.body.tags,
         taggedUsers: req.body.taggedUsers,
@@ -53,6 +53,7 @@ export const createPost = async (req: Request | any, res: Response) => {
       .status(HttpStatus.CREATED)
       .json(response(postMapper.postResponseDomainToDto(postResponseDomain), null, null));
   } catch (err: unknown) {
+    console.log(err);
     // delete post uploaded to S3
     // extract post media keys
     const postKeys: string[] = [

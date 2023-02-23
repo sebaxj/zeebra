@@ -16,15 +16,7 @@ import FontAwesome5 from 'react-native-vector-icons/FontAwesome5';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { searchUsers } from '../api/zeebra.api';
 import { scaleFont } from '../util/Metrics';
-
-// debouncer function
-const debounce = (callback: (...args: string[]) => Promise<void>, delay: number) => {
-  let timeOutId: NodeJS.Timeout;
-  return (...args: string[]) => {
-    if (timeOutId) clearTimeout(timeOutId);
-    timeOutId = setTimeout(() => callback(...args), delay);
-  };
-};
+import debounce from '../util/Debounce';
 
 const styles = StyleSheet.create({
   container: {

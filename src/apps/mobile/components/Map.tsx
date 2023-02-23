@@ -152,6 +152,7 @@ export default class Map extends Component<
             feed: response.data,
             feedPins: response.data.map((post: PopulatedPost) => (
               <MapPin
+                key={post._id}
                 post={post}
                 onClick={() => {
                   const { feed } = this.state;

@@ -45,11 +45,13 @@ export async function login(username: string, password: string): Promise<void> {
  * @param {string} uri of image
  * @param {[number, number]} location of image
  * @param {string} caption of image
+ * @param {{item: string}} properties
  */
 export async function postImage(
   uri: string,
   location: [number, number],
   caption: string,
+  name: string,
 ): Promise<{ data: any; error: any; meta: any }> {
   // construct the data form
   const data = new FormData();
@@ -57,6 +59,7 @@ export async function postImage(
   data.append('location', location[0]);
   data.append('location', location[1]);
   data.append('caption', caption);
+  data.append('name', name);
 
   try {
     // clear all cookies
@@ -75,6 +78,8 @@ export async function postImage(
         'CSRF-Token': csrfToken.token,
       },
     });
+
+    if (response.status !== 201) throw new Error('Post failed');
     return response.data;
   } catch (error: unknown) {
     return { data: null, error, meta: null };

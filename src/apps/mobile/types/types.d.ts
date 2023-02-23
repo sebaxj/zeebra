@@ -41,8 +41,8 @@ interface GeoJSONPoint {
   coordinates: [number, number];
 }
 
-interface GeoJSONReturnData {
-  type: string;
+interface FeatureCollection {
+  type: 'FeatureCollection';
   licence: string;
   features: Feature[];
 }

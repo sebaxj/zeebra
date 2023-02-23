@@ -74,7 +74,7 @@ function MyProfile(props: MyProfileProps) {
             }}
           />
           <MapboxGL.Camera
-            zoomLevel={12}
+            zoomLevel={8}
             animationMode="easeTo"
             centerCoordinate={[
               focusedPost?.location.coordinates[0] || longitude,

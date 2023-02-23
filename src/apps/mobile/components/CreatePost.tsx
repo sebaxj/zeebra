@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  Alert,
   Image,
   KeyboardAvoidingView,
   SafeAreaView,
@@ -10,8 +11,13 @@ import {
   View,
 } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import Ionicons from 'react-native-vector-icons/Ionicons';
+import axios, { AxiosError, AxiosResponse } from 'axios';
+import { FlatList } from 'react-native-gesture-handler';
 import { postImage } from '../api/zeebra.api';
-import { horizontalScale, scaleFont, verticalScale } from '../util/Metrics';
+import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../util/Metrics';
+import debounce from '../util/Debounce';
+import Loading from './Loading';
 
 const styles = StyleSheet.create({
   container: {
@@ -22,7 +28,7 @@ const styles = StyleSheet.create({
   },
   postCaption: {
     borderBottomColor: '#DEDEDE',
-    borderBottomWidth: 1,
+    borderBottomWidth: moderateScale(1),
     flexDirection: 'row',
     paddingHorizontal: horizontalScale(20),
     paddingVertical: verticalScale(10),
@@ -30,9 +36,11 @@ const styles = StyleSheet.create({
   optionsSection: {
     justifyContent: 'center',
     borderBottomColor: '#DEDEDE',
-    borderBottomWidth: 1,
+    borderBottomWidth: moderateScale(1),
     paddingHorizontal: horizontalScale(20),
     paddingVertical: verticalScale(10),
+    marginHorizontal: horizontalScale(6),
+    marginVertical: verticalScale(2),
   },
   postButton: {
     justifyContent: 'center',
@@ -51,7 +59,74 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: scaleFont(14),
   },
+  searchTextInput: {
+    flex: 1,
+  },
+  locationSearchBar: {
+    flexDirection: 'column',
+  },
+  locationSegmentContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  listItem: {
+    marginTop: verticalScale(2),
+  },
 });
+
+function keyExtractor(item: Feature): string {
+  return `${item.properties.place_id}`;
+}
+
+const RenderItem = React.memo(
+  ({
+    item,
+    setLocation,
+    onSelect,
+    setAutocomplete,
+  }: {
+    item: Feature;
+    setLocation: (coordinates: number[]) => void;
+    onSelect: (text: string) => void;
+    setAutocomplete: (features: Feature[]) => void;
+  }): JSX.Element => {
+    // return place item
+    let displayName: string;
+    if (item.properties.type === 'administrative') {
+      // place is a city, state, or country
+      const dataArr: string[] = [
+        item.properties.namedetails.name,
+        item.properties.address.state,
+        item.properties.address.county,
+      ].filter((entry) => entry !== undefined);
+      displayName = dataArr.join(', ');
+    } else {
+      // else, return data as the name, city, and state
+      const dataArr: string[] = [
+        item.properties.namedetails.name,
+        item.properties.address.village,
+        item.properties.address.state,
+      ].filter((entry) => entry !== undefined);
+      displayName = dataArr.join(', ');
+    }
+
+    return (
+      <TouchableOpacity
+        onPress={() => {
+          setLocation(item.geometry.coordinates);
+          onSelect(displayName);
+          setAutocomplete([]);
+        }}
+        style={styles.listItem}
+      >
+        <View>
+          <Text>{displayName}</Text>
+        </View>
+      </TouchableOpacity>
+    );
+  },
+);
 
 type CreatePostProps = NativeStackScreenProps<NavigationTypes.CameraStackParamList, 'CreatePost'>;
 
@@ -60,6 +135,28 @@ function CreatePost(props: CreatePostProps): JSX.Element {
   const [text, setText] = React.useState<string>('');
   const [error, setError] = React.useState<string>('');
   const [location, setLocation] = React.useState<number[]>([]);
+  const [autocomplete, setAutocomplete] = React.useState<Feature[]>([]);
+  const [search, setSearch] = React.useState<string>('');
+  const [loading, setLoading] = React.useState<boolean>(false);
+
+  const getAutocomplete = React.useCallback(
+    debounce(async (searchString: string): Promise<void> => {
+      try {
+        const featureCollection: AxiosResponse = await axios.get(
+          `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(
+            searchString,
+          )}&format=geojson&limit=6&namedetails=1&addressdetails=1`,
+        );
+
+        setAutocomplete((featureCollection.data as FeatureCollection).features);
+      } catch (err: unknown) {
+        // TODO: implement error handling
+        console.log((err as AxiosError).name);
+        throw new Error((err as AxiosError).message);
+      }
+    }, 1000),
+    [],
+  );
 
   const {
     route: {
@@ -67,6 +164,8 @@ function CreatePost(props: CreatePostProps): JSX.Element {
     },
     navigation,
   } = props;
+
+  if (loading) return <Loading />;
 
   return (
     <SafeAreaView style={styles.container}>
@@ -78,7 +177,7 @@ function CreatePost(props: CreatePostProps): JSX.Element {
         ) : null}
         <KeyboardAvoidingView style={styles.postCaption}>
           <Image
-            src={data.uri}
+            source={{ uri: data.uri }}
             style={{ height: verticalScale(100), width: horizontalScale(100) }}
           />
           <TextInput
@@ -90,11 +189,40 @@ function CreatePost(props: CreatePostProps): JSX.Element {
             value={text}
           />
         </KeyboardAvoidingView>
-        <View style={styles.optionsSection}>
-          <TouchableOpacity onPress={() => console.log('set location')}>
-            <Text>Set Location</Text>
-          </TouchableOpacity>
-        </View>
+        <KeyboardAvoidingView style={styles.optionsSection}>
+          <View style={styles.locationSegmentContent}>
+            <TextInput
+              style={styles.searchTextInput}
+              maxLength={40}
+              placeholder="Add Location"
+              onChangeText={(newText) => {
+                getAutocomplete(newText);
+                setSearch(newText);
+              }}
+              value={search}
+              enablesReturnKeyAutomatically
+            />
+            <Ionicons
+              style={{ marginHorizontal: 6 }}
+              name="location-outline"
+              size={scaleFont(20)}
+            />
+          </View>
+          {search ? (
+            <FlatList
+              data={autocomplete}
+              renderItem={({ item }) => (
+                <RenderItem
+                  item={item}
+                  setLocation={setLocation}
+                  onSelect={setSearch}
+                  setAutocomplete={setAutocomplete}
+                />
+              )}
+              keyExtractor={keyExtractor}
+            />
+          ) : null}
+        </KeyboardAvoidingView>
         {/*
         // TODO: implement tags
         <View style={styles.optionsSection}>
@@ -115,12 +243,19 @@ function CreatePost(props: CreatePostProps): JSX.Element {
               navigation.navigate('Camera');
             }
 
-            postImage(data.uri, [location[0], location[1]], text)
-              .then((response: ApiResponse) => {
+            setLoading(true);
+            postImage(data.uri, [location[0], location[1]], text, search)
+              .then(() => {
+                setLoading(false);
                 navigation.navigate('Camera');
+                Alert.alert('Congratulations!', 'Your post has been created.', [
+                  { text: 'OK', onPress: () => navigation.navigate('Camera') },
+                ]);
               })
               .catch((err: unknown) => {
                 // TODO: implement handler
+                setLoading(false);
+                console.log((err as AxiosError).name);
                 setError('Error posting image');
               });
           }}

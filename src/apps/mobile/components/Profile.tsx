@@ -99,6 +99,34 @@ const styles = StyleSheet.create({
     color: '#808080',
     textAlign: 'center',
   },
+  postHeader: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-start',
+    marginHorizontal: horizontalScale(20),
+    marginVertical: verticalScale(10),
+  },
+  postProfilePicture: {
+    width: moderateScale(40),
+    height: moderateScale(40),
+    borderRadius: moderateScale(40),
+    marginRight: horizontalScale(10),
+  },
+  postTitle: {
+    flex: 1,
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    justifyContent: 'center',
+  },
+  postFooter: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: horizontalScale(10),
+    marginHorizontal: horizontalScale(10),
+    marginTop: verticalScale(4),
+  },
 });
 
 interface ProfileProps {
@@ -269,7 +297,7 @@ function Profile(props: ProfileProps): JSX.Element {
         <Text style={styles.followButtonText}>Follow</Text>
       </TouchableOpacity>
     );
-  }, [decodeJWT, user, isFollowing, isPending]);
+  }, [decodeJWT, user, isFollowing, isPending, navigation]);
 
   const renderHeader = React.useMemo((): JSX.Element => {
     return (
@@ -314,7 +342,31 @@ function Profile(props: ProfileProps): JSX.Element {
       <FlatList
         style={styles.profileContent}
         data={posts}
-        renderItem={({ item }) => <Post item={item} height={POST_HEIGHT} width={POST_HEIGHT} />}
+        renderItem={({ item }) => (
+          <View style={{ marginBottom: verticalScale(10) }}>
+            <View style={styles.postHeader}>
+              <Image
+                source={{
+                  uri: `https://cdn.zeebra.app/profile-pictures/${user.profilePicture}-50`,
+                }}
+                style={styles.postProfilePicture}
+              />
+              <View style={styles.postTitle}>
+                <TouchableOpacity onPress={() => console.log('go to user page')}>
+                  <Text>{user.username}</Text>
+                </TouchableOpacity>
+                <TouchableOpacity onPress={() => console.log('go to location')}>
+                  <Text>{item.properties.name}</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+            <Post item={item} height={POST_HEIGHT} width={POST_HEIGHT} />
+            <View style={styles.postFooter}>
+              {item.caption ? <Text style={{ fontWeight: 'bold' }}>{user.username}</Text> : null}
+              {item.caption ? <Text>{item.caption}</Text> : null}
+            </View>
+          </View>
+        )}
         keyExtractor={keyExtractor}
         getItemLayout={(data, index) => {
           return {
@@ -418,5 +470,9 @@ function Profile(props: ProfileProps): JSX.Element {
     </GestureDetector>
   );
 }
+
+Profile.defaultProps = {
+  disableCloseButton: false,
+};
 
 export default React.memo(Profile);

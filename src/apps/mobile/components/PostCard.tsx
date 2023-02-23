@@ -54,6 +54,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: horizontalScale(10),
     marginHorizontal: horizontalScale(10),
+    marginTop: verticalScale(4),
   },
 });
 
