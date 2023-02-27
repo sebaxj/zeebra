@@ -132,8 +132,8 @@ namespace NavigationTypes {
         uri: string;
         base64?: string;
         exif?: { [name: string]: any };
-        pictureOrientation: number;
-        deviceOrientation: number;
+        pictureOrientation?: number;
+        deviceOrientation?: number;
       };
     };
     CreatePost: {

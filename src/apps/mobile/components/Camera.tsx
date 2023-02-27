@@ -2,6 +2,8 @@ import React, { PureComponent } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { RNCamera, TakePictureResponse } from 'react-native-camera';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import AntDesign from 'react-native-vector-icons/AntDesign';
+import { launchImageLibrary } from 'react-native-image-picker';
 import { horizontalScale, moderateScale, verticalScale } from '../util/Metrics';
 
 const styles = StyleSheet.create({
@@ -24,6 +26,10 @@ const styles = StyleSheet.create({
   },
   buttonContainer: {
     flexDirection: 'row',
+    width: '100%',
+  },
+  buttonContainerSection: {
+    flex: 1,
     justifyContent: 'center',
   },
 });
@@ -127,11 +133,51 @@ export default class Camera extends PureComponent<
           }}
         />
         <View style={styles.buttonContainer}>
-          <Pressable
-            style={styles.button}
-            onPress={this.takePicture.bind(this)}
-            onLongPress={this.recordVideo.bind(this)}
-          />
+          <View style={styles.buttonContainerSection} />
+          <View style={styles.buttonContainerSection}>
+            <Pressable
+              style={styles.button}
+              onPress={this.takePicture.bind(this)}
+              onLongPress={this.recordVideo.bind(this)}
+            />
+          </View>
+          <View style={styles.buttonContainerSection}>
+            <AntDesign
+              name="picture"
+              size={moderateScale(35)}
+              color="#FFFFFF"
+              onPress={() => {
+                launchImageLibrary(
+                  { mediaType: 'photo' },
+                  (response: {
+                    didCancel: boolean;
+                    errorCode: unknown;
+                    errorMessage: string;
+                    assets: {
+                      base64?: number[];
+                      uri: string;
+                      width: number;
+                      height: number;
+                      fileSize: number;
+                      timestamp: unknown;
+                      id: string;
+                    }[];
+                  }) => {
+                    if (!response.didCancel) {
+                      const { navigation } = this.props;
+                      navigation.navigate('CameraViewer', {
+                        data: {
+                          height: response.assets[0].height,
+                          width: response.assets[0].width,
+                          uri: response.assets[0].uri,
+                        },
+                      });
+                    }
+                  },
+                );
+              }}
+            />
+          </View>
         </View>
       </View>
     );
