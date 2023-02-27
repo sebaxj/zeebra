@@ -302,8 +302,7 @@ export default class Map extends Component<
             />
             {feedPins.length > 0 ? feedPins : null}
           </MapboxGL.MapView>
-          {renderProfile()}
-          {renderPosts()}
+          {params ? renderProfile() : renderPosts()}
         </View>
       </View>
     );

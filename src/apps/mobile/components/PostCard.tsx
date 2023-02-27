@@ -77,33 +77,6 @@ function PostCard(props: PostCardProps): JSX.Element {
   });
 
   const keyExtractor = React.useCallback((item: PopulatedPost): string => item._id, []);
-  const renderPost = React.useCallback((item: PopulatedPost): JSX.Element => {
-    return (
-      <View style={{ marginBottom: verticalScale(10) }}>
-        <View style={styles.postHeader}>
-          <View style={{ marginRight: horizontalScale(10) }}>
-            <Avatar
-              size={moderateScale(40)}
-              url={`https://cdn.zeebra.app/profile-pictures/${item.owner.profilePicture}-50`}
-            />
-          </View>
-          <View style={styles.postTitle}>
-            <TouchableOpacity onPress={() => console.log('go to user page')}>
-              <Text>{item.owner.username}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={() => console.log('go to location')}>
-              <Text>{item.properties.name}</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-        <Post item={item} height={POST_HEIGHT} width={POST_HEIGHT} />
-        <View style={styles.postFooter}>
-          {item.caption ? <Text style={{ fontWeight: 'bold' }}>{item.owner.username}</Text> : null}
-          {item.caption ? <Text>{item.caption}</Text> : null}
-        </View>
-      </View>
-    );
-  }, []);
 
   const flingUp = Gesture.Fling()
     .direction(Directions.UP)
@@ -143,7 +116,15 @@ function PostCard(props: PostCardProps): JSX.Element {
         <FlatList
           style={styles.postList}
           data={populatedPosts}
-          renderItem={({ item }) => renderPost(item)}
+          renderItem={({ item }) => (
+            <Post
+              item={item}
+              height={POST_HEIGHT}
+              width={POST_HEIGHT}
+              profilePicture={item.owner.profilePicture}
+              username={item.owner.username}
+            />
+          )}
           keyExtractor={keyExtractor}
           getItemLayout={(data, index) => {
             return {

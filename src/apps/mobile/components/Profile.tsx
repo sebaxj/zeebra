@@ -334,29 +334,13 @@ function Profile(props: ProfileProps): JSX.Element {
         style={styles.profileContent}
         data={posts}
         renderItem={({ item }) => (
-          <View style={{ marginBottom: verticalScale(10) }}>
-            <View style={styles.postHeader}>
-              <View style={{ marginRight: horizontalScale(10) }}>
-                <Avatar
-                  size={moderateScale(40)}
-                  url={`https://cdn.zeebra.app/profile-pictures/${user.profilePicture}-50`}
-                />
-              </View>
-              <View style={styles.postTitle}>
-                <TouchableOpacity onPress={() => console.log('go to user page')}>
-                  <Text>{user.username}</Text>
-                </TouchableOpacity>
-                <TouchableOpacity onPress={() => console.log('go to location')}>
-                  <Text>{item.properties.name}</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-            <Post item={item} height={POST_HEIGHT} width={POST_HEIGHT} />
-            <View style={styles.postFooter}>
-              {item.caption ? <Text style={{ fontWeight: 'bold' }}>{user.username}</Text> : null}
-              {item.caption ? <Text>{item.caption}</Text> : null}
-            </View>
-          </View>
+          <Post
+            item={item}
+            height={POST_HEIGHT}
+            width={POST_HEIGHT}
+            profilePicture={user.profilePicture}
+            username={user.username}
+          />
         )}
         keyExtractor={keyExtractor}
         getItemLayout={(data, index) => {
