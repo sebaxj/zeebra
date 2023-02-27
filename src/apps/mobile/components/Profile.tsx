@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { Directions, Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useNavigation } from '@react-navigation/native';
+import { Avatar } from 'react-native-ios-kit';
 import Entypo from 'react-native-vector-icons/Entypo';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import {
@@ -46,12 +47,6 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     justifyContent: 'space-between',
-  },
-  profilePicture: {
-    width: horizontalScale(60),
-    height: verticalScale(60),
-    borderRadius: moderateScale(25),
-    marginRight: horizontalScale(15),
   },
   usernameText: {
     fontSize: scaleFont(20),
@@ -106,12 +101,6 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-start',
     marginHorizontal: horizontalScale(20),
     marginVertical: verticalScale(10),
-  },
-  postProfilePicture: {
-    width: moderateScale(40),
-    height: moderateScale(40),
-    borderRadius: moderateScale(40),
-    marginRight: horizontalScale(10),
   },
   postTitle: {
     flex: 1,
@@ -302,10 +291,12 @@ function Profile(props: ProfileProps): JSX.Element {
   const renderHeader = React.useMemo((): JSX.Element => {
     return (
       <View style={styles.header}>
-        <Image
-          source={{ uri: `https://cdn.zeebra.app/profile-pictures/${user.profilePicture}-250` }}
-          style={styles.profilePicture}
-        />
+        <View style={{ marginRight: horizontalScale(15) }}>
+          <Avatar
+            size={moderateScale(60)}
+            url={`https://cdn.zeebra.app/profile-pictures/${user.profilePicture}-250`}
+          />
+        </View>
         <View style={styles.headerContent}>
           <View>
             <Text style={styles.usernameText}>{user.username}</Text>
@@ -345,12 +336,12 @@ function Profile(props: ProfileProps): JSX.Element {
         renderItem={({ item }) => (
           <View style={{ marginBottom: verticalScale(10) }}>
             <View style={styles.postHeader}>
-              <Image
-                source={{
-                  uri: `https://cdn.zeebra.app/profile-pictures/${user.profilePicture}-50`,
-                }}
-                style={styles.postProfilePicture}
-              />
+              <View style={{ marginRight: horizontalScale(10) }}>
+                <Avatar
+                  size={moderateScale(40)}
+                  url={`https://cdn.zeebra.app/profile-pictures/${user.profilePicture}-50`}
+                />
+              </View>
               <View style={styles.postTitle}>
                 <TouchableOpacity onPress={() => console.log('go to user page')}>
                   <Text>{user.username}</Text>

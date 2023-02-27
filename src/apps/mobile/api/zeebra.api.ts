@@ -416,3 +416,42 @@ export async function updateUserPassword(
 
   return response.data;
 }
+
+/**
+ * Function to update profile picture
+ * @param {string} uri of image
+ * @returns {ApiResponse}
+ */
+export async function updateProfilePicture(uri: string, username: string): Promise<ApiResponse> {
+  // construct the data form
+  const data = new FormData();
+  data.append('profilePicture', { uri, name: 'profilePicture.jpg', type: 'image/jpeg' });
+
+  try {
+    // clear all cookies
+    CookieManager.clearAll();
+
+    // get JWT
+    const jwt: string | null = await AsyncStorage.getItem('jwt');
+    if (jwt === null) throw new Error('No JWT found');
+
+    // jwt CSRF-Token
+    const csrfToken: { token: string; cookie: string } = await getCsrfToken();
+    const response: AxiosResponse = await axios.put(
+      `http://localhost:8080/user/${username}/profile-picture`,
+      data,
+      {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+          Cookie: `${jwt};${csrfToken.cookie}`,
+          'CSRF-Token': csrfToken.token,
+        },
+      },
+    );
+
+    if (response.status !== 200) throw new Error('Post failed');
+    return response.data;
+  } catch (error: unknown) {
+    return { data: null, error, meta: null };
+  }
+}

@@ -235,7 +235,7 @@ export const logoutUser = async (req: Request, res: Response) => {
 };
 
 //--------
-// PUT '/:username/profile-picture'
+// PUT '/profile-picture'
 //--------
 export const updateProfilePicture = async (req: Request, res: Response) => {
   try {

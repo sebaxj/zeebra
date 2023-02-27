@@ -13,9 +13,10 @@ import {
   Image,
 } from 'react-native';
 import FontAwesome5 from 'react-native-vector-icons/FontAwesome5';
+import { Avatar } from 'react-native-ios-kit';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { searchUsers } from '../api/zeebra.api';
-import { scaleFont } from '../util/Metrics';
+import { horizontalScale, moderateScale, scaleFont } from '../util/Metrics';
 import debounce from '../util/Debounce';
 
 const styles = StyleSheet.create({
@@ -60,14 +61,6 @@ const styles = StyleSheet.create({
     padding: 4,
     flex: 1,
     flexDirection: 'row',
-  },
-  userProfilePicture: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: '#DEDEDE',
-    marginHorizontal: 6,
   },
 });
 
@@ -183,10 +176,12 @@ function Search(props: SearchProps): JSX.Element {
           onPress={() => navigation.navigate('Map', { data: item.data as User, showProfile: true })}
         >
           <View style={styles.listItem}>
-            <Image
-              source={{ uri: `https://cdn.zeebra.app/profile-pictures/${item.picture}-50` }}
-              style={styles.userProfilePicture}
-            />
+            <View style={{ marginHorizontal: horizontalScale(6) }}>
+              <Avatar
+                size={moderateScale(32)}
+                url={`https://cdn.zeebra.app/profile-pictures/${item.picture}-50`}
+              />
+            </View>
             <View style={{ flex: 1, flexDirection: 'column' }}>
               <Text style={{ fontSize: 16 }}>{item.data.username}</Text>
               <Text

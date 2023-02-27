@@ -11,9 +11,12 @@ import {
   View,
 } from 'react-native';
 import { TextInput } from 'react-native-gesture-handler';
-import { updateUser, updateUserPassword } from '../api/zeebra.api';
+import { Avatar } from 'react-native-ios-kit';
+import { launchImageLibrary } from 'react-native-image-picker';
+import { updateProfilePicture, updateUser, updateUserPassword } from '../api/zeebra.api';
 import { useAuth } from '../auth/AuthProvider';
 import { horizontalScale, moderateScale, verticalScale } from '../util/Metrics';
+import Loading from './Loading';
 
 const styles = StyleSheet.create({
   container: {
@@ -56,11 +59,6 @@ const styles = StyleSheet.create({
   },
   fieldSection: {
     flex: 2,
-  },
-  profilePicture: {
-    height: verticalScale(100),
-    width: horizontalScale(100),
-    borderRadius: moderateScale(100),
   },
   changeProfilePictureButton: {
     marginTop: verticalScale(10),
@@ -147,6 +145,7 @@ function Settings(props: SettingsProps): JSX.Element {
   } = props;
   const auth = useAuth();
   const [user, setUser] = React.useState<User>(data);
+  const [profilePicture, setProfilePicture] = React.useState<string>(user.profilePicture);
   const [firstName, setFirstName] = React.useState<string>(user.firstName);
   const [lastName, setLastName] = React.useState<string>(user.lastName);
   const [username, setUsername] = React.useState<string>(user.username);
@@ -157,18 +156,53 @@ function Settings(props: SettingsProps): JSX.Element {
   const [confirmPassword, setConfirmPassword] = React.useState<string>('');
   const [error, setError] = React.useState<string>('');
   const [success, setSuccess] = React.useState<string>('');
+  const [loading, setLoading] = React.useState<boolean>(false);
+
+  if (loading) return <Loading />;
 
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.contentContainer}>
         <View style={styles.header}>
-          <Image
-            source={{ uri: `https://cdn.zeebra.app/profile-pictures/${user.profilePicture}-500` }}
-            style={styles.profilePicture}
+          <Avatar
+            size={moderateScale(100)}
+            url={`https://cdn.zeebra.app/profile-pictures/${profilePicture}-250`}
           />
           <TouchableOpacity
             style={styles.changeProfilePictureButton}
-            onPress={() => console.log('change profile picture')}
+            onPress={() => {
+              launchImageLibrary(
+                { mediaType: 'photo' },
+                (response: {
+                  didCancel: boolean;
+                  errorCode: unknown;
+                  errorMessage: string;
+                  assets: {
+                    base64?: number[];
+                    uri: string;
+                    width: number;
+                    height: number;
+                    fileSize: number;
+                    timestamp: unknown;
+                    id: string;
+                  }[];
+                }) => {
+                  if (!response.didCancel) {
+                    setLoading(true);
+                    updateProfilePicture(response.assets[0].uri, user.username)
+                      .then((res: ApiResponse) => {
+                        setProfilePicture(res.data.profilePicture);
+                        setSuccess('Profile Picture updated successfully');
+                        setLoading(false);
+                      })
+                      .catch((err) => {
+                        setError(`${err}`);
+                        setLoading(false);
+                      });
+                  }
+                },
+              );
+            }}
           >
             <Text style={styles.changeProfilePictureButtonText}>Change Profile Picture</Text>
           </TouchableOpacity>
@@ -272,6 +306,7 @@ function Settings(props: SettingsProps): JSX.Element {
                   );
                 } else {
                   // update password
+                  setLoading(true);
                   updateUserPassword(auth.decodeJWT().id, { password: oldPassword, newPassword })
                     .then((response: ApiResponse) => {
                       setError('');
@@ -279,9 +314,11 @@ function Settings(props: SettingsProps): JSX.Element {
                       setNewPassword('');
                       setConfirmPassword('');
                       setSuccess('Password updated successfully');
+                      setLoading(false);
                     })
                     .catch((err: unknown) => {
                       setError(`${err}`);
+                      setLoading(false);
                     });
                 }
               }}
@@ -299,6 +336,7 @@ function Settings(props: SettingsProps): JSX.Element {
       <TouchableOpacity
         style={styles.updateButton}
         onPress={() => {
+          setLoading(true);
           updateUser(auth.decodeJWT().id, { username, firstName, lastName, private: isPrivate })
             .then((response: ApiResponse) => {
               setUser(response.data);
@@ -308,9 +346,11 @@ function Settings(props: SettingsProps): JSX.Element {
               setIsPrivate(response.data.private);
               setError('');
               setSuccess('Profile updated successfully');
+              setLoading(false);
             })
             .catch((err: unknown) => {
               setError(`${err}`);
+              setLoading(false);
             });
         }}
       >

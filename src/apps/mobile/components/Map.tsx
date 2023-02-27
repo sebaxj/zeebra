@@ -3,6 +3,7 @@ import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import MapboxGL from '@rnmapbox/maps';
 import FontAwesome from 'react-native-vector-icons/FontAwesome';
 import Ionicons from 'react-native-vector-icons/Ionicons';
+import { Avatar } from 'react-native-ios-kit';
 import Config from 'react-native-config';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import Profile from './Profile';
@@ -95,13 +96,13 @@ function MapPin({ post, onClick }: { post: PopulatedPost; onClick: () => void })
             borderColor: '#EC555E',
             backgroundColor: '#FFFFFF',
             borderRadius: moderateScale(40),
+            alignItems: 'center',
+            justifyContent: 'center',
           }}
         >
-          <Image
-            source={{
-              uri: `https://cdn.zeebra.app/profile-pictures/${post.owner.profilePicture}-50`,
-            }}
+          <Avatar
             style={{ height: '100%', width: '100%' }}
+            url={`https://cdn.zeebra.app/profile-pictures/${post.owner.profilePicture}-50`}
           />
         </View>
       </TouchableOpacity>
@@ -253,7 +254,7 @@ export default class Map extends Component<
         <View style={styles.container}>
           <View style={styles.header}>
             <View style={styles.activityAndInviteGroup}>
-              <View>
+              {/* <View>
                 <View style={styles.notificationNumberContainer}>
                   <Text style={styles.notificationNumber}>4</Text>
                 </View>
@@ -263,7 +264,7 @@ export default class Map extends Component<
                 >
                   <Ionicons name="ios-notifications" size={scaleFont(25)} color="white" />
                 </TouchableOpacity>
-              </View>
+              </View> */}
               <TouchableOpacity
                 style={styles.buttonContainer}
                 onPress={() => navigation.navigate('Invite')}

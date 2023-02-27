@@ -10,7 +10,8 @@ import {
   View,
 } from 'react-native';
 import { Directions, Gesture, GestureDetector } from 'react-native-gesture-handler';
-import { scaleFont, moderateScale, verticalScale, horizontalScale } from '../util/Metrics';
+import { Avatar } from 'react-native-ios-kit';
+import { moderateScale, verticalScale, horizontalScale } from '../util/Metrics';
 import Post from './Post';
 
 const POST_HEIGHT = Dimensions.get('window').width;
@@ -35,12 +36,6 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-start',
     marginHorizontal: horizontalScale(20),
     marginVertical: verticalScale(10),
-  },
-  profilePicture: {
-    width: moderateScale(40),
-    height: moderateScale(40),
-    borderRadius: moderateScale(40),
-    marginRight: horizontalScale(10),
   },
   postTitle: {
     flex: 1,
@@ -86,12 +81,12 @@ function PostCard(props: PostCardProps): JSX.Element {
     return (
       <View style={{ marginBottom: verticalScale(10) }}>
         <View style={styles.postHeader}>
-          <Image
-            source={{
-              uri: `https://cdn.zeebra.app/profile-pictures/${item.owner.profilePicture}-50`,
-            }}
-            style={styles.profilePicture}
-          />
+          <View style={{ marginRight: horizontalScale(10) }}>
+            <Avatar
+              size={moderateScale(40)}
+              url={`https://cdn.zeebra.app/profile-pictures/${item.owner.profilePicture}-50`}
+            />
+          </View>
           <View style={styles.postTitle}>
             <TouchableOpacity onPress={() => console.log('go to user page')}>
               <Text>{item.owner.username}</Text>
