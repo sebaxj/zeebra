@@ -1,6 +1,14 @@
 import React from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { SafeAreaView, TouchableOpacity, Text, StyleSheet, View, TextInput, KeyboardAvoidingView } from 'react-native';
+import {
+  SafeAreaView,
+  TouchableOpacity,
+  Text,
+  StyleSheet,
+  View,
+  TextInput,
+  KeyboardAvoidingView,
+} from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { login, signup } from '../api/zeebra.api';
 import { useAuth } from '../auth/AuthProvider';
@@ -50,7 +58,13 @@ function header(props: LoginScreenProps): JSX.Element {
         <Text style={{ color: '#EC555E', fontSize: 20 }}>Login</Text>
       </TouchableOpacity>
       <TouchableOpacity
-        style={{ padding: 4, margin: 10, borderBottomColor: '#DEDEDE', borderBottomWidth: 2, width: 80 }}
+        style={{
+          padding: 4,
+          margin: 10,
+          borderBottomColor: '#DEDEDE',
+          borderBottomWidth: 2,
+          width: 80,
+        }}
         onPress={() => setIsLogin(false)}
       >
         <Text style={{ color: '#A9A9A9', fontSize: 20 }}>Sign Up</Text>
@@ -59,7 +73,13 @@ function header(props: LoginScreenProps): JSX.Element {
   ) : (
     <View style={{ flexDirection: 'row', marginBottom: 10 }}>
       <TouchableOpacity
-        style={{ padding: 4, margin: 10, borderBottomColor: '#DEDEDE', borderBottomWidth: 2, width: 80 }}
+        style={{
+          padding: 4,
+          margin: 10,
+          borderBottomColor: '#DEDEDE',
+          borderBottomWidth: 2,
+          width: 80,
+        }}
         onPress={() => setIsLogin(true)}
       >
         <Text style={{ color: '#A9A9A9', fontSize: 20 }}>Login</Text>
@@ -88,6 +108,7 @@ function LoginScreen(
   const [password, setPassword] = React.useState('');
 
   const { isLogin, setIsLogin, signIn } = props;
+  const navigation = useNavigation();
 
   return (
     <SafeAreaView style={styles.container}>
@@ -140,7 +161,10 @@ function LoginScreen(
             style={{ marginHorizontal: 2 }}
           />
         </KeyboardAvoidingView>
-        <TouchableOpacity style={{ justifyContent: 'center', alignItems: 'center', marginVertical: 2 }}>
+        <TouchableOpacity
+          style={{ justifyContent: 'center', alignItems: 'center', marginVertical: 2 }}
+          onPress={() => navigation.navigate('ForgotPassword')}
+        >
           <Text style={{ color: 'blue', fontSize: 12 }}>Forgot your password?</Text>
         </TouchableOpacity>
         <TouchableOpacity onPress={() => signIn(username, password)}>
@@ -172,15 +196,14 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
   const [lastName, setLastName] = React.useState('');
   const [phoneCountryCode, setPhoneCountryCode] = React.useState('');
   const [phoneNumber, setPhoneNumber] = React.useState('');
-  const [error, setError] = React.useState(false);
-  const [errorMessage, setErrorMessage] = React.useState('');
+  const [error, setError] = React.useState('');
   const navigation = useNavigation();
   const { isLogin, setIsLogin } = props;
 
   const errorMessageBox = () => {
     return error ? (
       <View style={styles.error}>
-        <Text style={styles.errorText}>{errorMessage}</Text>
+        <Text style={styles.errorText}>{error}</Text>
       </View>
     ) : null;
   };
@@ -373,52 +396,61 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
             try {
               // check that all fields are filled out
               if (
-                !(username && password && confirmPassword && firstName && lastName && phoneCountryCode && phoneNumber)
+                !(
+                  username &&
+                  password &&
+                  confirmPassword &&
+                  firstName &&
+                  lastName &&
+                  phoneCountryCode &&
+                  phoneNumber
+                )
               ) {
-                setError(true);
-                setErrorMessage('All fields must be filled out');
+                setError('All fields must be filled out');
                 return;
               }
 
               // check that passwords match
               if (password !== confirmPassword) {
-                setError(true);
-                setErrorMessage('Passwords do not match');
+                setError('Passwords do not match');
+                return;
+              }
+
+              // check password against regex
+              if (!/(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[!@#\$%\^&\*])(?=.{8,})/.test(password)) {
+                setError(
+                  'Password is not strong enough. Password must contain at least 8 characters, 1 uppercase letter, 1 lowercase letter, 1 number, and 1 special character',
+                );
                 return;
               }
 
               // check that username is valid
               if (!username.match(/^[a-zA-Z0-9]+$/)) {
-                setError(true);
-                setErrorMessage('Username must be alphanumeric');
+                setError('Username must be alphanumeric');
                 return;
               }
 
               // check that first name is valid
               if (!firstName.match(/^[a-zA-Z]+$/)) {
-                setError(true);
-                setErrorMessage('First name must be alphabetic');
+                setError('First name must be alphabetic');
                 return;
               }
 
               // check that first name is valid
               if (!lastName.match(/^[a-zA-Z]+$/)) {
-                setError(true);
-                setErrorMessage('Last name must be alphabetic');
+                setError('Last name must be alphabetic');
                 return;
               }
 
               // check that phone country code is valid
               if (!phoneCountryCode.match(/^\+[0-9]+$/)) {
-                setError(true);
-                setErrorMessage("Phone country code must be in the form '+' followed by 1-3 digits");
+                setError("Phone country code must be in the form '+' followed by 1-3 digits");
                 return;
               }
 
               // check that phone number is valid 10 digits a no dashes
               if (!phoneNumber.match(/^[0-9]{10}$/)) {
-                setError(true);
-                setErrorMessage("Phone number must be in the form 'xxxxxxxxxx'");
+                setError("Phone number must be in the form 'xxxxxxxxxx'");
                 return;
               }
 
@@ -436,11 +468,10 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
               navigation.navigate('SmsCodeScreen', { tempToken });
             } catch (err: unknown) {
               // TODO: enable logging
-              setError(true);
               if (typeof err === 'string') {
-                setErrorMessage(`${err}`);
+                setError(`${err}`);
               } else {
-                setErrorMessage(`${(err as AxiosError).response?.data?.error}`);
+                setError(`${(err as AxiosError).response?.data?.error}`);
               }
             }
           }}

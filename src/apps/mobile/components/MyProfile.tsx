@@ -1,11 +1,13 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { Component } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Avatar } from 'react-native-ios-kit';
 import MapboxGL from '@rnmapbox/maps';
 import Config from 'react-native-config';
 import { useAuth } from '../auth/AuthProvider';
-import { getUser } from '../api/zeebra.api';
+import { getUser, searchPosts } from '../api/zeebra.api';
 import Profile from './Profile';
+import { horizontalScale, moderateScale, verticalScale } from '../util/Metrics';
 
 MapboxGL.setAccessToken(Config.MAPBOX_SECRET_KEY as string);
 
@@ -32,6 +34,32 @@ const styles = StyleSheet.create({
   },
 });
 
+function MapPin({ post, onClick }: { post: PopulatedPost; onClick: () => void }): JSX.Element {
+  return (
+    <MapboxGL.MarkerView coordinate={post.location.coordinates} allowOverlap>
+      <TouchableOpacity onPress={() => onClick()}>
+        <View
+          style={{
+            height: verticalScale(40),
+            width: horizontalScale(40),
+            borderWidth: 1,
+            borderColor: '#EC555E',
+            backgroundColor: '#FFFFFF',
+            borderRadius: moderateScale(40),
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Avatar
+            style={{ height: '100%', width: '100%' }}
+            url={`https://cdn.zeebra.app/profile-pictures/${post.owner.profilePicture}-50`}
+          />
+        </View>
+      </TouchableOpacity>
+    </MapboxGL.MarkerView>
+  );
+}
+
 type MyProfileProps = NativeStackScreenProps<NavigationTypes.ProfileStackParamList, 'MyProfile'>;
 
 function MyProfile(props: MyProfileProps) {
@@ -39,6 +67,7 @@ function MyProfile(props: MyProfileProps) {
   const [longitude, setLongitude] = React.useState<number>(-122.419418);
   const { decodeJWT } = useAuth();
   const [user, setUser] = React.useState<User | null>(null);
+  const [posts, setPosts] = React.useState<JSX.Element[]>([]);
   const [focusedPost, setFocusedPost] = React.useState<Post | null>(null);
 
   React.useEffect(() => {
@@ -51,6 +80,19 @@ function MyProfile(props: MyProfileProps) {
     getUser(decodeJWT().id)
       .then((response: ApiResponse) => {
         setUser(response.data);
+      })
+      .catch((error: unknown) => {
+        // TODO: handle logging
+        console.log(error);
+      });
+
+    searchPosts(`user=${decodeJWT().id}`)
+      .then((response: ApiResponse) => {
+        setPosts(
+          response.data.map((post: PopulatedPost) => (
+            <MapPin key={post._id} post={post} onClick={() => {}} />
+          )),
+        );
       })
       .catch((error: unknown) => {
         // TODO: handle logging
@@ -81,6 +123,7 @@ function MyProfile(props: MyProfileProps) {
               focusedPost?.location.coordinates[1] || latitude,
             ]}
           />
+          {posts}
         </MapboxGL.MapView>
         <View style={styles.footer}>
           {user ? (

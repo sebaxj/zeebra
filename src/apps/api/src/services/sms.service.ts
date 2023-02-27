@@ -10,7 +10,10 @@ export class SmsService {
   userRepository: UserRepository;
 
   constructor() {
-    this.smsClient = twilio(process.env.TWILIO_ACCOUNT_SID as string, process.env.TWILIO_AUTH_TOKEN as string);
+    this.smsClient = twilio(
+      process.env.TWILIO_ACCOUNT_SID as string,
+      process.env.TWILIO_AUTH_TOKEN as string,
+    );
     this.userRepository = new UserRepository(new UserMapper());
   }
 
@@ -52,9 +55,11 @@ export class SmsService {
     return new Promise((resolve, reject) => {
       this.smsClient.messages
         .create({
-          body: `You have requested to reset your password. If you haven't, ignore this text. Click here to reset your password: ${process.env.BASE_URL}/user/password-reset/reset?id=${userPasswordResetResponseDomain._id}&token=${userPasswordResetResponseDomain.token}`,
+          body: `You have requested to reset your password. If you haven't, ignore this text. Click here to reset your password: id=${userPasswordResetResponseDomain._id}&token=${userPasswordResetResponseDomain.token}`,
           from: process.env.TWILIO_PHONE_NUMBER as string,
-          to: userPasswordResetResponseDomain.phoneCountryCode + userPasswordResetResponseDomain.phoneNumber,
+          to:
+            userPasswordResetResponseDomain.phoneCountryCode +
+            userPasswordResetResponseDomain.phoneNumber,
         })
         .then(() => {
           return resolve();
@@ -64,7 +69,8 @@ export class SmsService {
             createLog(
               ErrorCode.TWILIO_ERROR,
               `Phone Number: ${
-                userPasswordResetResponseDomain.phoneCountryCode + userPasswordResetResponseDomain.phoneNumber
+                userPasswordResetResponseDomain.phoneCountryCode +
+                userPasswordResetResponseDomain.phoneNumber
               }`,
               err,
             ),

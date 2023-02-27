@@ -103,6 +103,7 @@ namespace NavigationTypes {
     Login: undefined;
     SmsCodeScreen: { tempToken: string };
     ForgotPassword: undefined;
+    ResetPassword: undefined;
   };
 
   // eslint-disable-next-line @typescript-eslint/consistent-type-definitions

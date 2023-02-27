@@ -455,3 +455,50 @@ export async function updateProfilePicture(uri: string, username: string): Promi
     return { data: null, error, meta: null };
   }
 }
+
+/**
+ * Function to request a password reset
+ * @param {string} username
+ * @returns {ApiResponse}
+ */
+export async function requestPasswordReset(username: string): Promise<ApiResponse> {
+  CookieManager.clearAll();
+
+  // get CSRF Token
+  const csrfToken: { token: string; cookie: string } = await getCsrfToken();
+
+  // submit POST request
+  const response: AxiosResponse = await axios.post(
+    `${Config.API_BASE_URL}/user/password-reset/request`,
+    { username },
+    {
+      headers: { Cookie: `${csrfToken.cookie}`, 'CSRF-Token': csrfToken.token },
+    },
+  );
+
+  return response.data;
+}
+
+/**
+ * Function to reset password
+ * @param {string} code
+ * @param {string} password
+ * @returns {ApiResponse}
+ */
+export async function resetPassword(code: string, password: string): Promise<ApiResponse> {
+  CookieManager.clearAll();
+
+  // get CSRF Token
+  const csrfToken: { token: string; cookie: string } = await getCsrfToken();
+
+  // submit POST request
+  const response: AxiosResponse = await axios.put(
+    `${Config.API_BASE_URL}/user/password-reset/reset?${code}`,
+    { password },
+    {
+      headers: { Cookie: `${csrfToken.cookie}`, 'CSRF-Token': csrfToken.token },
+    },
+  );
+
+  return response.data;
+}

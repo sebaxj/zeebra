@@ -234,7 +234,6 @@ export default class Map extends Component<
     };
 
     const renderPosts = (): JSX.Element => {
-      // TODO: when called, shift the post which was clicked to the top of the feed
       return showPostCard && feed.length > 0 ? (
         <View style={styles.footer}>
           <PostCard
