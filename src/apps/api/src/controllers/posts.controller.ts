@@ -43,8 +43,6 @@ export const createPost = async (req: Request | any, res: Response) => {
         caption: req.body.caption,
         tags: req.body.tags,
         taggedUsers: req.body.taggedUsers,
-        // TODO: implement further post privacy classification?
-        // privacy: req.body.privacy,
       }),
     );
 
@@ -143,7 +141,6 @@ export const updatePost = async (req: Request, res: Response) => {
         caption: req.body.caption,
         tags: req.body.tags,
         taggedUsers: req.body.taggedUsers,
-        privacy: req.body.privacy,
       }),
     );
 

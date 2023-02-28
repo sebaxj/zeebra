@@ -1,11 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import CookieManager from '@react-native-cookies/cookies';
-import axios, { AxiosResponse } from 'axios';
+import axios, { AxiosError, AxiosResponse } from 'axios';
 import Config from 'react-native-config';
 
 async function getCsrfToken(): Promise<{ token: string; cookie: string }> {
   try {
-    const response: AxiosResponse = await axios.get('http://localhost:8080/csrf-token');
+    const response: AxiosResponse = await axios.get('https://api.zeebra.app/csrf-token');
     if (response.headers['set-cookie'] === undefined) throw new Error('No CSRF Token found');
     return { token: response.data.data, cookie: response.headers['set-cookie'][0] };
   } catch (error: unknown) {
@@ -19,9 +19,10 @@ export async function login(username: string, password: string): Promise<void> {
     CookieManager.clearAll();
     const csrfToken: { token: string; cookie: string } = await getCsrfToken();
     const response: AxiosResponse = await axios.post(
-      'http://localhost:8080/user/login',
+      'https://api.zeebra.app/user/login',
       { username, password },
       {
+        withCredentials: false,
         headers: {
           'Content-Type': 'application/json',
           Cookie: csrfToken.cookie,
@@ -34,7 +35,7 @@ export async function login(username: string, password: string): Promise<void> {
     if (response.headers['set-cookie'] === undefined) throw new Error('No JWT found');
     await AsyncStorage.setItem('jwt', response.headers['set-cookie'][0]);
   } catch (error: unknown) {
-    console.log(error);
+    console.log((error as AxiosError).request);
     throw new Error('Login failed');
   }
 }
@@ -370,7 +371,9 @@ export async function getUser(id: string): Promise<ApiResponse> {
 
 export async function updateUser(
   id: string,
-  updates: { username: string; firstName: string; lastName: string; private: boolean },
+  updates:
+    | { username: string; firstName: string; lastName: string; private: boolean }
+    | { onesignalId: string },
 ): Promise<ApiResponse> {
   CookieManager.clearAll();
 

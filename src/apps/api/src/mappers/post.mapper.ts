@@ -175,7 +175,6 @@ export class PostMapper {
       properties: postDocument.properties,
       tags: postDocument.tags,
       taggedUsers: postDocument.taggedUsers as unknown as string[],
-      privacy: postDocument.privacy as string,
     };
   }
 
@@ -196,13 +195,13 @@ export class PostMapper {
         lastName: (postDocument.owner as IUser).lastName as string,
         private: (postDocument.owner as IUser).private as boolean,
         verified: (postDocument.owner as IUser).verified as boolean,
+        onesignalId: (postDocument.owner as IUser).onesignalId as string,
       },
       caption: postDocument.caption as string,
       location: postDocument.location,
       properties: postDocument.properties,
       tags: postDocument.tags,
       taggedUsers: postDocument.taggedUsers as unknown as string[],
-      privacy: postDocument.privacy as string,
     };
   }
 
@@ -221,7 +220,6 @@ export class PostMapper {
       properties: postResponseDomain.properties,
       tags: postResponseDomain.tags,
       taggedUsers: postResponseDomain.taggedUsers,
-      privacy: postResponseDomain.privacy,
     };
   }
 
@@ -240,7 +238,6 @@ export class PostMapper {
       properties: populatedPostResponseDomain.properties,
       tags: populatedPostResponseDomain.tags,
       taggedUsers: populatedPostResponseDomain.taggedUsers,
-      privacy: populatedPostResponseDomain.privacy,
     };
   }
 }

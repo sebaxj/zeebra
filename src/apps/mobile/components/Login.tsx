@@ -111,7 +111,7 @@ function LoginScreen(
   const navigation = useNavigation();
 
   return (
-    <SafeAreaView style={styles.container}>
+    <KeyboardAvoidingView style={styles.container}>
       {header({ isLogin, setIsLogin })}
       <View style={{ width: 200 }}>
         <KeyboardAvoidingView
@@ -183,7 +183,7 @@ function LoginScreen(
           </View>
         </TouchableOpacity>
       </View>
-    </SafeAreaView>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -216,7 +216,7 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
   }, [username]);
 
   return (
-    <SafeAreaView style={styles.container}>
+    <KeyboardAvoidingView style={styles.container}>
       {header({ isLogin, setIsLogin })}
       {errorMessageBox()}
       <View style={{ width: 200 }}>
@@ -491,7 +491,7 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
           </View>
         </TouchableOpacity>
       </View>
-    </SafeAreaView>
+    </KeyboardAvoidingView>
   );
 }
 

@@ -8,6 +8,7 @@ import { OAuth2Client } from 'google-auth-library';
 import * as bcrypt from 'bcrypt';
 import crypto from 'crypto';
 import AWS from 'aws-sdk';
+import * as OneSignal from '@onesignal/node-onesignal';
 import { AWS_REGION, AWS_S3_BUCKET, ErrorCode } from '../utils/constants';
 import { createLog, Logger } from '../utils/logger';
 import { UserMapper } from '../mappers/user.mapper';
@@ -25,6 +26,8 @@ export default class UserService {
 
   userRepository: UserRepository;
 
+  onesignalClient: OneSignal.DefaultApi;
+
   constructor() {
     this.userMapper = new UserMapper();
     this.s3 = new AWS.S3({
@@ -34,6 +37,15 @@ export default class UserService {
     });
     this.cloudFrontService = new CloudfrontService();
     this.userRepository = new UserRepository(this.userMapper);
+    this.onesignalClient = new OneSignal.DefaultApi(
+      OneSignal.createConfiguration({
+        authMethods: {
+          app_key: {
+            tokenProvider: { getToken: () => process.env.ONESIGNAL_API_KEY as string },
+          },
+        },
+      }),
+    );
   }
 
   /**
@@ -1028,8 +1040,8 @@ export default class UserService {
       // translate requested usernames into user IDs
       this.userRepository
         .getManyUsers({
-          $or: inviteUsersRequestDomain.inviteUsers.map((username: string) => ({
-            username: username,
+          $or: inviteUsersRequestDomain.inviteUsers.map((_id: string) => ({
+            _id,
           })),
         })
         .then((userDomains: UserTypes.UserResponseDomain[]) => {
@@ -1041,8 +1053,36 @@ export default class UserService {
                 return { secondaryUserId: user._id };
               }),
             })
-            .then((userRelationshipDomains: UserTypes.UserRelationshipResponseDomain[]) => {
-              // TODO: send push notification to invited users
+            .then(async (userRelationshipDomains: UserTypes.UserRelationshipResponseDomain[]) => {
+              // extract OneSignal User Ids from user domains
+              const oneSignalUserIds: string[] = userDomains
+                .filter((userDomain: UserTypes.UserResponseDomain) => {
+                  const foundFollowing: UserTypes.UserRelationshipResponseDomain | undefined =
+                    userRelationshipDomains.find(
+                      (relationship: UserTypes.UserRelationshipResponseDomain) =>
+                        relationship.secondaryUserId === userDomain._id,
+                    );
+                  return userDomain._id === foundFollowing?.secondaryUserId;
+                })
+                .map(
+                  (userDomain: UserTypes.UserResponseDomain) => userDomain.onesignalId,
+                ) as string[];
+
+              if (oneSignalUserIds.length === 0) return resolve(true);
+
+              // build notification
+              const notification = new OneSignal.Notification();
+              notification.app_id = process.env.ONESIGNAL_APP_ID as string;
+              notification.contents = {
+                en: `${inviteUsersRequestDomain.inviterName} has invited you to a ${inviteUsersRequestDomain.location.properties?.name}`,
+              };
+              notification.headings = {
+                en: 'Zeebra',
+              };
+
+              // send to OneSignal User Ids
+              notification.include_external_user_ids = oneSignalUserIds;
+              await this.onesignalClient.createNotification(notification);
               return resolve(true);
             });
         })

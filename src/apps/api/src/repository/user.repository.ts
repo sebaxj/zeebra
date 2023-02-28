@@ -37,7 +37,13 @@ export default class UserRepository {
         })
         .catch((err: MongooseError) => {
           // error saving the user
-          Logger.error(createLog(ErrorCode.UNABLE_TO_CREATE_USER, `Username: ${newUser.username}.`, err.message));
+          Logger.error(
+            createLog(
+              ErrorCode.UNABLE_TO_CREATE_USER,
+              `Username: ${newUser.username}.`,
+              err.message,
+            ),
+          );
           return reject(err.message);
         });
     });
@@ -64,7 +70,13 @@ export default class UserRepository {
         })
         .catch((err: MongooseError) => {
           // error saving the user
-          Logger.error(createLog(ErrorCode.UNABLE_TO_CREATE_USER, `Username: ${newUser.username}.`, err.message));
+          Logger.error(
+            createLog(
+              ErrorCode.UNABLE_TO_CREATE_USER,
+              `Username: ${newUser.username}.`,
+              err.message,
+            ),
+          );
           return reject(err.message);
         });
     });
@@ -81,7 +93,9 @@ export default class UserRepository {
       UnverifiedUser.findByIdAndDelete(userId)
         .then((user: IUser | null) => {
           if (user === null) {
-            Logger.error(createLog(ErrorCode.USER_NOT_FOUND, `User ID: ${userId}.`, 'User not found'));
+            Logger.error(
+              createLog(ErrorCode.USER_NOT_FOUND, `User ID: ${userId}.`, 'User not found'),
+            );
             return reject(new Error('User not found'));
           }
 
@@ -124,7 +138,9 @@ export default class UserRepository {
           return resolve(this.userMapper.userEntityToDomain(user as IUser));
         })
         .catch((err: MongooseError) => {
-          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, userIdentifiers.toString(), err.message));
+          Logger.error(
+            createLog(ErrorCode.MONGOOSE_ERROR, userIdentifiers.toString(), err.message),
+          );
           return reject(err);
         });
     });
@@ -145,7 +161,9 @@ export default class UserRepository {
           .exec()
           .then((users: IUser[]) => {
             if (users.length === 0) {
-              Logger.error(createLog(ErrorCode.USER_NOT_FOUND, userQuery.toString(), 'User not found'));
+              Logger.error(
+                createLog(ErrorCode.USER_NOT_FOUND, userQuery.toString(), 'User not found'),
+              );
               return reject(ErrorCode.USER_NOT_FOUND);
             }
             return resolve(users.map((user: IUser) => this.userMapper.userEntityToDomain(user)));
@@ -162,7 +180,11 @@ export default class UserRepository {
       return users.map((user: IUser) => this.userMapper.userEntityToDomain(user));
     } catch (err: unknown) {
       Logger.error(
-        createLog((err as MongoError).name, (err as MongoError).stack as string, (err as MongoError).message),
+        createLog(
+          (err as MongoError).name,
+          (err as MongoError).stack as string,
+          (err as MongoError).message,
+        ),
       );
       throw new Error((err as MongoError).message);
     }
@@ -180,19 +202,27 @@ export default class UserRepository {
     returnNew: boolean,
   ): Promise<UserTypes.UserResponseDomain> {
     return new Promise((resolve, reject) => {
-      User.findOneAndUpdate(userIdentifiers, { $set: updates }, { upsert: true, runValidators: true, new: returnNew })
+      User.findOneAndUpdate(
+        userIdentifiers,
+        { $set: updates },
+        { upsert: true, runValidators: true, new: returnNew },
+      )
         .lean()
         .exec()
         .then((updatedUser: IUser | null) => {
           if (updatedUser === null) {
-            Logger.error(createLog(ErrorCode.USER_NOT_FOUND, `Username ${userIdentifiers.username}.`, null));
+            Logger.error(
+              createLog(ErrorCode.USER_NOT_FOUND, `Username ${userIdentifiers.username}.`, null),
+            );
             return reject(ErrorCode.USER_NOT_FOUND);
           }
           return resolve(this.userMapper.userEntityToDomain(updatedUser as IUser));
         })
         .catch((err: MongooseError) => {
           // error updating user
-          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, userIdentifiers.toString(), err.message));
+          Logger.error(
+            createLog(ErrorCode.MONGOOSE_ERROR, userIdentifiers.toString(), err.message),
+          );
           return reject(err);
         });
     });
@@ -203,18 +233,14 @@ export default class UserRepository {
    * @param {object} userRelationshipQuery - the database query
    * @returns {Promise<UserRelationshipResponseDomain[]>} - the user relationship domains
    */
-  public getManyUserRelationships(userRelationshipQuery: object): Promise<UserTypes.UserRelationshipResponseDomain[]> {
+  public getManyUserRelationships(
+    userRelationshipQuery: object,
+  ): Promise<UserTypes.UserRelationshipResponseDomain[]> {
     return new Promise((resolve, reject) => {
       UserRelationship.find(userRelationshipQuery)
         .lean()
         .exec()
         .then((relationships: IUserRelationship[]) => {
-          if (relationships.length === 0) {
-            Logger.error(
-              createLog(ErrorCode.USER_NOT_FOUND, userRelationshipQuery.toString(), 'User relationships not found'),
-            );
-            return reject(ErrorCode.USER_NOT_FOUND);
-          }
           return resolve(
             relationships.map((relationship: IUserRelationship) =>
               this.userMapper.userRelationshipEntityToDomain(relationship),
@@ -222,7 +248,9 @@ export default class UserRepository {
           );
         })
         .catch((err: MongooseError) => {
-          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, userRelationshipQuery.toString(), err.message));
+          Logger.error(
+            createLog(ErrorCode.MONGOOSE_ERROR, userRelationshipQuery.toString(), err.message),
+          );
           return reject(err);
         });
     });
@@ -241,11 +269,10 @@ export default class UserRepository {
         .lean()
         .exec()
         .then((userRelationships: IUserRelationship[]) => {
-          const userRelationshipsResponseDomain: UserTypes.UserRelationshipResponseDomain[] = userRelationships.map(
-            (userRelationship: IUserRelationship) => {
+          const userRelationshipsResponseDomain: UserTypes.UserRelationshipResponseDomain[] =
+            userRelationships.map((userRelationship: IUserRelationship) => {
               return this.userMapper.userRelationshipEntityToDomain(userRelationship);
-            },
-          );
+            });
           return resolve(userRelationshipsResponseDomain);
         })
         .catch((err: MongooseError) => {
@@ -327,7 +354,11 @@ export default class UserRepository {
         .then((updatedRelationship: IUserRelationship | null) => {
           if (updatedRelationship === null) {
             Logger.error(
-              createLog(ErrorCode.USER_NOT_FOUND, relationshipIdentifiers.toString(), 'Relationship not found'),
+              createLog(
+                ErrorCode.USER_NOT_FOUND,
+                relationshipIdentifiers.toString(),
+                'Relationship not found',
+              ),
             );
             return reject(ErrorCode.USER_NOT_FOUND);
           }
@@ -340,7 +371,9 @@ export default class UserRepository {
           });
         })
         .catch((err: MongooseError) => {
-          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, relationshipIdentifiers.toString(), err.message));
+          Logger.error(
+            createLog(ErrorCode.MONGOOSE_ERROR, relationshipIdentifiers.toString(), err.message),
+          );
           return reject(err);
         });
     });
@@ -365,14 +398,20 @@ export default class UserRepository {
         .then((deletedRelationship: IUserRelationship | null) => {
           if (deletedRelationship === null) {
             Logger.error(
-              createLog(ErrorCode.USER_NOT_FOUND, relationshipIdentifiers.toString(), 'Relationship not found'),
+              createLog(
+                ErrorCode.USER_NOT_FOUND,
+                relationshipIdentifiers.toString(),
+                'Relationship not found',
+              ),
             );
             return resolve(relationshipIdentifiers as UserTypes.UserRelationshipResponseDomain);
           }
           return resolve(this.userMapper.userRelationshipEntityToDomain(deletedRelationship));
         })
         .catch((err: MongooseError) => {
-          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, relationshipIdentifiers.toString(), err.message));
+          Logger.error(
+            createLog(ErrorCode.MONGOOSE_ERROR, relationshipIdentifiers.toString(), err.message),
+          );
           return reject(err);
         });
     });
@@ -383,7 +422,9 @@ export default class UserRepository {
    * @param {UserRequestDomain} userRequestDomain - the user to be deleted
    * @returns {Promise<UserResponseDomain>} - the deleted user
    */
-  public deleteUser(userRequestDomain: UserTypes.UserRequestDomain): Promise<UserTypes.UserResponseDomain> {
+  public deleteUser(
+    userRequestDomain: UserTypes.UserRequestDomain,
+  ): Promise<UserTypes.UserResponseDomain> {
     return new Promise((resolve, reject) => {
       User.findOneAndDelete({ _id: userRequestDomain._id, username: userRequestDomain.username })
         .lean()
@@ -391,13 +432,21 @@ export default class UserRepository {
         .then((user: IUser | null) => {
           if (user === null) {
             // error deleting user
-            Logger.error(createLog(ErrorCode.USER_NOT_FOUND, `User ID: ${userRequestDomain._id}.`, 'User not found'));
+            Logger.error(
+              createLog(
+                ErrorCode.USER_NOT_FOUND,
+                `User ID: ${userRequestDomain._id}.`,
+                'User not found',
+              ),
+            );
             return reject(ErrorCode.USER_NOT_FOUND);
           }
           return resolve(this.userMapper.userEntityToDomain(user as IUser));
         })
         .catch((err: MongooseError) => {
-          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, userRequestDomain.toString(), err.message));
+          Logger.error(
+            createLog(ErrorCode.MONGOOSE_ERROR, userRequestDomain.toString(), err.message),
+          );
           return reject(err);
         });
     });
@@ -420,10 +469,14 @@ export default class UserRepository {
         { upsert: true, runValidators: true, new: true },
       )
         .then((createdReportedUser: IReportedUser | null) => {
-          return resolve(this.userMapper.reportedUserDocumentToDomain(createdReportedUser as IReportedUser));
+          return resolve(
+            this.userMapper.reportedUserDocumentToDomain(createdReportedUser as IReportedUser),
+          );
         })
         .catch((err: MongooseError) => {
-          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, reportUserRequestDomain.toString(), err.message));
+          Logger.error(
+            createLog(ErrorCode.MONGOOSE_ERROR, reportUserRequestDomain.toString(), err.message),
+          );
           return reject(err);
         });
     });
@@ -443,7 +496,13 @@ export default class UserRepository {
         .exec()
         .then((response) => {
           if (!response.acknowledged) {
-            Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, secondaryUserId, 'Error accepting all follow requests'));
+            Logger.error(
+              createLog(
+                ErrorCode.MONGOOSE_ERROR,
+                secondaryUserId,
+                'Error accepting all follow requests',
+              ),
+            );
             return reject(new Error("Couldn't accept all follow requests"));
           }
           return resolve(true);
@@ -468,7 +527,11 @@ export default class UserRepository {
     return new Promise((resolve, reject) => {
       if (userIds.length === 0) {
         // search for all followers
-        UserRelationship.find({ secondaryUserId: requestingUserId, pending: false, following: true })
+        UserRelationship.find({
+          secondaryUserId: requestingUserId,
+          pending: false,
+          following: true,
+        })
           .populate('primaryUserId')
           .lean()
           .exec()
@@ -498,7 +561,13 @@ export default class UserRepository {
           );
         })
         .catch((err: MongooseError) => {
-          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Requesting User ID: ${requestingUserId}`, err.message));
+          Logger.error(
+            createLog(
+              ErrorCode.MONGOOSE_ERROR,
+              `Requesting User ID: ${requestingUserId}`,
+              err.message,
+            ),
+          );
           return reject(err);
         });
     });
@@ -524,7 +593,9 @@ export default class UserRepository {
           .then((userRelationships: IUserRelationship[]) => {
             return resolve(
               userRelationships.map((relationship: IUserRelationship) =>
-                this.userMapper.IUserRelationshipToFollowingRelationshipResponseDomain(relationship),
+                this.userMapper.IUserRelationshipToFollowingRelationshipResponseDomain(
+                  relationship,
+                ),
               ),
             );
           });
@@ -547,7 +618,13 @@ export default class UserRepository {
           );
         })
         .catch((err: MongooseError) => {
-          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Requesting User ID: ${requestingUserId}`, err.message));
+          Logger.error(
+            createLog(
+              ErrorCode.MONGOOSE_ERROR,
+              `Requesting User ID: ${requestingUserId}`,
+              err.message,
+            ),
+          );
           return reject(err);
         });
     });
@@ -594,7 +671,11 @@ export default class UserRepository {
         })
         .catch((err: MongooseError) => {
           Logger.error(
-            createLog(ErrorCode.MONGOOSE_ERROR, `Could not find verification code for user ID: ${userId}`, err.message),
+            createLog(
+              ErrorCode.MONGOOSE_ERROR,
+              `Could not find verification code for user ID: ${userId}`,
+              err.message,
+            ),
           );
           return reject(err);
         });

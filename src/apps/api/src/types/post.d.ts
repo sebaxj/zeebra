@@ -8,6 +8,9 @@ declare namespace PostTypes {
   interface GeoJSONPoint {
     type: 'Point';
     coordinates: [number, number];
+    properties?: {
+      name?: string;
+    };
   }
 
   /**
@@ -47,7 +50,6 @@ declare namespace PostTypes {
     caption?: string;
     tags?: string[];
     taggedUsers?: string[];
-    privacy?: string;
   }
 
   /**
@@ -161,7 +163,6 @@ declare namespace PostTypes {
     caption?: string;
     tags?: string[];
     taggedUsers?: string[];
-    privacy?: string;
   }
 
   /**
@@ -183,7 +184,6 @@ declare namespace PostTypes {
     };
     tags: string[];
     taggedUsers: string[];
-    privacy: string;
   }
 
   /**

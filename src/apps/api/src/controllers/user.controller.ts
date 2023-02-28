@@ -284,6 +284,7 @@ export const updateUser = async (req: Request, res: Response) => {
         private: req.body.private,
         phoneCountryCode: req.body.phoneCountryCode,
         phoneNumber: req.body.phoneNumber,
+        onesignalId: req.body.onesignalId,
       });
     } else {
       updateUserRequestDomain = userMapper.updateUserRequestDtoToDomain({
@@ -294,6 +295,7 @@ export const updateUser = async (req: Request, res: Response) => {
         private: req.body.private,
         phoneCountryCode: req.body.phoneCountryCode,
         phoneNumber: req.body.phoneNumber,
+        onesignalId: req.body.onesignalId,
       });
     }
 

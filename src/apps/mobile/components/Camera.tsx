@@ -27,6 +27,9 @@ const styles = StyleSheet.create({
   buttonContainer: {
     flexDirection: 'row',
     width: '100%',
+    position: 'absolute',
+    bottom: 0,
+    marginBottom: verticalScale(20),
   },
   buttonContainerSection: {
     flex: 1,

@@ -126,7 +126,9 @@ export class UserMapper {
   /**
    * Map from IWaitlistUser to WaitlistUserResponseDomain
    */
-  public IWaitlistUserToDomain(waitlistUserDocument: IWaitlistUser): UserTypes.WaitlistUserResponseDomain {
+  public IWaitlistUserToDomain(
+    waitlistUserDocument: IWaitlistUser,
+  ): UserTypes.WaitlistUserResponseDomain {
     return {
       _id: waitlistUserDocument._id.toString(),
       email: waitlistUserDocument.email,
@@ -155,7 +157,9 @@ export class UserMapper {
   /**
    * Map from CreateNewUserDto to CreateNewUserDomain
    */
-  public createNewUserDtoToDomain(userDto: UserTypes.CreateNewUserDto): UserTypes.CreateNewUserDomain {
+  public createNewUserDtoToDomain(
+    userDto: UserTypes.CreateNewUserDto,
+  ): UserTypes.CreateNewUserDomain {
     const userDomain: UserTypes.CreateNewUserDomain = {
       username: userDto.username,
       password: userDto.password,
@@ -203,6 +207,7 @@ export class UserMapper {
       googleAuth: userDocument.googleAuth as boolean,
       phoneCountryCode: userDocument.phoneCountryCode as string,
       phoneNumber: userDocument.phoneNumber as string,
+      onesignalId: userDocument.onesignalId as string,
       createdAt: userDocument.createdAt as Date,
       updatedAt: userDocument.updatedAt as Date,
     };
@@ -225,6 +230,7 @@ export class UserMapper {
       googleAuth: userEntity.googleAuth as boolean,
       phoneCountryCode: userEntity.phoneCountryCode as string,
       phoneNumber: userEntity.phoneNumber as string,
+      onesignalId: userEntity.onesignalId as string,
     };
   }
 
@@ -242,13 +248,16 @@ export class UserMapper {
       lastName: userDomain.lastName,
       private: userDomain.private,
       verified: userDomain.verified,
+      onesignalId: userDomain.onesignalId,
     };
   }
 
   /**
    * Map from UserResponseDomain to UserResponseFullDto
    */
-  public UserResponseDomainToFullDto(userDomain: UserTypes.UserResponseDomain): UserTypes.UserResponseFullDto {
+  public UserResponseDomainToFullDto(
+    userDomain: UserTypes.UserResponseDomain,
+  ): UserTypes.UserResponseFullDto {
     return {
       _id: userDomain._id,
       profilePicture: userDomain.profilePicture,
@@ -261,6 +270,7 @@ export class UserMapper {
       email: userDomain.email,
       phoneCountryCode: userDomain.phoneCountryCode,
       phoneNumber: userDomain.phoneNumber,
+      onesignalId: userDomain.onesignalId,
     };
   }
 
@@ -359,7 +369,9 @@ export class UserMapper {
   /**
    * Map from IReportedUser to ReportUserResponseDomain
    */
-  public reportedUserDocumentToDomain(reportedUserDocument: IReportedUser): UserTypes.ReportUserResponseDomain {
+  public reportedUserDocumentToDomain(
+    reportedUserDocument: IReportedUser,
+  ): UserTypes.ReportUserResponseDomain {
     return {
       _id: reportedUserDocument._id.toString(),
       userId: reportedUserDocument.userId.toString(),

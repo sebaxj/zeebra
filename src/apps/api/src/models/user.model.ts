@@ -21,6 +21,7 @@ export interface IUser {
   googleAuth?: boolean;
   phoneCountryCode?: string;
   phoneNumber?: string;
+  onesignalId?: string;
   createdAt?: Date;
   expiresAt?: Date;
   updatedAt?: Date;
@@ -46,6 +47,7 @@ const userSchema: Schema<IUser> = new Schema<IUser>(
     googleAuth: { type: Boolean, default: false },
     phoneCountryCode: { type: String, required: false },
     phoneNumber: { type: String, required: false, unique: true },
+    onesignalId: { type: String, default: '' },
   },
   { timestamps: true },
 );

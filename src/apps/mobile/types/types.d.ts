@@ -68,7 +68,6 @@ interface Post {
   };
   tags: string[];
   taggedUsers: string[];
-  privacy: string;
 }
 
 interface PopulatedPost extends Omit<Post, 'owner'> {

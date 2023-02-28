@@ -6,10 +6,13 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import { Avatar } from 'react-native-ios-kit';
 import Config from 'react-native-config';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import OneSignal from 'react-native-onesignal';
 import Profile from './Profile';
 import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../util/Metrics';
-import { searchPosts } from '../api/zeebra.api';
+import { searchPosts, updateUser } from '../api/zeebra.api';
 import PostCard from './PostCard';
+import { AuthContext } from '../auth/AuthProvider';
+import { AxiosError } from 'axios';
 
 MapboxGL.setAccessToken(Config.MAPBOX_SECRET_KEY as string);
 
@@ -124,6 +127,9 @@ export default class Map extends Component<
     showPostCard: boolean;
   }
 > {
+  // eslint-disable-next-line react/static-property-placement
+  static contextType = AuthContext;
+
   constructor(props: MapProps) {
     super(props);
     this.state = {
@@ -138,6 +144,18 @@ export default class Map extends Component<
 
   componentDidMount() {
     MapboxGL.setTelemetryEnabled(false);
+
+    // update player id
+    const { decodeJWT } = this.context as React.ContextType<typeof AuthContext>;
+
+    OneSignal.getDeviceState().then((deviceState) => {
+      if (deviceState?.userId) {
+        updateUser(decodeJWT().id, { onesignalId: deviceState.userId }).catch((err: AxiosError) => {
+          // TODO: handel error
+          console.log(err.message);
+        });
+      }
+    });
   }
 
   componentDidUpdate() {
@@ -283,6 +301,8 @@ export default class Map extends Component<
           <MapboxGL.MapView
             zoomEnabled
             scaleBarEnabled={false}
+            logoEnabled={false}
+            pitchEnabled={false}
             styleURL="mapbox://styles/mapbox/light-v11"
             style={styles.map}
           >

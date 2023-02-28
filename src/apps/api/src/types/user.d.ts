@@ -157,6 +157,7 @@ namespace UserTypes {
     private?: boolean;
     phoneCountryCode?: string;
     phoneNumber?: string;
+    onesignalId?: string;
   }
 
   /**
@@ -198,7 +199,8 @@ namespace UserTypes {
   /**
    * PopulatedFollowerRelationshipResponseDomain interface
    */
-  interface PopulatedFollowerRelationshipResponseDomain extends Omit<UserRelationshipResponseDomain, 'primaryUserId'> {
+  interface PopulatedFollowerRelationshipResponseDomain
+    extends Omit<UserRelationshipResponseDomain, 'primaryUserId'> {
     primaryUserId: {
       _id: string;
       profilePicture: string;
@@ -213,7 +215,8 @@ namespace UserTypes {
   /**
    * PopulatedFollowerRelationshipResponseDto interface
    */
-  interface PopulatedFollowerRelationshipResponseDto extends PopulatedFollowerRelationshipResponseDomain {}
+  interface PopulatedFollowerRelationshipResponseDto
+    extends PopulatedFollowerRelationshipResponseDomain {}
 
   /**
    * PopulatedFollowingRelationshipResponseDomain interface
@@ -234,7 +237,8 @@ namespace UserTypes {
   /**
    * PopulatedFollowerRelationshipResponseDto interface
    */
-  interface PopulatedFollowingRelationshipResponseDto extends PopulatedFollowingRelationshipResponseDomain {}
+  interface PopulatedFollowingRelationshipResponseDto
+    extends PopulatedFollowingRelationshipResponseDomain {}
 
   /**
    * UserPasswordResetRequestDto interface
@@ -278,6 +282,7 @@ namespace UserTypes {
     lastName: nullOrString;
     private: nullOrBoolean;
     verified: nullOrBoolean;
+    onesignalId: nullOrString;
   }
 
   /**
