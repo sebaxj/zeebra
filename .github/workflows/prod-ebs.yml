@@ -43,7 +43,7 @@ jobs:
       - name: Installing NPM 📦
         run: |-
           cd src/apps/api
-          npm install
+          p install
 
       #      - name: Linting check
       #        run: npm run lint
