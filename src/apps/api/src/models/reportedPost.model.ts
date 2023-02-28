@@ -18,7 +18,7 @@ export interface IReportedPost {
 
 export const reportedPostSchema: Schema<IReportedPost> = new Schema<IReportedPost>(
   {
-    postId: { type: Schema.Types.ObjectId, ref: 'posts', index: { unique: true } },
+    postId: { type: Schema.Types.ObjectId, ref: 'posts', index: { unique: false } },
     reportedById: { type: Schema.Types.ObjectId, ref: 'users', index: true },
   },
   { timestamps: true },

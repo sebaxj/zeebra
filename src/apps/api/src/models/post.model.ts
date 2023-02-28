@@ -12,10 +12,12 @@ export interface IPost {
   mediaKey: string;
   owner: Schema.Types.ObjectId;
   caption: string;
-  location: string;
+  location: PostTypes.GeoJSONPoint;
+  properties: {
+    name: string;
+  };
   tags: string[];
   taggedUsers: Schema.Types.ObjectId[];
-  privacy: string;
   createdAt?: Date;
   updatedAt?: Date;
   __v?: number;
@@ -26,26 +28,26 @@ export const postSchema: Schema<IPost> = new Schema<IPost>(
     mediaKey: { type: String, required: true },
     owner: { type: Schema.Types.ObjectId, ref: 'users', required: true, index: { unique: false } },
     caption: { type: String, required: false, default: '' },
-    location: { type: String, required: true, uppercase: true, index: true },
-    tags: { type: [String], required: true, min: 1, lowercase: true, index: true },
-    taggedUsers: { type: [Schema.Types.ObjectId], ref: 'users', required: false, index: { unique: false } },
-    privacy: {
-      type: String,
-      required: true,
-      enum: ['public', 'draft'],
-      default: 'public',
+    location: {
+      type: {
+        type: String,
+        enum: ['Point'],
+        required: true,
+      },
+      coordinates: {
+        type: [Number, Number],
+        required: true,
+      },
     },
+    properties: { type: { name: String }, required: true },
+    tags: { type: [String], required: true, min: 1, lowercase: true },
+    taggedUsers: { type: [Schema.Types.ObjectId], ref: 'users', required: false },
   },
   { timestamps: true },
 );
 
 // Post compound indexes
-postSchema.index({ owner: 1, location: 1 }, { unique: false });
-postSchema.index({ owner: 1, location: 1, tags: 1 }, { unique: false });
-postSchema.index({ owner: 1, location: 1, tags: 1, taggedUsers: 1 }, { unique: false });
-postSchema.index({ owner: 1, tags: 1 }, { unique: false });
-postSchema.index({ owner: 1, tags: 1, taggedUsers: 1 }, { unique: false });
-postSchema.index({ owner: 1, location: 1, taggedUsers: 1 }, { unique: false });
+postSchema.index({ location: '2dsphere' });
 
 // validate that the owner exists
 postSchema.path('owner').validate(async (owner: Schema.Types.ObjectId) => {

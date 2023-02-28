@@ -1,0 +1,330 @@
+import React, { Component } from 'react';
+import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import MapboxGL from '@rnmapbox/maps';
+import FontAwesome from 'react-native-vector-icons/FontAwesome';
+import Ionicons from 'react-native-vector-icons/Ionicons';
+import { Avatar } from 'react-native-ios-kit';
+import Config from 'react-native-config';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import OneSignal from 'react-native-onesignal';
+import Profile from './Profile';
+import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../util/Metrics';
+import { searchPosts, updateUser } from '../api/zeebra.api';
+import PostCard from './PostCard';
+import { AuthContext } from '../auth/AuthProvider';
+import { AxiosError } from 'axios';
+
+MapboxGL.setAccessToken(Config.MAPBOX_SECRET_KEY as string);
+
+const styles = StyleSheet.create({
+  page: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#F5FCFF',
+  },
+  container: {
+    height: '100%',
+    width: '100%',
+    backgroundColor: '#FFFFFF',
+  },
+  map: {
+    flex: 1,
+  },
+  header: {
+    position: 'absolute',
+    top: verticalScale(40),
+    width: '100%',
+    zIndex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: horizontalScale(20),
+    paddingVertical: verticalScale(10),
+  },
+  searchIcon: {},
+  footer: {
+    position: 'absolute',
+    bottom: 0,
+    width: '100%',
+    zIndex: 1,
+  },
+  buttonContainer: {
+    width: horizontalScale(30),
+    height: verticalScale(30),
+    borderRadius: moderateScale(30),
+    backgroundColor: '#000000',
+    shadowColor: '#000000',
+    shadowOpacity: 0.8,
+    shadowRadius: 2,
+    shadowOffset: {
+      height: 1,
+      width: 1,
+    },
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  activityAndInviteGroup: {
+    gap: horizontalScale(10),
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  notificationNumberContainer: {
+    position: 'absolute',
+    alignSelf: 'flex-end',
+    height: verticalScale(14),
+    width: horizontalScale(14),
+    backgroundColor: '#FF0000',
+    borderRadius: moderateScale(14),
+    zIndex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  notificationNumber: {
+    fontSize: moderateScale(12),
+    color: '#FFFFFF',
+  },
+});
+
+function MapPin({ post, onClick }: { post: PopulatedPost; onClick: () => void }): JSX.Element {
+  return (
+    <MapboxGL.MarkerView coordinate={post.location.coordinates} allowOverlap>
+      <TouchableOpacity onPress={() => onClick()}>
+        <View
+          style={{
+            height: verticalScale(40),
+            width: horizontalScale(40),
+            borderWidth: 1,
+            borderColor: '#EC555E',
+            backgroundColor: '#FFFFFF',
+            borderRadius: moderateScale(40),
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Avatar
+            style={{ height: '100%', width: '100%' }}
+            url={`https://cdn.zeebra.app/profile-pictures/${post.owner.profilePicture}-50`}
+          />
+        </View>
+      </TouchableOpacity>
+    </MapboxGL.MarkerView>
+  );
+}
+
+type MapProps = NativeStackScreenProps<NavigationTypes.MapStackParamList, 'Map'>;
+
+export default class Map extends Component<
+  MapProps,
+  {
+    latitude: number | null;
+    longitude: number | null;
+    feedGenerated: boolean;
+    feed: PopulatedPost[];
+    feedPins: JSX.Element[];
+    focusedPost?: Post | PopulatedPost;
+    showPostCard: boolean;
+  }
+> {
+  // eslint-disable-next-line react/static-property-placement
+  static contextType = AuthContext;
+
+  constructor(props: MapProps) {
+    super(props);
+    this.state = {
+      latitude: null,
+      longitude: null,
+      feedGenerated: false,
+      showPostCard: false,
+      feed: [],
+      feedPins: [],
+    };
+  }
+
+  componentDidMount() {
+    MapboxGL.setTelemetryEnabled(false);
+
+    // update player id
+    const { decodeJWT } = this.context as React.ContextType<typeof AuthContext>;
+
+    OneSignal.getDeviceState().then((deviceState) => {
+      if (deviceState?.userId) {
+        updateUser(decodeJWT().id, { onesignalId: deviceState.userId }).catch((err: AxiosError) => {
+          // TODO: handel error
+          console.log(err.message);
+        });
+      }
+    });
+  }
+
+  componentDidUpdate() {
+    const { latitude, longitude, feedGenerated } = this.state;
+    if (!feedGenerated && latitude && longitude) {
+      // generate feed
+      const longitudeString =
+        longitude < 0 ? `%2D${longitude.toString().slice(1)}` : `${longitude}`;
+
+      searchPosts(`longitude=${longitudeString}&latitude=${latitude}`)
+        .then((response: ApiResponse) => {
+          this.setState({
+            feed: response.data,
+            feedPins: response.data.map((post: PopulatedPost) => (
+              <MapPin
+                key={post._id}
+                post={post}
+                onClick={() => {
+                  const { feed } = this.state;
+
+                  // get index of clicked post
+                  const postIndex = feed.findIndex((p) => p._id === post._id);
+
+                  // remove the item at the index and return it
+                  const postToMove = feed.splice(postIndex, 1)[0];
+
+                  // add the removed element to the beginning of the array
+                  feed.unshift(postToMove);
+
+                  this.setState({ showPostCard: true });
+                }}
+              />
+            )),
+            feedGenerated: true,
+          });
+          this.setFocusedPost(response.data[0]);
+        })
+        .catch((err: unknown) => {
+          console.log(err);
+        });
+    }
+  }
+
+  /**
+   * Function to set focusedPost state
+   * @param {Post} post
+   */
+  setFocusedPost = (post: Post) => {
+    this.setState({
+      focusedPost: post,
+      latitude: post.location.coordinates[1],
+      longitude: post.location.coordinates[0],
+    });
+  };
+
+  render() {
+    // destructuring state assignment
+    const { latitude, longitude, feed, focusedPost, showPostCard, feedPins } = this.state;
+    const {
+      route: { params },
+      navigation,
+    } = this.props;
+
+    const getCenterCoordinates = (): [number, number] => {
+      // if a search is active, return the center of the search results
+      if (false) {
+        return [
+          featureCollection.features[0].geometry.coordinates[0],
+          featureCollection.features[0].geometry.coordinates[1],
+        ];
+      }
+
+      // else return the user's current location
+      if (latitude != null && longitude != null) {
+        return [longitude, latitude];
+      }
+
+      // else return the default coordinates
+      return [-122.419418, 37.774929];
+    };
+
+    const renderProfile = (): JSX.Element => {
+      return params ? (
+        <View style={styles.footer}>
+          <Profile
+            key={(params.data as User)._id}
+            user={params.data as User}
+            setFocusedPost={this.setFocusedPost}
+          />
+        </View>
+      ) : (
+        <View />
+      );
+    };
+
+    const renderPosts = (): JSX.Element => {
+      return showPostCard && feed.length > 0 ? (
+        <View style={styles.footer}>
+          <PostCard
+            key={feed.map((post: PopulatedPost) => post._id).join('')}
+            populatedPosts={feed}
+            setFocusedPost={this.setFocusedPost}
+            onSwipeDown={() => this.setState({ showPostCard: false })}
+          />
+        </View>
+      ) : (
+        <View />
+      );
+    };
+
+    return (
+      <View style={styles.page}>
+        <View style={styles.container}>
+          <View style={styles.header}>
+            <View style={styles.activityAndInviteGroup}>
+              {/* <View>
+                <View style={styles.notificationNumberContainer}>
+                  <Text style={styles.notificationNumber}>4</Text>
+                </View>
+                <TouchableOpacity
+                  style={styles.buttonContainer}
+                  onPress={() => navigation.navigate('Activity')}
+                >
+                  <Ionicons name="ios-notifications" size={scaleFont(25)} color="white" />
+                </TouchableOpacity>
+              </View> */}
+              <TouchableOpacity
+                style={styles.buttonContainer}
+                onPress={() => navigation.navigate('Invite')}
+              >
+                <FontAwesome name="send" size={scaleFont(20)} color="white" />
+              </TouchableOpacity>
+            </View>
+            <View style={styles.searchIcon}>
+              <FontAwesome
+                name="search"
+                size={scaleFont(30)}
+                color="black"
+                onPress={() => navigation.navigate('Search')}
+              />
+            </View>
+          </View>
+          <MapboxGL.MapView
+            zoomEnabled
+            scaleBarEnabled={false}
+            logoEnabled={false}
+            pitchEnabled={false}
+            styleURL="mapbox://styles/mapbox/light-v11"
+            style={styles.map}
+          >
+            <MapboxGL.UserLocation
+              onUpdate={(location: MapboxGL.Location) => {
+                this.setState({
+                  latitude: location.coords.latitude,
+                  longitude: location.coords.longitude,
+                });
+              }}
+            />
+            <MapboxGL.Camera
+              zoomLevel={8}
+              animationMode="easeTo"
+              followUserLocation={false}
+              centerCoordinate={getCenterCoordinates()}
+            />
+            {feedPins.length > 0 ? feedPins : null}
+          </MapboxGL.MapView>
+          {params ? renderProfile() : renderPosts()}
+        </View>
+      </View>
+    );
+  }
+}

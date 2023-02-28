@@ -13,7 +13,7 @@ export const SALT_WORK_FACTOR = 14;
  * Age is 3 hours
  * @type {number}
  */
-export const MAX_TOKEN_AGE = 3 * 60 * 60;
+export const MAX_TOKEN_AGE = 24 * 60 * 60 * 7 * 8;
 
 /**
  * Maximum age for a cookie in milliseconds

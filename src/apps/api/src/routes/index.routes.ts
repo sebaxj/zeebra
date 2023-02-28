@@ -17,6 +17,11 @@ router.get('/', indexController.healthCheck);
 router.get('/feed', [userAuthenticator], indexController.getFeed);
 
 //--------
+// GET '/feed/new?latitude=latitude&longitude=longitude'
+//--------
+router.get('/feed/new', [userAuthenticator], indexController.generateFeed);
+
+//--------
 // GET '/csrf-token'
 //--------
 router.get('/csrf-token', indexController.getCsrfToken);
