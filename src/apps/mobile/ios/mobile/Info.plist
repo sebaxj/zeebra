@@ -106,5 +106,7 @@
   <string>$(MAPBOX_SECRET_KEY)</string>
   <key>JWT_SECRET</key>
   <string>$(JWT_SECRET)</string>
+  <key>ONESIGNAL_APP_ID</key>
+  <string>$(ONESIGNAL_APP_ID)</string>
 </dict>
 </plist>

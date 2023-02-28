@@ -220,7 +220,7 @@ function Settings(props: SettingsProps): JSX.Element {
             <Text style={styles.profileSectionText}>Last Name</Text>
             <TextInput style={styles.input} value={lastName} onChangeText={setLastName} />
           </View>
-          <View style={styles.profileSection}>
+          {/* <View style={styles.profileSection}>
             <Text style={styles.profileSectionText}>Private</Text>
             <Switch
               trackColor={{ false: '#3e3e3e', true: '#81b0ff' }}
@@ -229,7 +229,7 @@ function Settings(props: SettingsProps): JSX.Element {
               onValueChange={toggleSwitch}
               value={isPrivate}
             />
-          </View>
+          </View> */}
           <View style={styles.changePasswordSection}>
             <View style={styles.changePasswordSubsection}>
               <Text style={styles.changePasswordSectionText}>Old Password</Text>
