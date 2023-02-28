@@ -1,5 +1,5 @@
 import React, { Component } from 'react';
-import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import MapboxGL from '@rnmapbox/maps';
 import FontAwesome from 'react-native-vector-icons/FontAwesome';
 import Ionicons from 'react-native-vector-icons/Ionicons';
@@ -7,12 +7,12 @@ import { Avatar } from 'react-native-ios-kit';
 import Config from 'react-native-config';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import OneSignal from 'react-native-onesignal';
+import { AxiosError } from 'axios';
 import Profile from './Profile';
 import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../util/Metrics';
 import { searchPosts, updateUser } from '../api/zeebra.api';
 import PostCard from './PostCard';
 import { AuthContext } from '../auth/AuthProvider';
-import { AxiosError } from 'axios';
 
 MapboxGL.setAccessToken(Config.MAPBOX_SECRET_KEY as string);
 
@@ -50,9 +50,9 @@ const styles = StyleSheet.create({
     zIndex: 1,
   },
   buttonContainer: {
-    width: horizontalScale(30),
-    height: verticalScale(30),
-    borderRadius: moderateScale(30),
+    width: verticalScale(36),
+    height: verticalScale(36),
+    borderRadius: verticalScale(18),
     backgroundColor: '#000000',
     shadowColor: '#000000',
     shadowOpacity: 0.8,
@@ -125,6 +125,7 @@ export default class Map extends Component<
     feedPins: JSX.Element[];
     focusedPost?: Post | PopulatedPost;
     showPostCard: boolean;
+    showSearchResults: boolean;
   }
 > {
   // eslint-disable-next-line react/static-property-placement
@@ -139,6 +140,7 @@ export default class Map extends Component<
       showPostCard: false,
       feed: [],
       feedPins: [],
+      showSearchResults: false,
     };
   }
 
@@ -160,7 +162,40 @@ export default class Map extends Component<
 
   componentDidUpdate() {
     const { latitude, longitude, feedGenerated } = this.state;
-    if (!feedGenerated && latitude && longitude) {
+    const {
+      route: { params },
+      navigation,
+    } = this.props;
+
+    if (params?.searchPosts) {
+      this.setState({
+        feed: params.searchPosts,
+        feedPins: params.searchPosts.map((post: PopulatedPost) => (
+          <MapPin
+            key={post._id}
+            post={post}
+            onClick={() => {
+              const { feed } = this.state;
+
+              // get index of clicked post
+              const postIndex = feed.findIndex((p) => p._id === post._id);
+
+              // remove the item at the index and return it
+              const postToMove = feed.splice(postIndex, 1)[0];
+
+              // add the removed element to the beginning of the array
+              feed.unshift(postToMove);
+
+              this.setState({ showPostCard: true });
+            }}
+          />
+        )),
+        feedGenerated: true,
+        showSearchResults: true,
+      });
+      this.setFocusedPost(params.searchPosts[0]);
+      navigation.setParams({ searchPosts: undefined });
+    } else if (!feedGenerated && latitude && longitude) {
       // generate feed
       const longitudeString =
         longitude < 0 ? `%2D${longitude.toString().slice(1)}` : `${longitude}`;
@@ -203,7 +238,7 @@ export default class Map extends Component<
    * Function to set focusedPost state
    * @param {Post} post
    */
-  setFocusedPost = (post: Post) => {
+  setFocusedPost = (post: Post | PopulatedPost) => {
     this.setState({
       focusedPost: post,
       latitude: post.location.coordinates[1],
@@ -213,22 +248,14 @@ export default class Map extends Component<
 
   render() {
     // destructuring state assignment
-    const { latitude, longitude, feed, focusedPost, showPostCard, feedPins } = this.state;
+    const { latitude, longitude, feed, showPostCard, feedPins, showSearchResults } = this.state;
     const {
       route: { params },
       navigation,
     } = this.props;
 
     const getCenterCoordinates = (): [number, number] => {
-      // if a search is active, return the center of the search results
-      if (false) {
-        return [
-          featureCollection.features[0].geometry.coordinates[0],
-          featureCollection.features[0].geometry.coordinates[1],
-        ];
-      }
-
-      // else return the user's current location
+      // else return state lattude and longitude
       if (latitude != null && longitude != null) {
         return [longitude, latitude];
       }
@@ -282,6 +309,16 @@ export default class Map extends Component<
                   <Ionicons name="ios-notifications" size={scaleFont(25)} color="white" />
                 </TouchableOpacity>
               </View> */}
+              {showSearchResults ? (
+                <TouchableOpacity
+                  style={styles.buttonContainer}
+                  onPress={() => {
+                    this.setState({ feedGenerated: false, showSearchResults: false });
+                  }}
+                >
+                  <Ionicons name="ios-chevron-back" size={scaleFont(30)} color="white" />
+                </TouchableOpacity>
+              ) : null}
               <TouchableOpacity
                 style={styles.buttonContainer}
                 onPress={() => navigation.navigate('Invite')}
@@ -320,9 +357,9 @@ export default class Map extends Component<
               followUserLocation={false}
               centerCoordinate={getCenterCoordinates()}
             />
-            {feedPins.length > 0 ? feedPins : null}
+            {feedPins}
           </MapboxGL.MapView>
-          {params ? renderProfile() : renderPosts()}
+          {params?.data ? renderProfile() : renderPosts()}
         </View>
       </View>
     );

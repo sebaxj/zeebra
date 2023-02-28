@@ -1,7 +1,5 @@
 import React from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
-  SafeAreaView,
   TouchableOpacity,
   Text,
   StyleSheet,
@@ -9,10 +7,12 @@ import {
   TextInput,
   KeyboardAvoidingView,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
-import { login, signup } from '../api/zeebra.api';
-import { useAuth } from '../auth/AuthProvider';
 import { AxiosError } from 'axios';
+import { useNavigation } from '@react-navigation/native';
+import { signup } from '../api/zeebra.api';
+import { useAuth } from '../auth/AuthProvider';
+import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../util/Metrics';
+import Loading from './Loading';
 
 const styles = StyleSheet.create({
   container: {
@@ -20,22 +20,49 @@ const styles = StyleSheet.create({
     flexDirection: 'column',
     justifyContent: 'center',
     alignItems: 'center',
-    marginHorizontal: 40,
+    marginHorizontal: horizontalScale(40),
   },
   error: {
-    backgroundColor: 'red',
-    borderRadius: 5,
-    padding: 10,
-    marginBottom: 10,
+    backgroundColor: '#FF0000',
+    borderRadius: moderateScale(5),
+    paddingHorizontal: horizontalScale(10),
+    paddingVertical: verticalScale(5),
+    marginBottom: verticalScale(10),
   },
   errorText: {
     color: 'white',
     textAlign: 'center',
-    fontSize: 16,
+    fontSize: scaleFont(16),
+  },
+  contextSwitch: {
+    paddingHorizontal: horizontalScale(4),
+    paddingVertical: verticalScale(4),
+    marginHorizontal: horizontalScale(10),
+    marginVertical: verticalScale(10),
+    borderBottomWidth: horizontalScale(2),
+    width: horizontalScale(80),
+  },
+  inputContainer: {
+    borderWidth: horizontalScale(2),
+    borderRadius: moderateScale(6),
+    paddingHorizontal: horizontalScale(2),
+    paddingVertical: verticalScale(2),
+    borderColor: '#DEDEDE',
+    marginVertical: verticalScale(3),
+    height: verticalScale(30),
+    justifyContent: 'center',
+  },
+  buttonContainer: {
+    backgroundColor: '#EC555E',
+    paddingHorizontal: horizontalScale(2),
+    paddingVertical: verticalScale(2),
+    borderRadius: moderateScale(6),
+    marginVertical: verticalScale(10),
+    height: verticalScale(30),
+    justifyContent: 'center',
+    alignItems: 'center',
   },
 });
-
-interface LoginProps {}
 
 interface LoginScreenProps {
   isLogin: boolean;
@@ -46,25 +73,11 @@ function header(props: LoginScreenProps): JSX.Element {
   const { isLogin, setIsLogin } = props;
   return isLogin ? (
     <View style={{ flexDirection: 'row', marginBottom: 10 }}>
-      <TouchableOpacity
-        style={{
-          padding: 4,
-          margin: 10,
-          borderBottomColor: '#EC555E',
-          borderBottomWidth: 2,
-          width: 80,
-        }}
-      >
+      <TouchableOpacity style={{ ...styles.contextSwitch, borderBottomColor: '#EC555E' }}>
         <Text style={{ color: '#EC555E', fontSize: 20 }}>Login</Text>
       </TouchableOpacity>
       <TouchableOpacity
-        style={{
-          padding: 4,
-          margin: 10,
-          borderBottomColor: '#DEDEDE',
-          borderBottomWidth: 2,
-          width: 80,
-        }}
+        style={{ ...styles.contextSwitch, borderBottomColor: '#DEDEDE' }}
         onPress={() => setIsLogin(false)}
       >
         <Text style={{ color: '#A9A9A9', fontSize: 20 }}>Sign Up</Text>
@@ -74,11 +87,8 @@ function header(props: LoginScreenProps): JSX.Element {
     <View style={{ flexDirection: 'row', marginBottom: 10 }}>
       <TouchableOpacity
         style={{
-          padding: 4,
-          margin: 10,
+          ...styles.contextSwitch,
           borderBottomColor: '#DEDEDE',
-          borderBottomWidth: 2,
-          width: 80,
         }}
         onPress={() => setIsLogin(true)}
       >
@@ -86,11 +96,8 @@ function header(props: LoginScreenProps): JSX.Element {
       </TouchableOpacity>
       <TouchableOpacity
         style={{
-          padding: 4,
-          margin: 10,
+          ...styles.contextSwitch,
           borderBottomColor: '#EC555E',
-          borderBottomWidth: 2,
-          width: 80,
         }}
         onPress={() => setIsLogin(false)}
       >
@@ -111,20 +118,10 @@ function LoginScreen(
   const navigation = useNavigation();
 
   return (
-    <KeyboardAvoidingView style={styles.container}>
+    <KeyboardAvoidingView style={styles.container} behavior="position">
       {header({ isLogin, setIsLogin })}
       <View style={{ width: 200 }}>
-        <KeyboardAvoidingView
-          style={{
-            borderWidth: 2,
-            borderRadius: 6,
-            padding: 2,
-            borderColor: '#DEDEDE',
-            marginVertical: 3,
-            height: 30,
-            justifyContent: 'center',
-          }}
-        >
+        <View style={styles.inputContainer}>
           <TextInput
             placeholder="username"
             spellCheck={false}
@@ -136,18 +133,8 @@ function LoginScreen(
             blurOnSubmit
             style={{ marginHorizontal: 2 }}
           />
-        </KeyboardAvoidingView>
-        <KeyboardAvoidingView
-          style={{
-            borderWidth: 2,
-            borderRadius: 6,
-            padding: 2,
-            borderColor: '#DEDEDE',
-            marginVertical: 3,
-            height: 30,
-            justifyContent: 'center',
-          }}
-        >
+        </View>
+        <View style={styles.inputContainer}>
           <TextInput
             placeholder="password"
             spellCheck={false}
@@ -159,8 +146,10 @@ function LoginScreen(
             secureTextEntry
             blurOnSubmit
             style={{ marginHorizontal: 2 }}
+            returnKeyType="go"
+            onSubmitEditing={() => signIn(username, password)}
           />
-        </KeyboardAvoidingView>
+        </View>
         <TouchableOpacity
           style={{ justifyContent: 'center', alignItems: 'center', marginVertical: 2 }}
           onPress={() => navigation.navigate('ForgotPassword')}
@@ -168,17 +157,7 @@ function LoginScreen(
           <Text style={{ color: 'blue', fontSize: 12 }}>Forgot your password?</Text>
         </TouchableOpacity>
         <TouchableOpacity onPress={() => signIn(username, password)}>
-          <View
-            style={{
-              backgroundColor: '#EC555E',
-              padding: 2,
-              borderRadius: 6,
-              marginVertical: 10,
-              height: 30,
-              justifyContent: 'center',
-              alignItems: 'center',
-            }}
-          >
+          <View style={styles.buttonContainer}>
             <Text style={{ color: 'white', fontSize: 18 }}>Login</Text>
           </View>
         </TouchableOpacity>
@@ -199,6 +178,7 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
   const [error, setError] = React.useState('');
   const navigation = useNavigation();
   const { isLogin, setIsLogin } = props;
+  const [loading, setLoading] = React.useState(false);
 
   const errorMessageBox = () => {
     return error ? (
@@ -215,22 +195,16 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
     }
   }, [username]);
 
+  if (loading) {
+    return <Loading />;
+  }
+
   return (
-    <KeyboardAvoidingView style={styles.container}>
+    <KeyboardAvoidingView style={styles.container} behavior="position">
       {header({ isLogin, setIsLogin })}
       {errorMessageBox()}
       <View style={{ width: 200 }}>
-        <KeyboardAvoidingView
-          style={{
-            borderWidth: 2,
-            borderRadius: 6,
-            padding: 2,
-            borderColor: '#DEDEDE',
-            marginVertical: 3,
-            height: 30,
-            justifyContent: 'center',
-          }}
-        >
+        <View style={styles.inputContainer}>
           <TextInput
             placeholder="username"
             spellCheck={false}
@@ -243,18 +217,8 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
             blurOnSubmit
             style={{ marginHorizontal: 2 }}
           />
-        </KeyboardAvoidingView>
-        <KeyboardAvoidingView
-          style={{
-            borderWidth: 2,
-            borderRadius: 6,
-            padding: 2,
-            borderColor: '#DEDEDE',
-            marginVertical: 3,
-            height: 30,
-            justifyContent: 'center',
-          }}
-        >
+        </View>
+        <View style={styles.inputContainer}>
           <TextInput
             placeholder="password"
             spellCheck={false}
@@ -268,18 +232,8 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
             blurOnSubmit
             style={{ marginHorizontal: 2 }}
           />
-        </KeyboardAvoidingView>
-        <KeyboardAvoidingView
-          style={{
-            borderWidth: 2,
-            borderRadius: 6,
-            padding: 2,
-            borderColor: '#DEDEDE',
-            marginVertical: 3,
-            height: 30,
-            justifyContent: 'center',
-          }}
-        >
+        </View>
+        <View style={styles.inputContainer}>
           <TextInput
             placeholder="confirm password"
             spellCheck={false}
@@ -293,18 +247,8 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
             blurOnSubmit
             style={{ marginHorizontal: 2 }}
           />
-        </KeyboardAvoidingView>
-        <KeyboardAvoidingView
-          style={{
-            borderWidth: 2,
-            borderRadius: 6,
-            padding: 2,
-            borderColor: '#DEDEDE',
-            marginVertical: 3,
-            height: 30,
-            justifyContent: 'center',
-          }}
-        >
+        </View>
+        <View style={styles.inputContainer}>
           <TextInput
             placeholder="First Name"
             spellCheck={false}
@@ -317,18 +261,8 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
             blurOnSubmit
             style={{ marginHorizontal: 2 }}
           />
-        </KeyboardAvoidingView>
-        <KeyboardAvoidingView
-          style={{
-            borderWidth: 2,
-            borderRadius: 6,
-            padding: 2,
-            borderColor: '#DEDEDE',
-            marginVertical: 3,
-            height: 30,
-            justifyContent: 'center',
-          }}
-        >
+        </View>
+        <View style={styles.inputContainer}>
           <TextInput
             placeholder="Last Name"
             spellCheck={false}
@@ -341,19 +275,13 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
             blurOnSubmit
             style={{ marginHorizontal: 2 }}
           />
-        </KeyboardAvoidingView>
+        </View>
         <View style={{ flexDirection: 'row' }}>
-          <KeyboardAvoidingView
+          <View
             style={{
-              borderWidth: 2,
-              borderRadius: 6,
-              padding: 2,
-              borderColor: '#DEDEDE',
-              marginVertical: 3,
-              height: 30,
-              justifyContent: 'center',
-              width: 40,
-              marginRight: 5,
+              ...styles.inputContainer,
+              width: horizontalScale(40),
+              marginRight: horizontalScale(5),
             }}
           >
             <TextInput
@@ -365,19 +293,8 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
               blurOnSubmit
               style={{ marginHorizontal: 2 }}
             />
-          </KeyboardAvoidingView>
-          <KeyboardAvoidingView
-            style={{
-              borderWidth: 2,
-              borderRadius: 6,
-              padding: 2,
-              borderColor: '#DEDEDE',
-              marginVertical: 3,
-              height: 30,
-              justifyContent: 'center',
-              flex: 1,
-            }}
-          >
+          </View>
+          <View style={{ ...styles.inputContainer, flex: 1 }}>
             <TextInput
               placeholder="(888) 888-8888"
               spellCheck={false}
@@ -389,7 +306,7 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
               blurOnSubmit
               style={{ marginHorizontal: 2 }}
             />
-          </KeyboardAvoidingView>
+          </View>
         </View>
         <TouchableOpacity
           onPress={async () => {
@@ -455,6 +372,7 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
               }
 
               // sign up user
+              setLoading(true);
               const tempToken = await signup({
                 username,
                 password,
@@ -471,23 +389,15 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
               if (typeof err === 'string') {
                 setError(`${err}`);
               } else {
-                setError(`${(err as AxiosError).response?.data?.error}`);
+                setError(`${(err as AxiosError).message}`);
               }
+            } finally {
+              setLoading(false);
             }
           }}
         >
-          <View
-            style={{
-              backgroundColor: '#EC555E',
-              padding: 2,
-              borderRadius: 6,
-              marginVertical: 10,
-              height: 30,
-              justifyContent: 'center',
-              alignItems: 'center',
-            }}
-          >
-            <Text style={{ color: 'white', fontSize: 18 }}>Sign Up</Text>
+          <View style={styles.buttonContainer}>
+            <Text style={{ color: 'white', fontSize: scaleFont(18) }}>Sign Up</Text>
           </View>
         </TouchableOpacity>
       </View>
@@ -495,7 +405,7 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
   );
 }
 
-export default function Login(props: LoginProps): JSX.Element {
+export default function Login(): JSX.Element {
   const [isLogin, setIsLogin] = React.useState(true);
   const { signIn } = useAuth();
 

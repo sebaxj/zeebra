@@ -3,7 +3,6 @@ import { AxiosError } from 'axios';
 import React from 'react';
 import {
   KeyboardAvoidingView,
-  SafeAreaView,
   StyleSheet,
   Text,
   TextInput,
@@ -73,12 +72,12 @@ function ResetPassword(props: ResetPasswordProps): JSX.Element {
   }
 
   return (
-    <SafeAreaView style={styles.container}>
+    <KeyboardAvoidingView style={styles.container} behavior="position">
       <Text style={styles.header}>
         Enter the code you received in via SMS and set a new password.
       </Text>
       {error ? <Text style={styles.error}>{error}</Text> : null}
-      <KeyboardAvoidingView style={styles.textInputContainer}>
+      <View style={styles.textInputContainer}>
         <TextInput
           placeholder="password"
           spellCheck={false}
@@ -92,8 +91,8 @@ function ResetPassword(props: ResetPasswordProps): JSX.Element {
           blurOnSubmit
           style={styles.textInput}
         />
-      </KeyboardAvoidingView>
-      <KeyboardAvoidingView style={styles.textInputContainer}>
+      </View>
+      <View style={styles.textInputContainer}>
         <TextInput
           placeholder="confirm password"
           spellCheck={false}
@@ -107,8 +106,8 @@ function ResetPassword(props: ResetPasswordProps): JSX.Element {
           blurOnSubmit
           style={styles.textInput}
         />
-      </KeyboardAvoidingView>
-      <KeyboardAvoidingView style={{ ...styles.textInputContainer, marginTop: verticalScale(20) }}>
+      </View>
+      <View style={{ ...styles.textInputContainer, marginTop: verticalScale(20) }}>
         <TextInput
           placeholder="code"
           spellCheck={false}
@@ -119,8 +118,53 @@ function ResetPassword(props: ResetPasswordProps): JSX.Element {
           value={code}
           blurOnSubmit
           style={styles.textInput}
+          returnKeyType="go"
+          onSubmitEditing={() => {
+            // check that all fields are filled out
+            if (!(password && confirmPassword && code)) {
+              setError('All fields must be filled out');
+              return;
+            }
+
+            // check that passwords match
+            if (password !== confirmPassword) {
+              setError('Passwords do not match');
+              return;
+            }
+
+            // check password against regex
+            if (!/(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[!@#\$%\^&\*])(?=.{8,})/.test(password)) {
+              setError(
+                'Password is not strong enough. Password must contain at least 8 characters, 1 uppercase letter, 1 lowercase letter, 1 number, and 1 special character',
+              );
+              return;
+            }
+
+            // send request to reset password
+            setLoading(true);
+            resetPassword(code, password)
+              .then((response: ApiResponse) => {
+                if (response.error) {
+                  setError(response.error);
+                  setLoading(false);
+                  return;
+                }
+                setLoading(false);
+                navigation.navigate('Login');
+              })
+              .catch((err: unknown) => {
+                // TODO: enable logging
+                console.log(err);
+                if (typeof err === 'string') {
+                  setError(`${err}`);
+                } else {
+                  setError(`${(err as AxiosError).response?.data}`);
+                }
+                setLoading(false);
+              });
+          }}
         />
-      </KeyboardAvoidingView>
+      </View>
       <TouchableOpacity
         onPress={() => {
           // check that all fields are filled out
@@ -171,7 +215,7 @@ function ResetPassword(props: ResetPasswordProps): JSX.Element {
           <Text style={{ color: '#FFFFFF', fontSize: scaleFont(18) }}>Reset Password</Text>
         </View>
       </TouchableOpacity>
-    </SafeAreaView>
+    </KeyboardAvoidingView>
   );
 }
 

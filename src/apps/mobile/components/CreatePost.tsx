@@ -140,21 +140,22 @@ function CreatePost(props: CreatePostProps): JSX.Element {
   const [loading, setLoading] = React.useState<boolean>(false);
 
   const getAutocomplete = React.useCallback(
-    debounce(async (searchString: string): Promise<void> => {
-      try {
-        const featureCollection: AxiosResponse = await axios.get(
-          `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(
-            searchString,
-          )}&format=geojson&limit=6&namedetails=1&addressdetails=1`,
-        );
+    () =>
+      debounce(async (searchString: string): Promise<void> => {
+        try {
+          const featureCollection: AxiosResponse = await axios.get(
+            `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(
+              searchString,
+            )}&format=geojson&limit=8&namedetails=1&addressdetails=1`,
+          );
 
-        setAutocomplete((featureCollection.data as FeatureCollection).features);
-      } catch (err: unknown) {
-        // TODO: implement error handling
-        console.log((err as AxiosError).name);
-        throw new Error((err as AxiosError).message);
-      }
-    }, 1000),
+          setAutocomplete((featureCollection.data as FeatureCollection).features);
+        } catch (err: unknown) {
+          // TODO: implement error handling
+          console.log((err as AxiosError).name);
+          throw new Error((err as AxiosError).message);
+        }
+      }, 1000),
     [],
   );
 
@@ -169,13 +170,13 @@ function CreatePost(props: CreatePostProps): JSX.Element {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.contentContainer}>
+      <KeyboardAvoidingView style={styles.contentContainer} behavior="height">
         {error ? (
           <View style={styles.errorSection}>
             <Text style={styles.errorText}>{error}</Text>
           </View>
         ) : null}
-        <KeyboardAvoidingView style={styles.postCaption}>
+        <View style={styles.postCaption}>
           <Image
             source={{ uri: data.uri }}
             style={{ height: verticalScale(100), width: horizontalScale(100) }}
@@ -188,8 +189,8 @@ function CreatePost(props: CreatePostProps): JSX.Element {
             onChangeText={(newText) => setText(newText)}
             value={text}
           />
-        </KeyboardAvoidingView>
-        <KeyboardAvoidingView style={styles.optionsSection}>
+        </View>
+        <View style={styles.optionsSection}>
           <View style={styles.locationSegmentContent}>
             <TextInput
               style={styles.searchTextInput}
@@ -222,7 +223,7 @@ function CreatePost(props: CreatePostProps): JSX.Element {
               keyExtractor={keyExtractor}
             />
           ) : null}
-        </KeyboardAvoidingView>
+        </View>
         {/*
         // TODO: implement tags
         <View style={styles.optionsSection}>
@@ -231,7 +232,7 @@ function CreatePost(props: CreatePostProps): JSX.Element {
           </TouchableOpacity>
         </View>
         */}
-      </View>
+      </KeyboardAvoidingView>
       <View style={styles.postButton}>
         <TouchableOpacity
           onPress={() => {
@@ -247,7 +248,6 @@ function CreatePost(props: CreatePostProps): JSX.Element {
             postImage(data.uri, [location[0], location[1]], text, search)
               .then(() => {
                 setLoading(false);
-                navigation.navigate('Camera');
                 Alert.alert('Congratulations!', 'Your post has been created.', [
                   { text: 'OK', onPress: () => navigation.navigate('Camera') },
                 ]);

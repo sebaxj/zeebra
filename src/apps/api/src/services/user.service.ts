@@ -319,7 +319,7 @@ export default class UserService {
     return new Promise((resolve, reject) => {
       // aggregation pipeline to search for users using the autocomplete search index
       // for username or firstName or lastName, and then excluding the results which have
-      // blocked the requesting user or the requesting user has blocked and limit the result to 5
+      // blocked the requesting user or the requesting user has blocked and limit the result to 8
       this.userRepository
         .getManyUsers([
           {
@@ -383,7 +383,7 @@ export default class UserService {
             },
           },
           {
-            $limit: 5,
+            $limit: 8,
           },
         ])
         .then((users: UserTypes.UserResponseDomain[]) => {

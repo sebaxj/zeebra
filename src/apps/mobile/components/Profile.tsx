@@ -293,7 +293,7 @@ function Profile(props: ProfileProps): JSX.Element {
       <View style={styles.header}>
         <View style={{ marginRight: horizontalScale(15) }}>
           <Avatar
-            size={moderateScale(60)}
+            size={horizontalScale(70)}
             url={`https://cdn.zeebra.app/profile-pictures/${user.profilePicture}-250`}
           />
         </View>

@@ -3,7 +3,6 @@ import React from 'react';
 import {
   KeyboardAvoidingView,
   Pressable,
-  SafeAreaView,
   StyleSheet,
   Text,
   TextInput,
@@ -12,6 +11,8 @@ import {
 } from 'react-native';
 import { submitVerificationCode } from '../api/zeebra.api';
 import { useAuth } from '../auth/AuthProvider';
+import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../util/Metrics';
+import Loading from './Loading';
 
 const CODE_LENGTH = 6;
 
@@ -27,16 +28,17 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   inputContainer: {
-    borderColor: '#cccccc',
-    borderWidth: 2,
-    borderRadius: 4,
-    padding: 12,
+    borderColor: '#DEDEDE',
+    borderWidth: horizontalScale(2),
+    borderRadius: moderateScale(4),
+    paddingHorizontal: horizontalScale(12),
+    paddingVertical: verticalScale(12),
   },
   inputContainerFocused: {
     borderColor: '#EC555E',
   },
   inputText: {
-    fontSize: 24,
+    fontSize: scaleFont(24),
   },
   hiddenCodeInput: {
     position: 'absolute',
@@ -45,13 +47,13 @@ const styles = StyleSheet.create({
     opacity: 0,
   },
   header: {
-    fontSize: 24,
-    marginBottom: 20,
+    fontSize: scaleFont(24),
+    marginBottom: verticalScale(20),
   },
   footer: {
-    fontSize: 16,
-    marginTop: 12,
-    color: 'blue',
+    fontSize: scaleFont(16),
+    marginTop: verticalScale(12),
+    color: '#0000FF',
   },
 });
 
@@ -62,6 +64,7 @@ type SmsCodeScreenProps = NativeStackScreenProps<
 
 function SmsCodeScreen(props: SmsCodeScreenProps): JSX.Element {
   const [code, setCode] = React.useState<string>('');
+  const [loading, setLoading] = React.useState<boolean>(false);
   const ref = React.useRef<TextInput>(null);
   const [containerIsFocused, setContainerIsFocused] = React.useState(false);
   const codeDigitsArray = new Array(CODE_LENGTH).fill(0);
@@ -69,17 +72,22 @@ function SmsCodeScreen(props: SmsCodeScreenProps): JSX.Element {
     route: {
       params: { tempToken },
     },
-    navigation,
   } = props;
   const auth = useAuth();
 
   // automatically submit the code when it's filled
   React.useEffect(() => {
     if (code.length === CODE_LENGTH) {
-      auth.verify(code, tempToken).catch((error: unknown) => {
-        // TODO: enable logging
-        console.log(error);
-      });
+      setLoading(true);
+      auth
+        .verify(code, tempToken)
+        .catch((error: unknown) => {
+          // TODO: enable logging
+          console.log(error);
+        })
+        .finally(() => {
+          setLoading(false);
+        });
     }
   }, [auth, code, tempToken]);
 
@@ -117,10 +125,14 @@ function SmsCodeScreen(props: SmsCodeScreenProps): JSX.Element {
     );
   };
 
+  if (loading) {
+    <Loading />;
+  }
+
   return (
-    <SafeAreaView style={styles.container}>
+    <KeyboardAvoidingView style={styles.container} behavior="position">
       <Text style={styles.header}>Enter your SMS code here:</Text>
-      <KeyboardAvoidingView>
+      <View>
         <Pressable style={styles.inputsContainer} onPress={handleOnPress}>
           {codeDigitsArray.map(toDigitInput)}
         </Pressable>
@@ -137,11 +149,11 @@ function SmsCodeScreen(props: SmsCodeScreenProps): JSX.Element {
           value={code}
           style={styles.hiddenCodeInput}
         />
-      </KeyboardAvoidingView>
+      </View>
       <TouchableOpacity>
         <Text style={styles.footer}>Resend code?</Text>
       </TouchableOpacity>
-    </SafeAreaView>
+    </KeyboardAvoidingView>
   );
 }
 
