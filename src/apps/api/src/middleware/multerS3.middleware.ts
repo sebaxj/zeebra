@@ -49,7 +49,12 @@ export function uploadMedia(keyName: string) {
  * @param {string} baseKey - base UUID to share across all sizes
  * @returns {Promise<void>} void promise if successful
  */
-function processAndUpload(buffer: Buffer, resizeOption: number, bucket: string, baseKey: string): Promise<void> {
+function processAndUpload(
+  buffer: Buffer,
+  resizeOption: number,
+  bucket: string,
+  baseKey: string,
+): Promise<void> {
   return new Promise((resolve, reject) => {
     sharp(buffer)
       .resize(resizeOption, resizeOption)
@@ -88,7 +93,9 @@ export function sharpifyAndUpload(bucket: string) {
   return (req: any, res: Response, next: (error?: any) => void): void | Response => {
     if (req.file === undefined) {
       Logger.error(createLog('No file provided from Multer.', req, null));
-      return res.status(HttpStatus.BAD_REQUEST).json(response(null, 'No file provided from Multer.', null));
+      return res
+        .status(HttpStatus.BAD_REQUEST)
+        .json(response(null, 'No file provided from Multer.', null));
     }
 
     // UUID for key

@@ -19,17 +19,24 @@ export interface ILikedCommentReply {
 
 export const likedCommentReplySchema: Schema<ILikedCommentReply> = new Schema<ILikedCommentReply>(
   {
-    commentReplyId: { type: Schema.Types.ObjectId, ref: 'comment-reply', required: true, index: true },
+    commentReplyId: {
+      type: Schema.Types.ObjectId,
+      ref: 'comment-reply',
+      required: true,
+      index: true,
+    },
     likedById: { type: Schema.Types.ObjectId, ref: 'users', required: true },
   },
   { timestamps: true },
 );
 
 // validate that the comment exists
-likedCommentReplySchema.path('commentReplyId').validate(async (commentReplyId: Schema.Types.ObjectId) => {
-  const commentReply = await CommentReply.findById(commentReplyId);
-  return commentReply !== null;
-});
+likedCommentReplySchema
+  .path('commentReplyId')
+  .validate(async (commentReplyId: Schema.Types.ObjectId) => {
+    const commentReply = await CommentReply.findById(commentReplyId);
+    return commentReply !== null;
+  });
 
 // validate that the owner exists
 likedCommentReplySchema.path('likedById').validate(async (likedById: Schema.Types.ObjectId) => {

@@ -3,7 +3,7 @@
  */
 module.exports = {
   root: true,
-  extends: ['./node_modules/config/index.js'],
+  extends: ['../../node_modules/config/index.js'],
 
   // parser options for typescript
   parserOptions: {

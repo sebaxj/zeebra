@@ -37,4 +37,7 @@ reportedUserSchema.path('reportedById').validate(async (reportedById: Schema.Typ
 });
 
 // export so can be imported by other files
-export const ReportedUser: Model<IReportedUser> = model<IReportedUser>('reported-users', reportedUserSchema);
+export const ReportedUser: Model<IReportedUser> = model<IReportedUser>(
+  'reported-users',
+  reportedUserSchema,
+);

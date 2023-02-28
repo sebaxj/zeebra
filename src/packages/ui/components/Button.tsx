@@ -9,7 +9,12 @@ type ButtonProps = {
 
 export const Button = (props: ButtonProps) => {
   return (
-    <button className="button" style={{ width: props.width }} onClick={props.onClick} type={props.buttonType}>
+    <button
+      className="button"
+      style={{ width: props.width }}
+      onClick={props.onClick}
+      type={props.buttonType}
+    >
       {props.children}
     </button>
   );

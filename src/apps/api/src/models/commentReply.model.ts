@@ -40,4 +40,7 @@ commentReplySchema.path('commentId').validate(async (commentId: Schema.Types.Obj
 });
 
 // export so can be imported by other files
-export const CommentReply: Model<ICommentReply> = model<ICommentReply>('comment-reply', commentReplySchema);
+export const CommentReply: Model<ICommentReply> = model<ICommentReply>(
+  'comment-reply',
+  commentReplySchema,
+);

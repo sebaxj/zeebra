@@ -59,4 +59,7 @@ waitlistUserSchema.path('email').validate(async (email: string): Promise<boolean
 }, 'Email must be valid.');
 
 // export so can be imported by other files
-export const WaitlistUser: Model<IWaitlistUser> = model<IWaitlistUser>('waitlist-user', waitlistUserSchema);
+export const WaitlistUser: Model<IWaitlistUser> = model<IWaitlistUser>(
+  'waitlist-user',
+  waitlistUserSchema,
+);

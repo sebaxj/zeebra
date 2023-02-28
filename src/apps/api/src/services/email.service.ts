@@ -15,7 +15,9 @@ export class EmailService {
    * @param {WaitlistedUserResponseDomain} waitlistedUserDomain - new waitlisted user domain object
    * @returns {Promise<void>} - promise that resolves when email is sent
    */
-  public async sendEmailToWaitlistedUser(waitlistedUserDomain: UserTypes.WaitlistUserResponseDomain): Promise<void> {
+  public async sendEmailToWaitlistedUser(
+    waitlistedUserDomain: UserTypes.WaitlistUserResponseDomain,
+  ): Promise<void> {
     const msg: { to: string; from: string; subject: string; html: string } = {
       to: waitlistedUserDomain.email,
       from: SENDGRID_FROM_ADDRESS,
@@ -26,7 +28,9 @@ export class EmailService {
       await sgMail.send(msg);
       return Promise.resolve();
     } catch (err: unknown) {
-      Logger.error(createLog(ErrorCode.SENDGRID_ERROR, `Email: ${waitlistedUserDomain.email}`, err));
+      Logger.error(
+        createLog(ErrorCode.SENDGRID_ERROR, `Email: ${waitlistedUserDomain.email}`, err),
+      );
       return Promise.reject(err);
     }
   }

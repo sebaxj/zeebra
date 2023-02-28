@@ -64,7 +64,9 @@ app.use(cors(corsOptions));
 app.use(function (req: Request, res: Response, next) {
   if (tooBusy()) {
     Logger.error(createLog(ErrorCode.SERVER_UNAVAILABLE, req.body, null));
-    return res.status(HttpStatus.SERVER_UNAVAILABLE).json(response(null, ErrorCode.SERVER_UNAVAILABLE, null));
+    return res
+      .status(HttpStatus.SERVER_UNAVAILABLE)
+      .json(response(null, ErrorCode.SERVER_UNAVAILABLE, null));
   }
   next();
 });

@@ -3,7 +3,7 @@
  */
 module.exports = {
   root: true,
-  extends: ['./node_modules/config/index.js', 'airbnb/hooks'],
+  extends: ['../../node_modules/config/index.js', 'airbnb/hooks'],
   settings: {
     // settings for Next.js applications
     next: {

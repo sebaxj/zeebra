@@ -4,7 +4,6 @@
   "private": true,
   "workspaces": ["apps/api", "apps/landing-page", "packages/*"],
   "scripts": {
-    "preinstall": "npx only-allow pnpm",
     "build": "turbo run build",
     "dev": "clear; turbo run dev --parallel",
     "lint": "turbo run lint",
@@ -16,8 +15,9 @@
     "turbo": "^1.7.0"
   },
   "engines": {
+    "npm": ">=8.0.0",
     "pnpm": ">=7.0.0",
     "node": ">=14.0.0"
   },
-  "packageManager": "pnpm@7.24.3"
+  "packageManager": "npm@8.1.0"
 }

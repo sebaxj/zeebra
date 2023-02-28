@@ -10,7 +10,13 @@ import { SALT_WORK_FACTOR } from '../utils/constants';
 
 const userSchema: Schema<IUser> = new Schema<IUser>(
   {
-    username: { type: String, lowercase: true, minlength: 3, required: true, index: { unique: true } },
+    username: {
+      type: String,
+      lowercase: true,
+      minlength: 3,
+      required: true,
+      index: { unique: true },
+    },
     password: { type: String, minlength: 8, required: true },
     firstName: { type: String, required: true },
     lastName: { type: String, required: true },

@@ -55,7 +55,10 @@ const styles = StyleSheet.create({
   },
 });
 
-type SmsCodeScreenProps = NativeStackScreenProps<NavigationTypes.LoginStackParamList, 'SmsCodeScreen'>;
+type SmsCodeScreenProps = NativeStackScreenProps<
+  NavigationTypes.LoginStackParamList,
+  'SmsCodeScreen'
+>;
 
 function SmsCodeScreen(props: SmsCodeScreenProps): JSX.Element {
   const [code, setCode] = React.useState<string>('');

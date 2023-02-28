@@ -112,8 +112,20 @@ function Home(): JSX.Element {
       <Popup trigger={trigger} setTrigger={setTrigger}>
         <form onSubmit={handleSubmit}>
           <input type="text" name="email" placeholder="E-Mail" required />
-          <input type="text" name="firstName" placeholder="First Name" autoCapitalize="words" required />
-          <input type="text" name="lastName" placeholder="Last Name" autoCapitalize="words" required />
+          <input
+            type="text"
+            name="firstName"
+            placeholder="First Name"
+            autoCapitalize="words"
+            required
+          />
+          <input
+            type="text"
+            name="lastName"
+            placeholder="Last Name"
+            autoCapitalize="words"
+            required
+          />
           <select name="howDidYouHear" required defaultValue="">
             <option value="" disabled>
               How did you hear about Zeebra?

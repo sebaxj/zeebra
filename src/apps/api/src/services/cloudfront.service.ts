@@ -58,7 +58,10 @@ export class CloudfrontService {
   }
 
   // invalidate files on the edge
-  public invalidateFiles(distributionId: string, files: string[]): Promise<CloudFront.CreateInvalidationResult> {
+  public invalidateFiles(
+    distributionId: string,
+    files: string[],
+  ): Promise<CloudFront.CreateInvalidationResult> {
     return new Promise((resolve, reject) => {
       const params = {
         DistributionId: distributionId,

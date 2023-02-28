@@ -35,13 +35,13 @@
     "@types/sharp": "^0.30.5",
     "@types/supertest": "^2.0.12",
     "@types/toobusy-js": "^0.5.2",
-    "config": "workspace:*",
+    "config": "*",
     "jest": "^28",
     "nodemon": "^2.0.15",
     "prettier": "^2.5.1",
     "supertest": "^6.2.2",
     "ts-jest": "^28.0.5",
-    "tsconfig": "workspace:*",
+    "tsconfig": "*",
     "typescript": "^4.5.5"
   },
   "dependencies": {

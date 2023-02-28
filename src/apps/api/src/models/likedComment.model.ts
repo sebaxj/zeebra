@@ -38,4 +38,7 @@ likedCommentSchema.path('likedById').validate(async (likedById: Schema.Types.Obj
 });
 
 // export so can be imported by other files
-export const LikedComment: Model<ILikedComment> = model<ILikedComment>('liked-comments', likedCommentSchema);
+export const LikedComment: Model<ILikedComment> = model<ILikedComment>(
+  'liked-comments',
+  likedCommentSchema,
+);
