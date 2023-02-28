@@ -17,28 +17,33 @@ export interface IReportedCommentReply {
   __v?: number;
 }
 
-export const reportedCommentReplySchema: Schema<IReportedCommentReply> = new Schema<IReportedCommentReply>(
-  {
-    commentReplyId: { type: Schema.Types.ObjectId, ref: 'posts', index: { unique: true } },
-    reportedById: { type: Schema.Types.ObjectId, ref: 'users', index: true },
-  },
-  { timestamps: true },
-);
+export const reportedCommentReplySchema: Schema<IReportedCommentReply> =
+  new Schema<IReportedCommentReply>(
+    {
+      commentReplyId: { type: Schema.Types.ObjectId, ref: 'posts', index: { unique: true } },
+      reportedById: { type: Schema.Types.ObjectId, ref: 'users', index: true },
+    },
+    { timestamps: true },
+  );
 
 // Liked Post compound indexes
 reportedCommentReplySchema.index({ commentReplyId: 1, reportedById: 1 }, { unique: true });
 
 // validate that the post exists
-reportedCommentReplySchema.path('commentReplyId').validate(async (commentReplyId: Schema.Types.ObjectId) => {
-  const user = await CommentReply.findById(commentReplyId);
-  return user !== null;
-});
+reportedCommentReplySchema
+  .path('commentReplyId')
+  .validate(async (commentReplyId: Schema.Types.ObjectId) => {
+    const user = await CommentReply.findById(commentReplyId);
+    return user !== null;
+  });
 
 // validate that the username exists
-reportedCommentReplySchema.path('reportedById').validate(async (reportedById: Schema.Types.ObjectId) => {
-  const user = await User.findById(reportedById);
-  return user !== null;
-});
+reportedCommentReplySchema
+  .path('reportedById')
+  .validate(async (reportedById: Schema.Types.ObjectId) => {
+    const user = await User.findById(reportedById);
+    return user !== null;
+  });
 
 // export so can be imported by other files
 export const ReportedCommentReply: Model<IReportedCommentReply> = model<IReportedCommentReply>(

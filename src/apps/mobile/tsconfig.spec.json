@@ -1,0 +1,7 @@
+/* for ts-jest */
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "jsx": "react"
+  }
+}

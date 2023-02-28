@@ -13,12 +13,27 @@ const router = Router();
 router.post('/register', userController.createUser);
 
 //--------
+// POST '/verify?code=<code>'
+//--------
+router.post('/verify?', [userAuthenticator], userController.verifyUser);
+
+//--------
 // GET '/login'
 //--------
 router.post('/login', userController.loginUser);
 
 //--------
-// GET '/logout'
+// GET '/google-auth'
+//--------
+router.get('/google-auth', userController.googleAuth);
+
+//--------
+// GET '/google-auth-redirect'
+//--------
+router.get('/google-auth-redirect', userController.googleAuthRedirect);
+
+//--------
+// POST '/logout'
 //--------
 router.post('/logout', userController.logoutUser);
 
@@ -34,12 +49,12 @@ router.put(
 //--------
 // PUT '/:username'
 //--------
-router.put('/:username', [userSelfAuthenticator], userController.updateUser);
+router.put('/:id', [userAuthenticator], userController.updateUser);
 
 //--------
-// PUT '/password/:username'
+// PUT '/:id/password'
 //--------
-router.put('/:username/password', [userSelfAuthenticator], userController.updatePassword);
+router.put('/:id/password', [userAuthenticator], userController.updatePassword);
 
 //--------
 // PUT '/password-reset'
@@ -52,29 +67,38 @@ router.put('/password-reset/reset', userController.userResetPassword);
 router.post('/password-reset/request', userController.requestPasswordReset);
 
 //--------
-// POST '/:username/follow/:followUser'
+// POST '/follow/:followUser'
 //--------
-router.post('/:username/follow/:followUser', [userSelfAuthenticator], userController.followUser);
+router.post('/follow/:followUser', [userAuthenticator], userController.followUser);
 
 //--------
-// GET '/:username/followers'
+// POST /:id/followers'
 //--------
-router.get('/:username/followers', [userSelfAuthenticator], userController.getAllFollowers);
+router.post('/:id/followers', [userAuthenticator], userController.searchFollowers);
+
+//--------
+// POST /:id/followers'
+//--------
+router.post('/:id/following', [userAuthenticator], userController.searchFollowing);
 
 //--------
 // POST '/:username/follow/accept/:acceptUser'
 //--------
-router.post('/:username/follow/accept/:acceptUser', [userSelfAuthenticator], userController.acceptFollowUser);
+router.post(
+  '/:username/follow/accept/:acceptUser',
+  [userSelfAuthenticator],
+  userController.acceptFollowUser,
+);
 
 //--------
 // POST '/:username/follow/reject/:rejectUser'
 //--------
-router.post('/:username/follow/reject/:rejectUser', [userSelfAuthenticator], userController.rejectFollowUser);
+router.post('/follow/reject/:rejectUser', [userSelfAuthenticator], userController.rejectFollowUser);
 
 //--------
 // POST '/:username/unfollow/:unfollowUser'
 //--------
-router.post('/:username/unfollow/:unfollowUser', [userSelfAuthenticator], userController.unfollowUser);
+router.post('/unfollow/:unfollowUser', [userAuthenticator], userController.unfollowUser);
 
 //--------
 // POST '/block/:username/:blockUser'
@@ -87,9 +111,14 @@ router.post('/:username/block/:blockUser', [userSelfAuthenticator], userControll
 router.post('/:username/unblock/:unblockUser', [userSelfAuthenticator], userController.unblockUser);
 
 //--------
-// GET '/:username'
+// GET '/:username/search?q=:query'
 //--------
-router.get('/:username', [userAuthenticator], userController.getUser);
+router.get('/search?', [userAuthenticator], userController.searchUser);
+
+//--------
+// GET '/:id'
+//--------
+router.get('/:id', [userAuthenticator], userController.getUser);
 
 //--------
 // POST '/:username/report/:reportUser'

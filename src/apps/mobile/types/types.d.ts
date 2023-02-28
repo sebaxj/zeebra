@@ -1,0 +1,151 @@
+interface Feature {
+  type: string;
+  properties: {
+    place_id: number;
+    osm_id: number;
+    osm_type: string;
+    display_name: string;
+    place_rank: number;
+    category: string;
+    type: string;
+    importance: number;
+    icon: string;
+    address: {
+      amenity: string;
+      house_number: string;
+      road: string;
+      village: string;
+      county: string;
+      state: string;
+      'ISO3166-2-lvl4': string;
+      postcode: string;
+      country: string;
+      country_code: string;
+    };
+    namedetails: {
+      name: string;
+      'name:en': string;
+      alt_name: string;
+      old_name: string;
+    };
+  };
+  bbox: number[];
+  geometry: {
+    type: string;
+    coordinates: number[];
+  };
+}
+
+interface GeoJSONPoint {
+  type: 'Point';
+  coordinates: [number, number];
+}
+
+interface FeatureCollection {
+  type: 'FeatureCollection';
+  licence: string;
+  features: Feature[];
+}
+
+interface User {
+  _id: string;
+  profilePicture: string;
+  username: string;
+  firstName: string;
+  lastName: string;
+  private: boolean;
+  verified: boolean;
+}
+
+interface Post {
+  _id: string;
+  mediaKey: string;
+  owner: string;
+  caption: string;
+  location: GeoJSONPoint;
+  properties: {
+    name: string;
+  };
+  tags: string[];
+  taggedUsers: string[];
+}
+
+interface PopulatedPost extends Omit<Post, 'owner'> {
+  owner: User;
+}
+
+interface PopulatedFollowerUserRelationship {
+  primaryUserId: User;
+  secondaryUserId: string;
+  pending: false;
+  following: true;
+  blocked: false;
+}
+
+interface PopulatedFollowingUserRelationship {
+  primaryUserId: string;
+  secondaryUserId: User;
+  pending: false;
+  following: true;
+  blocked: false;
+}
+
+interface ApiResponse {
+  data: any;
+  error: any;
+  meta: any;
+}
+
+namespace NavigationTypes {
+  // eslint-disable-next-line @typescript-eslint/consistent-type-definitions
+  type LoginStackParamList = {
+    Login: undefined;
+    SmsCodeScreen: { tempToken: string };
+    ForgotPassword: undefined;
+    ResetPassword: undefined;
+  };
+
+  // eslint-disable-next-line @typescript-eslint/consistent-type-definitions
+  type MapStackParamList = {
+    Map: { data?: User };
+    Search: { location?: [number, number] };
+    Profile: undefined;
+    Invite: undefined;
+    Activity: undefined;
+    PostCard: undefined;
+    Settings: { data: User };
+  };
+
+  // eslint-disable-next-line @typescript-eslint/consistent-type-definitions
+  type ProfileStackParamList = {
+    MyProfile: undefined;
+    Settings: { data: User };
+  };
+
+  // eslint-disable-next-line @typescript-eslint/consistent-type-definitions
+  type CameraStackParamList = {
+    Camera: undefined;
+    CameraViewer: {
+      data: {
+        width: number;
+        height: number;
+        uri: string;
+        base64?: string;
+        exif?: { [name: string]: any };
+        pictureOrientation?: number;
+        deviceOrientation?: number;
+      };
+    };
+    CreatePost: {
+      data: {
+        width: number;
+        height: number;
+        uri: string;
+        base64?: string;
+        exif?: { [name: string]: any };
+        pictureOrientation: number;
+        deviceOrientation: number;
+      };
+    };
+  };
+}

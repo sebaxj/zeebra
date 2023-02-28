@@ -18,7 +18,7 @@ export interface IReportedPost {
 
 export const reportedPostSchema: Schema<IReportedPost> = new Schema<IReportedPost>(
   {
-    postId: { type: Schema.Types.ObjectId, ref: 'posts', index: { unique: true } },
+    postId: { type: Schema.Types.ObjectId, ref: 'posts', index: { unique: false } },
     reportedById: { type: Schema.Types.ObjectId, ref: 'users', index: true },
   },
   { timestamps: true },
@@ -34,4 +34,7 @@ reportedPostSchema.path('reportedById').validate(async (reportedById: Schema.Typ
 });
 
 // export so can be imported by other files
-export const ReportedPost: Model<IReportedPost> = model<IReportedPost>('reported-posts', reportedPostSchema);
+export const ReportedPost: Model<IReportedPost> = model<IReportedPost>(
+  'reported-posts',
+  reportedPostSchema,
+);

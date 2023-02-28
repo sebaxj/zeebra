@@ -3,6 +3,17 @@
  */
 namespace UserTypes {
   /**
+   * GoogleUserDomain
+   */
+  interface GoogleUserDomain {
+    id: string;
+    email: string;
+    verifiedEmail: boolean;
+    firstName: string;
+    lastName: string;
+  }
+
+  /**
    * CreateWaitlistUserDto
    */
   interface CreateWaitlistUserDto {
@@ -47,7 +58,7 @@ namespace UserTypes {
     userId: string;
     inviterName: string;
     inviteUsers: string[];
-    location: string;
+    location: GeoJSONPoint;
   }
 
   /**
@@ -63,8 +74,10 @@ namespace UserTypes {
     password: string;
     firstName: string;
     lastName: string;
-    phoneCountryCode: string;
-    phoneNumber: string;
+    email?: string | undefined;
+    phoneCountryCode?: string | undefined;
+    phoneNumber?: string | undefined;
+    googleAuth?: boolean | undefined;
   }
 
   /**
@@ -144,6 +157,7 @@ namespace UserTypes {
     private?: boolean;
     phoneCountryCode?: string;
     phoneNumber?: string;
+    onesignalId?: string;
   }
 
   /**
@@ -186,14 +200,45 @@ namespace UserTypes {
    * PopulatedFollowerRelationshipResponseDomain interface
    */
   interface PopulatedFollowerRelationshipResponseDomain
-    extends Omit<UserRelationshipResponseDomain, 'secondaryUserId'> {
-    secondaryUser: { _id: string; profilePicture: string; username: string; firstName: string; lastName: string };
+    extends Omit<UserRelationshipResponseDomain, 'primaryUserId'> {
+    primaryUserId: {
+      _id: string;
+      profilePicture: string;
+      username: string;
+      firstName: string;
+      lastName: string;
+      private: boolean;
+      verified: boolean;
+    };
   }
 
   /**
    * PopulatedFollowerRelationshipResponseDto interface
    */
-  interface PopulatedFollowerRelationshipResponseDto extends PopulatedFollowerRelationshipResponseDomain {}
+  interface PopulatedFollowerRelationshipResponseDto
+    extends PopulatedFollowerRelationshipResponseDomain {}
+
+  /**
+   * PopulatedFollowingRelationshipResponseDomain interface
+   */
+  interface PopulatedFollowingRelationshipResponseDomain
+    extends Omit<UserRelationshipResponseDomain, 'secondaryUserId'> {
+    secondaryUserId: {
+      _id: string;
+      profilePicture: string;
+      username: string;
+      firstName: string;
+      lastName: string;
+      private: boolean;
+      verified: boolean;
+    };
+  }
+
+  /**
+   * PopulatedFollowerRelationshipResponseDto interface
+   */
+  interface PopulatedFollowingRelationshipResponseDto
+    extends PopulatedFollowingRelationshipResponseDomain {}
 
   /**
    * UserPasswordResetRequestDto interface
@@ -237,6 +282,7 @@ namespace UserTypes {
     lastName: nullOrString;
     private: nullOrBoolean;
     verified: nullOrBoolean;
+    onesignalId: nullOrString;
   }
 
   /**

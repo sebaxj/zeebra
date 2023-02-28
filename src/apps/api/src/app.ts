@@ -14,6 +14,11 @@ import csurf from 'csurf';
 import tooBusy from 'toobusy-js';
 import { ErrorCode, HttpStatus, MAX_COOKIE_AGE, MONGO_CONN_TIMEOUT } from './utils/constants';
 import { response } from './types/responseDto.interface';
+import indexRoutes from './routes/index.routes';
+import userRoutes from './routes/user.routes';
+import postRoutes from './routes/posts.routes';
+import waitlistRoutes from './routes/waitlist.routes';
+// import commentRoutes from './routes/comment.routes';
 
 // Express instance: 'app'
 export const app = express();
@@ -55,21 +60,15 @@ const corsOptions = {
 };
 app.use(cors(corsOptions));
 
-// import routes
-import indexRoutes from './routes/index.routes';
-import userRoutes from './routes/user.routes';
-import postRoutes from './routes/posts.routes';
-import waitlistRoutes from './routes/waitlist.routes';
-// import commentRoutes from './routes/comment.routes';
-
 // middleware which blocks requests when we're too busy
 app.use(function (req: Request, res: Response, next) {
   if (tooBusy()) {
     Logger.error(createLog(ErrorCode.SERVER_UNAVAILABLE, req.body, null));
-    return res.status(HttpStatus.SERVER_UNAVAILABLE).json(response(null, ErrorCode.SERVER_UNAVAILABLE, null));
-  } else {
-    next();
+    return res
+      .status(HttpStatus.SERVER_UNAVAILABLE)
+      .json(response(null, ErrorCode.SERVER_UNAVAILABLE, null));
   }
+  next();
 });
 
 // send fetch requests to the router
@@ -92,3 +91,6 @@ mongoose
     Logger.info('Cannot connect to the database!', err);
     process.exit();
   });
+
+const MongoService = require('./services/mongo.service');
+MongoService.init();

@@ -13,7 +13,7 @@ export const SALT_WORK_FACTOR = 14;
  * Age is 3 hours
  * @type {number}
  */
-export const MAX_TOKEN_AGE = 3 * 60 * 60;
+export const MAX_TOKEN_AGE = 24 * 60 * 60 * 7 * 8;
 
 /**
  * Maximum age for a cookie in milliseconds
@@ -40,6 +40,7 @@ export enum HttpStatus {
   FORBIDDEN = 403,
   INTERNAL_SERVER_ERROR = 500,
   SERVER_UNAVAILABLE = 503,
+  REDIRECTED = 301,
 }
 
 /**
@@ -70,6 +71,7 @@ export enum ErrorCode {
   USER_UNAVAILABLE = 'Error: User blocked or is private and not followed.',
   USER_PRIVATE = 'Error: User is private and not followed.',
   GOOGLE_AUTH_ERROR = "Error: Can't complete task because Google is used for authentication.",
+  GOOGLE_AUTH_REDIRECT_ERROR = 'Error: Google OAuth 2.0 callback error.',
 }
 
 /**

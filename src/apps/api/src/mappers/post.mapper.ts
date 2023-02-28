@@ -2,6 +2,7 @@ import { ILikedPost } from '../models/likedPost.model';
 import { IPost } from '../models/post.model';
 import { IReportedPost } from '../models/reportedPost.model';
 import { ISavedPost } from '../models/savedPost.model';
+import { IUser } from '../models/user.model';
 
 export class PostMapper {
   /**
@@ -36,7 +37,9 @@ export class PostMapper {
   public createPostRequestDtoToDomain(
     createPostRequestDto: PostTypes.CreatePostRequestDto,
   ): PostTypes.CreatePostRequestDomain {
-    return this.deleteNullUndefinedValues(createPostRequestDto) as PostTypes.CreatePostRequestDomain;
+    return this.deleteNullUndefinedValues(
+      createPostRequestDto,
+    ) as PostTypes.CreatePostRequestDomain;
   }
 
   /**
@@ -51,7 +54,9 @@ export class PostMapper {
   /**
    * Map from ILikedPost to LikedPostResponseDomain
    */
-  public ILikedPostToLikedPostResponseDomain(likedPostDocument: ILikedPost): PostTypes.LikedPostResponseDomain {
+  public ILikedPostToLikedPostResponseDomain(
+    likedPostDocument: ILikedPost,
+  ): PostTypes.LikedPostResponseDomain {
     return {
       _id: likedPostDocument._id.toString(),
       postId: likedPostDocument.postId.toString(),
@@ -89,7 +94,9 @@ export class PostMapper {
   /**
    * Map from ISavedPost to SavedPostResponseDomain
    */
-  public ISavedPostToSavedPostResponseDomain(savedPostDocument: ISavedPost): PostTypes.SavedPostResponseDomain {
+  public ISavedPostToSavedPostResponseDomain(
+    savedPostDocument: ISavedPost,
+  ): PostTypes.SavedPostResponseDomain {
     return {
       _id: savedPostDocument._id.toString(),
       postId: savedPostDocument.postId.toString(),
@@ -165,62 +172,72 @@ export class PostMapper {
       owner: postDocument.owner.toString(),
       caption: postDocument.caption as string,
       location: postDocument.location,
+      properties: postDocument.properties,
       tags: postDocument.tags,
       taggedUsers: postDocument.taggedUsers as unknown as string[],
-      privacy: postDocument.privacy as string,
     };
   }
 
   /**
    * Map populated IPost to PopulatedPostResponseDomain
    */
-  public IPostToPopulatedPostResponseDomain(postDocument: IPost): PostTypes.PopulatedPostResponseDomain {
+  public IPostToPopulatedPostResponseDomain(
+    postDocument: Omit<IPost, 'owner'> & { owner: IUser },
+  ): PostTypes.PopulatedPostResponseDomain {
     return {
       _id: (postDocument._id as any).toString(),
       mediaKey: postDocument.mediaKey as string,
       owner: {
-        _id: (postDocument.owner as any)._id.toString(),
-        private: (postDocument.owner as any).private,
+        _id: (postDocument.owner as IUser)._id.toString(),
+        profilePicture: (postDocument.owner as IUser).profilePicture as string,
+        username: (postDocument.owner as IUser).username as string,
+        firstName: (postDocument.owner as IUser).firstName as string,
+        lastName: (postDocument.owner as IUser).lastName as string,
+        private: (postDocument.owner as IUser).private as boolean,
+        verified: (postDocument.owner as IUser).verified as boolean,
+        onesignalId: (postDocument.owner as IUser).onesignalId as string,
       },
       caption: postDocument.caption as string,
       location: postDocument.location,
+      properties: postDocument.properties,
       tags: postDocument.tags,
       taggedUsers: postDocument.taggedUsers as unknown as string[],
-      privacy: postDocument.privacy as string,
     };
   }
 
   /**
    * Map from PostResponseDomain to PostResponseDto
    */
-  public postResponseDomainToDto(postResponseDomain: PostTypes.PostResponseDomain): PostTypes.PostResponseDto {
+  public postResponseDomainToDto(
+    postResponseDomain: PostTypes.PostResponseDomain,
+  ): PostTypes.PostResponseDto {
     return {
       _id: postResponseDomain._id,
       mediaKey: postResponseDomain.mediaKey,
       owner: postResponseDomain.owner,
       caption: postResponseDomain.caption,
       location: postResponseDomain.location,
+      properties: postResponseDomain.properties,
       tags: postResponseDomain.tags,
       taggedUsers: postResponseDomain.taggedUsers,
-      privacy: postResponseDomain.privacy,
     };
   }
 
   /**
-   * Map from PopulatedPostResponseDomain to PostResponseDto
+   * Map from PopulatedPostResponseDomain to PopulatedPostResponseDto
    */
   public populatedPostResponseDomainToDto(
     populatedPostResponseDomain: PostTypes.PopulatedPostResponseDomain,
-  ): PostTypes.PostResponseDto {
+  ): Omit<PostTypes.PostResponseDto, 'owner'> & { owner: UserTypes.UserResponseRestrictedDto } {
     return {
       _id: populatedPostResponseDomain._id,
       mediaKey: populatedPostResponseDomain.mediaKey,
-      owner: populatedPostResponseDomain.owner._id,
+      owner: populatedPostResponseDomain.owner,
       caption: populatedPostResponseDomain.caption,
       location: populatedPostResponseDomain.location,
+      properties: populatedPostResponseDomain.properties,
       tags: populatedPostResponseDomain.tags,
       taggedUsers: populatedPostResponseDomain.taggedUsers,
-      privacy: populatedPostResponseDomain.privacy,
     };
   }
 }

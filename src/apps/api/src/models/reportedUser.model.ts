@@ -18,14 +18,11 @@ export interface IReportedUser {
 
 export const reportedUserSchema: Schema<IReportedUser> = new Schema<IReportedUser>(
   {
-    userId: { type: Schema.Types.ObjectId, ref: 'users', index: { unique: true } },
+    userId: { type: Schema.Types.ObjectId, ref: 'users', index: { unique: false } },
     reportedById: { type: Schema.Types.ObjectId, ref: 'users', index: true },
   },
   { timestamps: true },
 );
-
-// reported user compound indexes
-reportedUserSchema.index({ userId: 1, reportedById: 1 }, { unique: true });
 
 // validate that the reported user exists
 reportedUserSchema.path('userId').validate(async (userId: Schema.Types.ObjectId) => {
@@ -40,4 +37,7 @@ reportedUserSchema.path('reportedById').validate(async (reportedById: Schema.Typ
 });
 
 // export so can be imported by other files
-export const ReportedUser: Model<IReportedUser> = model<IReportedUser>('reported-users', reportedUserSchema);
+export const ReportedUser: Model<IReportedUser> = model<IReportedUser>(
+  'reported-users',
+  reportedUserSchema,
+);

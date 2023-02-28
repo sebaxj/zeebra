@@ -3,13 +3,30 @@
  */
 declare namespace PostTypes {
   /**
+   * GeoJSON Point interface
+   */
+  interface GeoJSONPoint {
+    type: 'Point';
+    coordinates: [number, number];
+    properties?: {
+      name?: string;
+    };
+  }
+
+  /**
    * Post Request DTO interface
    */
   interface PostRequestDto {
     owner?: string | undefined;
-    location?: string | undefined;
+    location?: GeoJSONPoint | undefined;
     tags?: string[] | undefined;
     taggedUsers?: string[] | undefined;
+    coordinates?: [number, number] | undefined;
+    properties?:
+      | {
+          name: string;
+        }
+      | undefined;
   }
 
   /**
@@ -26,11 +43,13 @@ declare namespace PostTypes {
   interface CreatePostRequestDto {
     mediaKey: string;
     owner: string;
-    location: string;
+    location: GeoJSONPoint;
+    properties: {
+      name: string;
+    };
     caption?: string;
     tags?: string[];
     taggedUsers?: string[];
-    privacy?: string;
   }
 
   /**
@@ -137,11 +156,13 @@ declare namespace PostTypes {
    * UpdatePostRequestDto interface
    */
   interface UpdatePostRequestDto {
+    properties?: {
+      name: string;
+    };
     location?: string;
     caption?: string;
     tags?: string[];
     taggedUsers?: string[];
-    privacy?: string;
   }
 
   /**
@@ -157,10 +178,12 @@ declare namespace PostTypes {
     mediaKey: string;
     owner: string;
     caption: string;
-    location: string;
+    location: GeoJSONPoint;
+    properties: {
+      name: string;
+    };
     tags: string[];
     taggedUsers: string[];
-    privacy: string;
   }
 
   /**
@@ -172,7 +195,7 @@ declare namespace PostTypes {
    * Post Response Domain interface with a populated owner field with _id and private
    */
   interface PopulatedPostResponseDomain extends Omit<PostResponseDomain, 'owner'> {
-    owner: { _id: string; private: boolean };
+    owner: UserTypes.UserResponseRestrictedDto;
   }
 
   /**

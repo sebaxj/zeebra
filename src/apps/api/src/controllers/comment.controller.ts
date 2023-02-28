@@ -73,7 +73,13 @@ async function checkForBlockedRelationship(
           })
           .catch((userRelationshipErr: MongooseError) => {
             // error finding user relationship
-            Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, userRelationshipErr.message, userRelationshipErr.stack));
+            Logger.error(
+              createLog(
+                ErrorCode.MONGOOSE_ERROR,
+                userRelationshipErr.message,
+                userRelationshipErr.stack,
+              ),
+            );
             reject(userRelationshipErr);
           });
       })
@@ -98,7 +104,9 @@ export const createComment = (req: Request, res: Response) => {
           if (blocked === true) {
             // return post not found
             Logger.info(createLog(ErrorCode.BLOCKED_ERROR, '', null));
-            return res.status(HttpStatus.FORBIDDEN).json(response(null, ErrorCode.BLOCKED_ERROR, null));
+            return res
+              .status(HttpStatus.FORBIDDEN)
+              .json(response(null, ErrorCode.BLOCKED_ERROR, null));
           }
 
           // create comment
@@ -117,19 +125,27 @@ export const createComment = (req: Request, res: Response) => {
             })
             .catch((commentErr: MongooseError) => {
               // error saving comment
-              Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, commentErr.message, commentErr.stack));
-              return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, commentErr.message, null));
+              Logger.error(
+                createLog(ErrorCode.MONGOOSE_ERROR, commentErr.message, commentErr.stack),
+              );
+              return res
+                .status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .json(response(null, commentErr.message, null));
             });
         })
         .catch((blockedRelationshipErr: Error) => {
           // error checking for blocked relationship
-          return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, blockedRelationshipErr, null));
+          return res
+            .status(HttpStatus.INTERNAL_SERVER_ERROR)
+            .json(response(null, blockedRelationshipErr, null));
         });
     })
     .catch((postErr: MongooseError) => {
       // error finding post
       Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, postErr.message, postErr.stack));
-      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, ErrorCode.MONGOOSE_ERROR, null));
+      return res
+        .status(HttpStatus.INTERNAL_SERVER_ERROR)
+        .json(response(null, ErrorCode.MONGOOSE_ERROR, null));
     });
 };
 
@@ -149,14 +165,18 @@ export const updateComment = (req: Request, res: Response) => {
       if (updateComment === null) {
         // comment not found
         Logger.info(createLog(ErrorCode.COMMENT_NOT_FOUND, '', null));
-        return res.status(HttpStatus.NOT_FOUND).json(response(null, `Comment ID: ${req.params.id}`, null));
+        return res
+          .status(HttpStatus.NOT_FOUND)
+          .json(response(null, `Comment ID: ${req.params.id}`, null));
       }
       return res.status(HttpStatus.OK).json(response(updatedComment, null, null));
     })
     .catch((commentErr: MongooseError) => {
       // error updating the comment
       Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, commentErr.message, commentErr.stack));
-      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, commentErr.message, null));
+      return res
+        .status(HttpStatus.INTERNAL_SERVER_ERROR)
+        .json(response(null, commentErr.message, null));
     });
 };
 
@@ -173,7 +193,9 @@ export const likeComment = (req: Request, res: Response) => {
           if (blocked === true) {
             // return post not found
             Logger.error(createLog(ErrorCode.BLOCKED_ERROR, '', null));
-            return res.status(HttpStatus.FORBIDDEN).json(response(null, ErrorCode.BLOCKED_ERROR, null));
+            return res
+              .status(HttpStatus.FORBIDDEN)
+              .json(response(null, ErrorCode.BLOCKED_ERROR, null));
           }
 
           // else, create a liked comment document and save it
@@ -190,19 +212,27 @@ export const likeComment = (req: Request, res: Response) => {
             })
             .catch((likedCommentErr: MongooseError) => {
               // error saving liked comment
-              Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, likedCommentErr.message, likedCommentErr.stack));
-              return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, likedCommentErr.message, null));
+              Logger.error(
+                createLog(ErrorCode.MONGOOSE_ERROR, likedCommentErr.message, likedCommentErr.stack),
+              );
+              return res
+                .status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .json(response(null, likedCommentErr.message, null));
             });
         })
         .catch((blockedRelationshipErr: Error) => {
           // error checking for blocked relationship
-          return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, blockedRelationshipErr, null));
+          return res
+            .status(HttpStatus.INTERNAL_SERVER_ERROR)
+            .json(response(null, blockedRelationshipErr, null));
         });
     })
     .catch((commentErr: MongooseError) => {
       // error finding comment
       Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, commentErr.message, commentErr.stack));
-      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, commentErr.message, null));
+      return res
+        .status(HttpStatus.INTERNAL_SERVER_ERROR)
+        .json(response(null, commentErr.message, null));
     });
 };
 
@@ -220,7 +250,9 @@ export const unlikeComment = (req: Request, res: Response) => {
       if (likedComment === null) {
         // comment not found
         Logger.info(createLog(ErrorCode.COMMENT_NOT_FOUND, '', null));
-        return res.status(HttpStatus.NOT_FOUND).json(response(null, `Comment ID: ${req.params.id}`, null));
+        return res
+          .status(HttpStatus.NOT_FOUND)
+          .json(response(null, `Comment ID: ${req.params.id}`, null));
       }
 
       // else, return the comment
@@ -228,8 +260,12 @@ export const unlikeComment = (req: Request, res: Response) => {
     })
     .catch((likedCommentErr: MongooseError) => {
       // error finding comment
-      Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, likedCommentErr.message, likedCommentErr.stack));
-      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, likedCommentErr.message, null));
+      Logger.error(
+        createLog(ErrorCode.MONGOOSE_ERROR, likedCommentErr.message, likedCommentErr.stack),
+      );
+      return res
+        .status(HttpStatus.INTERNAL_SERVER_ERROR)
+        .json(response(null, likedCommentErr.message, null));
     });
 };
 
@@ -246,7 +282,9 @@ export const reportComment = (req: Request, res: Response) => {
           if (blocked === true) {
             // return comment not found
             Logger.info(createLog(ErrorCode.BLOCKED_ERROR, '', null));
-            return res.status(HttpStatus.FORBIDDEN).json(response(null, ErrorCode.BLOCKED_ERROR, null));
+            return res
+              .status(HttpStatus.FORBIDDEN)
+              .json(response(null, ErrorCode.BLOCKED_ERROR, null));
           }
 
           // else, create a reported comment document and save it
@@ -263,7 +301,13 @@ export const reportComment = (req: Request, res: Response) => {
             })
             .catch((reportedCommentErr: MongooseError) => {
               // error saving reported comment
-              Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, reportedCommentErr.message, reportedCommentErr.stack));
+              Logger.error(
+                createLog(
+                  ErrorCode.MONGOOSE_ERROR,
+                  reportedCommentErr.message,
+                  reportedCommentErr.stack,
+                ),
+              );
               return res
                 .status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .json(response(null, reportedCommentErr.message, null));
@@ -271,13 +315,17 @@ export const reportComment = (req: Request, res: Response) => {
         })
         .catch((blockedRelationshipErr: Error) => {
           // error checking for blocked relationship
-          return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, blockedRelationshipErr, null));
+          return res
+            .status(HttpStatus.INTERNAL_SERVER_ERROR)
+            .json(response(null, blockedRelationshipErr, null));
         });
     })
     .catch((commentErr: MongooseError) => {
       // error finding comment
       Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, commentErr.message, commentErr.stack));
-      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, commentErr.message, null));
+      return res
+        .status(HttpStatus.INTERNAL_SERVER_ERROR)
+        .json(response(null, commentErr.message, null));
     });
 };
 
@@ -295,12 +343,18 @@ export const deleteComment = (req: Request, res: Response) => {
       if (comment === null) {
         // comment not found
         Logger.info(createLog(ErrorCode.COMMENT_NOT_FOUND, '', null));
-        return res.status(HttpStatus.NOT_FOUND).json(response(null, `Comment ID: ${req.params.id}`, null));
+        return res
+          .status(HttpStatus.NOT_FOUND)
+          .json(response(null, `Comment ID: ${req.params.id}`, null));
       }
 
       // else, delete the liked comment and comment reply documents and return the comment
-      const numLikedCommentsDeleted = await LikedComment.deleteMany({ commentId: req.params.id }).exec();
-      const numCommentRepliesDeleted = await CommentReply.deleteMany({ commentId: req.params.id }).exec();
+      const numLikedCommentsDeleted = await LikedComment.deleteMany({
+        commentId: req.params.id,
+      }).exec();
+      const numCommentRepliesDeleted = await CommentReply.deleteMany({
+        commentId: req.params.id,
+      }).exec();
 
       return res
         .status(HttpStatus.OK)
@@ -309,7 +363,9 @@ export const deleteComment = (req: Request, res: Response) => {
     .catch((commentErr: MongooseError) => {
       // error finding comment
       Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, commentErr.message, commentErr.stack));
-      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, commentErr.message, null));
+      return res
+        .status(HttpStatus.INTERNAL_SERVER_ERROR)
+        .json(response(null, commentErr.message, null));
     });
 };
 
@@ -326,7 +382,9 @@ export const createCommentReply = (req: Request, res: Response) => {
           if (blocked === true) {
             // return post not found
             Logger.info(createLog(ErrorCode.BLOCKED_ERROR, '', null));
-            return res.status(HttpStatus.FORBIDDEN).json(response(null, ErrorCode.BLOCKED_ERROR, null));
+            return res
+              .status(HttpStatus.FORBIDDEN)
+              .json(response(null, ErrorCode.BLOCKED_ERROR, null));
           }
 
           // create comment
@@ -345,19 +403,27 @@ export const createCommentReply = (req: Request, res: Response) => {
             })
             .catch((commentReplyErr: MongooseError) => {
               // error saving comment
-              Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, commentReplyErr.message, commentReplyErr.stack));
-              return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, commentReplyErr.message, null));
+              Logger.error(
+                createLog(ErrorCode.MONGOOSE_ERROR, commentReplyErr.message, commentReplyErr.stack),
+              );
+              return res
+                .status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .json(response(null, commentReplyErr.message, null));
             });
         })
         .catch((blockedRelationshipErr: Error) => {
           // error checking for blocked relationship
-          return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, blockedRelationshipErr, null));
+          return res
+            .status(HttpStatus.INTERNAL_SERVER_ERROR)
+            .json(response(null, blockedRelationshipErr, null));
         });
     })
     .catch((commentErr: MongooseError) => {
       // error finding post
       Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, commentErr.message, commentErr.stack));
-      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, commentErr.message, null));
+      return res
+        .status(HttpStatus.INTERNAL_SERVER_ERROR)
+        .json(response(null, commentErr.message, null));
     });
 };
 
@@ -377,14 +443,20 @@ export const updateCommentReply = (req: Request, res: Response) => {
       if (updateCommentReply === null) {
         // comment not found
         Logger.info(createLog(ErrorCode.COMMENT_NOT_FOUND, '', null));
-        return res.status(HttpStatus.NOT_FOUND).json(response(null, `Comment ID: ${req.params.id}`, null));
+        return res
+          .status(HttpStatus.NOT_FOUND)
+          .json(response(null, `Comment ID: ${req.params.id}`, null));
       }
       return res.status(HttpStatus.OK).json(response(updatedCommentReply, null, null));
     })
     .catch((commentReplyErr: MongooseError) => {
       // error updating the comment
-      Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, commentReplyErr.message, commentReplyErr.stack));
-      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, commentReplyErr.message, null));
+      Logger.error(
+        createLog(ErrorCode.MONGOOSE_ERROR, commentReplyErr.message, commentReplyErr.stack),
+      );
+      return res
+        .status(HttpStatus.INTERNAL_SERVER_ERROR)
+        .json(response(null, commentReplyErr.message, null));
     });
 };
 
@@ -401,7 +473,9 @@ export const likeCommentReply = (req: Request, res: Response) => {
           if (blocked === true) {
             // return post not found
             Logger.info(createLog(ErrorCode.BLOCKED_ERROR, '', null));
-            return res.status(HttpStatus.FORBIDDEN).json(response(null, ErrorCode.BLOCKED_ERROR, null));
+            return res
+              .status(HttpStatus.FORBIDDEN)
+              .json(response(null, ErrorCode.BLOCKED_ERROR, null));
           }
 
           // else, create a liked comment document and save it
@@ -419,7 +493,11 @@ export const likeCommentReply = (req: Request, res: Response) => {
             .catch((likedCommentReplyErr: MongooseError) => {
               // error saving liked comment reply
               Logger.error(
-                createLog(ErrorCode.MONGOOSE_ERROR, likedCommentReplyErr.message, likedCommentReplyErr.stack),
+                createLog(
+                  ErrorCode.MONGOOSE_ERROR,
+                  likedCommentReplyErr.message,
+                  likedCommentReplyErr.stack,
+                ),
               );
               return res
                 .status(HttpStatus.INTERNAL_SERVER_ERROR)
@@ -428,13 +506,19 @@ export const likeCommentReply = (req: Request, res: Response) => {
         })
         .catch((blockedRelationshipErr: Error) => {
           // error checking for blocked relationship
-          return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, blockedRelationshipErr, null));
+          return res
+            .status(HttpStatus.INTERNAL_SERVER_ERROR)
+            .json(response(null, blockedRelationshipErr, null));
         });
     })
     .catch((commentReplyErr: MongooseError) => {
       // error finding comment reply
-      Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, commentReplyErr.message, commentReplyErr.stack));
-      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, commentReplyErr.message, null));
+      Logger.error(
+        createLog(ErrorCode.MONGOOSE_ERROR, commentReplyErr.message, commentReplyErr.stack),
+      );
+      return res
+        .status(HttpStatus.INTERNAL_SERVER_ERROR)
+        .json(response(null, commentReplyErr.message, null));
     });
 };
 
@@ -452,7 +536,9 @@ export const unlikeCommentReply = (req: Request, res: Response) => {
       if (likedCommentReply === null) {
         // comment not found
         Logger.info(createLog(ErrorCode.COMMENT_NOT_FOUND, '', null));
-        return res.status(HttpStatus.NOT_FOUND).json(response(null, `Comment ID: ${req.params.id}`, null));
+        return res
+          .status(HttpStatus.NOT_FOUND)
+          .json(response(null, `Comment ID: ${req.params.id}`, null));
       }
 
       // else, return the comment
@@ -460,8 +546,12 @@ export const unlikeCommentReply = (req: Request, res: Response) => {
     })
     .catch((likedCommentErr: MongooseError) => {
       // error finding comment
-      Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, likedCommentErr.message, likedCommentErr.stack));
-      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, likedCommentErr.message, null));
+      Logger.error(
+        createLog(ErrorCode.MONGOOSE_ERROR, likedCommentErr.message, likedCommentErr.stack),
+      );
+      return res
+        .status(HttpStatus.INTERNAL_SERVER_ERROR)
+        .json(response(null, likedCommentErr.message, null));
     });
 };
 
@@ -478,7 +568,9 @@ export const reportCommentReply = (req: Request, res: Response) => {
           if (blocked === true) {
             // return comment not found
             Logger.info(createLog(ErrorCode.BLOCKED_ERROR, '', null));
-            return res.status(HttpStatus.FORBIDDEN).json(response(null, ErrorCode.BLOCKED_ERROR, null));
+            return res
+              .status(HttpStatus.FORBIDDEN)
+              .json(response(null, ErrorCode.BLOCKED_ERROR, null));
           }
 
           // else, create a reported comment document and save it
@@ -496,7 +588,11 @@ export const reportCommentReply = (req: Request, res: Response) => {
             .catch((reportedCommentReplyErr: MongooseError) => {
               // error saving reported comment
               Logger.error(
-                createLog(ErrorCode.MONGOOSE_ERROR, reportedCommentReplyErr.message, reportedCommentReplyErr.stack),
+                createLog(
+                  ErrorCode.MONGOOSE_ERROR,
+                  reportedCommentReplyErr.message,
+                  reportedCommentReplyErr.stack,
+                ),
               );
               return res
                 .status(HttpStatus.INTERNAL_SERVER_ERROR)
@@ -505,13 +601,19 @@ export const reportCommentReply = (req: Request, res: Response) => {
         })
         .catch((blockedRelationshipErr: Error) => {
           // error checking for blocked relationship
-          return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, blockedRelationshipErr, null));
+          return res
+            .status(HttpStatus.INTERNAL_SERVER_ERROR)
+            .json(response(null, blockedRelationshipErr, null));
         });
     })
     .catch((commentReplyErr: MongooseError) => {
       // error finding comment
-      Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, commentReplyErr.message, commentReplyErr.stack));
-      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, commentReplyErr.message, null));
+      Logger.error(
+        createLog(ErrorCode.MONGOOSE_ERROR, commentReplyErr.message, commentReplyErr.stack),
+      );
+      return res
+        .status(HttpStatus.INTERNAL_SERVER_ERROR)
+        .json(response(null, commentReplyErr.message, null));
     });
 };
 
@@ -529,7 +631,9 @@ export const deleteCommentReply = (req: Request, res: Response) => {
       if (commentReply === null) {
         // comment not found
         Logger.info(createLog(ErrorCode.COMMENT_NOT_FOUND, '', null));
-        return res.status(HttpStatus.NOT_FOUND).json(response(null, `Comment ID: ${req.params.id}`, null));
+        return res
+          .status(HttpStatus.NOT_FOUND)
+          .json(response(null, `Comment ID: ${req.params.id}`, null));
       }
 
       // else, delete the liked comment and comment reply documents and return the comment
@@ -537,11 +641,17 @@ export const deleteCommentReply = (req: Request, res: Response) => {
         commentReplyId: req.params.id,
       }).exec();
 
-      return res.status(HttpStatus.OK).json(response({ commentReply, numLikedCommentRepliesDeleted }, null, null));
+      return res
+        .status(HttpStatus.OK)
+        .json(response({ commentReply, numLikedCommentRepliesDeleted }, null, null));
     })
     .catch((commentReplyErr: MongooseError) => {
       // error finding comment
-      Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, commentReplyErr.message, commentReplyErr.stack));
-      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, commentReplyErr.message, null));
+      Logger.error(
+        createLog(ErrorCode.MONGOOSE_ERROR, commentReplyErr.message, commentReplyErr.stack),
+      );
+      return res
+        .status(HttpStatus.INTERNAL_SERVER_ERROR)
+        .json(response(null, commentReplyErr.message, null));
     });
 };

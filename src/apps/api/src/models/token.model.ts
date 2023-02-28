@@ -49,15 +49,19 @@ tokenSchema.pre<IToken>(/^findOneAndUpdate$/, function (next) {
   const token: IToken | any = this;
 
   if (token._update.$set.token !== null) {
-    bcrypt.hash(token._update.$set.token, SALT_WORK_FACTOR, (err: CallbackError | undefined, hash: string) => {
-      if (err) {
-        // error hashing the token
-        return next(err);
-      }
-      // overwrite the plain text token with the hashed token
-      token._update.$set.token = hash;
-      next();
-    });
+    bcrypt.hash(
+      token._update.$set.token,
+      SALT_WORK_FACTOR,
+      (err: CallbackError | undefined, hash: string) => {
+        if (err) {
+          // error hashing the token
+          return next(err);
+        }
+        // overwrite the plain text token with the hashed token
+        token._update.$set.token = hash;
+        next();
+      },
+    );
   } else {
     return next();
   }

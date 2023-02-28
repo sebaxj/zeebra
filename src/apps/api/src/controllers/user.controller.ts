@@ -8,10 +8,16 @@
 import { Request, Response } from 'express';
 import { response } from '../types/responseDto.interface';
 import 'dotenv/config';
-import { HttpStatus, MAX_COOKIE_AGE, ErrorCode, AWS_REGION, AWS_S3_BUCKET } from '../utils/constants';
+import {
+  HttpStatus,
+  MAX_COOKIE_AGE,
+  ErrorCode,
+  AWS_REGION,
+  AWS_S3_BUCKET,
+} from '../utils/constants';
 import { Logger, createLog } from '../utils/logger';
 import AWS from 'aws-sdk';
-import { UserService } from '../services/user.service';
+import UserService from '../services/user.service';
 import { UserMapper } from '../mappers/user.mapper';
 import { JwtService } from '../services/jwt.service';
 import { SmsService } from '../services/sms.service';
@@ -20,6 +26,8 @@ import { PostMapper } from '../mappers/post.mapper';
 import { PromiseResult } from 'aws-sdk/lib/request';
 import { CommentService } from '../services/comment.service';
 import { CloudfrontService } from '../services/cloudfront.service';
+import { OAuth2Client } from 'google-auth-library';
+import axios from 'axios';
 
 const userService = new UserService();
 const userMapper = new UserMapper();
@@ -46,7 +54,9 @@ export const createUser = async (req: Request, res: Response) => {
     });
 
     // create the user
-    const savedUserDomain: UserTypes.UserResponseDomain = await userService.createNewUser(newUserDomain);
+    const savedUserDomain: UserTypes.UserResponseDomain = await userService.createNewUser(
+      newUserDomain,
+    );
 
     // create the JWT
     const jwtToken: string = jwtService.signJWT(savedUserDomain);
@@ -60,6 +70,7 @@ export const createUser = async (req: Request, res: Response) => {
     // send sms to user
     await smsService.sendSmsToNewUser(
       ((savedUserDomain.phoneCountryCode as string) + savedUserDomain.phoneNumber) as string,
+      savedUserDomain._id,
     );
 
     // return OK response
@@ -67,7 +78,38 @@ export const createUser = async (req: Request, res: Response) => {
       .status(HttpStatus.CREATED)
       .json(response(userMapper.UserResponseDomainToFullDto(savedUserDomain), null, null));
   } catch (err: unknown) {
-    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, `${err}`, null));
+  }
+};
+
+//--------
+// POST '/verify?code=<code>'
+//--------
+export const verifyUser = async (req: Request, res: Response) => {
+  try {
+    // get the code from the query
+    // check if the code is valid for user from JWT
+    // if valid, update the user's verified status
+    const userResponseDomain: UserTypes.UserResponseDomain = await userService.confirmUser(
+      req.body.jwt.id,
+      req.query.code as string,
+    );
+
+    // create the JWT
+    const jwtToken: string = jwtService.signJWT(userResponseDomain);
+    res.cookie('jwt', jwtToken, {
+      httpOnly: true,
+      secure: true,
+      sameSite: 'strict',
+      maxAge: MAX_COOKIE_AGE,
+    });
+
+    // return OK response
+    return res
+      .status(HttpStatus.OK)
+      .json(response(userMapper.UserResponseDomainToFullDto(userResponseDomain), null, null));
+  } catch (err: unknown) {
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, `${err}`, null));
   }
 };
 
@@ -78,7 +120,10 @@ export const loginUser = async (req: Request, res: Response) => {
   try {
     // attempt to login user
     const userResponseDomain: UserTypes.UserResponseDomain = await userService.loginUser(
-      userMapper.userRequestDtoToDomain({ username: req.body.username, password: req.body.password }),
+      userMapper.userRequestDtoToDomain({
+        username: req.body.username,
+        password: req.body.password,
+      }),
     );
 
     // create JWT
@@ -87,7 +132,7 @@ export const loginUser = async (req: Request, res: Response) => {
       httpOnly: true,
       secure: true,
       sameSite: 'strict',
-      // maxAge: MAX_COOKIE_AGE,
+      maxAge: MAX_COOKIE_AGE,
     });
 
     // return OK response
@@ -95,7 +140,89 @@ export const loginUser = async (req: Request, res: Response) => {
       .status(HttpStatus.OK)
       .json(response(userMapper.UserResponseDomainToFullDto(userResponseDomain), null, null));
   } catch (err: unknown) {
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, `${err}`, null));
+  }
+};
+
+//--------
+// GET '/google-auth'
+//--------
+export const googleAuth = async (req: Request, res: Response) => {
+  try {
+    // get sign in link
+    const authorizeUrl: string = await userService.getGoogleAuthURL();
+
+    // redirect to the sign in link
+    return res.redirect(authorizeUrl);
+  } catch (err: unknown) {
     return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+  }
+};
+
+//--------
+// GET '/google-auth-redirect'
+//--------
+export const googleAuthRedirect = async (req: Request, res: Response) => {
+  try {
+    if (req.query.error) {
+      Logger.error(
+        createLog(ErrorCode.GOOGLE_AUTH_REDIRECT_ERROR, req.query.error as string, null),
+      );
+      return res.redirect('/');
+    }
+
+    // create oAuth2Client
+    const oAuth2Client = new OAuth2Client(
+      process.env.GOOGLE_AUTH_CLIENT_ID,
+      process.env.GOOGLE_AUTH_CLIENT_SECRET,
+      process.env.GOOGLE_AUTH_REDIRECT_URI,
+    );
+
+    // get token from code
+    const token = await oAuth2Client.getToken(req.query.code as string);
+    oAuth2Client.setCredentials(token.tokens);
+
+    // get user information from google api GET request
+    const googleUser = await axios
+      .get(
+        `https://www.googleapis.com/oauth2/v1/userinfo?alt=json&access_token=${oAuth2Client.credentials.access_token}`,
+        {
+          headers: {
+            Authorization: `Bearer ${token.tokens.id_token}`,
+          },
+        },
+      )
+      .then((res) => res.data)
+      .catch((err) => {
+        throw new Error(err.message);
+      });
+
+    // if Google user is not verified, return error
+    if (!googleUser.verified_email) {
+      Logger.error(
+        createLog(ErrorCode.GOOGLE_AUTH_REDIRECT_ERROR, 'Google user is not verified', null),
+      );
+      return res.redirect('/');
+    }
+
+    const userResponseDomain: UserTypes.UserResponseDomain =
+      await userService.handleGoogleAuthRedirect(userMapper.googleUserDtoToDomain(googleUser));
+
+    // create JWT
+    const jwtToken: string = jwtService.signJWT(userResponseDomain);
+    res.cookie('jwt', jwtToken, {
+      httpOnly: true,
+      secure: true,
+      sameSite: 'strict',
+      maxAge: MAX_COOKIE_AGE,
+    });
+
+    // return OK response
+    return res
+      .status(HttpStatus.OK)
+      .json(response(userMapper.UserResponseDomainToFullDto(userResponseDomain), null, null));
+  } catch (err: unknown) {
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, `${err}`, null));
   }
 };
 
@@ -104,11 +231,11 @@ export const loginUser = async (req: Request, res: Response) => {
 //--------
 export const logoutUser = async (req: Request, res: Response) => {
   res.clearCookie('jwt');
-  return res.status(HttpStatus.OK).json(response(null, null, null));
+  return res.redirect('/');
 };
 
 //--------
-// PUT '/:username/profile-picture'
+// PUT '/profile-picture'
 //--------
 export const updateProfilePicture = async (req: Request, res: Response) => {
   try {
@@ -140,12 +267,12 @@ export const updateProfilePicture = async (req: Request, res: Response) => {
       .json(response(userMapper.UserResponseDomainToFullDto(userResponseDomain), null, null));
   } catch (err: unknown) {
     // error updating profile picture
-    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, `${err}`, null));
   }
 };
 
 //--------
-// PUT '/:username'
+// PUT '/:id'
 //--------
 export const updateUser = async (req: Request, res: Response) => {
   try {
@@ -157,6 +284,7 @@ export const updateUser = async (req: Request, res: Response) => {
         private: req.body.private,
         phoneCountryCode: req.body.phoneCountryCode,
         phoneNumber: req.body.phoneNumber,
+        onesignalId: req.body.onesignalId,
       });
     } else {
       updateUserRequestDomain = userMapper.updateUserRequestDtoToDomain({
@@ -167,12 +295,15 @@ export const updateUser = async (req: Request, res: Response) => {
         private: req.body.private,
         phoneCountryCode: req.body.phoneCountryCode,
         phoneNumber: req.body.phoneNumber,
+        onesignalId: req.body.onesignalId,
       });
     }
 
     // update user
     const userResponseDomain: UserTypes.UserResponseDomain = await userService.updateUser(
-      userMapper.userRequestDtoToDomain({ _id: req.body.jwt.id as string, username: req.params.username as string }),
+      userMapper.userRequestDtoToDomain({
+        _id: req.body.jwt.id as string,
+      }),
       updateUserRequestDomain,
     );
 
@@ -189,12 +320,12 @@ export const updateUser = async (req: Request, res: Response) => {
       .status(HttpStatus.OK)
       .json(response(userMapper.UserResponseDomainToFullDto(userResponseDomain), null, null));
   } catch (err: unknown) {
-    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, `${err}`, null));
   }
 };
 
 //--------
-// PUT '/:username/password'
+// PUT '/:id/password'
 //--------
 export const updatePassword = async (req: Request, res: Response) => {
   try {
@@ -209,7 +340,6 @@ export const updatePassword = async (req: Request, res: Response) => {
     const userResponseDomain: UserTypes.UserResponseDomain = await userService.updateUserPassword(
       userMapper.userRequestDtoToDomain({
         _id: req.body.jwt.id,
-        username: req.params.username as string,
         password: req.body.password,
       }),
       req.body.newPassword,
@@ -220,7 +350,7 @@ export const updatePassword = async (req: Request, res: Response) => {
       .status(HttpStatus.OK)
       .json(response(userMapper.UserResponseDomainToFullDto(userResponseDomain), null, null));
   } catch (err: unknown) {
-    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, `${err}`, null));
   }
 };
 
@@ -230,9 +360,10 @@ export const updatePassword = async (req: Request, res: Response) => {
 export const requestPasswordReset = async (req: Request, res: Response) => {
   try {
     // get password reset token
-    const userPasswordResetDomain: UserTypes.UserPasswordResetResponseDomain = await userService.requestPasswordReset(
-      userMapper.userRequestDtoToDomain({ username: req.body.username }),
-    );
+    const userPasswordResetDomain: UserTypes.UserPasswordResetResponseDomain =
+      await userService.requestPasswordReset(
+        userMapper.userRequestDtoToDomain({ username: req.body.username }),
+      );
 
     // send text to user
     await smsService.sendPasswordResetSms(userPasswordResetDomain);
@@ -240,7 +371,7 @@ export const requestPasswordReset = async (req: Request, res: Response) => {
     // return OK response
     return res.status(HttpStatus.OK).json(response('OK', null, null));
   } catch (err: unknown) {
-    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, `${err}`, null));
   }
 };
 
@@ -261,21 +392,23 @@ export const userResetPassword = async (req: Request, res: Response) => {
     // return OK response
     return res.status(HttpStatus.OK).json(response('OK', null, null));
   } catch (err: unknown) {
-    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, `${err}`, null));
   }
 };
 
 //--------
-// GET '/:username'
+// GET '/:id'
 //--------
 export const getUser = async (req: Request, res: Response) => {
   try {
     // get user
-    const userResponseDto: UserTypes.UserResponseFullDto | UserTypes.UserResponseRestrictedDto | null =
-      await userService.getUserAndReturn(
-        userMapper.userRequestDtoToDomain({ username: req.params.username as string }),
-        req.body.jwt.id,
-      );
+    const userResponseDto:
+      | UserTypes.UserResponseFullDto
+      | UserTypes.UserResponseRestrictedDto
+      | null = await userService.getUser(
+      userMapper.userRequestDtoToDomain({ _id: req.params.id as string }),
+      req.body.jwt.id,
+    );
 
     // return OK response
     return res.status(HttpStatus.OK).json(response(userResponseDto, null, null));
@@ -285,24 +418,57 @@ export const getUser = async (req: Request, res: Response) => {
 };
 
 //--------
-// POST '/:username/follow/:followUser'
+// GET '/:username/search?q=<searchQuery>'
+//--------
+export const searchUser = async (req: Request, res: Response) => {
+  try {
+    // search user
+    const userResponseDomains: UserTypes.UserResponseDomain[] = await userService.searchUsers(
+      req.query.q as string,
+      req.body.jwt.id,
+    );
+
+    // return OK response
+    return res.status(HttpStatus.OK).json(
+      response(
+        userResponseDomains.map((userResponseDomain: UserTypes.UserResponseDomain) =>
+          userMapper.UserResponseDomainToRestrictedDto(userResponseDomain),
+        ),
+        null,
+        null,
+      ),
+    );
+  } catch (err: unknown) {
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, `${err}`, null));
+  }
+};
+
+//--------
+// POST '/follow/:followUser'
 //--------
 export const followUser = async (req: Request, res: Response) => {
   try {
     // follow user
-    const userRelationshipResponseDomain: UserTypes.UserRelationshipResponseDomain = await userService.followUser(
-      userMapper.followUserRequestDtoToDomain({
-        _id: req.body.jwt.id,
-        followUsername: req.params.followUser as string,
-      }),
-    );
+    const userRelationshipResponseDomain: UserTypes.UserRelationshipResponseDomain =
+      await userService.followUser(
+        userMapper.followUserRequestDtoToDomain({
+          _id: req.body.jwt.id,
+          followUsername: req.params.followUser as string,
+        }),
+      );
 
     // return OK response
     return res
       .status(HttpStatus.OK)
-      .json(response(userMapper.userRelationshipResponseDomainToDto(userRelationshipResponseDomain), null, null));
+      .json(
+        response(
+          userMapper.userRelationshipResponseDomainToDto(userRelationshipResponseDomain),
+          null,
+          null,
+        ),
+      );
   } catch (err: unknown) {
-    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, `${err}`, null));
   }
 };
 
@@ -323,33 +489,65 @@ export const acceptFollowUser = async (req: Request, res: Response) => {
     // return OK response
     return res
       .status(HttpStatus.OK)
-      .json(response(userRelationshipResponseDomains.map(userMapper.userRelationshipResponseDomainToDto), null, null));
+      .json(
+        response(
+          userRelationshipResponseDomains.map(userMapper.userRelationshipResponseDomainToDto),
+          null,
+          null,
+        ),
+      );
   } catch (err: unknown) {
-    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, `${err}`, null));
   }
 };
 
 //--------
-// GET '/:username/followers'
+// POST '/:id/followers'
 //--------
-export const getAllFollowers = async (req: Request, res: Response) => {
+export const searchFollowers = async (req: Request, res: Response) => {
   try {
     // get followers
     const userRelationshipDomains: UserTypes.PopulatedFollowerRelationshipResponseDomain[] =
-      await userService.getAllFollowers(req.body.jwt.id);
+      await userService.searchFollowers(req.params.id as string, req.body.userIds as string[]);
 
     // return OK response
     return res.status(HttpStatus.OK).json(
       response(
-        userRelationshipDomains.map((relationship: UserTypes.PopulatedFollowerRelationshipResponseDomain) =>
-          userMapper.populatedFollowerRelationshipResponseDomainToDto(relationship),
+        userRelationshipDomains.map(
+          (relationship: UserTypes.PopulatedFollowerRelationshipResponseDomain) =>
+            userMapper.populatedFollowerRelationshipResponseDomainToDto(relationship),
         ),
         null,
         null,
       ),
     );
   } catch (err: unknown) {
-    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, `${err}`, null));
+  }
+};
+
+//--------
+// POST '/:id/following'
+//--------
+export const searchFollowing = async (req: Request, res: Response) => {
+  try {
+    // get following
+    const userRelationshipDomains: UserTypes.PopulatedFollowingRelationshipResponseDomain[] =
+      await userService.searchFollowing(req.params.id as string, req.body.userIds as string[]);
+
+    // return OK response
+    return res.status(HttpStatus.OK).json(
+      response(
+        userRelationshipDomains.map(
+          (relationship: UserTypes.PopulatedFollowingRelationshipResponseDomain) =>
+            userMapper.populatedFollowingRelationshipResponseDomainToDto(relationship),
+        ),
+        null,
+        null,
+      ),
+    );
+  } catch (err: unknown) {
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, `${err}`, null));
   }
 };
 
@@ -370,31 +568,44 @@ export const rejectFollowUser = async (req: Request, res: Response) => {
     // return OK response
     return res
       .status(HttpStatus.OK)
-      .json(response(userMapper.userRelationshipResponseDomainToDto(userRelationshipResponseDomain), null, null));
+      .json(
+        response(
+          userMapper.userRelationshipResponseDomainToDto(userRelationshipResponseDomain),
+          null,
+          null,
+        ),
+      );
   } catch (err: unknown) {
-    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, `${err}`, null));
   }
 };
 
 //--------
-// post '/:username/unfollow/:unfollowUser'
+// post '/unfollow/:unfollowUser'
 //--------
 export const unfollowUser = async (req: Request, res: Response) => {
   try {
     // unfollow user
-    const userRelationshipResponseDomain: UserTypes.UserRelationshipResponseDomain = await userService.unfollowUser(
-      userMapper.followUserRequestDtoToDomain({
-        _id: req.body.jwt.id,
-        followUsername: req.params.unfollowUser as string,
-      }),
-    );
+    const userRelationshipResponseDomain: UserTypes.UserRelationshipResponseDomain =
+      await userService.unfollowUser(
+        userMapper.followUserRequestDtoToDomain({
+          _id: req.body.jwt.id,
+          followUsername: req.params.unfollowUser as string,
+        }),
+      );
 
     // return OK response
     return res
       .status(HttpStatus.OK)
-      .json(response(userMapper.userRelationshipResponseDomainToDto(userRelationshipResponseDomain), null, null));
+      .json(
+        response(
+          userMapper.userRelationshipResponseDomainToDto(userRelationshipResponseDomain),
+          null,
+          null,
+        ),
+      );
   } catch (err: unknown) {
-    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, `${err}`, null));
   }
 };
 
@@ -404,16 +615,26 @@ export const unfollowUser = async (req: Request, res: Response) => {
 export const blockUser = async (req: Request, res: Response) => {
   try {
     // block user
-    const userRelationshipResponseDomain: UserTypes.UserRelationshipResponseDomain = await userService.blockUser(
-      userMapper.blockUserRequestDtoToDomain({ _id: req.body.jwt.id, blockUsername: req.params.blockUser as string }),
-    );
+    const userRelationshipResponseDomain: UserTypes.UserRelationshipResponseDomain =
+      await userService.blockUser(
+        userMapper.blockUserRequestDtoToDomain({
+          _id: req.body.jwt.id,
+          blockUsername: req.params.blockUser as string,
+        }),
+      );
 
     // return OK response
     return res
       .status(HttpStatus.OK)
-      .json(response(userMapper.userRelationshipResponseDomainToDto(userRelationshipResponseDomain), null, null));
+      .json(
+        response(
+          userMapper.userRelationshipResponseDomainToDto(userRelationshipResponseDomain),
+          null,
+          null,
+        ),
+      );
   } catch (err: unknown) {
-    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, `${err}`, null));
   }
 };
 
@@ -423,16 +644,26 @@ export const blockUser = async (req: Request, res: Response) => {
 export const unblockUser = async (req: Request, res: Response) => {
   try {
     // unblock user
-    const userRelationshipResponseDomain: UserTypes.UserRelationshipResponseDomain = await userService.unblockUser(
-      userMapper.blockUserRequestDtoToDomain({ _id: req.body.jwt.id, blockUsername: req.params.unblockUser as string }),
-    );
+    const userRelationshipResponseDomain: UserTypes.UserRelationshipResponseDomain =
+      await userService.unblockUser(
+        userMapper.blockUserRequestDtoToDomain({
+          _id: req.body.jwt.id,
+          blockUsername: req.params.unblockUser as string,
+        }),
+      );
 
     // return OK response
     return res
       .status(HttpStatus.OK)
-      .json(response(userMapper.userRelationshipResponseDomainToDto(userRelationshipResponseDomain), null, null));
+      .json(
+        response(
+          userMapper.userRelationshipResponseDomainToDto(userRelationshipResponseDomain),
+          null,
+          null,
+        ),
+      );
   } catch (err: unknown) {
-    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, `${err}`, null));
   }
 };
 
@@ -442,19 +673,22 @@ export const unblockUser = async (req: Request, res: Response) => {
 export const reportUser = async (req: Request, res: Response) => {
   try {
     // report user
-    const userReportResponseDomain: UserTypes.ReportUserResponseDomain = await userService.reportUser(
-      userMapper.reportUserRequestDtoToDomain({
-        username: req.params.reportUser as string,
-        reportedById: req.body.jwt.id,
-      }),
-    );
+    const userReportResponseDomain: UserTypes.ReportUserResponseDomain =
+      await userService.reportUser(
+        userMapper.reportUserRequestDtoToDomain({
+          username: req.params.reportUser as string,
+          reportedById: req.body.jwt.id,
+        }),
+      );
 
     // return OK response
     return res
       .status(HttpStatus.OK)
-      .json(response(userMapper.reportUserResponseDomainToDto(userReportResponseDomain), null, null));
+      .json(
+        response(userMapper.reportUserResponseDomainToDto(userReportResponseDomain), null, null),
+      );
   } catch (err: unknown) {
-    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, `${err}`, null));
   }
 };
 
@@ -474,17 +708,19 @@ export const inviteUsers = async (req: Request, res: Response) => {
     );
 
     // return OK response
-    return res
-      .status(HttpStatus.OK)
-      .json(
-        response(
-          { response: userInviteResponse, invited: req.body.inviteUsers, location: req.body.location },
-          null,
-          null,
-        ),
-      );
+    return res.status(HttpStatus.OK).json(
+      response(
+        {
+          response: userInviteResponse,
+          invited: req.body.inviteUsers,
+          location: req.body.location,
+        },
+        null,
+        null,
+      ),
+    );
   } catch (err: unknown) {
-    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, `${err}`, null));
   }
 };
 
@@ -509,7 +745,9 @@ export const deleteUser = async (req: Request, res: Response) => {
 
     // asynchronously delete the user's posts, comments, comment replies, likes, saved posts, user relationships, s3 posts, and s3 profile pictures
     const deleteAllPosts: object = postService.deleteAllPostsByOwner(userResponseDomain._id);
-    const deleteAllComments: object = commentService.deleteAllCommentsByOwner(userResponseDomain._id);
+    const deleteAllComments: object = commentService.deleteAllCommentsByOwner(
+      userResponseDomain._id,
+    );
 
     // delete the posts and profile picture from AWS
     AWS.config.update({
@@ -533,7 +771,7 @@ export const deleteUser = async (req: Request, res: Response) => {
       cloudFrontKeys.push('/posts/' + postResponseDomains[i]?.mediaKey + '-1000');
     }
 
-    // add profile picture key to delete
+    // add profile picture key to invalidate
     if (userResponseDomain.profilePicture !== 'default') {
       postKeys.push({ Key: 'profile-pictures/' + userResponseDomain.profilePicture + '-50' });
       postKeys.push({ Key: 'profile-pictures/' + userResponseDomain.profilePicture + '-250' });
@@ -562,28 +800,36 @@ export const deleteUser = async (req: Request, res: Response) => {
       .promise()
       .catch((S3DeletePostsErr: unknown) => {
         // error deleting the user posts and profile picture in S3
-        Logger.error(createLog(ErrorCode.AWS_ERROR, `User Posts: ${postResponseDomains}.`, S3DeletePostsErr));
+        Logger.error(
+          createLog(ErrorCode.AWS_ERROR, `User Posts: ${postResponseDomains}.`, S3DeletePostsErr),
+        );
       });
 
     // invalidate files
-    const cloudFrontResponse: Promise<void | AWS.CloudFront.CreateInvalidationResult> = cloudFrontService
-      .invalidateFiles(process.env.AWS_CLOUDFRONT_DIST_ID as string, cloudFrontKeys)
-      .catch((cloudFrontErr: unknown) => {
-        // error deleting the posts and profile picture in CloudFront
-        Logger.error(createLog(ErrorCode.AWS_ERROR, `User ID: ${userResponseDomain._id}.`, cloudFrontErr));
-      });
+    const cloudFrontResponse: Promise<void | AWS.CloudFront.CreateInvalidationResult> =
+      cloudFrontService
+        .invalidateFiles(process.env.AWS_CLOUDFRONT_DIST_ID as string, cloudFrontKeys)
+        .catch((cloudFrontErr: unknown) => {
+          // error deleting the posts and profile picture in CloudFront
+          Logger.error(
+            createLog(ErrorCode.AWS_ERROR, `User ID: ${userResponseDomain._id}.`, cloudFrontErr),
+          );
+        });
 
     // wait for all promises to resolve
-    Promise.all([deleteAllPosts, deleteAllComments, deletedPostsAndProfilePictureResponse, cloudFrontResponse]).then(
-      (deleteResults) => {
-        // return OK response
-        return res
-          .status(HttpStatus.OK)
-          .clearCookie('jwt')
-          .json(response(userMapper.UserResponseDomainToFullDto(userResponseDomain), null, null));
-      },
-    );
+    Promise.all([
+      deleteAllPosts,
+      deleteAllComments,
+      deletedPostsAndProfilePictureResponse,
+      cloudFrontResponse,
+    ]).then((deleteResults) => {
+      // return OK response
+      return res
+        .status(HttpStatus.OK)
+        .clearCookie('jwt')
+        .json(response(userMapper.UserResponseDomainToFullDto(userResponseDomain), null, null));
+    });
   } catch (err: unknown) {
-    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, `${err}`, null));
   }
 };

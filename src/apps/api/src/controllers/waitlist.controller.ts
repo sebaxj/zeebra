@@ -19,22 +19,32 @@ const emailService = new EmailService();
 //--------
 export const createWaitlistUser = async (req: Request, res: Response) => {
   try {
-    const waitlistedUserResponseDomain: UserTypes.WaitlistUserResponseDomain = await waitlistService.createWaitlistUser(
-      userMapper.createWaitlistUserDtoToDomain({
-        email: req.body.email,
-        firstName: req.body.firstName,
-        lastName: req.body.lastName,
-        howDidYouHear: req.body.howDidYouHear,
-      }),
-    );
+    const waitlistedUserResponseDomain: UserTypes.WaitlistUserResponseDomain =
+      await waitlistService.createWaitlistUser(
+        userMapper.createWaitlistUserDtoToDomain({
+          email: req.body.email,
+          firstName: req.body.firstName,
+          lastName: req.body.lastName,
+          howDidYouHear: req.body.howDidYouHear,
+        }),
+      );
 
-    // send email confirmation
-    await emailService.sendEmailToWaitlistedUser(waitlistedUserResponseDomain);
+    // if waitlist user email is prefixed by a +, do not send email
+    if (!waitlistedUserResponseDomain.email.startsWith('+')) {
+      // send email confirmation
+      await emailService.sendEmailToWaitlistedUser(waitlistedUserResponseDomain);
+    }
 
     // return OK response
     return res
       .status(HttpStatus.OK)
-      .json(response(userMapper.waitlistUserResponseDomainToDto(waitlistedUserResponseDomain), null, null));
+      .json(
+        response(
+          userMapper.waitlistUserResponseDomainToDto(waitlistedUserResponseDomain),
+          null,
+          null,
+        ),
+      );
   } catch (err: unknown) {
     return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
   }

@@ -43,12 +43,16 @@ export class S3Service {
       })
         .then(async (signedUrl: string) => {
           axios
-            .put(signedUrl, bucketParams.Body, { headers: { 'Content-Type': bucketParams.ContentType } })
+            .put(signedUrl, bucketParams.Body, {
+              headers: { 'Content-Type': bucketParams.ContentType },
+            })
             .then((axiosResponse: AxiosResponse) => {
               return resolve(axiosResponse.data);
             })
             .catch((axiosError: AxiosError) => {
-              Logger.error(createLog('Error uploading the image with Axios.', axiosError.message, null));
+              Logger.error(
+                createLog('Error uploading the image with Axios.', axiosError.message, null),
+              );
               return reject(axiosError);
             });
         })

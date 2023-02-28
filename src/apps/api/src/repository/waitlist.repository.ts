@@ -20,7 +20,9 @@ export class WaitlistRepository {
     createWaitlistUserDomain: UserTypes.CreateWaitlistUserDomain,
   ): Promise<UserTypes.WaitlistUserResponseDomain> {
     return new Promise((resolve, reject) => {
-      const waitlistUserDocument: HydratedDocument<IWaitlistUser> = new WaitlistUser(createWaitlistUserDomain);
+      const waitlistUserDocument: HydratedDocument<IWaitlistUser> = new WaitlistUser(
+        createWaitlistUserDomain,
+      );
       waitlistUserDocument
         .save()
         .then((waitlistUser: IWaitlistUser) => {
@@ -29,7 +31,11 @@ export class WaitlistRepository {
         .catch((err: MongooseError) => {
           // error saving the user
           Logger.error(
-            createLog(ErrorCode.UNABLE_TO_CREATE_USER, `Email: ${createWaitlistUserDomain.email}.`, err.message),
+            createLog(
+              ErrorCode.UNABLE_TO_CREATE_USER,
+              `Email: ${createWaitlistUserDomain.email}.`,
+              err.message,
+            ),
           );
           return reject(err);
         });

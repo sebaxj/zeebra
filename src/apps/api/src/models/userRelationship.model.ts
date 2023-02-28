@@ -30,8 +30,6 @@ const userRelationshipSchema: Schema<IUserRelationship> = new Schema<IUserRelati
 );
 
 // User Relationship compound indexes
-userRelationshipSchema.index({ primaryUserId: 1, updatedAt: -1 }, { unique: true });
-userRelationshipSchema.index({ secondaryUserId: 1, updatedAt: -1 }, { unique: true });
 userRelationshipSchema.index({ secondaryUserId: 1, pending: 1 }, { unique: true });
 userRelationshipSchema.index({ primaryUserId: 1, secondaryUserId: 1 }, { unique: true });
 

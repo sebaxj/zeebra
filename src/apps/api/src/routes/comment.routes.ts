@@ -54,7 +54,11 @@ router.post('/comment-reply/:id/like', [userAuthenticator], commentController.li
 //--------
 // DELETE '/comment-reply/:id/unlike'
 //--------
-router.delete('/comment-reply/:id/unlike', [userAuthenticator], commentController.unlikeCommentReply);
+router.delete(
+  '/comment-reply/:id/unlike',
+  [userAuthenticator],
+  commentController.unlikeCommentReply,
+);
 
 //--------
 // POST '/comment-reply/:id/report'
