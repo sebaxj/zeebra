@@ -10,10 +10,10 @@ export const SALT_WORK_FACTOR = 14;
 
 /**
  * Maximum age for JSON Web Tokens in seconds
- * Age is 3 hours
- * @type {number}
+ * Age is 60 days
+ * @type {string}
  */
-export const MAX_TOKEN_AGE = 24 * 60 * 60 * 7 * 8;
+export const MAX_TOKEN_AGE = '60 days';
 
 /**
  * Maximum age for a cookie in milliseconds
