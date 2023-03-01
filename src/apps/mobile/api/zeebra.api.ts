@@ -4,25 +4,20 @@ import axios, { AxiosError, AxiosResponse } from 'axios';
 import Config from 'react-native-config';
 
 export async function login(username: string, password: string): Promise<void> {
-  try {
-    CookieManager.clearAll();
-    const response: AxiosResponse = await axios.post(
-      `${Config.API_BASE_URL}/user/login`,
-      { username, password },
-      {
-        headers: {
-          'Content-Type': 'application/json',
-        },
+  CookieManager.clearAll();
+  const response: AxiosResponse = await axios.post(
+    `${Config.API_BASE_URL}/user/login`,
+    { username, password },
+    {
+      headers: {
+        'Content-Type': 'application/json',
       },
-    );
+    },
+  );
 
-    // store JWT in AsyncStorage
-    if (response.headers['set-cookie'] === undefined) throw new Error('No JWT found');
-    await AsyncStorage.setItem('jwt', response.headers['set-cookie'][0]);
-  } catch (error: unknown) {
-    console.log((error as AxiosError).request);
-    throw new Error('Login failed');
-  }
+  // store JWT in AsyncStorage
+  if (response.headers['set-cookie'] === undefined) throw new Error('No JWT found');
+  await AsyncStorage.setItem('jwt', response.headers['set-cookie'][0]);
 }
 
 /**
@@ -47,26 +42,22 @@ export async function postImage(
   data.append('caption', caption);
   data.append('name', name);
 
-  try {
-    // clear all cookies
-    CookieManager.clearAll();
+  // clear all cookies
+  CookieManager.clearAll();
 
-    // get JWT
-    const jwt: string | null = await AsyncStorage.getItem('jwt');
-    if (jwt === null) throw new Error('No JWT found');
+  // get JWT
+  const jwt: string | null = await AsyncStorage.getItem('jwt');
+  if (jwt === null) throw new Error('No JWT found');
 
-    const response: AxiosResponse = await axios.post(`${Config.API_BASE_URL}/p/create`, data, {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-        Cookie: jwt,
-      },
-    });
+  const response: AxiosResponse = await axios.post(`${Config.API_BASE_URL}/p/create`, data, {
+    headers: {
+      'Content-Type': 'multipart/form-data',
+      Cookie: jwt,
+    },
+  });
 
-    if (response.status !== 201) throw new Error('Post failed');
-    return response.data;
-  } catch (error: unknown) {
-    return { data: null, error, meta: null };
-  }
+  if (response.status !== 201) throw new Error('Post failed');
+  return response.data;
 }
 
 export async function signup(payload: {
@@ -381,30 +372,26 @@ export async function updateProfilePicture(uri: string, username: string): Promi
   const data = new FormData();
   data.append('profilePicture', { uri, name: 'profilePicture.jpg', type: 'image/jpeg' });
 
-  try {
-    // clear all cookies
-    CookieManager.clearAll();
+  // clear all cookies
+  CookieManager.clearAll();
 
-    // get JWT
-    const jwt: string | null = await AsyncStorage.getItem('jwt');
-    if (jwt === null) throw new Error('No JWT found');
+  // get JWT
+  const jwt: string | null = await AsyncStorage.getItem('jwt');
+  if (jwt === null) throw new Error('No JWT found');
 
-    const response: AxiosResponse = await axios.put(
-      `${Config.API_BASE_URL}/user/${username}/profile-picture`,
-      data,
-      {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-          Cookie: jwt,
-        },
+  const response: AxiosResponse = await axios.put(
+    `${Config.API_BASE_URL}/user/${username}/profile-picture`,
+    data,
+    {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+        Cookie: jwt,
       },
-    );
+    },
+  );
 
-    if (response.status !== 200) throw new Error('Post failed');
-    return response.data;
-  } catch (error: unknown) {
-    return { data: null, error, meta: null };
-  }
+  if (response.status !== 200) throw new Error('Post failed');
+  return response.data;
 }
 
 /**

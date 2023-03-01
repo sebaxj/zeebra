@@ -179,7 +179,7 @@ function CreatePost(props: CreatePostProps): JSX.Element {
         <View style={styles.postCaption}>
           <Image
             source={{ uri: data.uri }}
-            style={{ height: verticalScale(100), width: horizontalScale(100) }}
+            style={{ height: horizontalScale(100), width: horizontalScale(100) }}
           />
           <TextInput
             multiline

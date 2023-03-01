@@ -13,6 +13,7 @@ import {
   Alert,
 } from 'react-native';
 import FontAwesome5 from 'react-native-vector-icons/FontAwesome5';
+import FontAwesome from 'react-native-vector-icons/FontAwesome';
 import { Avatar } from 'react-native-ios-kit';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { searchPosts, searchUsers } from '../api/zeebra.api';
@@ -25,29 +26,30 @@ const styles = StyleSheet.create({
     backgroundColor: '#ffffff',
   },
   searchContainer: {
-    height: verticalScale(40),
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: horizontalScale(10),
     borderBottomWidth: moderateScale(1),
     borderBottomColor: '#DEDEDE',
-    paddingBottom: verticalScale(6),
+    paddingBottom: verticalScale(15),
+    marginVertical: verticalScale(10),
+    gap: horizontalScale(10),
   },
   searchBox: {
     flex: 1,
-    alignItems: 'flex-start',
-    justifyContent: 'center',
-    borderWidth: moderateScale(2),
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-start',
+    borderWidth: moderateScale(1),
     borderColor: '#DEDEDE',
-    borderRadius: moderateScale(12),
-    marginRight: horizontalScale(10),
+    borderRadius: moderateScale(6),
+    backgroundColor: '#DEDEDE',
   },
   searchTextInput: {
-    flex: 1,
     width: '100%',
-    paddingHorizontal: horizontalScale(6),
-    paddingVertical: verticalScale(2),
+    height: verticalScale(40),
+    color: '#565656',
   },
   searchContent: {
     flex: 1,
@@ -56,7 +58,6 @@ const styles = StyleSheet.create({
     marginVertical: verticalScale(4),
   },
   listItem: {
-    height: verticalScale(40),
     alignItems: 'center',
     paddingHorizontal: horizontalScale(4),
     paddingVertical: verticalScale(4),
@@ -258,10 +259,17 @@ function Search(props: SearchProps): JSX.Element {
     <SafeAreaView style={styles.container}>
       <View style={styles.searchContainer}>
         <View style={styles.searchBox}>
+          <FontAwesome
+            size={moderateScale(20)}
+            style={{ marginHorizontal: horizontalScale(10) }}
+            name="search"
+            color="#A6A6A6"
+          />
           <TextInput
             style={styles.searchTextInput}
             maxLength={40}
-            placeholder="Search"
+            placeholder="Search users, posts, and places"
+            placeholderTextColor="#A6A6A6"
             onChangeText={(newText) => {
               if (newText.length > 3) {
                 getAutocomplete(newText);
@@ -273,7 +281,6 @@ function Search(props: SearchProps): JSX.Element {
               }
             }}
             value={search}
-            enablesReturnKeyAutomatically
           />
         </View>
         <TouchableOpacity onPress={() => navigation.navigate('Map')}>

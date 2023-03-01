@@ -3,6 +3,7 @@ import { AxiosError } from 'axios';
 import React from 'react';
 import {
   KeyboardAvoidingView,
+  SafeAreaView,
   StyleSheet,
   Text,
   TextInput,
@@ -70,26 +71,56 @@ function ForgotPassword(props: ForgotPasswordProps): JSX.Element {
   }
 
   return (
-    <KeyboardAvoidingView style={styles.container} behavior="position">
-      <Text style={styles.header}>
-        Enter your username. If it is associated with an account, you will receive a text message
-        with a reset code.
-      </Text>
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-      <View style={styles.textInputContainer}>
-        <TextInput
-          placeholder="username"
-          spellCheck={false}
-          autoCorrect={false}
-          autoComplete="username"
-          autoCapitalize="none"
-          textContentType="username"
-          onChangeText={(newText) => setEmail(newText)}
-          value={email}
-          blurOnSubmit
-          style={styles.textInput}
-          returnKeyType="next"
-          onSubmitEditing={() => {
+    <SafeAreaView style={styles.container}>
+      <KeyboardAvoidingView behavior="position">
+        <Text style={styles.header}>
+          Enter your username. If it is associated with an account, you will receive a text message
+          with a reset code.
+        </Text>
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+        <View style={styles.textInputContainer}>
+          <TextInput
+            placeholder="username"
+            placeholderTextColor="#A6A6A6"
+            spellCheck={false}
+            autoCorrect={false}
+            autoComplete="username"
+            autoCapitalize="none"
+            textContentType="username"
+            onChangeText={(newText) => setEmail(newText)}
+            value={email}
+            blurOnSubmit
+            style={styles.textInput}
+            returnKeyType="next"
+            onSubmitEditing={() => {
+              // check that all fields are filled out
+              if (!email) {
+                setError('All fields must be filled out');
+                return;
+              }
+
+              setLoading(true);
+              requestPasswordReset(email)
+                .then(() => {
+                  navigation.navigate('ResetPassword');
+                })
+                .catch((err: AxiosError | string) => {
+                  // TODO: enable logging
+                  if (typeof err === 'string') {
+                    console.log(err);
+                  } else {
+                    console.log(`${(err as AxiosError).response?.data}`);
+                  }
+                  navigation.navigate('ResetPassword');
+                })
+                .finally(() => {
+                  setLoading(false);
+                });
+            }}
+          />
+        </View>
+        <TouchableOpacity
+          onPress={() => {
             // check that all fields are filled out
             if (!email) {
               setError('All fields must be filled out');
@@ -114,40 +145,13 @@ function ForgotPassword(props: ForgotPasswordProps): JSX.Element {
                 setLoading(false);
               });
           }}
-        />
-      </View>
-      <TouchableOpacity
-        onPress={() => {
-          // check that all fields are filled out
-          if (!email) {
-            setError('All fields must be filled out');
-            return;
-          }
-
-          setLoading(true);
-          requestPasswordReset(email)
-            .then(() => {
-              navigation.navigate('ResetPassword');
-            })
-            .catch((err: AxiosError | string) => {
-              // TODO: enable logging
-              if (typeof err === 'string') {
-                console.log(err);
-              } else {
-                console.log(`${(err as AxiosError).response?.data}`);
-              }
-              navigation.navigate('ResetPassword');
-            })
-            .finally(() => {
-              setLoading(false);
-            });
-        }}
-      >
-        <View style={styles.button}>
-          <Text style={{ color: '#FFFFFF', fontSize: scaleFont(18) }}>Reset Password</Text>
-        </View>
-      </TouchableOpacity>
-    </KeyboardAvoidingView>
+        >
+          <View style={styles.button}>
+            <Text style={{ color: '#FFFFFF', fontSize: scaleFont(18) }}>Reset Password</Text>
+          </View>
+        </TouchableOpacity>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 

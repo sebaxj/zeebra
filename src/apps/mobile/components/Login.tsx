@@ -126,6 +126,7 @@ function LoginScreen(
           <View style={styles.inputContainer}>
             <TextInput
               placeholder="username"
+              placeholderTextColor="#A6A6A6"
               spellCheck={false}
               autoCorrect={false}
               autoCapitalize="none"
@@ -139,6 +140,7 @@ function LoginScreen(
           <View style={styles.inputContainer}>
             <TextInput
               placeholder="password"
+              placeholderTextColor="#A6A6A6"
               spellCheck={false}
               autoCorrect={false}
               autoCapitalize="none"
@@ -203,208 +205,219 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
   }
 
   return (
-    <KeyboardAvoidingView style={styles.container} behavior="position">
-      {header({ isLogin, setIsLogin })}
-      {errorMessageBox()}
-      <View style={{ width: 200 }}>
-        <View style={styles.inputContainer}>
-          <TextInput
-            placeholder="username"
-            spellCheck={false}
-            autoCorrect={false}
-            autoComplete="username"
-            autoCapitalize="none"
-            textContentType="username"
-            onChangeText={(newText) => setUsername(newText)}
-            value={username}
-            blurOnSubmit
-            style={{ marginHorizontal: 2 }}
-          />
-        </View>
-        <View style={styles.inputContainer}>
-          <TextInput
-            placeholder="password"
-            spellCheck={false}
-            autoCorrect={false}
-            autoComplete="password-new"
-            autoCapitalize="none"
-            textContentType="newPassword"
-            onChangeText={(newText) => setPassword(newText)}
-            value={password}
-            secureTextEntry
-            blurOnSubmit
-            style={{ marginHorizontal: 2 }}
-          />
-        </View>
-        <View style={styles.inputContainer}>
-          <TextInput
-            placeholder="confirm password"
-            spellCheck={false}
-            autoCorrect={false}
-            autoComplete="password-new"
-            autoCapitalize="none"
-            textContentType="newPassword"
-            onChangeText={(newText) => setConfirmPassword(newText)}
-            value={confirmPassword}
-            secureTextEntry
-            blurOnSubmit
-            style={{ marginHorizontal: 2 }}
-          />
-        </View>
-        <View style={styles.inputContainer}>
-          <TextInput
-            placeholder="First Name"
-            spellCheck={false}
-            autoCorrect={false}
-            autoCapitalize="words"
-            textContentType="givenName"
-            autoComplete="name-given"
-            onChangeText={(newText) => setFirstName(newText)}
-            value={firstName}
-            blurOnSubmit
-            style={{ marginHorizontal: 2 }}
-          />
-        </View>
-        <View style={styles.inputContainer}>
-          <TextInput
-            placeholder="Last Name"
-            spellCheck={false}
-            autoCorrect={false}
-            autoCapitalize="words"
-            textContentType="familyName"
-            autoComplete="name-family"
-            onChangeText={(newText) => setLastName(newText)}
-            value={lastName}
-            blurOnSubmit
-            style={{ marginHorizontal: 2 }}
-          />
-        </View>
-        <View style={{ flexDirection: 'row' }}>
-          <View
-            style={{
-              ...styles.inputContainer,
-              width: horizontalScale(40),
-              marginRight: horizontalScale(5),
+    <SafeAreaView style={styles.container}>
+      <KeyboardAvoidingView style={styles.container} behavior="position">
+        {header({ isLogin, setIsLogin })}
+        {errorMessageBox()}
+        <View style={{ width: 200 }}>
+          <View style={styles.inputContainer}>
+            <TextInput
+              placeholder="username"
+              placeholderTextColor="#A6A6A6"
+              spellCheck={false}
+              autoCorrect={false}
+              autoComplete="username"
+              autoCapitalize="none"
+              textContentType="username"
+              onChangeText={(newText) => setUsername(newText)}
+              value={username}
+              blurOnSubmit
+              style={{ marginHorizontal: 2 }}
+            />
+          </View>
+          <View style={styles.inputContainer}>
+            <TextInput
+              placeholder="password"
+              placeholderTextColor="#A6A6A6"
+              spellCheck={false}
+              autoCorrect={false}
+              autoComplete="password-new"
+              autoCapitalize="none"
+              textContentType="newPassword"
+              onChangeText={(newText) => setPassword(newText)}
+              value={password}
+              secureTextEntry
+              blurOnSubmit
+              style={{ marginHorizontal: 2 }}
+            />
+          </View>
+          <View style={styles.inputContainer}>
+            <TextInput
+              placeholder="confirm password"
+              placeholderTextColor="#A6A6A6"
+              spellCheck={false}
+              autoCorrect={false}
+              autoComplete="password-new"
+              autoCapitalize="none"
+              textContentType="newPassword"
+              onChangeText={(newText) => setConfirmPassword(newText)}
+              value={confirmPassword}
+              secureTextEntry
+              blurOnSubmit
+              style={{ marginHorizontal: 2 }}
+            />
+          </View>
+          <View style={styles.inputContainer}>
+            <TextInput
+              placeholder="First Name"
+              placeholderTextColor="#A6A6A6"
+              spellCheck={false}
+              autoCorrect={false}
+              autoCapitalize="words"
+              textContentType="givenName"
+              autoComplete="name-given"
+              onChangeText={(newText) => setFirstName(newText)}
+              value={firstName}
+              blurOnSubmit
+              style={{ marginHorizontal: 2 }}
+            />
+          </View>
+          <View style={styles.inputContainer}>
+            <TextInput
+              placeholder="Last Name"
+              placeholderTextColor="#A6A6A6"
+              spellCheck={false}
+              autoCorrect={false}
+              autoCapitalize="words"
+              textContentType="familyName"
+              autoComplete="name-family"
+              onChangeText={(newText) => setLastName(newText)}
+              value={lastName}
+              blurOnSubmit
+              style={{ marginHorizontal: 2 }}
+            />
+          </View>
+          <View style={{ flexDirection: 'row' }}>
+            <View
+              style={{
+                ...styles.inputContainer,
+                width: horizontalScale(40),
+                marginRight: horizontalScale(5),
+              }}
+            >
+              <TextInput
+                placeholder="+1"
+                placeholderTextColor="#A6A6A6"
+                spellCheck={false}
+                autoCorrect={false}
+                onChangeText={(newText) => setPhoneCountryCode(newText)}
+                value={phoneCountryCode}
+                blurOnSubmit
+                style={{ marginHorizontal: 2 }}
+              />
+            </View>
+            <View style={{ ...styles.inputContainer, flex: 1 }}>
+              <TextInput
+                placeholder="(888) 888-8888"
+                placeholderTextColor="#A6A6A6"
+                spellCheck={false}
+                autoCorrect={false}
+                autoComplete="tel"
+                textContentType="telephoneNumber"
+                onChangeText={(newText) => setPhoneNumber(newText)}
+                value={phoneNumber}
+                blurOnSubmit
+                style={{ marginHorizontal: 2 }}
+              />
+            </View>
+          </View>
+          <TouchableOpacity
+            onPress={async () => {
+              try {
+                // check that all fields are filled out
+                if (
+                  !(
+                    username &&
+                    password &&
+                    confirmPassword &&
+                    firstName &&
+                    lastName &&
+                    phoneCountryCode &&
+                    phoneNumber
+                  )
+                ) {
+                  setError('All fields must be filled out');
+                  return;
+                }
+
+                // check that passwords match
+                if (password !== confirmPassword) {
+                  setError('Passwords do not match');
+                  return;
+                }
+
+                // check password against regex
+                if (
+                  !/(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[!@#\$%\^&\*])(?=.{8,})/.test(password)
+                ) {
+                  setError(
+                    'Password is not strong enough. Password must contain at least 8 characters, 1 uppercase letter, 1 lowercase letter, 1 number, and 1 special character',
+                  );
+                  return;
+                }
+
+                // check that username is valid
+                if (!username.match(/^[a-zA-Z0-9]+$/)) {
+                  setError('Username must be alphanumeric');
+                  return;
+                }
+
+                // check that first name is valid
+                if (!firstName.match(/^[a-zA-Z]+$/)) {
+                  setError('First name must be alphabetic');
+                  return;
+                }
+
+                // check that first name is valid
+                if (!lastName.match(/^[a-zA-Z]+$/)) {
+                  setError('Last name must be alphabetic');
+                  return;
+                }
+
+                // check that phone country code is valid
+                if (!phoneCountryCode.match(/^\+[0-9]+$/)) {
+                  setError("Phone country code must be in the form '+' followed by 1-3 digits");
+                  return;
+                }
+
+                // check that phone number is valid 10 digits a no dashes
+                if (!phoneNumber.match(/^[0-9]{10}$/)) {
+                  setError("Phone number must be in the form 'xxxxxxxxxx'");
+                  return;
+                }
+
+                // sign up user
+                setLoading(true);
+                const tempToken = await signup({
+                  username,
+                  password,
+                  firstName,
+                  lastName,
+                  phoneCountryCode,
+                  phoneNumber,
+                });
+
+                // navigate to sms verification screen
+                navigation.navigate('SmsCodeScreen', { tempToken });
+              } catch (err: unknown) {
+                // TODO: enable logging
+                if (typeof err === 'string') {
+                  setError(`${err}`);
+                } else {
+                  setError(`${(err as AxiosError).message}`);
+                }
+              } finally {
+                setLoading(false);
+              }
             }}
           >
-            <TextInput
-              placeholder="+1"
-              spellCheck={false}
-              autoCorrect={false}
-              onChangeText={(newText) => setPhoneCountryCode(newText)}
-              value={phoneCountryCode}
-              blurOnSubmit
-              style={{ marginHorizontal: 2 }}
-            />
-          </View>
-          <View style={{ ...styles.inputContainer, flex: 1 }}>
-            <TextInput
-              placeholder="(888) 888-8888"
-              spellCheck={false}
-              autoCorrect={false}
-              autoComplete="tel"
-              textContentType="telephoneNumber"
-              onChangeText={(newText) => setPhoneNumber(newText)}
-              value={phoneNumber}
-              blurOnSubmit
-              style={{ marginHorizontal: 2 }}
-            />
-          </View>
+            <View style={styles.buttonContainer}>
+              <Text style={{ color: 'white', fontSize: scaleFont(18) }}>Sign Up</Text>
+            </View>
+          </TouchableOpacity>
         </View>
-        <TouchableOpacity
-          onPress={async () => {
-            try {
-              // check that all fields are filled out
-              if (
-                !(
-                  username &&
-                  password &&
-                  confirmPassword &&
-                  firstName &&
-                  lastName &&
-                  phoneCountryCode &&
-                  phoneNumber
-                )
-              ) {
-                setError('All fields must be filled out');
-                return;
-              }
-
-              // check that passwords match
-              if (password !== confirmPassword) {
-                setError('Passwords do not match');
-                return;
-              }
-
-              // check password against regex
-              if (!/(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[!@#\$%\^&\*])(?=.{8,})/.test(password)) {
-                setError(
-                  'Password is not strong enough. Password must contain at least 8 characters, 1 uppercase letter, 1 lowercase letter, 1 number, and 1 special character',
-                );
-                return;
-              }
-
-              // check that username is valid
-              if (!username.match(/^[a-zA-Z0-9]+$/)) {
-                setError('Username must be alphanumeric');
-                return;
-              }
-
-              // check that first name is valid
-              if (!firstName.match(/^[a-zA-Z]+$/)) {
-                setError('First name must be alphabetic');
-                return;
-              }
-
-              // check that first name is valid
-              if (!lastName.match(/^[a-zA-Z]+$/)) {
-                setError('Last name must be alphabetic');
-                return;
-              }
-
-              // check that phone country code is valid
-              if (!phoneCountryCode.match(/^\+[0-9]+$/)) {
-                setError("Phone country code must be in the form '+' followed by 1-3 digits");
-                return;
-              }
-
-              // check that phone number is valid 10 digits a no dashes
-              if (!phoneNumber.match(/^[0-9]{10}$/)) {
-                setError("Phone number must be in the form 'xxxxxxxxxx'");
-                return;
-              }
-
-              // sign up user
-              setLoading(true);
-              const tempToken = await signup({
-                username,
-                password,
-                firstName,
-                lastName,
-                phoneCountryCode,
-                phoneNumber,
-              });
-
-              // navigate to sms verification screen
-              navigation.navigate('SmsCodeScreen', { tempToken });
-            } catch (err: unknown) {
-              // TODO: enable logging
-              if (typeof err === 'string') {
-                setError(`${err}`);
-              } else {
-                setError(`${(err as AxiosError).message}`);
-              }
-            } finally {
-              setLoading(false);
-            }
-          }}
-        >
-          <View style={styles.buttonContainer}>
-            <Text style={{ color: 'white', fontSize: scaleFont(18) }}>Sign Up</Text>
-          </View>
-        </TouchableOpacity>
-      </View>
-    </KeyboardAvoidingView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
