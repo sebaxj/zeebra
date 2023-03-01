@@ -1,4 +1,3 @@
-import CookieManager from '@react-native-cookies/cookies';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import axios, { AxiosError, AxiosResponse } from 'axios';
 import React from 'react';
@@ -150,7 +149,8 @@ function Search(props: SearchProps): JSX.Element {
     data: Feature | User | string;
   }): JSX.Element => {
     if (item.type === 'searchText') {
-      if (item.data === '') return <View />;
+      {
+        /* if (item.data === '') return <View />;
       return (
         <TouchableOpacity
           style={styles.listItemContainer}
@@ -171,7 +171,7 @@ function Search(props: SearchProps): JSX.Element {
         >
           <View style={styles.listItem}>
             <FontAwesome5
-              style={{ marginHorizontal: 6 }}
+              style={{ marginHorizontal: horizontalScale(6) }}
               name="search-location"
               color="gray"
               size={scaleFont(30)}
@@ -179,13 +179,27 @@ function Search(props: SearchProps): JSX.Element {
             <Text>{`Search posts for '${item.data}'...`}</Text>
           </View>
         </TouchableOpacity>
-      );
+      ); */
+      }
+      return <View />;
     }
     if (item.type === 'user') {
       return (
         <TouchableOpacity
           style={styles.listItemContainer}
-          onPress={() => navigation.navigate('Map', { data: item.data as User })}
+          onPress={() => {
+            searchPosts(`user=${(item.data as User)._id}`)
+              .then((response: ApiResponse) => {
+                navigation.navigate('Map', {
+                  data: item.data as User,
+                  postsFromSearch: response.data,
+                });
+              })
+              .catch((err: unknown) => {
+                // TODO: handle errors
+                console.log(err);
+              });
+          }}
         >
           <View style={styles.listItem}>
             <View style={{ marginHorizontal: horizontalScale(6) }}>
@@ -195,16 +209,17 @@ function Search(props: SearchProps): JSX.Element {
               />
             </View>
             <View style={{ flex: 1, flexDirection: 'column' }}>
-              <Text style={{ fontSize: 16 }}>{(item.data as User).username}</Text>
-              <Text style={{ fontSize: 12, color: '#808080' }}>{`${(item.data as User).firstName} ${
-                (item.data as User).lastName
-              }`}</Text>
+              <Text style={{ fontSize: scaleFont(16) }}>{(item.data as User).username}</Text>
+              <Text style={{ fontSize: scaleFont(12), color: '#808080' }}>{`${
+                (item.data as User).firstName
+              } ${(item.data as User).lastName}`}</Text>
             </View>
           </View>
         </TouchableOpacity>
       );
     }
 
+    /*
     // return place item
     let displayName: string;
     if ((item.data as Feature).properties.type === 'administrative') {
@@ -248,11 +263,16 @@ function Search(props: SearchProps): JSX.Element {
         }}
       >
         <View style={styles.listItem}>
-          <Ionicons style={{ marginHorizontal: 6 }} name="location-outline" size={scaleFont(30)} />
+          <Ionicons
+            style={{ marginHorizontal: horizontalScale(6) }}
+            name="location-outline"
+            size={scaleFont(30)}
+          />
           <Text>{displayName}</Text>
         </View>
       </TouchableOpacity>
     );
+      */
   };
 
   return (
@@ -268,7 +288,7 @@ function Search(props: SearchProps): JSX.Element {
           <TextInput
             style={styles.searchTextInput}
             maxLength={40}
-            placeholder="Search users, posts, and places"
+            placeholder="Search users"
             placeholderTextColor="#A6A6A6"
             onChangeText={(newText) => {
               if (newText.length > 3) {
