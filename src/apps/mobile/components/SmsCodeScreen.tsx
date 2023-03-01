@@ -3,6 +3,7 @@ import React from 'react';
 import {
   KeyboardAvoidingView,
   Pressable,
+  SafeAreaView,
   StyleSheet,
   Text,
   TextInput,
@@ -130,30 +131,32 @@ function SmsCodeScreen(props: SmsCodeScreenProps): JSX.Element {
   }
 
   return (
-    <KeyboardAvoidingView style={styles.container} behavior="position">
-      <Text style={styles.header}>Enter your SMS code here:</Text>
-      <View>
-        <Pressable style={styles.inputsContainer} onPress={handleOnPress}>
-          {codeDigitsArray.map(toDigitInput)}
-        </Pressable>
-        <TextInput
-          ref={ref}
-          autoComplete="sms-otp"
-          keyboardType="number-pad"
-          maxLength={CODE_LENGTH}
-          blurOnSubmit
-          onSubmitEditing={handleOnBlur}
-          textContentType="oneTimeCode"
-          returnKeyType="done"
-          onChangeText={(text) => setCode(text)}
-          value={code}
-          style={styles.hiddenCodeInput}
-        />
-      </View>
-      <TouchableOpacity>
-        <Text style={styles.footer}>Resend code?</Text>
-      </TouchableOpacity>
-    </KeyboardAvoidingView>
+    <SafeAreaView style={styles.container}>
+      <KeyboardAvoidingView behavior="position">
+        <Text style={styles.header}>Enter your SMS code here:</Text>
+        <View>
+          <Pressable style={styles.inputsContainer} onPress={handleOnPress}>
+            {codeDigitsArray.map(toDigitInput)}
+          </Pressable>
+          <TextInput
+            ref={ref}
+            autoComplete="sms-otp"
+            keyboardType="number-pad"
+            maxLength={CODE_LENGTH}
+            blurOnSubmit
+            onSubmitEditing={handleOnBlur}
+            textContentType="oneTimeCode"
+            returnKeyType="done"
+            onChangeText={(text) => setCode(text)}
+            value={code}
+            style={styles.hiddenCodeInput}
+          />
+        </View>
+        <TouchableOpacity>
+          <Text style={styles.footer}>Resend code?</Text>
+        </TouchableOpacity>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 

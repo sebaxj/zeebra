@@ -71,7 +71,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   listItem: {
-    marginTop: verticalScale(2),
+    marginTop: verticalScale(3),
   },
 });
 
@@ -140,22 +140,21 @@ function CreatePost(props: CreatePostProps): JSX.Element {
   const [loading, setLoading] = React.useState<boolean>(false);
 
   const getAutocomplete = React.useCallback(
-    () =>
-      debounce(async (searchString: string): Promise<void> => {
-        try {
-          const featureCollection: AxiosResponse = await axios.get(
-            `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(
-              searchString,
-            )}&format=geojson&limit=8&namedetails=1&addressdetails=1`,
-          );
+    debounce(async (searchString: string): Promise<void> => {
+      try {
+        const featureCollection: AxiosResponse = await axios.get(
+          `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(
+            searchString,
+          )}&format=geojson&limit=8&namedetails=1&addressdetails=1`,
+        );
 
-          setAutocomplete((featureCollection.data as FeatureCollection).features);
-        } catch (err: unknown) {
-          // TODO: implement error handling
-          console.log((err as AxiosError).name);
-          throw new Error((err as AxiosError).message);
-        }
-      }, 1000),
+        setAutocomplete((featureCollection.data as FeatureCollection).features);
+      } catch (err: unknown) {
+        // TODO: implement error handling
+        console.log((err as AxiosError).name);
+        throw new Error((err as AxiosError).message);
+      }
+    }, 1000),
     [],
   );
 
@@ -179,13 +178,14 @@ function CreatePost(props: CreatePostProps): JSX.Element {
         <View style={styles.postCaption}>
           <Image
             source={{ uri: data.uri }}
-            style={{ height: verticalScale(100), width: horizontalScale(100) }}
+            style={{ height: horizontalScale(100), width: horizontalScale(100) }}
           />
           <TextInput
             multiline
             maxLength={360}
             style={{ flex: 1, marginLeft: horizontalScale(10) }}
             placeholder="Add a caption..."
+            placeholderTextColor="#A6A6A6"
             onChangeText={(newText) => setText(newText)}
             value={text}
           />
@@ -196,6 +196,7 @@ function CreatePost(props: CreatePostProps): JSX.Element {
               style={styles.searchTextInput}
               maxLength={40}
               placeholder="Add Location"
+              placeholderTextColor="#A6A6A6"
               onChangeText={(newText) => {
                 getAutocomplete(newText);
                 setSearch(newText);

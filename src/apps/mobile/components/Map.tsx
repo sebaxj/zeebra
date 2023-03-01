@@ -200,24 +200,7 @@ export default class Map extends Component<
       this.setState({
         feed: params.postsFromSearch,
         feedPins: params.postsFromSearch.map((post: PopulatedPost) => (
-          <MapPin
-            key={post._id}
-            post={post}
-            onClick={() => {
-              const { feed } = this.state;
-
-              // get index of clicked post
-              const postIndex = feed.findIndex((p) => p._id === post._id);
-
-              // remove the item at the index and return it
-              const postToMove = feed.splice(postIndex, 1)[0];
-
-              // add the removed element to the beginning of the array
-              feed.unshift(postToMove);
-
-              this.setState({ showPostCard: true });
-            }}
-          />
+          <MapPin key={post._id} post={post} onClick={() => {}} />
         )),
         feedGenerated: true,
         showSearchResults: true,
@@ -253,6 +236,7 @@ export default class Map extends Component<
               />
             )),
             feedGenerated: true,
+            showPostCard: true,
           });
           this.setFocusedPost(response.data[0]);
         })
@@ -331,7 +315,15 @@ export default class Map extends Component<
                 <TouchableOpacity
                   style={styles.buttonContainer}
                   onPress={() => {
-                    this.setState({ feedGenerated: false, showSearchResults: false });
+                    this.setState({
+                      feedGenerated: false,
+                      showSearchResults: false,
+                    });
+                    navigation.setParams({
+                      coordinates: undefined,
+                      postsFromSearch: undefined,
+                      data: undefined,
+                    });
                   }}
                 >
                   <Ionicons name="ios-chevron-back" size={scaleFont(30)} color="white" />
