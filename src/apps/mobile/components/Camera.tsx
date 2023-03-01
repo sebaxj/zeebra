@@ -16,9 +16,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   button: {
-    width: horizontalScale(80),
+    width: verticalScale(80),
     height: verticalScale(80),
-    borderRadius: moderateScale(100),
+    borderRadius: verticalScale(40),
     marginHorizontal: horizontalScale(10),
     marginVertical: verticalScale(10),
     borderWidth: moderateScale(4),

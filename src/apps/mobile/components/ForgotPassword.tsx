@@ -3,7 +3,6 @@ import { AxiosError } from 'axios';
 import React from 'react';
 import {
   KeyboardAvoidingView,
-  SafeAreaView,
   StyleSheet,
   Text,
   TextInput,
@@ -71,13 +70,13 @@ function ForgotPassword(props: ForgotPasswordProps): JSX.Element {
   }
 
   return (
-    <SafeAreaView style={styles.container}>
+    <KeyboardAvoidingView style={styles.container} behavior="position">
       <Text style={styles.header}>
         Enter your username. If it is associated with an account, you will receive a text message
         with a reset code.
       </Text>
       {error ? <Text style={styles.error}>{error}</Text> : null}
-      <KeyboardAvoidingView style={styles.textInputContainer}>
+      <View style={styles.textInputContainer}>
         <TextInput
           placeholder="username"
           spellCheck={false}
@@ -89,8 +88,34 @@ function ForgotPassword(props: ForgotPasswordProps): JSX.Element {
           value={email}
           blurOnSubmit
           style={styles.textInput}
+          returnKeyType="next"
+          onSubmitEditing={() => {
+            // check that all fields are filled out
+            if (!email) {
+              setError('All fields must be filled out');
+              return;
+            }
+
+            setLoading(true);
+            requestPasswordReset(email)
+              .then(() => {
+                navigation.navigate('ResetPassword');
+              })
+              .catch((err: AxiosError | string) => {
+                // TODO: enable logging
+                if (typeof err === 'string') {
+                  console.log(err);
+                } else {
+                  console.log(`${(err as AxiosError).response?.data}`);
+                }
+                navigation.navigate('ResetPassword');
+              })
+              .finally(() => {
+                setLoading(false);
+              });
+          }}
         />
-      </KeyboardAvoidingView>
+      </View>
       <TouchableOpacity
         onPress={() => {
           // check that all fields are filled out
@@ -122,7 +147,7 @@ function ForgotPassword(props: ForgotPasswordProps): JSX.Element {
           <Text style={{ color: '#FFFFFF', fontSize: scaleFont(18) }}>Reset Password</Text>
         </View>
       </TouchableOpacity>
-    </SafeAreaView>
+    </KeyboardAvoidingView>
   );
 }
 
