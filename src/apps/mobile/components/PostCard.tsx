@@ -136,7 +136,7 @@ function PostCard(props: PostCardProps): JSX.Element {
           refreshing={refreshing}
           onViewableItemsChanged={onViewableItemsChanged.current}
           viewabilityConfig={{
-            itemVisiblePercentThreshold: 60,
+            itemVisiblePercentThreshold: 40,
           }}
           onRefresh={() => {
             setRefreshing(true);

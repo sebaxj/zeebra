@@ -1,4 +1,3 @@
-import CookieManager from '@react-native-cookies/cookies';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import axios, { AxiosError, AxiosResponse } from 'axios';
 import React from 'react';
@@ -13,6 +12,7 @@ import {
   Alert,
 } from 'react-native';
 import FontAwesome5 from 'react-native-vector-icons/FontAwesome5';
+import FontAwesome from 'react-native-vector-icons/FontAwesome';
 import { Avatar } from 'react-native-ios-kit';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { searchPosts, searchUsers } from '../api/zeebra.api';
@@ -25,29 +25,30 @@ const styles = StyleSheet.create({
     backgroundColor: '#ffffff',
   },
   searchContainer: {
-    height: verticalScale(40),
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: horizontalScale(10),
     borderBottomWidth: moderateScale(1),
     borderBottomColor: '#DEDEDE',
-    paddingBottom: verticalScale(6),
+    paddingBottom: verticalScale(15),
+    marginVertical: verticalScale(10),
+    gap: horizontalScale(10),
   },
   searchBox: {
     flex: 1,
-    alignItems: 'flex-start',
-    justifyContent: 'center',
-    borderWidth: moderateScale(2),
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-start',
+    borderWidth: moderateScale(1),
     borderColor: '#DEDEDE',
-    borderRadius: moderateScale(12),
-    marginRight: horizontalScale(10),
+    borderRadius: moderateScale(6),
+    backgroundColor: '#DEDEDE',
   },
   searchTextInput: {
-    flex: 1,
     width: '100%',
-    paddingHorizontal: horizontalScale(6),
-    paddingVertical: verticalScale(2),
+    height: verticalScale(40),
+    color: '#565656',
   },
   searchContent: {
     flex: 1,
@@ -56,7 +57,6 @@ const styles = StyleSheet.create({
     marginVertical: verticalScale(4),
   },
   listItem: {
-    height: verticalScale(40),
     alignItems: 'center',
     paddingHorizontal: horizontalScale(4),
     paddingVertical: verticalScale(4),
@@ -149,7 +149,8 @@ function Search(props: SearchProps): JSX.Element {
     data: Feature | User | string;
   }): JSX.Element => {
     if (item.type === 'searchText') {
-      if (item.data === '') return <View />;
+      {
+        /* if (item.data === '') return <View />;
       return (
         <TouchableOpacity
           style={styles.listItemContainer}
@@ -170,7 +171,7 @@ function Search(props: SearchProps): JSX.Element {
         >
           <View style={styles.listItem}>
             <FontAwesome5
-              style={{ marginHorizontal: 6 }}
+              style={{ marginHorizontal: horizontalScale(6) }}
               name="search-location"
               color="gray"
               size={scaleFont(30)}
@@ -178,13 +179,27 @@ function Search(props: SearchProps): JSX.Element {
             <Text>{`Search posts for '${item.data}'...`}</Text>
           </View>
         </TouchableOpacity>
-      );
+      ); */
+      }
+      return <View />;
     }
     if (item.type === 'user') {
       return (
         <TouchableOpacity
           style={styles.listItemContainer}
-          onPress={() => navigation.navigate('Map', { data: item.data as User })}
+          onPress={() => {
+            searchPosts(`user=${(item.data as User)._id}`)
+              .then((response: ApiResponse) => {
+                navigation.navigate('Map', {
+                  data: item.data as User,
+                  postsFromSearch: response.data,
+                });
+              })
+              .catch((err: unknown) => {
+                // TODO: handle errors
+                console.log(err);
+              });
+          }}
         >
           <View style={styles.listItem}>
             <View style={{ marginHorizontal: horizontalScale(6) }}>
@@ -194,16 +209,17 @@ function Search(props: SearchProps): JSX.Element {
               />
             </View>
             <View style={{ flex: 1, flexDirection: 'column' }}>
-              <Text style={{ fontSize: 16 }}>{(item.data as User).username}</Text>
-              <Text style={{ fontSize: 12, color: '#808080' }}>{`${(item.data as User).firstName} ${
-                (item.data as User).lastName
-              }`}</Text>
+              <Text style={{ fontSize: scaleFont(16) }}>{(item.data as User).username}</Text>
+              <Text style={{ fontSize: scaleFont(12), color: '#808080' }}>{`${
+                (item.data as User).firstName
+              } ${(item.data as User).lastName}`}</Text>
             </View>
           </View>
         </TouchableOpacity>
       );
     }
 
+    /*
     // return place item
     let displayName: string;
     if ((item.data as Feature).properties.type === 'administrative') {
@@ -247,21 +263,33 @@ function Search(props: SearchProps): JSX.Element {
         }}
       >
         <View style={styles.listItem}>
-          <Ionicons style={{ marginHorizontal: 6 }} name="location-outline" size={scaleFont(30)} />
+          <Ionicons
+            style={{ marginHorizontal: horizontalScale(6) }}
+            name="location-outline"
+            size={scaleFont(30)}
+          />
           <Text>{displayName}</Text>
         </View>
       </TouchableOpacity>
     );
+      */
   };
 
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.searchContainer}>
         <View style={styles.searchBox}>
+          <FontAwesome
+            size={moderateScale(20)}
+            style={{ marginHorizontal: horizontalScale(10) }}
+            name="search"
+            color="#A6A6A6"
+          />
           <TextInput
             style={styles.searchTextInput}
             maxLength={40}
-            placeholder="Search"
+            placeholder="Search users"
+            placeholderTextColor="#A6A6A6"
             onChangeText={(newText) => {
               if (newText.length > 3) {
                 getAutocomplete(newText);
@@ -273,7 +301,6 @@ function Search(props: SearchProps): JSX.Element {
               }
             }}
             value={search}
-            enablesReturnKeyAutomatically
           />
         </View>
         <TouchableOpacity onPress={() => navigation.navigate('Map')}>
