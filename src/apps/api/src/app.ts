@@ -12,6 +12,8 @@ import helment from 'helmet';
 import hpp from 'hpp';
 import csurf from 'csurf';
 import tooBusy from 'toobusy-js';
+import swaggerUi from 'swagger-ui-express';
+import swaggerJsdoc from 'swagger-jsdoc';
 import { ErrorCode, HttpStatus, MAX_COOKIE_AGE, MONGO_CONN_TIMEOUT } from './utils/constants';
 import { response } from './types/responseDto.interface';
 import indexRoutes from './routes/index.routes';
@@ -69,6 +71,27 @@ app.use(function (req: Request, res: Response, next) {
 app.use('/', indexRoutes);
 app.use('/user', userRoutes);
 app.use('/p', postRoutes);
+
+// swagger configuration
+const options = {
+  definition: {
+    openapi: '3.0.0',
+    info: {
+      title: 'Zeebra.app API',
+      version: '0.1.0',
+      description: 'Backend servicing all the requests for the Zeebra.app website and mobile app.',
+      copyright: '© 2023 Zeebra.app',
+    },
+    servers: [
+      {
+        url: 'http://localhost:8080',
+      },
+    ],
+  },
+  apis: ['**/*.ts'],
+};
+const specs = swaggerJsdoc(options);
+app.use('/docs', swaggerUi.serve, swaggerUi.setup(specs));
 
 // use csurf to protect against CSRF attacks
 // send csrf token as cookie

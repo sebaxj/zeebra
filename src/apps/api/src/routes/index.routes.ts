@@ -6,9 +6,19 @@ import { userAuthenticator } from '../middleware/user.auth';
 // routes
 const router = Router();
 
-//--------
-// Base Healthcheck route
-//--------
+/**
+ *
+ * @swagger
+ * /:
+ *  get:
+ *     summary: Healthcheck
+ *     description: Get the health of the API.
+ *     responses:
+ *      200:
+ *        description: API status is OK.
+ *      500:
+ *        description: Internal server error.
+ */
 router.get('/', indexController.healthCheck);
 
 //--------
