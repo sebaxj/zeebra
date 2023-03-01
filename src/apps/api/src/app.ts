@@ -44,12 +44,6 @@ app.use(morganMiddleware);
 // reduce fingerprinting
 app.disable('x-powered-by');
 
-// use csurf to protect against CSRF attacks
-// send csrf token as cookie
-// secure: true - only send cookie over https
-// httpOnly: true - prevent client side JS from reading the cookie
-app.use(csurf({ cookie: { secure: true, httpOnly: false, maxAge: MAX_COOKIE_AGE } }));
-
 // cors options and initialization
 // origin: true allows all origins
 // credentials: true allows cookies to be sent
@@ -75,6 +69,13 @@ app.use(function (req: Request, res: Response, next) {
 app.use('/', indexRoutes);
 app.use('/user', userRoutes);
 app.use('/p', postRoutes);
+
+// use csurf to protect against CSRF attacks
+// send csrf token as cookie
+// secure: true - only send cookie over https
+// httpOnly: true - prevent client side JS from reading the cookie
+app.use(csurf({ cookie: { secure: true, httpOnly: false, maxAge: MAX_COOKIE_AGE } }));
+
 app.use('/waitlist', waitlistRoutes);
 // app.use('/comment', commentRoutes);
 

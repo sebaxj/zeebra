@@ -6,6 +6,7 @@ import {
   View,
   TextInput,
   KeyboardAvoidingView,
+  SafeAreaView,
 } from 'react-native';
 import { AxiosError } from 'axios';
 import { useNavigation } from '@react-navigation/native';
@@ -118,51 +119,53 @@ function LoginScreen(
   const navigation = useNavigation();
 
   return (
-    <KeyboardAvoidingView style={styles.container} behavior="position">
-      {header({ isLogin, setIsLogin })}
-      <View style={{ width: 200 }}>
-        <View style={styles.inputContainer}>
-          <TextInput
-            placeholder="username"
-            spellCheck={false}
-            autoCorrect={false}
-            autoCapitalize="none"
-            textContentType="username"
-            onChangeText={(newText) => setUsername(newText)}
-            value={username}
-            blurOnSubmit
-            style={{ marginHorizontal: 2 }}
-          />
-        </View>
-        <View style={styles.inputContainer}>
-          <TextInput
-            placeholder="password"
-            spellCheck={false}
-            autoCorrect={false}
-            autoCapitalize="none"
-            textContentType="password"
-            onChangeText={(newText) => setPassword(newText)}
-            value={password}
-            secureTextEntry
-            blurOnSubmit
-            style={{ marginHorizontal: 2 }}
-            returnKeyType="go"
-            onSubmitEditing={() => signIn(username, password)}
-          />
-        </View>
-        <TouchableOpacity
-          style={{ justifyContent: 'center', alignItems: 'center', marginVertical: 2 }}
-          onPress={() => navigation.navigate('ForgotPassword')}
-        >
-          <Text style={{ color: 'blue', fontSize: 12 }}>Forgot your password?</Text>
-        </TouchableOpacity>
-        <TouchableOpacity onPress={() => signIn(username, password)}>
-          <View style={styles.buttonContainer}>
-            <Text style={{ color: 'white', fontSize: 18 }}>Login</Text>
+    <SafeAreaView style={styles.container}>
+      <KeyboardAvoidingView behavior="position">
+        {header({ isLogin, setIsLogin })}
+        <View style={{ width: 200 }}>
+          <View style={styles.inputContainer}>
+            <TextInput
+              placeholder="username"
+              spellCheck={false}
+              autoCorrect={false}
+              autoCapitalize="none"
+              textContentType="username"
+              onChangeText={(newText) => setUsername(newText)}
+              value={username}
+              blurOnSubmit
+              style={{ marginHorizontal: 2 }}
+            />
           </View>
-        </TouchableOpacity>
-      </View>
-    </KeyboardAvoidingView>
+          <View style={styles.inputContainer}>
+            <TextInput
+              placeholder="password"
+              spellCheck={false}
+              autoCorrect={false}
+              autoCapitalize="none"
+              textContentType="password"
+              onChangeText={(newText) => setPassword(newText)}
+              value={password}
+              secureTextEntry
+              blurOnSubmit
+              style={{ marginHorizontal: 2 }}
+              returnKeyType="go"
+              onSubmitEditing={() => signIn(username, password)}
+            />
+          </View>
+          <TouchableOpacity
+            style={{ justifyContent: 'center', alignItems: 'center', marginVertical: 2 }}
+            onPress={() => navigation.navigate('ForgotPassword')}
+          >
+            <Text style={{ color: 'blue', fontSize: 12 }}>Forgot your password?</Text>
+          </TouchableOpacity>
+          <TouchableOpacity onPress={() => signIn(username, password)}>
+            <View style={styles.buttonContainer}>
+              <Text style={{ color: 'white', fontSize: 18 }}>Login</Text>
+            </View>
+          </TouchableOpacity>
+        </View>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 

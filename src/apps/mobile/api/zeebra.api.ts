@@ -22,7 +22,6 @@ export async function login(username: string, password: string): Promise<void> {
       `${Config.API_BASE_URL}/user/login`,
       { username, password },
       {
-        withCredentials: false,
         headers: {
           'Content-Type': 'application/json',
           Cookie: csrfToken.cookie,
