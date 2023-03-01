@@ -53,7 +53,7 @@ const styles = StyleSheet.create({
     flex: 1,
     width: '100%',
     borderBottomColor: '#DEDEDE',
-    borderBottomWidth: 1,
+    borderBottomWidth: moderateScale(1),
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -64,7 +64,7 @@ const styles = StyleSheet.create({
     marginTop: verticalScale(10),
   },
   changeProfilePictureButtonText: {
-    color: 'blue',
+    color: '#0000FF',
     fontSize: moderateScale(12),
   },
   profileSection: {
@@ -120,7 +120,7 @@ const styles = StyleSheet.create({
     paddingTop: verticalScale(15),
   },
   errorText: {
-    color: 'red',
+    color: '#FF0000',
     fontSize: moderateScale(12),
   },
   successTextContainer: {
@@ -130,7 +130,7 @@ const styles = StyleSheet.create({
     paddingTop: verticalScale(15),
   },
   successText: {
-    color: 'green',
+    color: '#00FF00',
     fontSize: moderateScale(12),
   },
 });
@@ -150,7 +150,7 @@ function Settings(props: SettingsProps): JSX.Element {
   const [lastName, setLastName] = React.useState<string>(user.lastName);
   const [username, setUsername] = React.useState<string>(user.username);
   const [isPrivate, setIsPrivate] = React.useState<boolean>(user.private);
-  const toggleSwitch = () => setIsPrivate((previousState) => !previousState);
+  // const toggleSwitch = () => setIsPrivate((previousState) => !previousState);
   const [oldPassword, setOldPassword] = React.useState<string>('');
   const [newPassword, setNewPassword] = React.useState<string>('');
   const [confirmPassword, setConfirmPassword] = React.useState<string>('');

@@ -106,6 +106,8 @@ function MyProfile(props: MyProfileProps) {
         <MapboxGL.MapView
           zoomEnabled
           scaleBarEnabled={false}
+          logoEnabled={false}
+          pitchEnabled={false}
           styleURL="mapbox://styles/mapbox/light-v11"
           style={styles.map}
         >

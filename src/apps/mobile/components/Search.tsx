@@ -10,13 +10,13 @@ import {
   TouchableOpacity,
   TextInput,
   FlatList,
-  Image,
+  Alert,
 } from 'react-native';
 import FontAwesome5 from 'react-native-vector-icons/FontAwesome5';
 import { Avatar } from 'react-native-ios-kit';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { searchUsers } from '../api/zeebra.api';
-import { horizontalScale, moderateScale, scaleFont } from '../util/Metrics';
+import { searchPosts, searchUsers } from '../api/zeebra.api';
+import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../util/Metrics';
 import debounce from '../util/Debounce';
 
 const styles = StyleSheet.create({
@@ -25,40 +25,41 @@ const styles = StyleSheet.create({
     backgroundColor: '#ffffff',
   },
   searchContainer: {
-    height: 40,
+    height: verticalScale(40),
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 10,
-    borderBottomWidth: 1,
+    paddingHorizontal: horizontalScale(10),
+    borderBottomWidth: moderateScale(1),
     borderBottomColor: '#DEDEDE',
-    paddingBottom: 6,
+    paddingBottom: verticalScale(6),
   },
   searchBox: {
     flex: 1,
     alignItems: 'flex-start',
     justifyContent: 'center',
-    borderWidth: 2,
+    borderWidth: moderateScale(2),
     borderColor: '#DEDEDE',
-    borderRadius: 12,
-    marginRight: 10,
+    borderRadius: moderateScale(12),
+    marginRight: horizontalScale(10),
   },
   searchTextInput: {
     flex: 1,
     width: '100%',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
+    paddingHorizontal: horizontalScale(6),
+    paddingVertical: verticalScale(2),
   },
   searchContent: {
     flex: 1,
   },
   listItemContainer: {
-    marginVertical: 4,
+    marginVertical: verticalScale(4),
   },
   listItem: {
-    height: 40,
+    height: verticalScale(40),
     alignItems: 'center',
-    padding: 4,
+    paddingHorizontal: horizontalScale(4),
+    paddingVertical: verticalScale(4),
     flex: 1,
     flexDirection: 'row',
   },
@@ -121,7 +122,7 @@ function Search(props: SearchProps): JSX.Element {
 
         // query places
         const placesResponse: AxiosResponse = await axios.get(
-          `https://nominatim.openstreetmap.org/search?q=${query}&format=geojson&limit=4&namedetails=1&addressdetails=1`,
+          `https://nominatim.openstreetmap.org/search?q=${query}&format=geojson&limit=8&namedetails=1&addressdetails=1`,
         );
 
         // query users
@@ -153,8 +154,18 @@ function Search(props: SearchProps): JSX.Element {
         <TouchableOpacity
           style={styles.listItemContainer}
           onPress={() => {
-            console.log(`search posts for ${item.data}`);
-            // Keyboard.dismiss();
+            // search posts for tags
+            searchPosts(`filter=${(item.data as string).toLowerCase().replace(' ', '+')}`).then(
+              (response: ApiResponse) => {
+                if (response.data.length === 0) {
+                  Alert.alert('No results found', 'Try searching for something else', [
+                    { text: 'OK' },
+                  ]);
+                  return;
+                }
+                navigation.navigate('Map', { postsFromSearch: response.data });
+              },
+            );
           }}
         >
           <View style={styles.listItem}>
@@ -173,7 +184,7 @@ function Search(props: SearchProps): JSX.Element {
       return (
         <TouchableOpacity
           style={styles.listItemContainer}
-          onPress={() => navigation.navigate('Map', { data: item.data as User, showProfile: true })}
+          onPress={() => navigation.navigate('Map', { data: item.data as User })}
         >
           <View style={styles.listItem}>
             <View style={{ marginHorizontal: horizontalScale(6) }}>
@@ -183,10 +194,10 @@ function Search(props: SearchProps): JSX.Element {
               />
             </View>
             <View style={{ flex: 1, flexDirection: 'column' }}>
-              <Text style={{ fontSize: 16 }}>{item.data.username}</Text>
-              <Text
-                style={{ fontSize: 12, color: '#808080' }}
-              >{`${item.data.firstName} ${item.data.lastName}`}</Text>
+              <Text style={{ fontSize: 16 }}>{(item.data as User).username}</Text>
+              <Text style={{ fontSize: 12, color: '#808080' }}>{`${(item.data as User).firstName} ${
+                (item.data as User).lastName
+              }`}</Text>
             </View>
           </View>
         </TouchableOpacity>
@@ -207,14 +218,34 @@ function Search(props: SearchProps): JSX.Element {
       // else, return data as the name, city, and state
       const dataArr: string[] = [
         (item.data as Feature).properties.namedetails.name,
-        (item.data as Feature).properties.address.village,
+        (item.data as Feature).properties.address.village ||
+          (item.data as Feature).properties.address.county,
         (item.data as Feature).properties.address.state,
       ].filter((entry) => entry !== undefined);
       displayName = dataArr.join(', ');
     }
 
     return (
-      <TouchableOpacity style={styles.listItemContainer} onPress={() => console.log(item.data)}>
+      <TouchableOpacity
+        style={styles.listItemContainer}
+        onPress={() => {
+          // search posts for location
+          searchPosts(
+            `longitude=${encodeURIComponent(
+              (item.data as Feature).geometry.coordinates[0],
+            )}&latitude=${encodeURIComponent((item.data as Feature).geometry.coordinates[1])}`,
+          ).then((response: ApiResponse) => {
+            // navigate to map with coordinates as data, and send posts
+            navigation.navigate('Map', {
+              postsFromSearch: response.data,
+              coordinates: [
+                (item.data as Feature).geometry.coordinates[0],
+                (item.data as Feature).geometry.coordinates[1],
+              ],
+            });
+          });
+        }}
+      >
         <View style={styles.listItem}>
           <Ionicons style={{ marginHorizontal: 6 }} name="location-outline" size={scaleFont(30)} />
           <Text>{displayName}</Text>
