@@ -163,7 +163,7 @@ function Search(props: SearchProps): JSX.Element {
                   ]);
                   return;
                 }
-                navigation.navigate('Map', { searchPosts: response.data });
+                navigation.navigate('Map', { postsFromSearch: response.data });
               },
             );
           }}
@@ -194,10 +194,10 @@ function Search(props: SearchProps): JSX.Element {
               />
             </View>
             <View style={{ flex: 1, flexDirection: 'column' }}>
-              <Text style={{ fontSize: 16 }}>{item.data.username}</Text>
-              <Text
-                style={{ fontSize: 12, color: '#808080' }}
-              >{`${item.data.firstName} ${item.data.lastName}`}</Text>
+              <Text style={{ fontSize: 16 }}>{(item.data as User).username}</Text>
+              <Text style={{ fontSize: 12, color: '#808080' }}>{`${(item.data as User).firstName} ${
+                (item.data as User).lastName
+              }`}</Text>
             </View>
           </View>
         </TouchableOpacity>
@@ -218,14 +218,34 @@ function Search(props: SearchProps): JSX.Element {
       // else, return data as the name, city, and state
       const dataArr: string[] = [
         (item.data as Feature).properties.namedetails.name,
-        (item.data as Feature).properties.address.village,
+        (item.data as Feature).properties.address.village ||
+          (item.data as Feature).properties.address.county,
         (item.data as Feature).properties.address.state,
       ].filter((entry) => entry !== undefined);
       displayName = dataArr.join(', ');
     }
 
     return (
-      <TouchableOpacity style={styles.listItemContainer} onPress={() => console.log(item.data)}>
+      <TouchableOpacity
+        style={styles.listItemContainer}
+        onPress={() => {
+          // search posts for location
+          searchPosts(
+            `longitude=${encodeURIComponent(
+              (item.data as Feature).geometry.coordinates[0],
+            )}&latitude=${encodeURIComponent((item.data as Feature).geometry.coordinates[1])}`,
+          ).then((response: ApiResponse) => {
+            // navigate to map with coordinates as data, and send posts
+            navigation.navigate('Map', {
+              postsFromSearch: response.data,
+              coordinates: [
+                (item.data as Feature).geometry.coordinates[0],
+                (item.data as Feature).geometry.coordinates[1],
+              ],
+            });
+          });
+        }}
+      >
         <View style={styles.listItem}>
           <Ionicons style={{ marginHorizontal: 6 }} name="location-outline" size={scaleFont(30)} />
           <Text>{displayName}</Text>

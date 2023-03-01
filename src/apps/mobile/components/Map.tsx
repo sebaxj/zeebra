@@ -167,10 +167,39 @@ export default class Map extends Component<
       navigation,
     } = this.props;
 
-    if (params?.searchPosts) {
+    if (params?.coordinates && params?.postsFromSearch) {
       this.setState({
-        feed: params.searchPosts,
-        feedPins: params.searchPosts.map((post: PopulatedPost) => (
+        feed: params.postsFromSearch,
+        feedPins: params.postsFromSearch.map((post: PopulatedPost) => (
+          <MapPin
+            key={post._id}
+            post={post}
+            onClick={() => {
+              const { feed } = this.state;
+
+              // get index of clicked post
+              const postIndex = feed.findIndex((p) => p._id === post._id);
+
+              // remove the item at the index and return it
+              const postToMove = feed.splice(postIndex, 1)[0];
+
+              // add the removed element to the beginning of the array
+              feed.unshift(postToMove);
+
+              this.setState({ showPostCard: true });
+            }}
+          />
+        )),
+        feedGenerated: true,
+        showSearchResults: true,
+        longitude: params.coordinates[0],
+        latitude: params.coordinates[1],
+      });
+      navigation.setParams({ coordinates: undefined, postsFromSearch: undefined });
+    } else if (params?.postsFromSearch) {
+      this.setState({
+        feed: params.postsFromSearch,
+        feedPins: params.postsFromSearch.map((post: PopulatedPost) => (
           <MapPin
             key={post._id}
             post={post}
@@ -193,14 +222,13 @@ export default class Map extends Component<
         feedGenerated: true,
         showSearchResults: true,
       });
-      this.setFocusedPost(params.searchPosts[0]);
-      navigation.setParams({ searchPosts: undefined });
+      this.setFocusedPost(params.postsFromSearch[0]);
+      navigation.setParams({ postsFromSearch: undefined });
     } else if (!feedGenerated && latitude && longitude) {
       // generate feed
-      const longitudeString =
-        longitude < 0 ? `%2D${longitude.toString().slice(1)}` : `${longitude}`;
-
-      searchPosts(`longitude=${longitudeString}&latitude=${latitude}`)
+      searchPosts(
+        `longitude=${encodeURIComponent(longitude)}&latitude=${encodeURIComponent(latitude)}`,
+      )
         .then((response: ApiResponse) => {
           this.setState({
             feed: response.data,
@@ -253,16 +281,6 @@ export default class Map extends Component<
       route: { params },
       navigation,
     } = this.props;
-
-    const getCenterCoordinates = (): [number, number] => {
-      // else return state lattude and longitude
-      if (latitude != null && longitude != null) {
-        return [longitude, latitude];
-      }
-
-      // else return the default coordinates
-      return [-122.419418, 37.774929];
-    };
 
     const renderProfile = (): JSX.Element => {
       return params ? (
@@ -355,7 +373,7 @@ export default class Map extends Component<
               zoomLevel={8}
               animationMode="easeTo"
               followUserLocation={false}
-              centerCoordinate={getCenterCoordinates()}
+              centerCoordinate={[longitude || -122.419418, latitude || 37.774929]}
             />
             {feedPins}
           </MapboxGL.MapView>
