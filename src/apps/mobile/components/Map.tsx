@@ -42,7 +42,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: horizontalScale(20),
     paddingVertical: verticalScale(10),
   },
-  searchIcon: {},
+  searchIcon: {
+    shadowColor: '#000000',
+    shadowOpacity: 0.4,
+    shadowRadius: 1,
+    shadowOffset: {
+      height: 1,
+      width: 1,
+    },
+  },
   footer: {
     position: 'absolute',
     bottom: 0,
