@@ -9,12 +9,12 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import OneSignal from 'react-native-onesignal';
 import Config from 'react-native-config';
 
-Text.defaultProps = Text.defaultProps || {};
-Text.defaultProps.maxFontSizeMultiplier = 1;
-// Text.defaultProps.allowFontScaling = false;
-TextInput.defaultProps = TextInput.defaultProps || {};
-TextInput.defaultProps.maxFontSizeMultiplier = 1;
-// TextInput.defaultProps.allowFontScaling = false;
+// Text.defaultProps = Text.defaultProps || {};
+// Text.defaultProps.maxFontSizeMultiplier = 1;
+Text.allowFontScaling = false;
+// TextInput.defaultProps = TextInput.defaultProps || {};
+// TextInput.defaultProps.maxFontSizeMultiplier = 1;
+TextInput.allowFontScaling = false;
 
 /**
  * Configure OneSignal for Push Notifications
