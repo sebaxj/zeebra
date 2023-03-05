@@ -1,5 +1,5 @@
 import React, { Component } from 'react';
-import { Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { FlatList, Image, Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import MapboxGL from '@rnmapbox/maps';
 import FontAwesome from 'react-native-vector-icons/FontAwesome';
 import Ionicons from 'react-native-vector-icons/Ionicons';
@@ -9,11 +9,21 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import OneSignal from 'react-native-onesignal';
 import { AxiosError } from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
+import Entypo from 'react-native-vector-icons/Entypo';
 import Profile from './Profile';
 import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../util/Metrics';
-import { searchPosts, updateUser } from '../api/zeebra.api';
+import {
+  followUser,
+  getAllUsers,
+  getFollowing,
+  searchPosts,
+  unfollowUser,
+  updateUser,
+} from '../api/zeebra.api';
 import PostCard from './PostCard';
 import { AuthContext } from '../auth/AuthProvider';
+import Loading from './Loading';
 
 MapboxGL.setAccessToken(Config.MAPBOX_SECRET_KEY as string);
 
@@ -98,6 +108,38 @@ const styles = StyleSheet.create({
     paddingTop: verticalScale(30),
     paddingHorizontal: horizontalScale(20),
   },
+  userAvatar: {
+    width: horizontalScale(56),
+    height: horizontalScale(56),
+    borderRadius: horizontalScale(28),
+  },
+  userContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginVertical: verticalScale(8),
+  },
+  userItemText: {
+    gap: horizontalScale(2),
+  },
+  userItemContent: {
+    flexDirection: 'row',
+    gap: horizontalScale(12),
+    alignItems: 'center',
+  },
+  followButton: {
+    width: horizontalScale(120),
+    borderRadius: moderateScale(6),
+    paddingHorizontal: horizontalScale(5),
+    paddingVertical: verticalScale(5),
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginVertical: verticalScale(5),
+  },
+  followButtonText: {
+    color: '#ffffff',
+  },
 });
 
 function MapPin({ post, onClick }: { post: PopulatedPost; onClick: () => void }): JSX.Element {
@@ -126,6 +168,91 @@ function MapPin({ post, onClick }: { post: PopulatedPost; onClick: () => void })
   );
 }
 
+function keyExtractor(user: User): string {
+  return user._id;
+}
+
+const RenderUser = React.memo(
+  ({ user }: { user: User & { isFollowing: boolean } }): JSX.Element => {
+    const [isFollowing, setIsFollowing] = React.useState(user.isFollowing);
+    const [isPending, setIsPending] = React.useState(false);
+    const [backgroundColor, setBackgroundColor] = React.useState('#1e90ff');
+
+    React.useEffect(() => {
+      if (isPending) {
+        setBackgroundColor('#808080');
+      } else if (isFollowing) {
+        setBackgroundColor('#EC555E');
+      } else {
+        setBackgroundColor('#1e90ff');
+      }
+    }, [isFollowing, isPending]);
+
+    return (
+      <View style={styles.userContainer}>
+        <View style={styles.userItemContent}>
+          <Image
+            source={{ uri: `https://cdn.zeebra.app/profile-pictures/${user.profilePicture}-250` }}
+            style={styles.userAvatar}
+          />
+          <View style={styles.userItemText}>
+            <Text style={{ fontSize: scaleFont(17), fontWeight: 'bold' }}>
+              {user.firstName} {user.lastName}
+            </Text>
+            <Text style={{ fontSize: scaleFont(13) }}>@{user.username}</Text>
+          </View>
+        </View>
+        <TouchableOpacity
+          style={{ ...styles.followButton, backgroundColor }}
+          onPress={() => {
+            if (isFollowing || isPending) {
+              unfollowUser(user?.username as string)
+                .then(() => {
+                  setIsFollowing(false);
+                  setIsPending(false);
+                })
+                .catch((err: unknown) => {
+                  // TODO: enable logging
+                  console.log(err);
+                });
+            } else {
+              followUser(user.username as string)
+                .then(() => {
+                  if (user.private) {
+                    setIsPending(true);
+                  } else {
+                    setIsFollowing(true);
+                  }
+                })
+                .catch((err: unknown) => {
+                  // TODO: enable logging
+                  console.log(err);
+                });
+            }
+          }}
+        >
+          {isPending ? (
+            <MaterialIcons
+              style={{ marginRight: horizontalScale(5) }}
+              name="pending"
+              color="#ffffff"
+            />
+          ) : null}
+          {isFollowing ? (
+            <Entypo style={{ marginRight: horizontalScale(5) }} name="check" color="#ffffff" />
+          ) : null}
+          {isPending ? <Text style={styles.followButtonText}>Pending</Text> : null}
+          {isFollowing ? (
+            <Text style={styles.followButtonText}>Following</Text>
+          ) : (
+            <Text style={styles.followButtonText}>Follow</Text>
+          )}
+        </TouchableOpacity>
+      </View>
+    );
+  },
+);
+
 type MapProps = NativeStackScreenProps<NavigationTypes.MapStackParamList, 'Map'>;
 
 export default class Map extends Component<
@@ -140,6 +267,8 @@ export default class Map extends Component<
     showPostCard: boolean;
     showSearchResults: boolean;
     showOnboarding: boolean;
+    suggestedUsers?: (User & { isFollowing: boolean })[];
+    loading: boolean;
   }
 > {
   // eslint-disable-next-line react/static-property-placement
@@ -155,7 +284,8 @@ export default class Map extends Component<
       feed: [],
       feedPins: [],
       showSearchResults: false,
-      showOnboarding: true,
+      showOnboarding: false,
+      loading: false,
     };
   }
 
@@ -186,7 +316,38 @@ export default class Map extends Component<
       .then((hasOpenedAppBefore: string | null) => {
         // if user has not opened app before, show onboarding
         if (!hasOpenedAppBefore) {
-          this.setState({ showOnboarding: true });
+          this.setState({ loading: true });
+
+          // get users and check if they are currently followed
+          getAllUsers()
+            .then((response: ApiResponse) => {
+              getFollowing(
+                decodeJWT().id,
+                response.data.map((user: User) => user._id),
+              )
+                .then((res: ApiResponse) => {
+                  // for each user check if the current user is following them
+                  response.data.forEach((user: User) => {
+                    // eslint-disable-next-line no-param-reassign
+                    (user as User & { isFollowing: boolean }).isFollowing = res.data.some(
+                      (userRelationship: PopulatedFollowingUserRelationship) =>
+                        user._id === userRelationship.secondaryUserId._id,
+                    );
+                  });
+                  this.setState({ showOnboarding: true, suggestedUsers: response.data });
+                })
+                .catch((err: AxiosError) => {
+                  // TODO: handle error
+                  console.log(err.message);
+                });
+            })
+            .catch((err: AxiosError) => {
+              // TODO: handle error
+              console.log(err.message);
+            })
+            .finally(() => {
+              this.setState({ loading: false });
+            });
         }
       })
       .catch((err: unknown) => {
@@ -297,8 +458,17 @@ export default class Map extends Component<
 
   render() {
     // destructuring state assignment
-    const { latitude, longitude, feed, showPostCard, feedPins, showSearchResults, showOnboarding } =
-      this.state;
+    const {
+      latitude,
+      longitude,
+      feed,
+      showPostCard,
+      feedPins,
+      showSearchResults,
+      showOnboarding,
+      loading,
+      suggestedUsers,
+    } = this.state;
     const {
       route: { params },
       navigation,
@@ -333,6 +503,8 @@ export default class Map extends Component<
       );
     };
 
+    if (loading) return <Loading />;
+
     return (
       <View style={styles.page}>
         <Modal
@@ -366,6 +538,11 @@ export default class Map extends Component<
               It looks like this is the first time you've opened our app. We recommend you add
               friends quickly below:
             </Text>
+            <FlatList
+              data={suggestedUsers}
+              keyExtractor={keyExtractor}
+              renderItem={({ item }) => <RenderUser user={item} />}
+            />
           </View>
         </Modal>
         <View style={styles.container}>

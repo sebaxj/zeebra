@@ -480,3 +480,22 @@ export async function deletePost(postId: string): Promise<ApiResponse> {
 
   return response.data;
 }
+
+/**
+ * Function to get all users
+ * @returns {ApiResponse}
+ */
+export async function getAllUsers(): Promise<ApiResponse> {
+  CookieManager.clearAll();
+
+  // get JWT
+  const jwt: string | null = await AsyncStorage.getItem('jwt');
+  if (jwt === null) throw new Error('No JWT found');
+
+  // submit GET request
+  const response: AxiosResponse = await axios.get(`${Config.API_BASE_URL}/user/search/all`, {
+    headers: { Cookie: `${jwt}` },
+  });
+
+  return response.data;
+}

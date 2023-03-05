@@ -1136,15 +1136,17 @@ export default class UserService {
               const notification = new OneSignal.Notification();
               notification.app_id = process.env.ONESIGNAL_APP_ID as string;
               notification.contents = {
-                en: `${inviteUsersRequestDomain.inviterName} has invited you to a ${inviteUsersRequestDomain.location.properties?.name}`,
+                en: `${inviteUsersRequestDomain.inviterName} has invited you to ${inviteUsersRequestDomain.location.properties?.name}`,
               };
               notification.headings = {
                 en: 'Zeebra',
               };
 
               // send to OneSignal User Ids
-              notification.include_external_user_ids = oneSignalUserIds;
-              await this.onesignalClient.createNotification(notification);
+              notification.include_player_ids = oneSignalUserIds;
+              const response: OneSignal.CreateNotificationSuccessResponse =
+                await this.onesignalClient.createNotification(notification);
+              if (response.errors) return reject(response.errors);
               return resolve(true);
             });
         })
