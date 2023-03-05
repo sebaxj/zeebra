@@ -205,7 +205,7 @@ function InviteConfirm(props: InviteConfirmProps): JSX.Element {
             )
               .then(() => {
                 Alert.alert('Invites Sent!', 'Your friends are coming soon.', [
-                  { text: 'OK', onPress: () => navigation.goBack() },
+                  { text: 'OK', onPress: () => navigation.navigate('Map') },
                 ]);
               })
               .catch((err: AxiosError) => {
