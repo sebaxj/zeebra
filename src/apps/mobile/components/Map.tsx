@@ -1,5 +1,5 @@
 import React, { Component } from 'react';
-import { StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import MapboxGL from '@rnmapbox/maps';
 import FontAwesome from 'react-native-vector-icons/FontAwesome';
 import Ionicons from 'react-native-vector-icons/Ionicons';
@@ -8,6 +8,7 @@ import Config from 'react-native-config';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import OneSignal from 'react-native-onesignal';
 import { AxiosError } from 'axios';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import Profile from './Profile';
 import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../util/Metrics';
 import { searchPosts, updateUser } from '../api/zeebra.api';
@@ -21,7 +22,7 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#F5FCFF',
+    backgroundColor: '#FFFFFF',
   },
   container: {
     height: '100%',
@@ -93,6 +94,10 @@ const styles = StyleSheet.create({
     fontSize: moderateScale(12),
     color: '#FFFFFF',
   },
+  onboarding: {
+    paddingTop: verticalScale(30),
+    paddingHorizontal: horizontalScale(20),
+  },
 });
 
 function MapPin({ post, onClick }: { post: PopulatedPost; onClick: () => void }): JSX.Element {
@@ -134,6 +139,7 @@ export default class Map extends Component<
     focusedPost?: Post | PopulatedPost;
     showPostCard: boolean;
     showSearchResults: boolean;
+    showOnboarding: boolean;
   }
 > {
   // eslint-disable-next-line react/static-property-placement
@@ -149,6 +155,7 @@ export default class Map extends Component<
       feed: [],
       feedPins: [],
       showSearchResults: false,
+      showOnboarding: true,
     };
   }
 
@@ -158,14 +165,34 @@ export default class Map extends Component<
     // update player id
     const { decodeJWT } = this.context as React.ContextType<typeof AuthContext>;
 
-    OneSignal.getDeviceState().then((deviceState) => {
-      if (deviceState?.userId) {
-        updateUser(decodeJWT().id, { onesignalId: deviceState.userId }).catch((err: AxiosError) => {
-          // TODO: handel error
-          console.log(err.message);
-        });
-      }
-    });
+    OneSignal.getDeviceState()
+      .then((deviceState) => {
+        if (deviceState?.userId) {
+          updateUser(decodeJWT().id, { onesignalId: deviceState.userId }).catch(
+            (err: AxiosError) => {
+              // TODO: handel error
+              console.log(err.message);
+            },
+          );
+        }
+      })
+      .catch((err: unknown) => {
+        // TODO: handle error
+        console.log(err);
+      });
+
+    // check if user has opened app before
+    AsyncStorage.getItem('hasOpenedAppBefore')
+      .then((hasOpenedAppBefore: string | null) => {
+        // if user has not opened app before, show onboarding
+        if (!hasOpenedAppBefore) {
+          this.setState({ showOnboarding: true });
+        }
+      })
+      .catch((err: unknown) => {
+        // TODO: handle error
+        console.log(err);
+      });
   }
 
   componentDidUpdate() {
@@ -258,17 +285,20 @@ export default class Map extends Component<
    * Function to set focusedPost state
    * @param {Post} post
    */
-  setFocusedPost = (post: Post | PopulatedPost) => {
-    this.setState({
-      focusedPost: post,
-      latitude: post.location.coordinates[1],
-      longitude: post.location.coordinates[0],
-    });
+  setFocusedPost = (post?: Post | PopulatedPost) => {
+    if (post) {
+      this.setState({
+        focusedPost: post,
+        latitude: post.location.coordinates[1],
+        longitude: post.location.coordinates[0],
+      });
+    }
   };
 
   render() {
     // destructuring state assignment
-    const { latitude, longitude, feed, showPostCard, feedPins, showSearchResults } = this.state;
+    const { latitude, longitude, feed, showPostCard, feedPins, showSearchResults, showOnboarding } =
+      this.state;
     const {
       route: { params },
       navigation,
@@ -305,6 +335,39 @@ export default class Map extends Component<
 
     return (
       <View style={styles.page}>
+        <Modal
+          animationType="slide"
+          presentationStyle="pageSheet"
+          visible={showOnboarding}
+          onRequestClose={() =>
+            AsyncStorage.setItem('hasOpenedAppBefore', 'true')
+              .catch((err: unknown) => console.log(err))
+              .finally(() => this.setState({ showOnboarding: false }))
+          }
+        >
+          <View style={styles.onboarding}>
+            <Text
+              style={{
+                fontSize: scaleFont(22),
+                fontWeight: 'bold',
+                textAlign: 'center',
+                marginBottom: verticalScale(13),
+              }}
+            >
+              Welcome to Zeebra!
+            </Text>
+            <Text
+              style={{
+                fontSize: scaleFont(14),
+                textAlign: 'center',
+                marginBottom: verticalScale(13),
+              }}
+            >
+              It looks like this is the first time you've opened our app. We recommend you add
+              friends quickly below:
+            </Text>
+          </View>
+        </Modal>
         <View style={styles.container}>
           <View style={styles.header}>
             <View style={styles.activityAndInviteGroup}>

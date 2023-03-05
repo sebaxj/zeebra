@@ -1,4 +1,4 @@
-import { AxiosError } from 'axios';
+import axios, { AxiosError, AxiosResponse } from 'axios';
 import React from 'react';
 import {
   FlatList,
@@ -8,12 +8,16 @@ import {
   StyleSheet,
   Image,
   View,
+  Alert,
 } from 'react-native';
 import FontAwesome from 'react-native-vector-icons/FontAwesome';
+import { SearchBar } from 'react-native-ios-kit';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { getFollowing } from '../api/zeebra.api';
 import { useAuth } from '../auth/AuthProvider';
 import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../util/Metrics';
 import Loading from './Loading';
+import debounce from '../util/Debounce';
 
 const styles = StyleSheet.create({
   container: {
@@ -27,7 +31,8 @@ const styles = StyleSheet.create({
     marginHorizontal: horizontalScale(12),
   },
   listContainer: {
-    marginHorizontal: horizontalScale(10),
+    marginHorizontal: horizontalScale(14),
+    marginTop: verticalScale(60),
   },
   userAvatar: {
     width: horizontalScale(86),
@@ -55,10 +60,76 @@ const styles = StyleSheet.create({
     postion: 'absolute',
     flexDirection: 'row',
     justifyContent: 'flex-end',
-    marginHorizontal: horizontalScale(16),
-    marginVertical: horizontalScale(16),
+    marginHorizontal: horizontalScale(20),
+    marginBottom: horizontalScale(28),
+    zIndex: 1,
+  },
+  locationListContainer: {
+    zIndex: 1,
+    position: 'absolute',
+  },
+  locationList: {
+    backgroundColor: '#FFFFFF',
+  },
+  locationListItem: {
+    paddingBottom: verticalScale(12),
+    paddingHorizontal: horizontalScale(12),
   },
 });
+
+function keyExtractor(item: Feature): string {
+  return `${item.properties.place_id}`;
+}
+
+const RenderLocation = React.memo(
+  ({
+    item,
+    setLocation,
+    onSelect,
+    setAutocomplete,
+  }: {
+    item: Feature;
+    setLocation: (location: GeoJSONPoint & { properties: { name: string } }) => void;
+    onSelect: (text: string) => void;
+    setAutocomplete: (features: Feature[]) => void;
+  }): JSX.Element => {
+    // return place item
+    let displayName: string;
+    if (item.properties.type === 'administrative') {
+      // place is a city, state, or country
+      const dataArr: string[] = [
+        item.properties.namedetails.name,
+        item.properties.address.state,
+      ].filter((entry) => entry !== undefined);
+      displayName = dataArr.join(', ');
+    } else {
+      // else, return data as the name, city, and state
+      const dataArr: string[] = [
+        item.properties.namedetails.name,
+        item.properties.address.village || item.properties.address.county,
+        item.properties.address.state,
+      ].filter((entry) => entry !== undefined);
+      displayName = dataArr.join(', ');
+    }
+
+    return (
+      <TouchableOpacity
+        onPress={() => {
+          setLocation({
+            type: 'Point',
+            coordinates: item.geometry.coordinates as [number, number],
+            properties: { name: item.properties.namedetails.name },
+          });
+          onSelect(displayName);
+          setAutocomplete([]);
+        }}
+        style={styles.locationListItem}
+      >
+        <Text style={{ fontSize: scaleFont(16) }}>{displayName}</Text>
+      </TouchableOpacity>
+    );
+  },
+);
 
 const RenderUser = React.memo(
   ({ user, onClick, onRemove }: { user: User; onClick: () => void; onRemove: () => void }) => {
@@ -76,8 +147,8 @@ const RenderUser = React.memo(
         }}
         style={styles.userContainer}
       >
-        <Text style={{ fontSize: scaleFont(18), fontWeight: 'bold' }}>{user.firstName}</Text>
-        <Text style={{ fontSize: scaleFont(16), color: '#565656' }}>{user.username}</Text>
+        <Text style={{ fontSize: scaleFont(17), fontWeight: 'bold' }}>{user.firstName}</Text>
+        <Text style={{ fontSize: scaleFont(11) }}>@{user.username}</Text>
         <Image
           source={{ uri: `https://cdn.zeebra.app/profile-pictures/${user.profilePicture}-250` }}
           style={{
@@ -91,11 +162,36 @@ const RenderUser = React.memo(
   },
 );
 
-function Invite(): JSX.Element {
+type InviteProps = NativeStackScreenProps<NavigationTypes.MapStackParamList, 'Invite'>;
+
+function Invite(props: InviteProps): JSX.Element {
   const [following, setFollowing] = React.useState<User[]>([]);
-  const [selectedUserIds, setSelectedUserIds] = React.useState<string[]>([]);
+  const [selectedUsers, setSelectedUsers] = React.useState<User[]>([]);
+  const [location, setLocation] = React.useState<GeoJSONPoint & { properties: { name: string } }>();
+  const [search, setSearch] = React.useState('');
+  const [autocomplete, setAutocomplete] = React.useState<Feature[]>([]);
   const [loading, setLoading] = React.useState<boolean>(false);
   const { decodeJWT } = useAuth();
+  const { navigation } = props;
+
+  const getAutocomplete = React.useCallback(
+    debounce(async (searchString: string): Promise<void> => {
+      try {
+        const featureCollection: AxiosResponse = await axios.get(
+          `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(
+            searchString,
+          )}&format=geojson&limit=8&namedetails=1&addressdetails=1`,
+        );
+
+        setAutocomplete((featureCollection.data as FeatureCollection).features);
+      } catch (err: unknown) {
+        // TODO: implement error handling
+        console.log((err as AxiosError).name);
+        throw new Error((err as AxiosError).message);
+      }
+    }, 1000),
+    [],
+  );
 
   // fetch following users
   React.useEffect(() => {
@@ -120,21 +216,75 @@ function Invite(): JSX.Element {
 
   return (
     <SafeAreaView style={styles.container}>
-      <Text>Invite</Text>
+      <View style={styles.locationListContainer}>
+        <SearchBar
+          placeholder="Search location to invite friends to"
+          value={search}
+          onValueChange={(text: string) => {
+            getAutocomplete(text);
+            setSearch(text);
+          }}
+        />
+        {autocomplete.length ? (
+          <FlatList
+            style={styles.locationList}
+            data={autocomplete}
+            renderItem={({ item }) => (
+              <RenderLocation
+                item={item}
+                setLocation={setLocation}
+                onSelect={setSearch}
+                setAutocomplete={setAutocomplete}
+              />
+            )}
+            keyExtractor={keyExtractor}
+          />
+        ) : null}
+      </View>
       <FlatList
         style={styles.listContainer}
         data={following}
         numColumns={3}
+        keyExtractor={(item: User) => item._id}
         renderItem={({ item }) => (
           <RenderUser
             user={item}
-            onClick={() => setSelectedUserIds([...selectedUserIds, item._id])}
-            onRemove={() => setSelectedUserIds(selectedUserIds.filter((id) => id !== item._id))}
+            onClick={() => setSelectedUsers([...selectedUsers, item])}
+            onRemove={() =>
+              setSelectedUsers(selectedUsers.filter((user: User) => user._id !== item._id))
+            }
           />
         )}
       />
       <View style={styles.inviteButtonContainer}>
-        <TouchableOpacity style={styles.inviteButton}>
+        <TouchableOpacity
+          style={styles.inviteButton}
+          onPress={() => {
+            if (!selectedUsers.length) {
+              Alert.alert(
+                'Oops!',
+                'It looks like you forgot to select friends to invite. Select friends by clicking on their avatar, or go to the main search page on the Explore page to add friends.',
+                [{ text: 'OK' }],
+              );
+              return;
+            }
+
+            if (!search) {
+              Alert.alert(
+                'Oops!',
+                'It looks like you forgot to select a location. Use the search bar to find a location.',
+                [{ text: 'OK' }],
+              );
+              return;
+            }
+
+            // confirm invites
+            navigation.navigate('InviteConfirm', {
+              selectedUsers,
+              location: location as GeoJSONPoint & { properties: { name: string } },
+            });
+          }}
+        >
           <Text style={{ fontSize: scaleFont(20), fontWeight: 'bold', color: '#FFFFFF' }}>
             Send Invites
           </Text>

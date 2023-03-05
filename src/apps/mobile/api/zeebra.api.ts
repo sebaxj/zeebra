@@ -428,3 +428,55 @@ export async function resetPassword(code: string, password: string): Promise<Api
 
   return response.data;
 }
+
+/**
+ * Function to invite users to current location
+ * @param {string} username
+ * @param {string[]} inviteUserIds
+ * @param {GeoJSONPoint & {properties: {name: string}}} location
+ * @returns {ApiResponse}
+ */
+export async function inviteUsers(
+  username: string,
+  inviteUserIds: string[],
+  location: GeoJSONPoint & { properties: { name: string } },
+): Promise<ApiResponse> {
+  CookieManager.clearAll();
+
+  // get JWT
+  const jwt: string | null = await AsyncStorage.getItem('jwt');
+  if (jwt === null) throw new Error('No JWT found');
+
+  // submit POST request
+  const response: AxiosResponse = await axios.post(
+    `${Config.API_BASE_URL}/user/${username}/invite`,
+    { inviteUsers: inviteUserIds, location },
+    {
+      headers: {
+        Cookie: jwt,
+      },
+    },
+  );
+
+  return response.data;
+}
+
+/**
+ * Function to delete a post
+ * @param {string} postId
+ * @returns {ApiResponse}
+ */
+export async function deletePost(postId: string): Promise<ApiResponse> {
+  CookieManager.clearAll();
+
+  // get JWT
+  const jwt: string | null = await AsyncStorage.getItem('jwt');
+  if (jwt === null) throw new Error('No JWT found');
+
+  // submit DELETE request
+  const response: AxiosResponse = await axios.delete(`${Config.API_BASE_URL}/p/${postId}/delete`, {
+    headers: { Cookie: `${jwt}` },
+  });
+
+  return response.data;
+}
