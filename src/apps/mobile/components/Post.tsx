@@ -1,13 +1,17 @@
 import React from 'react';
-import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Image, StyleSheet, Text, View, Modal, TouchableOpacity, Alert } from 'react-native';
 import {
   State,
   TapGestureHandler,
   TapGestureHandlerStateChangeEvent,
 } from 'react-native-gesture-handler';
 import FontAwesome from 'react-native-vector-icons/FontAwesome';
+import Octicons from 'react-native-vector-icons/Octicons';
+import Entypo from 'react-native-vector-icons/Entypo';
 import { Avatar } from 'react-native-ios-kit';
+import { AxiosError } from 'axios';
 import {
+  deletePost,
   getLikedPosts,
   getSavedPosts,
   likePost,
@@ -16,8 +20,12 @@ import {
   unsavePost,
 } from '../api/zeebra.api';
 import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../util/Metrics';
+import Loading from './Loading';
 
 const styles = StyleSheet.create({
+  container: {
+    marginBottom: verticalScale(6),
+  },
   postActions: {
     flex: 1,
     alignSelf: 'flex-end',
@@ -32,12 +40,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   postHeader: {
-    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'flex-start',
-    marginHorizontal: horizontalScale(20),
+    justifyContent: 'space-between',
+    paddingHorizontal: horizontalScale(10),
     marginVertical: verticalScale(10),
+  },
+  headerContent: {
+    flexDirection: 'row',
+    gap: horizontalScale(8),
+    flex: 1,
   },
   postTitle: {
     flex: 1,
@@ -52,6 +64,20 @@ const styles = StyleSheet.create({
     gap: horizontalScale(10),
     marginHorizontal: horizontalScale(10),
     marginTop: verticalScale(4),
+  },
+  deleteText: {
+    fontSize: scaleFont(17),
+    color: '#FF0000',
+  },
+  modalContent: {
+    marginHorizontal: horizontalScale(10),
+    marginVertical: verticalScale(10),
+    borderRadius: moderateScale(20),
+    paddingHorizontal: horizontalScale(20),
+    paddingVertical: verticalScale(20),
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: horizontalScale(10),
   },
 });
 
@@ -70,6 +96,8 @@ function Post({
 }): JSX.Element {
   const [liked, setLiked] = React.useState<boolean>(false);
   const [saved, setSaved] = React.useState<boolean>(false);
+  const [modalVisible, setModalVisible] = React.useState<boolean>(false);
+  const [loading, setLoading] = React.useState<boolean>(false);
 
   // like/unlike on double tap
   const doubleTapRef = React.createRef<TapGestureHandler>();
@@ -121,18 +149,65 @@ function Post({
   }, [liked, saved, item._id]);
 
   return (
-    <View style={{ marginBottom: verticalScale(2) }}>
+    <View style={styles.container}>
+      <Modal
+        animationType="slide"
+        presentationStyle="pageSheet"
+        visible={modalVisible}
+        onRequestClose={() => setModalVisible(false)}
+      >
+        {loading ? (
+          <Loading />
+        ) : (
+          <TouchableOpacity
+            style={styles.modalContent}
+            onPress={() => {
+              Alert.alert('Delete Post', 'Are you sure you want to delete this post?', [
+                { text: 'Cancel', style: 'cancel', onPress: () => setModalVisible(false) },
+                {
+                  text: 'Delete',
+                  style: 'destructive',
+                  onPress: () => {
+                    setLoading(true);
+                    deletePost(item._id)
+                      .then(() => {
+                        Alert.alert('Success!', 'Post deleted.', [
+                          { text: 'OK', onPress: () => setModalVisible(false) },
+                        ]);
+                      })
+                      .catch((err: AxiosError) => {
+                        Alert.alert('Oops, our bad!', err.message, [
+                          { text: 'OK', onPress: () => setModalVisible(false) },
+                        ]);
+                      })
+                      .finally(() => setLoading(false));
+                  },
+                },
+              ]);
+            }}
+          >
+            <Octicons name="trash" size={scaleFont(20)} color="#FF0000" />
+            <Text style={styles.deleteText}>Delete</Text>
+          </TouchableOpacity>
+        )}
+      </Modal>
       <View style={styles.postHeader}>
-        <View style={{ marginRight: horizontalScale(10) }}>
+        <View style={styles.headerContent}>
           <Avatar
             size={moderateScale(40)}
             url={`https://cdn.zeebra.app/profile-pictures/${profilePicture}-50`}
           />
+          <View style={styles.postTitle}>
+            <Text style={{ fontSize: scaleFont(17), fontWeight: 'bold' }}>{username}</Text>
+            <Text style={{ fontSize: scaleFont(13) }}>{item.properties.name}</Text>
+          </View>
         </View>
-        <View style={styles.postTitle}>
-          <Text>{username}</Text>
-          <Text>{item.properties.name}</Text>
-        </View>
+        <Entypo
+          name="dots-three-horizontal"
+          size={scaleFont(20)}
+          color="black"
+          onPress={() => setModalVisible(true)}
+        />
       </View>
       <View>
         <TapGestureHandler ref={doubleTapRef} numberOfTaps={2} onHandlerStateChange={onDoubleTap}>
@@ -210,7 +285,9 @@ function Post({
         </View>
       </View>
       <View style={styles.postFooter}>
-        {item.caption ? <Text style={{ fontWeight: 'bold' }}>{item.owner.username}</Text> : null}
+        {item.caption ? (
+          <Text style={{ fontWeight: 'bold' }}>{(item.owner as PopulatedPost).username}</Text>
+        ) : null}
         {item.caption ? <Text>{item.caption}</Text> : null}
       </View>
     </View>

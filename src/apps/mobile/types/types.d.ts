@@ -111,6 +111,10 @@ namespace NavigationTypes {
     Search: { location?: [number, number] };
     Profile: undefined;
     Invite: undefined;
+    InviteConfirm: {
+      selectedUsers: User[];
+      location: GeoJSONPoint & { properties: { name: string } };
+    };
     Activity: undefined;
     PostCard: undefined;
     Settings: { data: User };
