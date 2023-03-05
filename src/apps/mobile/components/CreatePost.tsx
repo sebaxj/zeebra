@@ -97,15 +97,15 @@ const RenderItem = React.memo(
       // place is a city, state, or country
       const dataArr: string[] = [
         item.properties.namedetails.name,
-        item.properties.address.state,
         item.properties.address.county,
+        item.properties.address.state,
       ].filter((entry) => entry !== undefined);
       displayName = dataArr.join(', ');
     } else {
       // else, return data as the name, city, and state
       const dataArr: string[] = [
         item.properties.namedetails.name,
-        item.properties.address.village,
+        item.properties.address.village || item.properties.address.county,
         item.properties.address.state,
       ].filter((entry) => entry !== undefined);
       displayName = dataArr.join(', ');

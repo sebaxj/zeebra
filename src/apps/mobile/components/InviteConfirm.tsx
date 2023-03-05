@@ -1,0 +1,229 @@
+import React from 'react';
+import {
+  FlatList,
+  Text,
+  SafeAreaView,
+  TouchableOpacity,
+  StyleSheet,
+  View,
+  Alert,
+  Image,
+  Dimensions,
+} from 'react-native';
+import FontAwesome from 'react-native-vector-icons/FontAwesome';
+import AntDesign from 'react-native-vector-icons/AntDesign';
+import Ionicons from 'react-native-vector-icons/Ionicons';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { inviteUsers } from '../api/zeebra.api';
+import { useAuth } from '../auth/AuthProvider';
+import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../util/Metrics';
+import Loading from './Loading';
+import { AxiosError } from 'axios';
+
+const { width } = Dimensions.get('window');
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+  },
+  inviteButton: {
+    backgroundColor: '#EC555E',
+    shadowColor: '#000000',
+    shadowOpacity: 0.8,
+    shadowRadius: 2,
+    shadowOffset: {
+      height: 1,
+      width: 1,
+    },
+    paddingVertical: verticalScale(12),
+    paddingHorizontal: horizontalScale(10),
+    flexDirection: 'row',
+    gap: horizontalScale(6),
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: moderateScale(6),
+  },
+  inviteButtonContainer: {
+    postion: 'absolute',
+    flexDirection: 'row',
+    justifyContent: 'center',
+    marginHorizontal: horizontalScale(20),
+    marginBottom: horizontalScale(28),
+    zIndex: 1,
+  },
+  userContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginHorizontal: horizontalScale(16),
+    marginVertical: verticalScale(8),
+  },
+  userItemText: {
+    gap: horizontalScale(2),
+  },
+  userItemContent: {
+    flexDirection: 'row',
+    gap: horizontalScale(12),
+    alignItems: 'center',
+  },
+  userAvatar: {
+    width: horizontalScale(56),
+    height: horizontalScale(56),
+    borderRadius: horizontalScale(28),
+  },
+  locationName: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: horizontalScale(10),
+  },
+  header: {
+    alignItems: 'center',
+    gap: verticalScale(16),
+    marginVertical: verticalScale(40),
+  },
+  headerContainer: {
+    backgroundColor: '#2E2C2f',
+    borderBottomStartRadius: width / 2,
+    borderBottomEndRadius: width / 2,
+  },
+});
+
+function keyExtractor(user: User): string {
+  return `${user._id}`;
+}
+
+const RenderUser = React.memo(({ user, onRemove }: { user: User; onRemove: () => void }) => {
+  return (
+    <View style={styles.userContainer}>
+      <View style={styles.userItemContent}>
+        <Image
+          source={{ uri: `https://cdn.zeebra.app/profile-pictures/${user.profilePicture}-250` }}
+          style={styles.userAvatar}
+        />
+        <View style={styles.userItemText}>
+          <Text style={{ fontSize: scaleFont(17), fontWeight: 'bold' }}>{user.firstName}</Text>
+          <Text style={{ fontSize: scaleFont(11) }}>@{user.username}</Text>
+        </View>
+      </View>
+      <AntDesign name="closecircle" size={scaleFont(20)} color="#AAAABB" onPress={onRemove} />
+    </View>
+  );
+});
+
+type InviteConfirmProps = NativeStackScreenProps<
+  NavigationTypes.MapStackParamList,
+  'InviteConfirm'
+>;
+
+function InviteConfirm(props: InviteConfirmProps): JSX.Element {
+  const {
+    route: {
+      params: { selectedUsers, location },
+    },
+    navigation,
+  } = props;
+  const { decodeJWT } = useAuth();
+  const [users, setUsers] = React.useState<User[]>();
+  const [confirmedUserIds, setConfirmedUserIds] = React.useState<string[]>(
+    selectedUsers.map((user: User) => user._id),
+  );
+  const [loading, setLoading] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!confirmedUserIds.length) {
+      // if no users are selected, go back to the previous screen
+      navigation.goBack();
+    }
+
+    setUsers(selectedUsers.filter((user: User) => confirmedUserIds.includes(user._id)));
+  }, [confirmedUserIds]);
+
+  if (loading) {
+    return <Loading />;
+  }
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <View style={styles.headerContainer}>
+        <View style={styles.header}>
+          <Text style={{ fontSize: scaleFont(13), color: '#FFFFFF' }}>Inviting Friends To:</Text>
+          <View style={styles.locationName}>
+            <Ionicons name="location-sharp" size={scaleFont(20)} color="#7A7A7A" />
+            <Text style={{ fontSize: scaleFont(17), color: '#FFFFFF' }}>
+              {location.properties.name}
+            </Text>
+          </View>
+        </View>
+      </View>
+      <View
+        style={{
+          marginHorizontal: horizontalScale(16),
+          marginVertical: verticalScale(16),
+        }}
+      >
+        <Text
+          style={{
+            fontSize: scaleFont(15),
+            fontWeight: '400',
+            color: '#909090',
+          }}
+        >
+          You are inviting:
+        </Text>
+      </View>
+      <FlatList
+        data={users}
+        keyExtractor={keyExtractor}
+        renderItem={({ item }) => (
+          <RenderUser
+            user={item}
+            onRemove={() =>
+              setConfirmedUserIds(confirmedUserIds.filter((id: string) => id !== item._id))
+            }
+          />
+        )}
+      />
+      <View style={styles.inviteButtonContainer}>
+        <TouchableOpacity
+          style={styles.inviteButton}
+          onPress={() => {
+            if (!confirmedUserIds.length) {
+              Alert.alert(
+                'Oops!',
+                'It looks like you forgot to select friends to invite. Select friends by clicking on their avatar, or go to the main search page on the Explore page to add friends.',
+                [{ text: 'OK', onPress: () => navigation.goBack() }],
+              );
+              return;
+            }
+
+            setLoading(true);
+            inviteUsers(
+              decodeJWT().username,
+              confirmedUserIds,
+              location as GeoJSONPoint & { properties: { name: string } },
+            )
+              .then(() => {
+                Alert.alert('Invites Sent!', 'Your friends are coming soon.', [
+                  { text: 'OK', onPress: () => navigation.goBack() },
+                ]);
+              })
+              .catch((err: AxiosError) => {
+                Alert.alert('Oops, our bad!', err.message, [{ text: 'OK' }]);
+              })
+              .finally(() => {
+                setLoading(false);
+              });
+          }}
+        >
+          <Text style={{ fontSize: scaleFont(20), fontWeight: 'bold', color: '#FFFFFF' }}>
+            {"Send 'em"}
+          </Text>
+          <FontAwesome name="send" size={scaleFont(18)} color="white" />
+        </TouchableOpacity>
+      </View>
+    </SafeAreaView>
+  );
+}
+
+export default InviteConfirm;

@@ -7,6 +7,7 @@ import Profile from './Profile';
 import Settings from './Settings';
 import Activity from './Activity';
 import PostCard from './PostCard';
+import InviteConfirm from './InviteConfirm';
 
 const MapStackNav = createNativeStackNavigator();
 
@@ -24,6 +25,11 @@ function MapStack(): JSX.Element {
       />
       <MapStackNav.Screen name="Settings" component={Settings} />
       <MapStackNav.Screen name="PostCard" component={PostCard} />
+      <MapStackNav.Screen
+        name="InviteConfirm"
+        component={InviteConfirm}
+        options={{ headerTitle: 'Confirm Invites' }}
+      />
     </MapStackNav.Navigator>
   );
 }

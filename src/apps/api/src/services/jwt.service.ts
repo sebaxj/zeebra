@@ -16,7 +16,7 @@ export class JwtService {
         lastName: userDomain.lastName,
         googleAuth: userDomain.googleAuth,
       },
-      process.env.JWT_SECRET,
+      process.env.JWT_SECRET as string,
       {
         expiresIn: MAX_TOKEN_AGE,
       },

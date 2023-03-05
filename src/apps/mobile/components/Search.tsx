@@ -226,8 +226,8 @@ function Search(props: SearchProps): JSX.Element {
       // place is a city, state, or country
       const dataArr: string[] = [
         (item.data as Feature).properties.namedetails.name,
-        (item.data as Feature).properties.address.state,
         (item.data as Feature).properties.address.county,
+        (item.data as Feature).properties.address.state,
       ].filter((entry) => entry !== undefined);
       displayName = dataArr.join(', ');
     } else {

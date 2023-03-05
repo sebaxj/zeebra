@@ -111,9 +111,14 @@ router.post('/:username/block/:blockUser', [userSelfAuthenticator], userControll
 router.post('/:username/unblock/:unblockUser', [userSelfAuthenticator], userController.unblockUser);
 
 //--------
-// GET '/:username/search?q=:query'
+// GET '/search?q=:query'
 //--------
 router.get('/search?', [userAuthenticator], userController.searchUser);
+
+//--------
+// GET '/search/all'
+//--------
+router.get('/search/all', [userAuthenticator], userController.getAllUsers);
 
 //--------
 // GET '/:id'

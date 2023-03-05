@@ -16,6 +16,7 @@ import { PasswordResetService } from './passwordReset.service';
 import { IUserRelationship, UserRelationship } from '../models/userRelationship.model';
 import { CloudfrontService } from './cloudfront.service';
 import UserRepository from '../repository/user.repository';
+import { ObjectId } from 'mongodb';
 
 export default class UserService {
   userMapper: UserMapper;
@@ -384,6 +385,67 @@ export default class UserService {
           },
           {
             $limit: 8,
+          },
+        ])
+        .then((users: UserTypes.UserResponseDomain[]) => {
+          return resolve(users);
+        })
+        .catch((err: string) => {
+          return reject(err);
+        });
+    });
+  }
+
+  /**
+   * Function to get all users
+   * @param {string} requestingUserId - the requesting user _id
+   * @returns {Promise<UserResponseDomain[]>} users
+   */
+  public getAllUsers(requestingUserId: string): Promise<UserTypes.UserResponseDomain[]> {
+    return new Promise((resolve, reject) => {
+      // aggregation pipeline to search for users using the autocomplete search index
+      // for username or firstName or lastName, and then excluding the results which have
+      // blocked the requesting user or the requesting user has blocked and limit the result to 8
+      this.userRepository
+        .getManyUsers([
+          {
+            $match: {
+              _id: {
+                $ne: new ObjectId(requestingUserId),
+              },
+            },
+          },
+          {
+            $lookup: {
+              from: 'user-relationships',
+              let: { id: '$_id' },
+              pipeline: [
+                {
+                  $match: {
+                    $expr: {
+                      $and: [
+                        {
+                          $or: [
+                            { $eq: ['$$id', '$primaryUserId'] },
+                            { $eq: ['$$id', '$secondaryUserId'] },
+                          ],
+                        },
+                        { $eq: ['$blocked', true] },
+                        { $ne: ['$$id', { $toObjectId: requestingUserId }] },
+                      ],
+                    },
+                  },
+                },
+              ],
+              as: 'blocked_user',
+            },
+          },
+          {
+            $match: {
+              blocked_user: {
+                $eq: [],
+              },
+            },
           },
         ])
         .then((users: UserTypes.UserResponseDomain[]) => {
