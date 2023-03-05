@@ -131,8 +131,8 @@ function SmsCodeScreen(props: SmsCodeScreenProps): JSX.Element {
   }
 
   return (
-    <SafeAreaView style={styles.container}>
-      <KeyboardAvoidingView behavior="position">
+    <SafeAreaView style={{ flex: 1 }}>
+      <KeyboardAvoidingView style={styles.container} behavior="height">
         <Text style={styles.header}>Enter your SMS code here:</Text>
         <View>
           <Pressable style={styles.inputsContainer} onPress={handleOnPress}>
