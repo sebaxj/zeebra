@@ -418,13 +418,38 @@ export const getUser = async (req: Request, res: Response) => {
 };
 
 //--------
-// GET '/:username/search?q=<searchQuery>'
+// GET '/search?q=<searchQuery>'
 //--------
 export const searchUser = async (req: Request, res: Response) => {
   try {
     // search user
     const userResponseDomains: UserTypes.UserResponseDomain[] = await userService.searchUsers(
       req.query.q as string,
+      req.body.jwt.id,
+    );
+
+    // return OK response
+    return res.status(HttpStatus.OK).json(
+      response(
+        userResponseDomains.map((userResponseDomain: UserTypes.UserResponseDomain) =>
+          userMapper.UserResponseDomainToRestrictedDto(userResponseDomain),
+        ),
+        null,
+        null,
+      ),
+    );
+  } catch (err: unknown) {
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, `${err}`, null));
+  }
+};
+
+//--------
+// GET '/search/all'
+//--------
+export const getAllUsers = async (req: Request, res: Response) => {
+  try {
+    // get all users
+    const userResponseDomains: UserTypes.UserResponseDomain[] = await userService.getAllUsers(
       req.body.jwt.id,
     );
 
