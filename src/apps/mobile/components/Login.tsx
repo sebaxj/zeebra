@@ -206,7 +206,7 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
 
   return (
     <SafeAreaView style={styles.container}>
-      <KeyboardAvoidingView style={styles.container} behavior="position">
+      <KeyboardAvoidingView behavior="position">
         {header({ isLogin, setIsLogin })}
         {errorMessageBox()}
         <View style={{ width: 200 }}>
