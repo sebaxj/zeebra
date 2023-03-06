@@ -1,19 +1,21 @@
 import React from 'react';
 import {
   Alert,
+  FlatList,
   Image,
+  Keyboard,
   KeyboardAvoidingView,
   SafeAreaView,
   StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
+  TouchableWithoutFeedback,
   View,
 } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import axios, { AxiosError, AxiosResponse } from 'axios';
-import { FlatList } from 'react-native-gesture-handler';
 import { postImage } from '../api/zeebra.api';
 import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../util/Metrics';
 import debounce from '../util/Debounce';
@@ -45,7 +47,7 @@ const styles = StyleSheet.create({
   postButton: {
     justifyContent: 'center',
     alignItems: 'center',
-    height: verticalScale(50),
+    height: verticalScale(80),
     backgroundColor: '#EC555E',
   },
   errorSection: {
@@ -71,7 +73,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   listItem: {
-    marginTop: verticalScale(3),
+    margin: verticalScale(6),
   },
 });
 
@@ -168,64 +170,65 @@ function CreatePost(props: CreatePostProps): JSX.Element {
   if (loading) return <Loading />;
 
   return (
-    <SafeAreaView style={styles.container}>
-      <KeyboardAvoidingView style={styles.contentContainer} behavior="height">
-        {error ? (
-          <View style={styles.errorSection}>
-            <Text style={styles.errorText}>{error}</Text>
-          </View>
-        ) : null}
-        <View style={styles.postCaption}>
-          <Image
-            source={{ uri: data.uri }}
-            style={{ height: horizontalScale(100), width: horizontalScale(100) }}
-          />
-          <TextInput
-            multiline
-            maxLength={360}
-            style={{ flex: 1, marginLeft: horizontalScale(10) }}
-            placeholder="Add a caption..."
-            placeholderTextColor="#A6A6A6"
-            onChangeText={(newText) => setText(newText)}
-            value={text}
-          />
-        </View>
-        <View style={styles.optionsSection}>
-          <View style={styles.locationSegmentContent}>
-            <TextInput
-              style={styles.searchTextInput}
-              maxLength={40}
-              placeholder="Add Location"
-              placeholderTextColor="#A6A6A6"
-              onChangeText={(newText) => {
-                getAutocomplete(newText);
-                setSearch(newText);
-              }}
-              value={search}
-              enablesReturnKeyAutomatically
-            />
-            <Ionicons
-              style={{ marginHorizontal: 6 }}
-              name="location-outline"
-              size={scaleFont(20)}
-            />
-          </View>
-          {search ? (
-            <FlatList
-              data={autocomplete}
-              renderItem={({ item }) => (
-                <RenderItem
-                  item={item}
-                  setLocation={setLocation}
-                  onSelect={setSearch}
-                  setAutocomplete={setAutocomplete}
-                />
-              )}
-              keyExtractor={keyExtractor}
-            />
+    <TouchableWithoutFeedback onPress={() => Keyboard.dismiss()}>
+      <SafeAreaView style={styles.container}>
+        <KeyboardAvoidingView style={styles.contentContainer} behavior="height">
+          {error ? (
+            <View style={styles.errorSection}>
+              <Text style={styles.errorText}>{error}</Text>
+            </View>
           ) : null}
-        </View>
-        {/*
+          <View style={styles.postCaption}>
+            <Image
+              source={{ uri: data.uri }}
+              style={{ height: horizontalScale(100), width: horizontalScale(100) }}
+            />
+            <TextInput
+              maxLength={360}
+              style={{ flex: 1, marginLeft: horizontalScale(10) }}
+              placeholder="Add a caption..."
+              placeholderTextColor="#A6A6A6"
+              onChangeText={(newText) => setText(newText)}
+              enablesReturnKeyAutomatically
+              value={text}
+            />
+          </View>
+          <View style={styles.optionsSection}>
+            <View style={styles.locationSegmentContent}>
+              <TextInput
+                style={styles.searchTextInput}
+                maxLength={40}
+                placeholder="Add Location"
+                placeholderTextColor="#A6A6A6"
+                onChangeText={(newText) => {
+                  getAutocomplete(newText);
+                  setSearch(newText);
+                }}
+                value={search}
+                enablesReturnKeyAutomatically
+              />
+              <Ionicons
+                style={{ marginHorizontal: 6 }}
+                name="location-outline"
+                size={scaleFont(20)}
+              />
+            </View>
+            {search ? (
+              <FlatList
+                data={autocomplete}
+                renderItem={({ item }) => (
+                  <RenderItem
+                    item={item}
+                    setLocation={setLocation}
+                    onSelect={setSearch}
+                    setAutocomplete={setAutocomplete}
+                  />
+                )}
+                keyExtractor={keyExtractor}
+              />
+            ) : null}
+          </View>
+          {/*
         // TODO: implement tags
         <View style={styles.optionsSection}>
           <TouchableOpacity onPress={() => console.log('add tags')}>
@@ -233,8 +236,7 @@ function CreatePost(props: CreatePostProps): JSX.Element {
           </TouchableOpacity>
         </View>
         */}
-      </KeyboardAvoidingView>
-      <View style={styles.postButton}>
+        </KeyboardAvoidingView>
         <TouchableOpacity
           onPress={() => {
             if (typeof location[0] !== 'number' ?? typeof location[1] !== 'number') {
@@ -253,18 +255,20 @@ function CreatePost(props: CreatePostProps): JSX.Element {
                   { text: 'OK', onPress: () => navigation.navigate('Camera') },
                 ]);
               })
-              .catch((err: unknown) => {
+              .catch((err: AxiosError) => {
                 // TODO: implement handler
                 setLoading(false);
-                console.log((err as AxiosError).name);
+                console.log(err.message);
                 setError('Error posting image');
               });
           }}
         >
-          <Text style={{ color: '#FFFFFF', fontSize: scaleFont(24) }}>Post</Text>
+          <View style={styles.postButton}>
+            <Text style={{ color: '#FFFFFF', fontSize: scaleFont(24) }}>Post</Text>
+          </View>
         </TouchableOpacity>
-      </View>
-    </SafeAreaView>
+      </SafeAreaView>
+    </TouchableWithoutFeedback>
   );
 }
 
