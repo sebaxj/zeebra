@@ -151,7 +151,7 @@ export default class Camera extends PureComponent<
               color="#FFFFFF"
               onPress={() => {
                 launchImageLibrary(
-                  { mediaType: 'photo', quality: 0.8 },
+                  { mediaType: 'photo', quality: 0.8, maxWidth: 1000, maxHeight: 1000 },
                   (response: {
                     didCancel: boolean;
                     errorCode: unknown;
