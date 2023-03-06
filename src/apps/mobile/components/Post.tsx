@@ -21,6 +21,7 @@ import {
 } from '../api/zeebra.api';
 import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../util/Metrics';
 import Loading from './Loading';
+import { useAuth } from '../auth/AuthProvider';
 
 const styles = StyleSheet.create({
   container: {
@@ -98,6 +99,7 @@ function Post({
   const [saved, setSaved] = React.useState<boolean>(false);
   const [modalVisible, setModalVisible] = React.useState<boolean>(false);
   const [loading, setLoading] = React.useState<boolean>(false);
+  const { decodeJWT } = useAuth();
 
   // like/unlike on double tap
   const doubleTapRef = React.createRef<TapGestureHandler>();
@@ -206,7 +208,11 @@ function Post({
           name="dots-three-horizontal"
           size={scaleFont(20)}
           color="black"
-          onPress={() => setModalVisible(true)}
+          onPress={() => {
+            if (typeof item.owner === 'string') {
+              if (decodeJWT().id === item.owner) setModalVisible(true);
+            } else if (decodeJWT().id === item.owner._id) setModalVisible(true);
+          }}
         />
       </View>
       <View>
