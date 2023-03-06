@@ -70,10 +70,10 @@ export default class Camera extends PureComponent<
       const { navigation } = this.props;
       try {
         const options = {
-          quality: 0.85,
+          quality: 1,
           base64: true,
           orientation: RNCamera.Constants.Orientation.portrait,
-          writeExif: true,
+          forceUpOrientation: true,
         };
         const data: TakePictureResponse = await this.camera.takePictureAsync(options);
         navigation.navigate('CameraViewer', { data });
@@ -151,7 +151,7 @@ export default class Camera extends PureComponent<
               color="#FFFFFF"
               onPress={() => {
                 launchImageLibrary(
-                  { mediaType: 'photo' },
+                  { mediaType: 'photo', quality: 0.8 },
                   (response: {
                     didCancel: boolean;
                     errorCode: unknown;
