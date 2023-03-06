@@ -361,9 +361,9 @@ function Profile(props: ProfileProps): JSX.Element {
           setRefreshing(true);
           Promise.all([
             searchPosts(`user=${user._id}`),
-            getFollowers(user._id as string),
-            getFollowing(user._id as string),
-            getFollowers(user._id as string, [decodeJWT().id]),
+            getFollowers(user._id),
+            getFollowing(user._id),
+            getUser(user._id),
           ])
             .then(
               (
@@ -371,9 +371,10 @@ function Profile(props: ProfileProps): JSX.Element {
                   { data: Post[]; error: any; meta: any },
                   { data: PopulatedFollowerUserRelationship[]; error: any; meta: any },
                   { data: PopulatedFollowingUserRelationship[]; error: any; meta: any },
-                  { data: PopulatedFollowerUserRelationship[]; error: any; meta: any },
+                  { data: User; error: any; meta: any },
                 ],
               ) => {
+                setUser(res[3].data);
                 setPosts(res[0].data);
                 setFollowers(
                   res[1].data.map(
@@ -386,9 +387,14 @@ function Profile(props: ProfileProps): JSX.Element {
                       relationship.secondaryUserId,
                   ),
                 );
-                if (res[3].data.length > 0) {
+                if (
+                  res[1].data.some(
+                    (relationship: PopulatedFollowerUserRelationship) =>
+                      relationship.primaryUserId._id === decodeJWT().id,
+                  )
+                ) {
                   setIsFollowing(true);
-                } else if (res[3].data.length === 0) {
+                } else {
                   setIsFollowing(false);
                 }
               },

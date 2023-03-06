@@ -7,6 +7,7 @@ import {
   TextInput,
   KeyboardAvoidingView,
   SafeAreaView,
+  Image,
 } from 'react-native';
 import { AxiosError } from 'axios';
 import { useNavigation } from '@react-navigation/native';
@@ -63,6 +64,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
+  icon: {
+    width: horizontalScale(150),
+    height: horizontalScale(150),
+    marginBottom: verticalScale(20),
+  },
 });
 
 interface LoginScreenProps {
@@ -73,37 +79,43 @@ interface LoginScreenProps {
 function header(props: LoginScreenProps): JSX.Element {
   const { isLogin, setIsLogin } = props;
   return isLogin ? (
-    <View style={{ flexDirection: 'row', marginBottom: 10 }}>
-      <TouchableOpacity style={{ ...styles.contextSwitch, borderBottomColor: '#EC555E' }}>
-        <Text style={{ color: '#EC555E', fontSize: 20 }}>Login</Text>
-      </TouchableOpacity>
-      <TouchableOpacity
-        style={{ ...styles.contextSwitch, borderBottomColor: '#DEDEDE' }}
-        onPress={() => setIsLogin(false)}
-      >
-        <Text style={{ color: '#A9A9A9', fontSize: 20 }}>Sign Up</Text>
-      </TouchableOpacity>
+    <View style={{ justifyContent: 'center', alignItems: 'center' }}>
+      <Image style={styles.icon} source={require('../assets/zeebra.png')} />
+      <View style={{ flexDirection: 'row', marginBottom: 10 }}>
+        <TouchableOpacity style={{ ...styles.contextSwitch, borderBottomColor: '#EC555E' }}>
+          <Text style={{ color: '#EC555E', fontSize: 20 }}>Login</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={{ ...styles.contextSwitch, borderBottomColor: '#DEDEDE' }}
+          onPress={() => setIsLogin(false)}
+        >
+          <Text style={{ color: '#A9A9A9', fontSize: 20 }}>Sign Up</Text>
+        </TouchableOpacity>
+      </View>
     </View>
   ) : (
-    <View style={{ flexDirection: 'row', marginBottom: 10 }}>
-      <TouchableOpacity
-        style={{
-          ...styles.contextSwitch,
-          borderBottomColor: '#DEDEDE',
-        }}
-        onPress={() => setIsLogin(true)}
-      >
-        <Text style={{ color: '#A9A9A9', fontSize: 20 }}>Login</Text>
-      </TouchableOpacity>
-      <TouchableOpacity
-        style={{
-          ...styles.contextSwitch,
-          borderBottomColor: '#EC555E',
-        }}
-        onPress={() => setIsLogin(false)}
-      >
-        <Text style={{ color: '#EC555E', fontSize: 20 }}>Sign Up</Text>
-      </TouchableOpacity>
+    <View style={{ justifyContent: 'center', alignItems: 'center' }}>
+      <Image style={styles.icon} source={require('../assets/zeebra.png')} />
+      <View style={{ flexDirection: 'row', marginBottom: 10 }}>
+        <TouchableOpacity
+          style={{
+            ...styles.contextSwitch,
+            borderBottomColor: '#DEDEDE',
+          }}
+          onPress={() => setIsLogin(true)}
+        >
+          <Text style={{ color: '#A9A9A9', fontSize: 20 }}>Login</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={{
+            ...styles.contextSwitch,
+            borderBottomColor: '#EC555E',
+          }}
+          onPress={() => setIsLogin(false)}
+        >
+          <Text style={{ color: '#EC555E', fontSize: 20 }}>Sign Up</Text>
+        </TouchableOpacity>
+      </View>
     </View>
   );
 }
