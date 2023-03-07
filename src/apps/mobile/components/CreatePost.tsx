@@ -156,7 +156,7 @@ function CreatePost(props: CreatePostProps): JSX.Element {
         console.log((err as AxiosError).name);
         throw new Error((err as AxiosError).message);
       }
-    }, 1000),
+    }, 600),
     [],
   );
 

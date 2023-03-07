@@ -122,7 +122,7 @@ const styles = StyleSheet.create({
     paddingTop: verticalScale(15),
   },
   successText: {
-    color: '#00FF00',
+    color: '#228B22',
     fontSize: moderateScale(12),
   },
 });
@@ -164,7 +164,7 @@ function Settings(props: SettingsProps): JSX.Element {
             style={styles.changeProfilePictureButton}
             onPress={() => {
               launchImageLibrary(
-                { mediaType: 'photo' },
+                { mediaType: 'photo', quality: 0.8, maxWidth: 1000, maxHeight: 1000 },
                 (response: {
                   didCancel: boolean;
                   errorCode: unknown;
