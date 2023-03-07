@@ -122,7 +122,7 @@ const styles = StyleSheet.create({
     paddingTop: verticalScale(15),
   },
   successText: {
-    color: '#00FF00',
+    color: '#228B22',
     fontSize: moderateScale(12),
   },
 });
