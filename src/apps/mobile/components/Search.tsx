@@ -138,7 +138,7 @@ function Search(props: SearchProps): JSX.Element {
           setError((err as AxiosError).response?.data?.error);
         }
       }
-    }, 600),
+    }, 500),
     [],
   );
 

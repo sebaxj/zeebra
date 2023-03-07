@@ -164,7 +164,7 @@ function Settings(props: SettingsProps): JSX.Element {
             style={styles.changeProfilePictureButton}
             onPress={() => {
               launchImageLibrary(
-                { mediaType: 'photo' },
+                { mediaType: 'photo', quality: 0.8, maxWidth: 1000, maxHeight: 1000 },
                 (response: {
                   didCancel: boolean;
                   errorCode: unknown;
