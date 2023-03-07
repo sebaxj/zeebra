@@ -18,8 +18,8 @@ export interface ISavedPost {
 
 export const savedPostSchema: Schema<ISavedPost> = new Schema<ISavedPost>(
   {
-    postId: { type: Schema.Types.ObjectId, ref: 'posts', index: { unique: true } },
-    savedById: { type: Schema.Types.ObjectId, ref: 'users', index: true },
+    postId: { type: Schema.Types.ObjectId, ref: 'posts', index: { unique: false } },
+    savedById: { type: Schema.Types.ObjectId, ref: 'users', index: { unique: false } },
   },
   { timestamps: true },
 );

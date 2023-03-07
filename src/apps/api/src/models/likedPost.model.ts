@@ -18,8 +18,8 @@ export interface ILikedPost {
 
 export const likedPostSchema: Schema<ILikedPost> = new Schema<ILikedPost>(
   {
-    postId: { type: Schema.Types.ObjectId, ref: 'posts', index: { unique: true } },
-    likedById: { type: Schema.Types.ObjectId, ref: 'users', index: true },
+    postId: { type: Schema.Types.ObjectId, ref: 'posts', index: { unique: false } },
+    likedById: { type: Schema.Types.ObjectId, ref: 'users', index: { unique: false } },
   },
   { timestamps: true },
 );
