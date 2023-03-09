@@ -379,6 +379,11 @@ export default class PostRepository {
               ...geoNearQuery,
             },
           },
+          {
+            $sort: {
+              createdAt: -1,
+            },
+          },
           // get follower relationships for the requesting user as the primaryUserId
           // and the owner as the secondaryUserId
           {
@@ -507,11 +512,6 @@ export default class PostRepository {
                   },
                 ],
               },
-            },
-          },
-          {
-            $sort: {
-              createdAt: -1,
             },
           },
           {
