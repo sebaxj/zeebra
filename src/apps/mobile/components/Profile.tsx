@@ -26,7 +26,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { scaleFont, moderateScale, verticalScale, horizontalScale } from '../util/Metrics';
 import Post from './Post';
 
-const POST_HEIGHT = Dimensions.get('window').width;
+const POST_HEIGHT = Dimensions.get('window').width * 0.95;
 
 const styles = StyleSheet.create({
   container: {
@@ -134,8 +134,8 @@ function Profile(props: ProfileProps): JSX.Element {
   const [isPending, setIsPending] = React.useState<boolean>(false);
   const [refreshing, setRefreshing] = React.useState<boolean>(false);
   const [fullHeight, setFullHeight] = React.useState<boolean>(false);
-  const [cardHeight, setCardHeight] = React.useState<Animated.Value>(
-    new Animated.Value(verticalScale(280)),
+  const [animatedCardHeight, setAnimatedCardHeight] = React.useState<Animated.Value>(
+    new Animated.Value(Dimensions.get('window').height * 0.5),
   );
   const [cardTransistion, setCardTransistion] = React.useState<Animated.Value>(
     new Animated.Value(0),
@@ -414,23 +414,24 @@ function Profile(props: ProfileProps): JSX.Element {
   const flingUp = Gesture.Fling()
     .direction(Directions.UP)
     .onStart(() => {
-      Animated.spring(cardHeight, {
-        toValue: verticalScale(680),
+      setFullHeight(true);
+      Animated.spring(animatedCardHeight, {
+        toValue: Dimensions.get('window').height * 0.8,
         speed: 10,
         useNativeDriver: false,
-      }).start(() => setFullHeight(true));
+      }).start();
     });
   const flingDown = Gesture.Fling()
     .direction(Directions.DOWN)
     .onStart(() => {
-      if (cardHeight > new Animated.Value(verticalScale(280)) || fullHeight) {
-        Animated.spring(cardHeight, {
-          toValue: verticalScale(280),
+      if (fullHeight) {
+        Animated.spring(animatedCardHeight, {
+          toValue: Dimensions.get('window').height * 0.5,
           useNativeDriver: false,
         }).start(() => setFullHeight(false));
       } else if (!disableCloseButton) {
         Animated.spring(cardTransistion, {
-          toValue: verticalScale(320),
+          toValue: verticalScale(420),
           useNativeDriver: false,
         }).start(() => navigation.navigate('Map'));
       }
@@ -442,7 +443,7 @@ function Profile(props: ProfileProps): JSX.Element {
       <Animated.View
         style={{
           ...styles.container,
-          height: cardHeight,
+          height: animatedCardHeight,
           transform: [{ translateY: cardTransistion }],
         }}
       >

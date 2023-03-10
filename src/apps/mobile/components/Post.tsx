@@ -28,7 +28,6 @@ const styles = StyleSheet.create({
     marginBottom: verticalScale(6),
   },
   postActions: {
-    flex: 1,
     alignSelf: 'flex-end',
     justifyContent: 'flex-end',
     paddingVertical: verticalScale(10),
@@ -36,6 +35,7 @@ const styles = StyleSheet.create({
     gap: horizontalScale(10),
     position: 'absolute',
     height: '100%',
+    backgroundColor: 'red',
   },
   postActionIcons: {
     alignItems: 'center',
@@ -59,12 +59,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   postFooter: {
-    flex: 1,
     flexDirection: 'row',
-    alignItems: 'center',
     gap: horizontalScale(10),
-    marginHorizontal: horizontalScale(10),
     marginTop: verticalScale(4),
+    width: '95%',
+    alignSelf: 'center',
   },
   deleteText: {
     fontSize: scaleFont(17),
@@ -217,84 +216,102 @@ function Post({
       </View>
       <View>
         <TapGestureHandler ref={doubleTapRef} numberOfTaps={2} onHandlerStateChange={onDoubleTap}>
-          <Image
-            source={{ uri: `https://cdn.zeebra.app/posts/${item.mediaKey}-500` }}
-            style={{
-              width,
-              height,
-            }}
-          />
-        </TapGestureHandler>
-        <View style={styles.postActions}>
           <View>
-            {liked ? (
-              <FontAwesome
-                name="heart"
-                onPress={() => {
-                  unlikePost(item._id)
-                    .then(() => setLiked(false))
-                    .catch((err: unknown) => {
-                      // TODO: Show error
-                      console.log(err);
-                    });
+            <Image
+              source={{ uri: `https://cdn.zeebra.app/posts/${item.mediaKey}-500` }}
+              style={{
+                width,
+                height,
+                borderRadius: 6,
+                alignSelf: 'center',
+              }}
+            />
+            <View
+              style={{
+                position: 'absolute',
+                width,
+                height,
+                alignSelf: 'center',
+                justifyContent: 'flex-end',
+                alignItems: 'flex-end',
+              }}
+            >
+              <View
+                style={{
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: verticalScale(6),
+                  padding: horizontalScale(6),
                 }}
-                size={scaleFont(30)}
-                color="#EC555E"
-              />
-            ) : (
-              <FontAwesome
-                name="heart-o"
-                onPress={() => {
-                  likePost(item._id)
-                    .then(() => setLiked(true))
-                    .catch((err: unknown) => {
-                      // TODO: Show error
-                      console.log(err);
-                    });
-                }}
-                size={scaleFont(30)}
-                color="#FFFFFF"
-              />
-            )}
+              >
+                {liked ? (
+                  <FontAwesome
+                    name="heart"
+                    onPress={() => {
+                      unlikePost(item._id)
+                        .then(() => setLiked(false))
+                        .catch((err: unknown) => {
+                          // TODO: Show error
+                          console.log(err);
+                        });
+                    }}
+                    size={scaleFont(30)}
+                    color="#EC555E"
+                  />
+                ) : (
+                  <FontAwesome
+                    name="heart-o"
+                    onPress={() => {
+                      likePost(item._id)
+                        .then(() => setLiked(true))
+                        .catch((err: unknown) => {
+                          // TODO: Show error
+                          console.log(err);
+                        });
+                    }}
+                    size={scaleFont(30)}
+                    color="#FFFFFF"
+                  />
+                )}
+                {saved ? (
+                  <FontAwesome
+                    name="bookmark"
+                    onPress={() => {
+                      unsavePost(item._id)
+                        .then(() => setSaved(false))
+                        .catch((err: unknown) => {
+                          // TODO: Show error
+                          console.log(err);
+                        });
+                    }}
+                    size={scaleFont(30)}
+                    color="#EC555E"
+                  />
+                ) : (
+                  <FontAwesome
+                    name="bookmark-o"
+                    onPress={() => {
+                      savePost(item._id)
+                        .then(() => setSaved(true))
+                        .catch((err: unknown) => {
+                          // TODO: Show error
+                          console.log(err);
+                        });
+                    }}
+                    size={scaleFont(30)}
+                    color="#FFFFFF"
+                  />
+                )}
+              </View>
+            </View>
           </View>
-          <View style={styles.postActionIcons}>
-            {saved ? (
-              <FontAwesome
-                name="bookmark"
-                onPress={() => {
-                  unsavePost(item._id)
-                    .then(() => setSaved(false))
-                    .catch((err: unknown) => {
-                      // TODO: Show error
-                      console.log(err);
-                    });
-                }}
-                size={scaleFont(30)}
-                color="#EC555E"
-              />
-            ) : (
-              <FontAwesome
-                name="bookmark-o"
-                onPress={() => {
-                  savePost(item._id)
-                    .then(() => setSaved(true))
-                    .catch((err: unknown) => {
-                      // TODO: Show error
-                      console.log(err);
-                    });
-                }}
-                size={scaleFont(30)}
-                color="#FFFFFF"
-              />
-            )}
-          </View>
-        </View>
+        </TapGestureHandler>
       </View>
       <View style={styles.postFooter}>
         {item.caption ? (
           <Text style={{ fontWeight: 'bold' }}>{(item.owner as PopulatedPost).username}</Text>
         ) : null}
-        {item.caption ? <Text>{item.caption}</Text> : null}
+        {item.caption ? <Text style={{ flex: 1, flexWrap: 'wrap' }}>{item.caption}</Text> : null}
       </View>
     </View>
   );

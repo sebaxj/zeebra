@@ -14,7 +14,7 @@ import { Avatar } from 'react-native-ios-kit';
 import { moderateScale, verticalScale, horizontalScale } from '../util/Metrics';
 import Post from './Post';
 
-const POST_HEIGHT = Dimensions.get('window').width;
+const POST_HEIGHT = Dimensions.get('window').width * 0.95;
 
 const styles = StyleSheet.create({
   container: {
