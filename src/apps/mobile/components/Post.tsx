@@ -222,7 +222,7 @@ function Post({
               style={{
                 width,
                 height,
-                borderRadius: 6,
+                borderRadius: moderateScale(8),
                 alignSelf: 'center',
               }}
             />

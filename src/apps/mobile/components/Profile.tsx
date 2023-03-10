@@ -8,10 +8,9 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { Directions, Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useNavigation } from '@react-navigation/native';
 import { Avatar } from 'react-native-ios-kit';
-import Entypo from 'react-native-vector-icons/Entypo';
+import Ionicons from 'react-native-vector-icons/Ionicons';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import {
   followUser,
@@ -32,81 +31,49 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: verticalScale(15),
-    marginHorizontal: horizontalScale(15),
-  },
-  headerContent: {
-    flex: 1,
-    flexDirection: 'row',
     justifyContent: 'space-between',
+    marginHorizontal: horizontalScale(16),
   },
-  usernameText: {
-    fontSize: scaleFont(20),
-    fontWeight: 'bold',
+  headerLeft: {
+    flexDirection: 'row',
+    marginVertical: verticalScale(15.5),
+    gap: horizontalScale(12),
+    alignItems: 'center',
   },
-  nameText: {
-    fontSize: scaleFont(16),
-    color: '#808080',
+  headerRight: {
+    gap: verticalScale(16),
+    alignItems: 'center',
+  },
+  headerRightTop: {
+    flexDirection: 'row',
+    gap: horizontalScale(16),
+  },
+  headerRightTopItem: {
+    alignItems: 'center',
   },
   followButton: {
-    backgroundColor: '#1e90ff',
-    width: horizontalScale(120),
+    width: horizontalScale(144),
+    height: verticalScale(31),
     borderRadius: moderateScale(6),
-    paddingHorizontal: horizontalScale(5),
-    paddingVertical: verticalScale(5),
+    gap: horizontalScale(8),
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    marginVertical: verticalScale(5),
   },
   followButtonText: {
     color: '#ffffff',
-  },
-  followInfo: {
-    marginLeft: horizontalScale(10),
-    flex: 1,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  followComponent: {
-    alignItems: 'center',
-    marginHorizontal: horizontalScale(5),
-    marginVertical: verticalScale(5),
-  },
-  followComponentText: {
-    fontSize: scaleFont(14),
-    color: '#808080',
+    fontSize: scaleFont(13),
+    fontFamily: 'SpaceGrotesk-Bold',
   },
   profileContent: {
-    marginTop: verticalScale(25),
-    width: '100%',
+    marginTop: verticalScale(24),
   },
-  noPostsText: {
-    fontSize: scaleFont(16),
-    color: '#808080',
+  emptyComponentText: {
+    fontSize: scaleFont(17),
+    fontFamily: 'SpaceGrotesk-Medium',
+    color: '#7A7A7A',
     textAlign: 'center',
-  },
-  postHeader: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-start',
-    marginHorizontal: horizontalScale(20),
-    marginVertical: verticalScale(10),
-  },
-  postTitle: {
-    flex: 1,
-    flexDirection: 'column',
-    alignItems: 'flex-start',
-    justifyContent: 'center',
-  },
-  postFooter: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: horizontalScale(10),
-    marginHorizontal: horizontalScale(10),
-    marginTop: verticalScale(4),
+    marginVertical: verticalScale(20),
   },
 });
 
@@ -194,7 +161,21 @@ function Profile(props: ProfileProps): JSX.Element {
       .catch((err: unknown) => {
         console.log(err);
       });
-  }, [decodeJWT, user._id]);
+  }, []);
+
+  React.useEffect(() => {
+    // get number of followers for user with _id
+    getFollowers(user._id as string)
+      .then((res: { data: PopulatedFollowerUserRelationship[]; error: any; meta: any }) => {
+        const followerUsers: User[] = res.data.map(
+          (relationship: PopulatedFollowerUserRelationship) => relationship.primaryUserId,
+        );
+        setFollowers(followerUsers);
+      })
+      .catch((err: unknown) => {
+        console.log(err);
+      });
+  }, [isFollowing]);
 
   const renderFollowButton = React.useMemo((): JSX.Element => {
     const { id } = decodeJWT();
@@ -202,10 +183,10 @@ function Profile(props: ProfileProps): JSX.Element {
       // if user is viewing their own profile
       return (
         <TouchableOpacity
-          style={{ ...styles.followButton, backgroundColor: '#EC555E' }}
+          style={{ ...styles.followButton, backgroundColor: '#7A7A7A' }}
           onPress={() => navigation.navigate('Settings', { data: user })}
         >
-          <Text style={styles.followButtonText}>Update Profile</Text>
+          <Text style={styles.followButtonText}>Edit</Text>
         </TouchableOpacity>
       );
     }
@@ -213,7 +194,7 @@ function Profile(props: ProfileProps): JSX.Element {
       // user is following
       return (
         <TouchableOpacity
-          style={{ ...styles.followButton, backgroundColor: '#EC555E' }}
+          style={{ ...styles.followButton, backgroundColor: '#7A7A7A' }}
           onPress={() => {
             unfollowUser(user?.username as string)
               .then(() => {
@@ -225,7 +206,6 @@ function Profile(props: ProfileProps): JSX.Element {
               });
           }}
         >
-          <Entypo style={{ marginRight: horizontalScale(5) }} name="check" color="#ffffff" />
           <Text style={styles.followButtonText}>Following</Text>
         </TouchableOpacity>
       );
@@ -234,7 +214,7 @@ function Profile(props: ProfileProps): JSX.Element {
       // user requested to follow
       return (
         <TouchableOpacity
-          style={{ ...styles.followButton, backgroundColor: '#808080' }}
+          style={{ ...styles.followButton, backgroundColor: '#AAAABB' }}
           onPress={() => {
             unfollowUser(user?.username as string)
               .then(() => {
@@ -259,7 +239,7 @@ function Profile(props: ProfileProps): JSX.Element {
     // user is not following
     return (
       <TouchableOpacity
-        style={styles.followButton}
+        style={{ ...styles.followButton, backgroundColor: '#B6465F' }}
         onPress={() => {
           followUser(user.username as string)
             .then(() => {
@@ -275,46 +255,59 @@ function Profile(props: ProfileProps): JSX.Element {
             });
         }}
       >
-        <Text style={styles.followButtonText}>Follow</Text>
+        <Ionicons name="add-circle" size={horizontalScale(16)} color="#FFFFFF" />
+        <Text style={styles.followButtonText}>Add</Text>
       </TouchableOpacity>
     );
-  }, [decodeJWT, user, isFollowing, isPending, navigation]);
+  }, [isFollowing, isPending]);
 
   const renderHeader = React.useMemo((): JSX.Element => {
     return (
       <View style={styles.header}>
-        <View style={{ marginRight: horizontalScale(15) }}>
+        <View style={styles.headerLeft}>
           <Avatar
-            size={horizontalScale(70)}
+            size={horizontalScale(56)}
             url={`https://cdn.zeebra.app/profile-pictures/${user.profilePicture}-250`}
           />
-        </View>
-        <View style={styles.headerContent}>
           <View>
-            <Text style={styles.usernameText}>{user.username}</Text>
-            <Text style={styles.nameText}>{`${user.firstName} ${user?.lastName}`}</Text>
-            {renderFollowButton}
+            <Text style={{ fontSize: scaleFont(17), fontFamily: 'SpaceGrotesk-Bold' }}>
+              {user.firstName}
+            </Text>
+            <Text style={{ fontSize: scaleFont(13), fontFamily: 'SpaceGrotesk-Light' }}>
+              @{user.username}
+            </Text>
           </View>
-          <View style={styles.followInfo}>
-            <View style={styles.followComponent}>
-              <Text style={styles.followComponentText}>Followers</Text>
-              <Text style={styles.followComponentText}>{followers.length}</Text>
+        </View>
+        <View style={styles.headerRight}>
+          <View style={styles.headerRightTop}>
+            <View style={styles.headerRightTopItem}>
+              <Text style={{ fontSize: scaleFont(17), fontFamily: 'SpaceGrotesk-Medium' }}>
+                {followers.length}
+              </Text>
+              <Text style={{ fontSize: scaleFont(13), fontFamily: 'SpaceGrotesk-Light' }}>
+                Followers
+              </Text>
             </View>
-            <View style={styles.followComponent}>
-              <Text style={styles.followComponentText}>Following</Text>
-              <Text style={styles.followComponentText}>{following.length}</Text>
+            <View style={styles.headerRightTopItem}>
+              <Text style={{ fontSize: scaleFont(17), fontFamily: 'SpaceGrotesk-Medium' }}>
+                {following.length}
+              </Text>
+              <Text style={{ fontSize: scaleFont(13), fontFamily: 'SpaceGrotesk-Light' }}>
+                Following
+              </Text>
             </View>
           </View>
+          {renderFollowButton}
         </View>
       </View>
     );
-  }, [user, followers, following, renderFollowButton]);
+  }, [user, followers, following]);
 
   const listEmptyComponent = React.useMemo((): JSX.Element => {
     return user.private && !isFollowing ? (
-      <Text style={styles.noPostsText}>User is private</Text>
+      <Text style={styles.emptyComponentText}>User is private</Text>
     ) : (
-      <Text style={styles.noPostsText}>No posts yet</Text>
+      <Text style={styles.emptyComponentText}>No posts yet</Text>
     );
   }, [isFollowing, user.private]);
 
@@ -401,34 +394,7 @@ function Profile(props: ProfileProps): JSX.Element {
         }}
       />
     );
-  }, [posts, refreshing, user, renderHeader, decodeJWT, listEmptyComponent, keyExtractor]);
-
-  const flingUp = Gesture.Fling()
-    .direction(Directions.UP)
-    .onStart(() => {
-      setFullHeight(true);
-      Animated.spring(animatedCardHeight, {
-        toValue: Dimensions.get('window').height * 0.8,
-        speed: 10,
-        useNativeDriver: false,
-      }).start();
-    });
-  const flingDown = Gesture.Fling()
-    .direction(Directions.DOWN)
-    .onStart(() => {
-      if (fullHeight) {
-        Animated.spring(animatedCardHeight, {
-          toValue: Dimensions.get('window').height * 0.5,
-          useNativeDriver: false,
-        }).start(() => setFullHeight(false));
-      } else if (!disableCloseButton) {
-        Animated.spring(cardTransistion, {
-          toValue: verticalScale(420),
-          useNativeDriver: false,
-        }).start(() => navigation.navigate('Map'));
-      }
-    });
-  const composedGestures = Gesture.Race(flingUp, flingDown);
+  }, [posts, refreshing, user, renderHeader, listEmptyComponent, keyExtractor]);
 
   return (
     <Modal disableCloseButton={disableCloseButton} onClose={() => navigation.navigate('Map')}>
