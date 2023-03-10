@@ -3,7 +3,6 @@ import {
   Animated,
   Dimensions,
   FlatList,
-  Image,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -25,18 +24,11 @@ import {
 import { useAuth } from '../auth/AuthProvider';
 import { scaleFont, moderateScale, verticalScale, horizontalScale } from '../util/Metrics';
 import Post from './Post';
+import Modal from './Modal';
 
 const POST_HEIGHT = Dimensions.get('window').width * 0.95;
 
 const styles = StyleSheet.create({
-  container: {
-    backgroundColor: '#ffffff',
-    borderTopRightRadius: moderateScale(20),
-    borderTopLeftRadius: moderateScale(20),
-    shadowColor: '#000000',
-    shadowRadius: 5,
-    shadowOpacity: 0.3,
-  },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -355,7 +347,7 @@ function Profile(props: ProfileProps): JSX.Element {
         ListEmptyComponent={listEmptyComponent}
         onViewableItemsChanged={onViewableItemsChanged.current}
         viewabilityConfig={{
-          itemVisiblePercentThreshold: 40,
+          itemVisiblePercentThreshold: 80,
         }}
         onRefresh={() => {
           setRefreshing(true);
@@ -439,17 +431,9 @@ function Profile(props: ProfileProps): JSX.Element {
   const composedGestures = Gesture.Race(flingUp, flingDown);
 
   return (
-    <GestureDetector gesture={composedGestures}>
-      <Animated.View
-        style={{
-          ...styles.container,
-          height: animatedCardHeight,
-          transform: [{ translateY: cardTransistion }],
-        }}
-      >
-        {renderContent}
-      </Animated.View>
-    </GestureDetector>
+    <Modal disableCloseButton={disableCloseButton} onClose={() => navigation.navigate('Map')}>
+      {renderContent}
+    </Modal>
   );
 }
 
