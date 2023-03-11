@@ -2,6 +2,10 @@
   "migIndex": 1,
   "data": [
     {
+      "path": "assets/fonts/Righteous-Regular.ttf",
+      "sha1": "3129e2b47e224dec082c4169b396b1fa27a95749"
+    },
+    {
       "path": "assets/fonts/SpaceGrotesk-Bold.ttf",
       "sha1": "ac9ea6011e289ca462a9bd12e725affaefd15257"
     },

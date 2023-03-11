@@ -25,14 +25,18 @@ import { scaleFont, moderateScale, verticalScale, horizontalScale } from '../uti
 import Post from './Post';
 import Modal from './Modal';
 
-const POST_HEIGHT = Dimensions.get('window').width * 0.95;
+const POST_HEIGHT = Dimensions.get('window').width;
 
 const styles = StyleSheet.create({
+  content: {
+    marginTop: verticalScale(24),
+    marginHorizontal: horizontalScale(16),
+  },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginHorizontal: horizontalScale(16),
+    // marginHorizontal: horizontalScale(16),
   },
   headerLeft: {
     flexDirection: 'row',
@@ -65,9 +69,6 @@ const styles = StyleSheet.create({
     fontSize: scaleFont(13),
     fontFamily: 'SpaceGrotesk-Bold',
   },
-  profileContent: {
-    marginTop: verticalScale(24),
-  },
   emptyComponentText: {
     fontSize: scaleFont(17),
     fontFamily: 'SpaceGrotesk-Medium',
@@ -92,18 +93,12 @@ function Profile(props: ProfileProps): JSX.Element {
   const [isFollowing, setIsFollowing] = React.useState<boolean>(false);
   const [isPending, setIsPending] = React.useState<boolean>(false);
   const [refreshing, setRefreshing] = React.useState<boolean>(false);
-  const [fullHeight, setFullHeight] = React.useState<boolean>(false);
-  const [animatedCardHeight, setAnimatedCardHeight] = React.useState<Animated.Value>(
-    new Animated.Value(Dimensions.get('window').height * 0.5),
-  );
-  const [cardTransistion, setCardTransistion] = React.useState<Animated.Value>(
-    new Animated.Value(0),
-  );
   const { decodeJWT } = useAuth();
   const navigation = useNavigation();
 
   // track the current post being viewed
   const onViewableItemsChanged = React.useRef(({ viewableItems }: { viewableItems: any }) => {
+    // FIX: Move this to Context provider?
     const currentPost = viewableItems[0];
     if (currentPost !== undefined) setFocusedPost(currentPost.item);
   });
@@ -121,6 +116,16 @@ function Profile(props: ProfileProps): JSX.Element {
     // get number of followers for user with _id
     getFollowers(user._id as string)
       .then((res: { data: PopulatedFollowerUserRelationship[]; error: any; meta: any }) => {
+        if (
+          res.data.some(
+            (relationship: PopulatedFollowerUserRelationship) =>
+              relationship.primaryUserId._id === decodeJWT().id,
+          )
+        ) {
+          setIsFollowing(true);
+        } else {
+          setIsFollowing(false);
+        }
         const followerUsers: User[] = res.data.map(
           (relationship: PopulatedFollowerUserRelationship) => relationship.primaryUserId,
         );
@@ -137,17 +142,6 @@ function Profile(props: ProfileProps): JSX.Element {
           (relationship: PopulatedFollowingUserRelationship) => relationship.secondaryUserId,
         );
         setFollowing(followerUsers);
-      })
-      .catch((err: unknown) => {
-        console.log(err);
-      });
-
-    // check if user is following
-    getFollowers(user._id as string, [decodeJWT().id])
-      .then((res: { data: PopulatedFollowerUserRelationship[]; error: any; meta: any }) => {
-        if (res.data.length > 0) {
-          setIsFollowing(true);
-        }
       })
       .catch((err: unknown) => {
         console.log(err);
@@ -316,17 +310,9 @@ function Profile(props: ProfileProps): JSX.Element {
   const renderContent = React.useMemo((): JSX.Element => {
     return (
       <FlatList
-        style={styles.profileContent}
+        style={styles.content}
         data={posts}
-        renderItem={({ item }) => (
-          <Post
-            item={item}
-            height={POST_HEIGHT}
-            width={POST_HEIGHT}
-            profilePicture={user.profilePicture}
-            username={user.username}
-          />
-        )}
+        renderItem={({ item }) => <Post post={item} user={user} />}
         keyExtractor={keyExtractor}
         getItemLayout={(data, index) => {
           return {
@@ -394,7 +380,7 @@ function Profile(props: ProfileProps): JSX.Element {
         }}
       />
     );
-  }, [posts, refreshing, user, renderHeader, listEmptyComponent, keyExtractor]);
+  }, [posts, refreshing, renderHeader, listEmptyComponent, keyExtractor]);
 
   return (
     <Modal disableCloseButton={disableCloseButton} onClose={() => navigation.navigate('Map')}>

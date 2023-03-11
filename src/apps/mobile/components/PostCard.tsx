@@ -116,15 +116,7 @@ function PostCard(props: PostCardProps): JSX.Element {
         <FlatList
           style={styles.postList}
           data={populatedPosts}
-          renderItem={({ item }) => (
-            <Post
-              item={item}
-              height={POST_HEIGHT}
-              width={POST_HEIGHT}
-              profilePicture={item.owner.profilePicture}
-              username={item.owner.username}
-            />
-          )}
+          renderItem={({ item }) => <Post post={item as unknown as Post} user={item.owner} />}
           keyExtractor={keyExtractor}
           getItemLayout={(data, index) => {
             return {
