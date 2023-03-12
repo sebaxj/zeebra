@@ -182,7 +182,7 @@ export class PostMapper {
    * Map populated IPost to PopulatedPostResponseDomain
    */
   public IPostToPopulatedPostResponseDomain(
-    postDocument: Omit<IPost, 'owner'> & { owner: IUser },
+    postDocument: Omit<IPost, 'owner'> & { owner: IUser; numberOfLikes: number },
   ): PostTypes.PopulatedPostResponseDomain {
     return {
       _id: (postDocument._id as any).toString(),
@@ -202,6 +202,7 @@ export class PostMapper {
       properties: postDocument.properties,
       tags: postDocument.tags,
       taggedUsers: postDocument.taggedUsers as unknown as string[],
+      numberOfLikes: postDocument.numberOfLikes as number,
     };
   }
 
@@ -228,7 +229,10 @@ export class PostMapper {
    */
   public populatedPostResponseDomainToDto(
     populatedPostResponseDomain: PostTypes.PopulatedPostResponseDomain,
-  ): Omit<PostTypes.PostResponseDto, 'owner'> & { owner: UserTypes.UserResponseRestrictedDto } {
+  ): Omit<PostTypes.PostResponseDto, 'owner'> & {
+    owner: UserTypes.UserResponseRestrictedDto;
+    numberOfLikes: number;
+  } {
     return {
       _id: populatedPostResponseDomain._id,
       mediaKey: populatedPostResponseDomain.mediaKey,
@@ -238,6 +242,7 @@ export class PostMapper {
       properties: populatedPostResponseDomain.properties,
       tags: populatedPostResponseDomain.tags,
       taggedUsers: populatedPostResponseDomain.taggedUsers,
+      numberOfLikes: populatedPostResponseDomain.numberOfLikes,
     };
   }
 }

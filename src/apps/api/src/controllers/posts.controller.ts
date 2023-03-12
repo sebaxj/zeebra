@@ -175,8 +175,6 @@ export const getPost = async (req: Request, res: Response) => {
         .json(response(null, ErrorCode.USER_UNAVAILABLE, null));
     }
 
-    // TODO: get similar posts for the same general location, as well as other similar filters to recommend to view next
-
     // return OK response
     return res
       .status(HttpStatus.OK)
@@ -191,7 +189,6 @@ export const getPost = async (req: Request, res: Response) => {
 //--------
 export const searchPosts = async (req: Request, res: Response) => {
   try {
-    console.log(req.query.filter);
     // get all filtered posts
     const postResponsesDomain: PostTypes.PopulatedPostResponseDomain[] =
       await postService.getAllPostsByFilters(
@@ -210,9 +207,6 @@ export const searchPosts = async (req: Request, res: Response) => {
         }),
         req.body.jwt.id,
       );
-
-    // TODO: when getting posts, for each post location, check for non-private posts made at the same location
-    // or near-by, made in the last 2 hours, posted by friends or friends of friends.
 
     // return OK response
     return res.status(HttpStatus.OK).json(

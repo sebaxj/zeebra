@@ -196,6 +196,7 @@ declare namespace PostTypes {
    */
   interface PopulatedPostResponseDomain extends Omit<PostResponseDomain, 'owner'> {
     owner: UserTypes.UserResponseRestrictedDto;
+    numberOfLikes: number;
   }
 
   /**

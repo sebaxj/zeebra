@@ -179,7 +179,7 @@ export default class PostRepository {
         },
       ]).toArray();
 
-      return posts.map((post: Omit<IPost, 'owner'> & { owner: IUser }) =>
+      return posts.map((post: Omit<IPost, 'owner'> & { owner: IUser; numberOfLikes: number }) =>
         this.postMapper.IPostToPopulatedPostResponseDomain(post),
       );
     } catch (err: unknown) {
@@ -359,6 +359,21 @@ export default class PostRepository {
               },
             },
           },
+          // query liked posts collection for each post
+          {
+            $lookup: {
+              from: 'liked-posts',
+              localField: '_id',
+              foreignField: 'postId',
+              as: 'likedPosts',
+            },
+          },
+          // add a field for the number of likes
+          {
+            $addFields: {
+              numberOfLikes: { $size: '$likedPosts' },
+            },
+          },
           {
             $limit: 20,
           },
@@ -514,6 +529,21 @@ export default class PostRepository {
               },
             },
           },
+          // query liked posts collection for each post
+          {
+            $lookup: {
+              from: 'liked-posts',
+              localField: '_id',
+              foreignField: 'postId',
+              as: 'likedPosts',
+            },
+          },
+          // add a field for the number of likes
+          {
+            $addFields: {
+              numberOfLikes: { $size: '$likedPosts' },
+            },
+          },
           {
             $limit: 20,
           },
@@ -523,7 +553,7 @@ export default class PostRepository {
       // execute aggregate query
       const posts = await this.MongoService.Posts.aggregate(aggregateQuery).toArray();
 
-      return posts.map((post: Omit<IPost, 'owner'> & { owner: IUser }) =>
+      return posts.map((post: Omit<IPost, 'owner'> & { owner: IUser; numberOfLikes: number }) =>
         this.postMapper.IPostToPopulatedPostResponseDomain(post),
       );
     } catch (err: unknown) {
