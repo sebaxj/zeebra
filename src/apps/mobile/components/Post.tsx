@@ -59,9 +59,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   footer: {
-    flexDirection: 'row',
     gap: horizontalScale(8),
     marginTop: verticalScale(8),
+  },
+  caption: {
+    flexDirection: 'row',
+    gap: horizontalScale(8),
+  },
+  likes: {
+    flexDirection: 'row',
+    gap: horizontalScale(8),
   },
   deleteText: {
     fontSize: scaleFont(17),
@@ -308,12 +315,20 @@ function Post({ post, user }: { post: Post; user: User }): JSX.Element {
         </View>
       </TapGestureHandler>
       <View style={styles.footer}>
-        {post.caption ? (
+        <View style={styles.likes}>
           <Text style={{ fontSize: scaleFont(15), fontFamily: 'SpaceGrotesk-Bold' }}>
-            {user.username}
+            {post.numberOfLikes}
           </Text>
-        ) : null}
-        {post.caption ? <ParsedText text={post.caption} /> : null}
+          <Text style={{ fontSize: scaleFont(15), fontFamily: 'SpaceGrotesk-Light' }}>Likes</Text>
+        </View>
+        <View style={styles.caption}>
+          {post.caption ? (
+            <Text style={{ fontSize: scaleFont(15), fontFamily: 'SpaceGrotesk-Bold' }}>
+              {user.username}
+            </Text>
+          ) : null}
+          {post.caption ? <ParsedText text={post.caption} /> : null}
+        </View>
       </View>
     </View>
   );
