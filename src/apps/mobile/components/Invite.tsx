@@ -57,11 +57,11 @@ const styles = StyleSheet.create({
     borderRadius: moderateScale(6),
   },
   inviteButtonContainer: {
-    postion: 'absolute',
+    position: 'absolute',
     flexDirection: 'row',
     justifyContent: 'flex-end',
-    marginHorizontal: horizontalScale(20),
-    marginBottom: horizontalScale(28),
+    right: horizontalScale(20),
+    bottom: verticalScale(28),
     zIndex: 1,
   },
   locationListContainer: {

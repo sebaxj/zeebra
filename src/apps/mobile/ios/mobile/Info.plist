@@ -40,7 +40,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>Zeebra would like to use your camera</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string></string>
+	<string/>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Zeebra would like to use your microphone</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
@@ -67,6 +67,12 @@
 		<string>Octicons.ttf</string>
 		<string>Zocial.ttf</string>
 		<string>Fontisto.ttf</string>
+		<string>SpaceGrotesk-Bold.ttf</string>
+		<string>SpaceGrotesk-Light.ttf</string>
+		<string>SpaceGrotesk-Medium.ttf</string>
+		<string>SpaceGrotesk-Regular.ttf</string>
+		<string>SpaceGrotesk-SemiBold.ttf</string>
+		<string>Righteous-Regular.ttf</string>
 	</array>
 	<key>UIBackgroundModes</key>
 	<array>

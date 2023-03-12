@@ -25,46 +25,43 @@ import { useAuth } from '../auth/AuthProvider';
 
 const styles = StyleSheet.create({
   container: {
-    marginBottom: verticalScale(6),
+    marginTop: verticalScale(32),
   },
-  postActions: {
-    flex: 1,
-    alignSelf: 'flex-end',
-    justifyContent: 'flex-end',
-    paddingVertical: verticalScale(10),
-    paddingHorizontal: horizontalScale(10),
-    gap: horizontalScale(10),
+  image: {
+    width: '100%',
+    aspectRatio: 1,
+    borderRadius: moderateScale(8),
+  },
+  content: {
     position: 'absolute',
+    width: '100%',
     height: '100%',
+    justifyContent: 'flex-end',
+    alignItems: 'flex-end',
   },
-  postActionIcons: {
+  actions: {
     alignItems: 'center',
+    justifyContent: 'center',
+    gap: verticalScale(6),
+    padding: horizontalScale(6),
   },
-  postHeader: {
+  header: {
     flexDirection: 'row',
-    alignItems: 'center',
+    marginBottom: verticalScale(12),
     justifyContent: 'space-between',
-    paddingHorizontal: horizontalScale(10),
-    marginVertical: verticalScale(10),
   },
-  headerContent: {
+  headerLeft: {
     flexDirection: 'row',
-    gap: horizontalScale(8),
-    flex: 1,
+    alignItems: 'center',
+    gap: horizontalScale(12),
   },
-  postTitle: {
-    flex: 1,
-    flexDirection: 'column',
-    alignItems: 'flex-start',
+  headerRight: {
     justifyContent: 'center',
   },
-  postFooter: {
-    flex: 1,
+  footer: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: horizontalScale(10),
-    marginHorizontal: horizontalScale(10),
-    marginTop: verticalScale(4),
+    gap: horizontalScale(8),
+    marginTop: verticalScale(8),
   },
   deleteText: {
     fontSize: scaleFont(17),
@@ -82,19 +79,34 @@ const styles = StyleSheet.create({
   },
 });
 
-function Post({
-  item,
-  username,
-  profilePicture,
-  width,
-  height,
-}: {
-  item: Post | PopulatedPost;
-  username: string;
-  profilePicture: string;
-  width: number;
-  height: number;
-}): JSX.Element {
+function ParsedText({ text }: { text: string }): JSX.Element {
+  const emojiRe =
+    // eslint-disable-next-line
+    /(?:[\u2700-\u27bf]|(?:\ud83c[\udde6-\uddff]){2}|[\ud800-\udbff][\udc00-\udfff]|[\u0023-\u0039]\ufe0f?\u20e3|\u3299|\u3297|\u303d|\u3030|\u24c2|\ud83c[\udd70-\udd71]|\ud83c[\udd7e-\udd7f]|\ud83c\udd8e|\ud83c[\udd91-\udd9a]|\ud83c[\udde6-\uddff]|[\ud83c[\ude01-\ude02]|\ud83c\ude1a|\ud83c\ude2f|[\ud83c[\ude32-\ude3a]|[\ud83c[\ude50-\ude51]|\u203c|\u2049|[\u25aa-\u25ab]|\u25b6|\u25c0|[\u25fb-\u25fe]|\u00a9|\u00ae|\u2122|\u2139|\ud83c\udc04|[\u2600-\u26FF]|\u2b05|\u2b06|\u2b07|\u2b1b|\u2b1c|\u2b50|\u2b55|\u231a|\u231b|\u2328|\u23cf|[\u23e9-\u23f3]|[\u23f8-\u23fa]|\ud83c\udccf|\u2934|\u2935|[\u2190-\u21ff])/g;
+  const emojis: RegExpMatchArray | null = text.match(emojiRe);
+  const strings: string[] = text.split(emojiRe);
+
+  function renderEmoji(index: number): JSX.Element | null {
+    if (emojis === null) {
+      return null;
+    }
+
+    return <Text style={{ fontFamily: 'System' }}>{emojis[index]}</Text>;
+  }
+
+  return (
+    <Text style={{ flex: 1, flexWrap: 'nowrap' }}>
+      {strings.map((value, index) => (
+        <Text style={{ fontSize: scaleFont(15), fontFamily: 'SpaceGrotesk-Light' }} key={index}>
+          {value}
+          {renderEmoji(index)}
+        </Text>
+      ))}
+    </Text>
+  );
+}
+
+function Post({ post, user }: { post: Post; user: User }): JSX.Element {
   const [liked, setLiked] = React.useState<boolean>(false);
   const [saved, setSaved] = React.useState<boolean>(false);
   const [modalVisible, setModalVisible] = React.useState<boolean>(false);
@@ -107,14 +119,14 @@ function Post({
     (event: TapGestureHandlerStateChangeEvent) => {
       if (event.nativeEvent.state === State.ACTIVE) {
         if (liked) {
-          unlikePost(item._id)
+          unlikePost(post._id)
             .then(() => setLiked(false))
             .catch((err: unknown) => {
               // TODO: Show error
               console.log(err);
             });
         } else {
-          likePost(item._id)
+          likePost(post._id)
             .then(() => setLiked(true))
             .catch((err: unknown) => {
               // TODO: Show error
@@ -123,14 +135,27 @@ function Post({
         }
       }
     },
-    [item._id, liked],
+    [liked],
   );
+
+  React.useEffect(() => {
+    // check if post is saved
+    getSavedPosts()
+      .then((posts: ApiResponse) => {
+        const foundPost: Post | undefined = posts.data.find((p: Post) => p._id === post._id);
+        if (foundPost) setSaved(true);
+      })
+      .catch((err: unknown) => {
+        // TODO: handle error
+        console.log(err);
+      });
+  }, [saved]);
 
   React.useEffect(() => {
     // check if post is liked
     getLikedPosts()
       .then((posts: ApiResponse) => {
-        const foundPost: Post | undefined = posts.data.find((post: Post) => post._id === item._id);
+        const foundPost: Post | undefined = posts.data.find((p: Post) => p._id === post._id);
         if (foundPost) setLiked(true);
       })
       .catch((err: unknown) => {
@@ -138,17 +163,8 @@ function Post({
         console.log(err);
       });
 
-    // check if post is saved
-    getSavedPosts()
-      .then((posts: ApiResponse) => {
-        const foundPost: Post | undefined = posts.data.find((post: Post) => post._id === item._id);
-        if (foundPost) setSaved(true);
-      })
-      .catch((err: unknown) => {
-        // TODO: handle error
-        console.log(err);
-      });
-  }, [liked, saved, item._id]);
+    // get number of likes for post
+  }, [liked]);
 
   return (
     <View style={styles.container}>
@@ -171,7 +187,7 @@ function Post({
                   style: 'destructive',
                   onPress: () => {
                     setLoading(true);
-                    deletePost(item._id)
+                    deletePost(post._id)
                       .then(() => {
                         Alert.alert('Success!', 'Post deleted.', [
                           { text: 'OK', onPress: () => setModalVisible(false) },
@@ -193,108 +209,111 @@ function Post({
           </TouchableOpacity>
         )}
       </Modal>
-      <View style={styles.postHeader}>
-        <View style={styles.headerContent}>
+      <View style={styles.header}>
+        <View style={styles.headerLeft}>
           <Avatar
-            size={moderateScale(40)}
-            url={`https://cdn.zeebra.app/profile-pictures/${profilePicture}-50`}
+            size={horizontalScale(48)}
+            url={`https://cdn.zeebra.app/profile-pictures/${user.profilePicture}-50`}
           />
-          <View style={styles.postTitle}>
-            <Text style={{ fontSize: scaleFont(17), fontWeight: 'bold' }}>{username}</Text>
-            <Text style={{ fontSize: scaleFont(13) }}>{item.properties.name}</Text>
+          <View>
+            <Text style={{ fontFamily: 'SpaceGrotesk-Bold', fontSize: scaleFont(15) }}>
+              {user.username}
+            </Text>
+            <Text style={{ fontFamily: 'SpaceGrotesk-Light', fontSize: scaleFont(13) }}>
+              {post.properties.name.split(', ')[0].length > 32
+                ? `${post.properties.name.split(', ')[0].slice(0, 32)}...`
+                : post.properties.name.split(', ')[0]}
+            </Text>
           </View>
         </View>
-        <Entypo
-          name="dots-three-horizontal"
-          size={scaleFont(20)}
-          color="black"
-          onPress={() => {
-            if (typeof item.owner === 'string') {
-              if (decodeJWT().id === item.owner) setModalVisible(true);
-            } else if (decodeJWT().id === item.owner._id) setModalVisible(true);
-          }}
-        />
-      </View>
-      <View>
-        <TapGestureHandler ref={doubleTapRef} numberOfTaps={2} onHandlerStateChange={onDoubleTap}>
-          <Image
-            source={{ uri: `https://cdn.zeebra.app/posts/${item.mediaKey}-500` }}
-            style={{
-              width,
-              height,
+        <View style={styles.headerRight}>
+          <Entypo
+            name="dots-three-horizontal"
+            size={scaleFont(24)}
+            color="black"
+            onPress={() => {
+              if (decodeJWT().id === user._id) setModalVisible(true);
             }}
           />
-        </TapGestureHandler>
-        <View style={styles.postActions}>
-          <View>
-            {liked ? (
-              <FontAwesome
-                name="heart"
-                onPress={() => {
-                  unlikePost(item._id)
-                    .then(() => setLiked(false))
-                    .catch((err: unknown) => {
-                      // TODO: Show error
-                      console.log(err);
-                    });
-                }}
-                size={scaleFont(30)}
-                color="#EC555E"
-              />
-            ) : (
-              <FontAwesome
-                name="heart-o"
-                onPress={() => {
-                  likePost(item._id)
-                    .then(() => setLiked(true))
-                    .catch((err: unknown) => {
-                      // TODO: Show error
-                      console.log(err);
-                    });
-                }}
-                size={scaleFont(30)}
-                color="#FFFFFF"
-              />
-            )}
-          </View>
-          <View style={styles.postActionIcons}>
-            {saved ? (
-              <FontAwesome
-                name="bookmark"
-                onPress={() => {
-                  unsavePost(item._id)
-                    .then(() => setSaved(false))
-                    .catch((err: unknown) => {
-                      // TODO: Show error
-                      console.log(err);
-                    });
-                }}
-                size={scaleFont(30)}
-                color="#EC555E"
-              />
-            ) : (
-              <FontAwesome
-                name="bookmark-o"
-                onPress={() => {
-                  savePost(item._id)
-                    .then(() => setSaved(true))
-                    .catch((err: unknown) => {
-                      // TODO: Show error
-                      console.log(err);
-                    });
-                }}
-                size={scaleFont(30)}
-                color="#FFFFFF"
-              />
-            )}
-          </View>
         </View>
       </View>
-      <View style={styles.postFooter}>
-        {item.caption ? (
-          <Text style={{ fontWeight: 'bold' }}>{(item.owner as PopulatedPost).username}</Text>
+      <TapGestureHandler ref={doubleTapRef} numberOfTaps={2} onHandlerStateChange={onDoubleTap}>
+        <View>
+          <Image
+            source={{ uri: `https://cdn.zeebra.app/posts/${post.mediaKey}-500` }}
+            style={styles.image}
+          />
+          <View style={styles.content}>
+            <View style={styles.actions}>
+              {liked ? (
+                <FontAwesome
+                  name="heart"
+                  onPress={() => {
+                    unlikePost(post._id)
+                      .then(() => setLiked(false))
+                      .catch((err: unknown) => {
+                        // TODO: Show error
+                        console.log(err);
+                      });
+                  }}
+                  size={scaleFont(30)}
+                  color="#EC555E"
+                />
+              ) : (
+                <FontAwesome
+                  name="heart-o"
+                  onPress={() => {
+                    likePost(post._id)
+                      .then(() => setLiked(true))
+                      .catch((err: unknown) => {
+                        // TODO: Show error
+                        console.log(err);
+                      });
+                  }}
+                  size={scaleFont(30)}
+                  color="#FFFFFF"
+                />
+              )}
+              {saved ? (
+                <FontAwesome
+                  name="bookmark"
+                  onPress={() => {
+                    unsavePost(post._id)
+                      .then(() => setSaved(false))
+                      .catch((err: unknown) => {
+                        // TODO: Show error
+                        console.log(err);
+                      });
+                  }}
+                  size={scaleFont(30)}
+                  color="#EC555E"
+                />
+              ) : (
+                <FontAwesome
+                  name="bookmark-o"
+                  onPress={() => {
+                    savePost(post._id)
+                      .then(() => setSaved(true))
+                      .catch((err: unknown) => {
+                        // TODO: Show error
+                        console.log(err);
+                      });
+                  }}
+                  size={scaleFont(30)}
+                  color="#FFFFFF"
+                />
+              )}
+            </View>
+          </View>
+        </View>
+      </TapGestureHandler>
+      <View style={styles.footer}>
+        {post.caption ? (
+          <Text style={{ fontSize: scaleFont(15), fontFamily: 'SpaceGrotesk-Bold' }}>
+            {user.username}
+          </Text>
         ) : null}
-        {item.caption ? <Text>{item.caption}</Text> : null}
+        {post.caption ? <ParsedText text={post.caption} /> : null}
       </View>
     </View>
   );

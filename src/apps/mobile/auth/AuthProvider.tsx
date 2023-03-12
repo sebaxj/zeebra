@@ -106,12 +106,18 @@ function AuthProvider({ children }: AuthProviderProps): JSX.Element {
       .then((currentJwt: string | null) => {
         // if jwt is not null but is expired, set to null
         if (currentJwt) {
-          const expiresAtStr: string | undefined = currentJwt
-            .split(';')
-            .find((item) => item.includes('Expires='))
-            ?.trim()
-            .slice(8);
-          const expiresAt = new Date(expiresAtStr as string);
+          const decoded: {
+            exp: number;
+            firstName: string;
+            googleAuth: boolean;
+            iat: number;
+            id: string;
+            lastName: string;
+            username: string;
+          } = jwt_decode(currentJwt);
+          const expiresAt: Date = new Date(0);
+          expiresAt.setUTCSeconds(decoded.exp);
+
           if (expiresAt < new Date()) {
             AsyncStorage.removeItem('jwt');
             setJwt(null);
