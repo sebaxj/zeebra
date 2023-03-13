@@ -86,7 +86,15 @@ const styles = StyleSheet.create({
 function ListHeaderComponent({ title }: { title: string }): JSX.Element {
   return (
     <View style={styles.listHeader}>
-      <Text style={{ fontSize: scaleFont(22), fontFamily: 'SpaceGrotesk-Bold' }}>{title}</Text>
+      <Text
+        style={{
+          fontSize: scaleFont(15),
+          fontFamily: 'Righteous-Regular',
+          letterSpacing: scaleFont(2),
+        }}
+      >
+        {title}
+      </Text>
     </View>
   );
 }
@@ -436,7 +444,7 @@ function Profile(props: ProfileProps): JSX.Element {
             isFollowing: following.some((u: User) => u._id === item._id),
           }))}
           keyExtractor={userKeyExtractor}
-          ListHeaderComponent={<ListHeaderComponent title="Followers" />}
+          ListHeaderComponent={<ListHeaderComponent title="FOLLOWERS" />}
           renderItem={({ item }) => <UserListItem user={item} onClick={onUsernameClick} />}
         />
       </RNModal>
@@ -450,7 +458,7 @@ function Profile(props: ProfileProps): JSX.Element {
           style={styles.content}
           data={following.map((item: User) => ({ ...item, isFollowing: true }))}
           keyExtractor={userKeyExtractor}
-          ListHeaderComponent={<ListHeaderComponent title="Following" />}
+          ListHeaderComponent={<ListHeaderComponent title="FOLLOWING" />}
           renderItem={({ item }) => <UserListItem user={item} onClick={onUsernameClick} />}
         />
       </RNModal>

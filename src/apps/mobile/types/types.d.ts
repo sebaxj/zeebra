@@ -130,7 +130,7 @@ namespace NavigationTypes {
   // eslint-disable-next-line @typescript-eslint/consistent-type-definitions
   type CameraStackParamList = {
     Camera: undefined;
-    CameraViewer: {
+    CreatePost: {
       data: {
         width: number;
         height: number;
@@ -139,17 +139,6 @@ namespace NavigationTypes {
         exif?: { [name: string]: any };
         pictureOrientation?: number;
         deviceOrientation?: number;
-      };
-    };
-    CreatePost: {
-      data: {
-        width: number;
-        height: number;
-        uri: string;
-        base64?: string;
-        exif?: { [name: string]: any };
-        pictureOrientation: number;
-        deviceOrientation: number;
       };
     };
   };
