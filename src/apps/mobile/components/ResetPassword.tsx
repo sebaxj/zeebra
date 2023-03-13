@@ -32,16 +32,19 @@ const styles = StyleSheet.create({
   },
   textInput: {
     marginHorizontal: horizontalScale(2),
+    fontFamily: 'SpaceGrotesk-Regular',
   },
   header: {
-    fontSize: scaleFont(16),
+    fontSize: scaleFont(17),
     textAlign: 'center',
     marginBottom: verticalScale(20),
+    fontFamily: 'SpaceGrotesk-Regular',
   },
   error: {
     color: 'red',
     textAlign: 'center',
-    fontSize: scaleFont(14),
+    fontSize: scaleFont(13),
+    fontFamily: 'SpaceGrotesk-Regular',
   },
   button: {
     backgroundColor: '#EC555E',
@@ -217,7 +220,15 @@ function ResetPassword(props: ResetPasswordProps): JSX.Element {
           }}
         >
           <View style={styles.button}>
-            <Text style={{ color: '#FFFFFF', fontSize: scaleFont(18) }}>Reset Password</Text>
+            <Text
+              style={{
+                color: '#FFFFFF',
+                fontSize: scaleFont(17),
+                fontFamily: 'SpaceGrotesk-Regular',
+              }}
+            >
+              Reset Password
+            </Text>
           </View>
         </TouchableOpacity>
       </KeyboardAvoidingView>

@@ -60,9 +60,11 @@ const styles = StyleSheet.create({
   errorText: {
     color: '#FFFFFF',
     fontSize: scaleFont(14),
+    fontFamily: 'SpaceGrotesk-Regular',
   },
   searchTextInput: {
     flex: 1,
+    fontFamily: 'SpaceGrotesk-Regular',
   },
   locationSearchBar: {
     flexDirection: 'column',
@@ -123,7 +125,7 @@ const RenderItem = React.memo(
         style={styles.listItem}
       >
         <View>
-          <Text>{displayName}</Text>
+          <Text style={{ fontFamily: 'SpaceGrotesk-Regular' }}>{displayName}</Text>
         </View>
       </TouchableOpacity>
     );
@@ -185,7 +187,11 @@ function CreatePost(props: CreatePostProps): JSX.Element {
             />
             <TextInput
               maxLength={360}
-              style={{ flex: 1, marginLeft: horizontalScale(10) }}
+              style={{
+                flex: 1,
+                marginLeft: horizontalScale(10),
+                fontFamily: 'SpaceGrotesk-Regular',
+              }}
               placeholder="Add a caption..."
               placeholderTextColor="#A6A6A6"
               onChangeText={(newText) => setText(newText)}
@@ -264,7 +270,15 @@ function CreatePost(props: CreatePostProps): JSX.Element {
           }}
         >
           <View style={styles.postButton}>
-            <Text style={{ color: '#FFFFFF', fontSize: scaleFont(24) }}>Post</Text>
+            <Text
+              style={{
+                color: '#FFFFFF',
+                fontSize: scaleFont(24),
+                fontFamily: 'SpaceGrotesk-Regular',
+              }}
+            >
+              Post
+            </Text>
           </View>
         </TouchableOpacity>
       </SafeAreaView>

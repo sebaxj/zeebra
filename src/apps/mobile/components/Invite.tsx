@@ -125,7 +125,9 @@ const RenderLocation = React.memo(
         }}
         style={styles.locationListItem}
       >
-        <Text style={{ fontSize: scaleFont(16) }}>{displayName}</Text>
+        <Text style={{ fontSize: scaleFont(16), fontFamily: 'SpaceGrotesk-Regular' }}>
+          {displayName}
+        </Text>
       </TouchableOpacity>
     );
   },
@@ -147,8 +149,12 @@ const RenderUser = React.memo(
         }}
         style={styles.userContainer}
       >
-        <Text style={{ fontSize: scaleFont(17), fontWeight: 'bold' }}>{user.firstName}</Text>
-        <Text style={{ fontSize: scaleFont(11) }}>@{user.username}</Text>
+        <Text style={{ fontSize: scaleFont(17), fontFamily: 'SpaceGrotesk-Bold' }}>
+          {user.firstName}
+        </Text>
+        <Text style={{ fontSize: scaleFont(13), fontFamily: 'SpaceGrotesk-Light' }}>
+          @{user.username}
+        </Text>
         <Image
           source={{ uri: `https://cdn.zeebra.app/profile-pictures/${user.profilePicture}-250` }}
           style={{
@@ -285,7 +291,9 @@ function Invite(props: InviteProps): JSX.Element {
             });
           }}
         >
-          <Text style={{ fontSize: scaleFont(20), fontWeight: 'bold', color: '#FFFFFF' }}>
+          <Text
+            style={{ fontSize: scaleFont(20), fontFamily: 'SpaceGrotesk-Bold', color: '#FFFFFF' }}
+          >
             Send Invites
           </Text>
           <FontAwesome name="send" size={scaleFont(18)} color="white" />

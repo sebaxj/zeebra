@@ -49,6 +49,7 @@ const styles = StyleSheet.create({
     width: '100%',
     height: verticalScale(40),
     color: '#565656',
+    fontFamily: 'SpaceGrotesk-Regular',
   },
   searchContent: {
     flex: 1,
@@ -209,10 +210,16 @@ function Search(props: SearchProps): JSX.Element {
               />
             </View>
             <View style={{ flex: 1, flexDirection: 'column' }}>
-              <Text style={{ fontSize: scaleFont(16) }}>{(item.data as User).username}</Text>
-              <Text style={{ fontSize: scaleFont(12), color: '#808080' }}>{`${
-                (item.data as User).firstName
-              } ${(item.data as User).lastName}`}</Text>
+              <Text style={{ fontSize: scaleFont(16), fontFamily: 'SpaceGrotesk-Regular' }}>
+                {(item.data as User).username}
+              </Text>
+              <Text
+                style={{
+                  fontSize: scaleFont(12),
+                  color: '#808080',
+                  fontFamily: 'SpaceGrotesk-Regular',
+                }}
+              >{`${(item.data as User).firstName} ${(item.data as User).lastName}`}</Text>
             </View>
           </View>
         </TouchableOpacity>
@@ -291,7 +298,7 @@ function Search(props: SearchProps): JSX.Element {
             placeholder="Search users"
             placeholderTextColor="#A6A6A6"
             onChangeText={(newText) => {
-              if (newText.length > 3) {
+              if (newText.length > 2) {
                 getAutocomplete(newText);
                 setSearch(newText);
               } else {
@@ -304,7 +311,7 @@ function Search(props: SearchProps): JSX.Element {
           />
         </View>
         <TouchableOpacity onPress={() => navigation.navigate('Map')}>
-          <Text>Cancel</Text>
+          <Text style={{ fontFamily: 'SpaceGrotesk-Regular' }}>Cancel</Text>
         </TouchableOpacity>
       </View>
       <View style={styles.searchContent}>
