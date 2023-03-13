@@ -25,6 +25,7 @@ import { scaleFont, moderateScale, verticalScale, horizontalScale } from '../uti
 import Post from './Post';
 import Modal from './Modal';
 import UserListItem from './UserListItem';
+import { AxiosError } from 'axios';
 
 const POST_HEIGHT = Dimensions.get('window').width;
 
@@ -116,6 +117,17 @@ function Profile(props: ProfileProps): JSX.Element {
     const currentPost = viewableItems[0];
     if (currentPost !== undefined) setFocusedPost(currentPost.item);
   });
+
+  const onUsernameClick = React.useCallback((id: string) => {
+    Promise.all([getUser(id), searchPosts(`user=${id}`)])
+      .then((values) => {
+        navigation.navigate('Map', { data: values[0].data, postsFromSearch: values[1].data });
+      })
+      .catch((error: AxiosError) => {
+        // TODO: handle error
+        console.log(error);
+      });
+  }, []);
 
   React.useEffect(() => {
     // get posts for user with _id
@@ -334,7 +346,7 @@ function Profile(props: ProfileProps): JSX.Element {
       <FlatList
         style={styles.content}
         data={posts}
-        renderItem={({ item }) => <Post post={item} user={user} />}
+        renderItem={({ item }) => <Post post={item} user={user} onClick={onUsernameClick} />}
         keyExtractor={keyExtractor}
         getItemLayout={(data, index) => {
           return {

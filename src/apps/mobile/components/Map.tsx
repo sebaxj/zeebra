@@ -200,7 +200,9 @@ const RenderUser = React.memo(
             <Text style={{ fontSize: scaleFont(17), fontFamily: 'SpaceGrotesk-Bold' }}>
               {user.firstName} {user.lastName}
             </Text>
-            <Text style={{ fontSize: scaleFont(13), fontFamily: 'SpaceGrotesk-Light' }}>@{user.username}</Text>
+            <Text style={{ fontSize: scaleFont(13), fontFamily: 'SpaceGrotesk-Light' }}>
+              @{user.username}
+            </Text>
           </View>
         </View>
         <TouchableOpacity

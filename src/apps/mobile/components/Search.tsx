@@ -18,6 +18,7 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import { searchPosts, searchUsers } from '../api/zeebra.api';
 import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../util/Metrics';
 import debounce from '../util/Debounce';
+import { useLocation } from './LocationProvider';
 
 const styles = StyleSheet.create({
   container: {
@@ -79,6 +80,7 @@ function Search(props: SearchProps): JSX.Element {
     { id: string; picture?: string; type: string; data: Feature | User | string }[]
   >([]);
   const { navigation } = props;
+  const { userLocation, getBoundingBox } = useLocation();
 
   React.useEffect(() => {
     // create searchResponse for flatList
@@ -121,9 +123,17 @@ function Search(props: SearchProps): JSX.Element {
       try {
         const query = searchString.replace(' ', '+');
 
+        // get bounding box
+        const boundingBox: [number, number][] = getBoundingBox(userLocation);
+
         // query places
         const placesResponse: AxiosResponse = await axios.get(
-          `https://nominatim.openstreetmap.org/search?q=${query}&format=geojson&limit=8&namedetails=1&addressdetails=1`,
+          // eslint-disable-next-line max-len
+          `https://nominatim.openstreetmap.org/search?q=${query}&format=geojson&limit=8&namedetails=1&addressdetails=1&viewbox=${encodeURIComponent(
+            boundingBox[0][0],
+          )},${encodeURIComponent(boundingBox[0][1])},${encodeURIComponent(
+            boundingBox[1][0],
+          )},${encodeURIComponent(boundingBox[1][1])}&bounded=0`,
         );
 
         // query users
