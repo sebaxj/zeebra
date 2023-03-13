@@ -114,6 +114,68 @@ function ParsedText({ text }: { text: string }): JSX.Element {
   );
 }
 
+function PostModal({
+  userId,
+  postId,
+  setLoading,
+  setModalVisible,
+}: {
+  userId: string;
+  postId: string;
+  setLoading: (value: boolean) => void;
+  setModalVisible: (value: boolean) => void;
+}): JSX.Element {
+  const { decodeJWT } = useAuth();
+
+  if (decodeJWT().id === userId) {
+    return (
+      <TouchableOpacity
+        style={styles.modalContent}
+        onPress={() => {
+          Alert.alert('Delete Post', 'Are you sure you want to delete this post?', [
+            { text: 'Cancel', style: 'cancel', onPress: () => setModalVisible(false) },
+            {
+              text: 'Delete',
+              style: 'destructive',
+              onPress: () => {
+                setLoading(true);
+                deletePost(postId)
+                  .then(() => {
+                    Alert.alert('Success!', 'Post deleted.', [
+                      { text: 'OK', onPress: () => setModalVisible(false) },
+                    ]);
+                  })
+                  .catch((err: AxiosError) => {
+                    Alert.alert('Oops, our bad!', err.message, [
+                      { text: 'OK', onPress: () => setModalVisible(false) },
+                    ]);
+                  })
+                  .finally(() => setLoading(false));
+              },
+            },
+          ]);
+        }}
+      >
+        <Octicons name="trash" size={scaleFont(20)} color="#FF0000" />
+        <Text style={styles.deleteText}>Delete</Text>
+      </TouchableOpacity>
+    );
+  }
+
+  return (
+    <View style={{ ...styles.modalContent, justifyContent: 'center' }}>
+      <Text
+        style={{
+          fontSize: scaleFont(17),
+          fontFamily: 'SpaceGrotesk-Bold',
+        }}
+      >
+        No actions available on this post.
+      </Text>
+    </View>
+  );
+}
+
 function Post({
   post,
   user,
@@ -200,36 +262,12 @@ function Post({
         {loading ? (
           <Loading />
         ) : (
-          <TouchableOpacity
-            style={styles.modalContent}
-            onPress={() => {
-              Alert.alert('Delete Post', 'Are you sure you want to delete this post?', [
-                { text: 'Cancel', style: 'cancel', onPress: () => setModalVisible(false) },
-                {
-                  text: 'Delete',
-                  style: 'destructive',
-                  onPress: () => {
-                    setLoading(true);
-                    deletePost(post._id)
-                      .then(() => {
-                        Alert.alert('Success!', 'Post deleted.', [
-                          { text: 'OK', onPress: () => setModalVisible(false) },
-                        ]);
-                      })
-                      .catch((err: AxiosError) => {
-                        Alert.alert('Oops, our bad!', err.message, [
-                          { text: 'OK', onPress: () => setModalVisible(false) },
-                        ]);
-                      })
-                      .finally(() => setLoading(false));
-                  },
-                },
-              ]);
-            }}
-          >
-            <Octicons name="trash" size={scaleFont(20)} color="#FF0000" />
-            <Text style={styles.deleteText}>Delete</Text>
-          </TouchableOpacity>
+          <PostModal
+            userId={user._id}
+            postId={post._id}
+            setLoading={setLoading}
+            setModalVisible={setModalVisible}
+          />
         )}
       </Modal>
       <View style={styles.header}>
@@ -257,7 +295,7 @@ function Post({
             size={scaleFont(24)}
             color="black"
             onPress={() => {
-              if (decodeJWT().id === user._id) setModalVisible(true);
+              setModalVisible(true);
             }}
           />
         </View>
