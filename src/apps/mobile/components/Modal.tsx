@@ -15,6 +15,7 @@ const styles = StyleSheet.create({
     shadowColor: '#000000',
     shadowRadius: 5,
     shadowOpacity: 0.3,
+    flex: 1,
   },
   background: {
     position: 'absolute',
@@ -90,6 +91,7 @@ function Modal(props: ProfileProps): JSX.Element {
         <View style={styles.content}>
           <View style={styles.background} />
           <BlurView
+            style={{ flex: 1 }}
             reducedTransparencyFallbackColor="rgba(248, 248, 255, 0.9)"
             blurType="light"
             blurAmount={2}

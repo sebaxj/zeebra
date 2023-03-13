@@ -12,6 +12,7 @@ import { useNavigation } from '@react-navigation/native';
 import { Avatar } from 'react-native-ios-kit';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
+import { AxiosError } from 'axios';
 import {
   followUser,
   getFollowers,
@@ -25,7 +26,6 @@ import { scaleFont, moderateScale, verticalScale, horizontalScale } from '../uti
 import Post from './Post';
 import Modal from './Modal';
 import UserListItem from './UserListItem';
-import { AxiosError } from 'axios';
 
 const POST_HEIGHT = Dimensions.get('window').width;
 
@@ -118,16 +118,21 @@ function Profile(props: ProfileProps): JSX.Element {
     if (currentPost !== undefined) setFocusedPost(currentPost.item);
   });
 
-  const onUsernameClick = React.useCallback((id: string) => {
-    Promise.all([getUser(id), searchPosts(`user=${id}`)])
-      .then((values) => {
-        navigation.navigate('Map', { data: values[0].data, postsFromSearch: values[1].data });
-      })
-      .catch((error: AxiosError) => {
-        // TODO: handle error
-        console.log(error);
-      });
-  }, []);
+  const onUsernameClick = React.useCallback(
+    (id: string) => {
+      Promise.all([getUser(id), searchPosts(`user=${id}`)])
+        .then((values) => {
+          if (showFollowers) setShowFollowers(false);
+          if (showFollowing) setShowFollowing(false);
+          navigation.navigate('Map', { data: values[0].data, postsFromSearch: values[1].data });
+        })
+        .catch((error: AxiosError) => {
+          // TODO: handle error
+          console.log(error);
+        });
+    },
+    [showFollowers, showFollowing],
+  );
 
   React.useEffect(() => {
     // get posts for user with _id
@@ -432,7 +437,7 @@ function Profile(props: ProfileProps): JSX.Element {
           }))}
           keyExtractor={userKeyExtractor}
           ListHeaderComponent={<ListHeaderComponent title="Followers" />}
-          renderItem={({ item }) => <UserListItem user={item} />}
+          renderItem={({ item }) => <UserListItem user={item} onClick={onUsernameClick} />}
         />
       </RNModal>
       <RNModal
@@ -446,7 +451,7 @@ function Profile(props: ProfileProps): JSX.Element {
           data={following.map((item: User) => ({ ...item, isFollowing: true }))}
           keyExtractor={userKeyExtractor}
           ListHeaderComponent={<ListHeaderComponent title="Following" />}
-          renderItem={({ item }) => <UserListItem user={item} />}
+          renderItem={({ item }) => <UserListItem user={item} onClick={onUsernameClick} />}
         />
       </RNModal>
       {renderContent}
