@@ -176,15 +176,15 @@ const RenderUser = React.memo(
   ({ user }: { user: User & { isFollowing: boolean } }): JSX.Element => {
     const [isFollowing, setIsFollowing] = React.useState(user.isFollowing);
     const [isPending, setIsPending] = React.useState(false);
-    const [backgroundColor, setBackgroundColor] = React.useState('#1e90ff');
+    const [backgroundColor, setBackgroundColor] = React.useState('#B6465F');
 
     React.useEffect(() => {
       if (isPending) {
-        setBackgroundColor('#808080');
+        setBackgroundColor('#AAAABB');
       } else if (isFollowing) {
-        setBackgroundColor('#EC555E');
+        setBackgroundColor('#7A7A7A');
       } else {
-        setBackgroundColor('#1e90ff');
+        setBackgroundColor('#B6465F');
       }
     }, [isFollowing, isPending]);
 
@@ -405,9 +405,7 @@ export default class Map extends Component<
       navigation.setParams({ postsFromSearch: undefined });
     } else if (!feedGenerated && latitude && longitude) {
       // generate feed
-      searchPosts(
-        `longitude=${encodeURIComponent(longitude)}&latitude=${encodeURIComponent(latitude)}`,
-      )
+      searchPosts('')
         .then((response: ApiResponse) => {
           this.setState({
             feed: response.data,

@@ -59,9 +59,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   footer: {
-    flexDirection: 'row',
     gap: horizontalScale(8),
     marginTop: verticalScale(8),
+  },
+  caption: {
+    flexDirection: 'row',
+    gap: horizontalScale(8),
+  },
+  likes: {
+    flexDirection: 'row',
+    gap: horizontalScale(8),
   },
   deleteText: {
     fontSize: scaleFont(17),
@@ -109,6 +116,7 @@ function ParsedText({ text }: { text: string }): JSX.Element {
 function Post({ post, user }: { post: Post; user: User }): JSX.Element {
   const [liked, setLiked] = React.useState<boolean>(false);
   const [saved, setSaved] = React.useState<boolean>(false);
+  const [numberOfLikes, setNumberOfLikes] = React.useState<number>(post.numberOfLikes);
   const [modalVisible, setModalVisible] = React.useState<boolean>(false);
   const [loading, setLoading] = React.useState<boolean>(false);
   const { decodeJWT } = useAuth();
@@ -120,14 +128,20 @@ function Post({ post, user }: { post: Post; user: User }): JSX.Element {
       if (event.nativeEvent.state === State.ACTIVE) {
         if (liked) {
           unlikePost(post._id)
-            .then(() => setLiked(false))
+            .then(() => {
+              setNumberOfLikes(numberOfLikes - 1);
+              setLiked(false);
+            })
             .catch((err: unknown) => {
               // TODO: Show error
               console.log(err);
             });
         } else {
           likePost(post._id)
-            .then(() => setLiked(true))
+            .then(() => {
+              setNumberOfLikes(numberOfLikes + 1);
+              setLiked(true);
+            })
             .catch((err: unknown) => {
               // TODO: Show error
               console.log(err);
@@ -308,12 +322,20 @@ function Post({ post, user }: { post: Post; user: User }): JSX.Element {
         </View>
       </TapGestureHandler>
       <View style={styles.footer}>
-        {post.caption ? (
+        <View style={styles.likes}>
           <Text style={{ fontSize: scaleFont(15), fontFamily: 'SpaceGrotesk-Bold' }}>
-            {user.username}
+            {numberOfLikes}
           </Text>
-        ) : null}
-        {post.caption ? <ParsedText text={post.caption} /> : null}
+          <Text style={{ fontSize: scaleFont(15), fontFamily: 'SpaceGrotesk-Light' }}>Likes</Text>
+        </View>
+        <View style={styles.caption}>
+          {post.caption ? (
+            <Text style={{ fontSize: scaleFont(15), fontFamily: 'SpaceGrotesk-Bold' }}>
+              {user.username}
+            </Text>
+          ) : null}
+          {post.caption ? <ParsedText text={post.caption} /> : null}
+        </View>
       </View>
     </View>
   );
