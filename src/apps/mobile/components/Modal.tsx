@@ -25,6 +25,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(248, 248, 255, 0.9)',
   },
   pullBar: {
+    position: 'absolute',
     height: verticalScale(5),
     width: moderateScale(40),
     backgroundColor: '#E0E0E0',
