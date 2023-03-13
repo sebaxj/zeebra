@@ -1,5 +1,7 @@
+import { AxiosError } from 'axios';
 import React from 'react';
 import { Animated, Dimensions, FlatList, StyleSheet } from 'react-native';
+import { searchPosts } from '../api/zeebra.api';
 import { moderateScale, verticalScale, horizontalScale } from '../util/Metrics';
 import Modal from './Modal';
 import Post from './Post';
@@ -22,6 +24,7 @@ interface PostCardProps {
 function PostCard(props: PostCardProps): JSX.Element {
   const { populatedPosts, setFocusedPost, onSwipeDown } = props;
   const [refreshing, setRefreshing] = React.useState<boolean>(false);
+  const [feed, setFeed] = React.useState<PopulatedPost[]>(populatedPosts);
 
   // track the current post being viewed
   const onViewableItemsChanged = React.useRef(({ viewableItems }: { viewableItems: any }) => {
@@ -35,7 +38,7 @@ function PostCard(props: PostCardProps): JSX.Element {
     <Modal onClose={onSwipeDown}>
       <FlatList
         style={styles.container}
-        data={populatedPosts}
+        data={feed}
         renderItem={({ item }) => <Post post={item as unknown as Post} user={item.owner} />}
         keyExtractor={keyExtractor}
         getItemLayout={(data, index) => {
@@ -48,11 +51,21 @@ function PostCard(props: PostCardProps): JSX.Element {
         refreshing={refreshing}
         onViewableItemsChanged={onViewableItemsChanged.current}
         viewabilityConfig={{
-          itemVisiblePercentThreshold: 40,
+          itemVisiblePercentThreshold: 80,
         }}
         onRefresh={() => {
           setRefreshing(true);
-          setRefreshing(false);
+          searchPosts('')
+            .then((response: ApiResponse) => {
+              setFeed(response.data);
+            })
+            .catch((err: AxiosError) => {
+              // TODO: handle error
+              console.log(err);
+            })
+            .finally(() => {
+              setRefreshing(false);
+            });
         }}
       />
     </Modal>

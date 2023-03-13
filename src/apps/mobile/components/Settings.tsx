@@ -58,6 +58,7 @@ const styles = StyleSheet.create({
   changeProfilePictureButtonText: {
     color: '#0000FF',
     fontSize: moderateScale(12),
+    fontFamily: 'SpaceGrotesk-Regular',
   },
   profileSection: {
     borderBottomColor: '#DEDEDE',
@@ -86,14 +87,17 @@ const styles = StyleSheet.create({
   changePasswordSectionText: {
     width: '30%',
     fontSize: moderateScale(14),
+    fontFamily: 'SpaceGrotesk-Regular',
   },
   profileSectionText: {
     width: '20%',
     fontSize: moderateScale(14),
+    fontFamily: 'SpaceGrotesk-Regular',
   },
   input: {
     fontSize: moderateScale(14),
     width: '80%',
+    fontFamily: 'SpaceGrotesk-Regular',
   },
   actionButtonContainer: {
     flex: 1,
@@ -114,6 +118,7 @@ const styles = StyleSheet.create({
   errorText: {
     color: '#FF0000',
     fontSize: moderateScale(12),
+    fontFamily: 'SpaceGrotesk-Regular',
   },
   successTextContainer: {
     width: '100%',
@@ -124,6 +129,7 @@ const styles = StyleSheet.create({
   successText: {
     color: '#228B22',
     fontSize: moderateScale(12),
+    fontFamily: 'SpaceGrotesk-Regular',
   },
 });
 
@@ -315,12 +321,28 @@ function Settings(props: SettingsProps): JSX.Element {
                 }
               }}
             >
-              <Text style={{ color: '#EC555E', fontSize: moderateScale(18) }}>Change Password</Text>
+              <Text
+                style={{
+                  color: '#EC555E',
+                  fontSize: moderateScale(18),
+                  fontFamily: 'SpaceGrotesk-Bold',
+                }}
+              >
+                Change Password
+              </Text>
             </TouchableOpacity>
           </View>
           <View style={styles.actionButtonView}>
             <TouchableOpacity style={styles.actionButton} onPress={auth.signOut}>
-              <Text style={{ color: '#EC555E', fontSize: moderateScale(18) }}>Log Out</Text>
+              <Text
+                style={{
+                  color: '#EC555E',
+                  fontSize: moderateScale(18),
+                  fontFamily: 'SpaceGrotesk-Bold',
+                }}
+              >
+                Log Out
+              </Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -346,7 +368,11 @@ function Settings(props: SettingsProps): JSX.Element {
             });
         }}
       >
-        <Text style={{ color: '#FFFFFF', fontSize: moderateScale(18) }}>Update Profile</Text>
+        <Text
+          style={{ color: '#FFFFFF', fontSize: moderateScale(18), fontFamily: 'SpaceGrotesk-Bold' }}
+        >
+          Update Profile
+        </Text>
       </TouchableOpacity>
     </SafeAreaView>
   );

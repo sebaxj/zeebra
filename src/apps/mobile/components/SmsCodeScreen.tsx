@@ -40,21 +40,25 @@ const styles = StyleSheet.create({
   },
   inputText: {
     fontSize: scaleFont(24),
+    fontFamily: 'SpaceGrotesk-Regular',
   },
   hiddenCodeInput: {
     position: 'absolute',
     height: 0,
     width: 0,
     opacity: 0,
+    fontFamily: 'SpaceGrotesk-Regular',
   },
   header: {
     fontSize: scaleFont(24),
     marginBottom: verticalScale(20),
+    fontFamily: 'SpaceGrotesk-Bold',
   },
   footer: {
     fontSize: scaleFont(16),
     marginTop: verticalScale(12),
     color: '#0000FF',
+    fontFamily: 'SpaceGrotesk-Light',
   },
 });
 

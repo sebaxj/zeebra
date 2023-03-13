@@ -33,6 +33,7 @@ const styles = StyleSheet.create({
   },
   followButtonText: {
     color: '#ffffff',
+    fontFamily: 'SpaceGrotesk-Bold',
   },
 });
 

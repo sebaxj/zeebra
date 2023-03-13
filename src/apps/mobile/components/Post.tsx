@@ -73,6 +73,7 @@ const styles = StyleSheet.create({
   deleteText: {
     fontSize: scaleFont(17),
     color: '#FF0000',
+    fontFamily: 'SpaceGrotesk-Regular',
   },
   modalContent: {
     marginHorizontal: horizontalScale(10),
