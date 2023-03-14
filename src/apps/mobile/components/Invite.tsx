@@ -41,7 +41,6 @@ const styles = StyleSheet.create({
     borderRadius: horizontalScale(43),
   },
   inviteButton: {
-    backgroundColor: '#B6465F',
     shadowColor: '#000000',
     shadowOpacity: 0.8,
     shadowRadius: 2,
@@ -283,7 +282,10 @@ function Invite(props: InviteProps): JSX.Element {
       />
       <View style={styles.inviteButtonContainer}>
         <TouchableOpacity
-          style={styles.inviteButton}
+          style={{
+            ...styles.inviteButton,
+            backgroundColor: selectedUsers.length ? '#B6465F' : '#7A7A7A',
+          }}
           onPress={() => {
             if (!selectedUsers.length) {
               Alert.alert(
