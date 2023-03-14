@@ -1,5 +1,5 @@
-import React, { Component } from 'react';
-import { FlatList, Image, Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React from 'react';
+import { FlatList, Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import MapboxGL from '@rnmapbox/maps';
 import FontAwesome from 'react-native-vector-icons/FontAwesome';
 import Ionicons from 'react-native-vector-icons/Ionicons';
@@ -9,20 +9,11 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import OneSignal from 'react-native-onesignal';
 import { AxiosError } from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
-import Entypo from 'react-native-vector-icons/Entypo';
 import Profile from './Profile';
 import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../util/Metrics';
-import {
-  followUser,
-  getAllUsers,
-  getFollowing,
-  searchPosts,
-  unfollowUser,
-  updateUser,
-} from '../api/zeebra.api';
+import { getAllUsers, getFollowing, searchPosts, updateUser } from '../api/zeebra.api';
 import PostCard from './PostCard';
-import { AuthContext, useAuth } from '../auth/AuthProvider';
+import { useAuth } from '../auth/AuthProvider';
 import Loading from './Loading';
 import { useLocation } from './LocationProvider';
 import UserListItem from './UserListItem';
@@ -100,39 +91,6 @@ const styles = StyleSheet.create({
   onboarding: {
     paddingTop: verticalScale(30),
     paddingHorizontal: horizontalScale(20),
-  },
-  userAvatar: {
-    width: horizontalScale(56),
-    height: horizontalScale(56),
-    borderRadius: horizontalScale(28),
-  },
-  userContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginVertical: verticalScale(8),
-  },
-  userItemText: {
-    gap: horizontalScale(2),
-  },
-  userItemContent: {
-    flexDirection: 'row',
-    gap: horizontalScale(12),
-    alignItems: 'center',
-  },
-  followButton: {
-    width: horizontalScale(120),
-    borderRadius: moderateScale(6),
-    paddingHorizontal: horizontalScale(5),
-    paddingVertical: verticalScale(5),
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginVertical: verticalScale(5),
-  },
-  followButtonText: {
-    color: '#ffffff',
-    fontFamily: 'SpaceGrotesk-Regular',
   },
 });
 
