@@ -90,7 +90,7 @@ function ListHeaderComponent({ title }: { title: string }): JSX.Element {
         style={{
           fontSize: scaleFont(15),
           fontFamily: 'Righteous-Regular',
-          letterSpacing: scaleFont(2),
+          letterSpacing: 2,
         }}
       >
         {title}

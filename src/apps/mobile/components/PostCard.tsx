@@ -20,10 +20,11 @@ interface PostCardProps {
   populatedPosts: PopulatedPost[];
   setFocusedPost: (post: Post) => void;
   onSwipeDown: () => void;
+  onRefresh: () => void;
 }
 
 function PostCard(props: PostCardProps): JSX.Element {
-  const { populatedPosts, setFocusedPost, onSwipeDown } = props;
+  const { populatedPosts, setFocusedPost, onSwipeDown, onRefresh } = props;
   const [refreshing, setRefreshing] = React.useState<boolean>(false);
   const [feed, setFeed] = React.useState<PopulatedPost[]>(populatedPosts);
   const navigation = useNavigation();
@@ -70,17 +71,8 @@ function PostCard(props: PostCardProps): JSX.Element {
         }}
         onRefresh={() => {
           setRefreshing(true);
-          searchPosts('')
-            .then((response: ApiResponse) => {
-              setFeed(response.data);
-            })
-            .catch((err: AxiosError) => {
-              // TODO: handle error
-              console.log(err);
-            })
-            .finally(() => {
-              setRefreshing(false);
-            });
+          onRefresh();
+          setRefreshing(false);
         }}
       />
     </Modal>

@@ -22,8 +22,10 @@ import {
   updateUser,
 } from '../api/zeebra.api';
 import PostCard from './PostCard';
-import { AuthContext } from '../auth/AuthProvider';
+import { AuthContext, useAuth } from '../auth/AuthProvider';
 import Loading from './Loading';
+import { useLocation } from './LocationProvider';
+import UserListItem from './UserListItem';
 
 MapboxGL.setAccessToken(Config.MAPBOX_SECRET_KEY as string);
 
@@ -32,12 +34,12 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#F8F8FF',
   },
   container: {
     height: '100%',
     width: '100%',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#F8F8FF',
   },
   map: {
     flex: 1,
@@ -173,91 +175,228 @@ function keyExtractor(user: User): string {
   return user._id;
 }
 
-const RenderUser = React.memo(
-  ({ user }: { user: User & { isFollowing: boolean } }): JSX.Element => {
-    const [isFollowing, setIsFollowing] = React.useState(user.isFollowing);
-    const [isPending, setIsPending] = React.useState(false);
-    const [backgroundColor, setBackgroundColor] = React.useState('#B6465F');
+function OnboardingModal({ id }: { id: string }): JSX.Element {
+  const [loading, setLoading] = React.useState(true);
+  const [users, setUsers] = React.useState<(User & { isFollowing: boolean })[]>([]);
 
-    React.useEffect(() => {
-      if (isPending) {
-        setBackgroundColor('#AAAABB');
-      } else if (isFollowing) {
-        setBackgroundColor('#7A7A7A');
-      } else {
-        setBackgroundColor('#B6465F');
-      }
-    }, [isFollowing, isPending]);
+  // get users and check if they are currently followed
+  React.useEffect(() => {
+    setLoading(true);
+    getAllUsers()
+      .then((response: ApiResponse) => {
+        getFollowing(
+          id,
+          response.data.map((user: User) => user._id),
+        )
+          .then((res: ApiResponse) => {
+            // for each user check if the current user is following them
+            response.data.forEach((user: User) => {
+              // eslint-disable-next-line no-param-reassign
+              (user as User & { isFollowing: boolean }).isFollowing = res.data.some(
+                (userRelationship: PopulatedFollowingUserRelationship) =>
+                  user._id === userRelationship.secondaryUserId._id,
+              );
+            });
 
-    return (
-      <View style={styles.userContainer}>
-        <View style={styles.userItemContent}>
-          <Image
-            source={{ uri: `https://cdn.zeebra.app/profile-pictures/${user.profilePicture}-250` }}
-            style={styles.userAvatar}
-          />
-          <View style={styles.userItemText}>
-            <Text style={{ fontSize: scaleFont(17), fontFamily: 'SpaceGrotesk-Bold' }}>
-              {user.firstName} {user.lastName}
-            </Text>
-            <Text style={{ fontSize: scaleFont(13), fontFamily: 'SpaceGrotesk-Light' }}>
-              @{user.username}
-            </Text>
-          </View>
-        </View>
-        <TouchableOpacity
-          style={{ ...styles.followButton, backgroundColor }}
-          onPress={() => {
-            if (isFollowing || isPending) {
-              unfollowUser(user?.username as string)
-                .then(() => {
-                  setIsFollowing(false);
-                  setIsPending(false);
-                })
-                .catch((err: unknown) => {
-                  // TODO: enable logging
-                  console.log(err);
-                });
-            } else {
-              followUser(user.username as string)
-                .then(() => {
-                  if (user.private) {
-                    setIsPending(true);
-                  } else {
-                    setIsFollowing(true);
-                  }
-                })
-                .catch((err: unknown) => {
-                  // TODO: enable logging
-                  console.log(err);
-                });
-            }
-          }}
-        >
-          {isPending ? (
-            <MaterialIcons
-              style={{ marginRight: horizontalScale(5) }}
-              name="pending"
-              color="#ffffff"
-            />
-          ) : null}
-          {isFollowing ? (
-            <Entypo style={{ marginRight: horizontalScale(5) }} name="check" color="#ffffff" />
-          ) : null}
-          {isPending ? <Text style={styles.followButtonText}>Pending</Text> : null}
-          {isFollowing ? (
-            <Text style={styles.followButtonText}>Following</Text>
-          ) : (
-            <Text style={styles.followButtonText}>Follow</Text>
-          )}
-        </TouchableOpacity>
-      </View>
-    );
-  },
-);
+            setUsers(response.data);
+          })
+          .catch((err: AxiosError) => {
+            // TODO: handle error
+            console.log(err.message);
+          });
+      })
+      .catch((err: AxiosError) => {
+        // TODO: handle error
+        console.log(err.message);
+      })
+      .finally(() => {
+        setLoading(false);
+      });
+  }, []);
+
+  if (loading) return <Loading />;
+
+  return (
+    <View style={styles.onboarding}>
+      <Text
+        style={{
+          fontSize: scaleFont(22),
+          fontFamily: 'Righteous-Regular',
+          textAlign: 'center',
+          marginBottom: verticalScale(13),
+        }}
+      >
+        Welcome to Zeebra!
+      </Text>
+      <Text
+        style={{
+          fontSize: scaleFont(15),
+          fontFamily: 'SpaceGrotesk-Regular',
+          textAlign: 'center',
+          marginBottom: verticalScale(13),
+        }}
+      >
+        It looks like this is the first time you've opened our app. We recommend you add friends
+        quickly below:
+      </Text>
+      <FlatList
+        data={users}
+        keyExtractor={keyExtractor}
+        renderItem={({ item }) => <UserListItem user={item} />}
+      />
+    </View>
+  );
+}
 
 type MapProps = NativeStackScreenProps<NavigationTypes.MapStackParamList, 'Map'>;
 
+export default function Map(props: MapProps): JSX.Element {
+  const {
+    route: { params },
+    navigation,
+  } = props;
+  const { userLocation, setUserLocation } = useLocation();
+  const { decodeJWT } = useAuth();
+  const [showOnboarding, setShowOnboarding] = React.useState(false);
+  const [location, setLocation] = React.useState<[number | null, number | null]>([null, null]);
+  const [feed, setFeed] = React.useState<PopulatedPost[]>([]);
+
+  // initialize map
+  React.useEffect(() => {
+    MapboxGL.setTelemetryEnabled(false);
+
+    OneSignal.getDeviceState()
+      .then((deviceState) => {
+        if (deviceState?.userId) {
+          updateUser(decodeJWT().id, { onesignalId: deviceState.userId }).catch(
+            (err: AxiosError) => {
+              // TODO: handel error
+              console.log(err.message);
+            },
+          );
+        }
+      })
+      .catch((err: unknown) => {
+        // TODO: handle error
+        console.log(err);
+      });
+
+    // check if user has opened app before
+    AsyncStorage.getItem('hasOpenedAppBefore')
+      .then((hasOpenedAppBefore: string | null) => {
+        // if user has not opened app before, show onboarding
+        if (!hasOpenedAppBefore) {
+          setShowOnboarding(true);
+        }
+      })
+      .catch((err: unknown) => {
+        // TODO: handle error
+        console.log(err);
+      });
+
+    // generate feed
+    searchPosts('')
+      .then((response: ApiResponse) => {
+        setFeed(response.data);
+      })
+      .catch((err: unknown) => {
+        console.log(err);
+      });
+  }, []);
+
+  return (
+    <View style={styles.page}>
+      <Modal
+        animationType="slide"
+        presentationStyle="pageSheet"
+        visible={showOnboarding}
+        onRequestClose={() =>
+          AsyncStorage.setItem('hasOpenedAppBefore', 'true')
+            .catch((err: unknown) => console.log(err))
+            .finally(() => setShowOnboarding(false))
+        }
+      >
+        <OnboardingModal id={decodeJWT().id} />
+      </Modal>
+      <View style={styles.container}>
+        <View style={styles.header}>
+          <View style={styles.activityAndInviteGroup}>
+            {/* <View>
+                <View style={styles.notificationNumberContainer}>
+                  <Text style={styles.notificationNumber}>4</Text>
+                </View>
+                <TouchableOpacity
+                  style={styles.buttonContainer}
+                  onPress={() => navigation.navigate('Activity')}
+                >
+                  <Ionicons name="ios-notifications" size={scaleFont(25)} color="white" />
+                </TouchableOpacity>
+              </View> */}
+            <TouchableOpacity
+              style={styles.buttonContainer}
+              onPress={() => navigation.navigate('Invite')}
+            >
+              <FontAwesome name="send" size={scaleFont(20)} color="white" />
+            </TouchableOpacity>
+          </View>
+          <View style={styles.searchIcon}>
+            <FontAwesome
+              name="search"
+              size={scaleFont(30)}
+              color="black"
+              onPress={() => navigation.navigate('Search')}
+            />
+          </View>
+        </View>
+        <MapboxGL.MapView
+          zoomEnabled
+          scaleBarEnabled={false}
+          logoEnabled={false}
+          pitchEnabled={false}
+          styleURL="mapbox://styles/mapbox/light-v11"
+          style={styles.map}
+        >
+          <MapboxGL.UserLocation
+            onUpdate={(newLocation: MapboxGL.Location) => {
+              setUserLocation([newLocation.coords.longitude, newLocation.coords.latitude]);
+            }}
+          />
+          <MapboxGL.Camera
+            zoomLevel={8}
+            animationMode="easeTo"
+            followUserLocation={false}
+            centerCoordinate={[location[0] || userLocation[0], location[1] || userLocation[1]]}
+          />
+          {feed.map((post: PopulatedPost) => (
+            <MapPin key={post._id} post={post} onClick={() => {}} />
+          ))}
+        </MapboxGL.MapView>
+        {feed.length > 0 && (
+          <View style={styles.footer}>
+            <PostCard
+              key={feed.map((post: PopulatedPost) => post._id).join('')}
+              populatedPosts={feed}
+              setFocusedPost={() => {}}
+              onSwipeDown={() => setFeed([])}
+              onRefresh={() => {
+                // generate feed
+                searchPosts('')
+                  .then((response: ApiResponse) => {
+                    setFeed(response.data);
+                  })
+                  .catch((err: unknown) => {
+                    console.log(err);
+                  });
+              }}
+            />
+          </View>
+        )}
+      </View>
+    </View>
+  );
+}
+
+/*
 export default class Map extends Component<
   MapProps,
   {
@@ -442,11 +581,13 @@ export default class Map extends Component<
         });
     }
   }
+*/
 
-  /**
-   * Function to set focusedPost state
-   * @param {Post} post
-   */
+/**
+ * Function to set focusedPost state
+ * @param {Post} post
+ */
+/*
   setFocusedPost = (post?: Post | PopulatedPost) => {
     if (post) {
       this.setState({
@@ -550,7 +691,9 @@ export default class Map extends Component<
         <View style={styles.container}>
           <View style={styles.header}>
             <View style={styles.activityAndInviteGroup}>
-              {/* <View>
+*/
+{
+  /* <View>
                 <View style={styles.notificationNumberContainer}>
                   <Text style={styles.notificationNumber}>4</Text>
                 </View>
@@ -560,7 +703,9 @@ export default class Map extends Component<
                 >
                   <Ionicons name="ios-notifications" size={scaleFont(25)} color="white" />
                 </TouchableOpacity>
-              </View> */}
+              </View> */
+}
+/*
               {showSearchResults ? (
                 <TouchableOpacity
                   style={styles.buttonContainer}
@@ -625,3 +770,4 @@ export default class Map extends Component<
     );
   }
 }
+*/

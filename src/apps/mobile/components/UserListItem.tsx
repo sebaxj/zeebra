@@ -1,5 +1,12 @@
 import React from 'react';
-import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import {
+  Image,
+  StyleSheet,
+  Text,
+  TouchableWithoutFeedback,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { followUser, unfollowUser } from '../api/zeebra.api';
@@ -43,7 +50,7 @@ function UserListItem({
   onClick,
 }: {
   user: User & { isFollowing: boolean };
-  onClick: (id: string) => void;
+  onClick?: (id: string) => void;
 }): JSX.Element {
   const [isFollowing, setIsFollowing] = React.useState(user.isFollowing);
   const [isPending, setIsPending] = React.useState(false);
@@ -62,7 +69,7 @@ function UserListItem({
 
   return (
     <View style={styles.container}>
-      <TouchableOpacity onPress={() => onClick(user._id)}>
+      <TouchableWithoutFeedback onPress={() => onClick && onClick(user._id)}>
         <View style={styles.contentLeft}>
           <Image
             source={{ uri: `https://cdn.zeebra.app/profile-pictures/${user.profilePicture}-250` }}
@@ -77,7 +84,7 @@ function UserListItem({
             </Text>
           </View>
         </View>
-      </TouchableOpacity>
+      </TouchableWithoutFeedback>
       {decodeJWT().id !== user._id && (
         <TouchableOpacity
           style={{ ...styles.followButton, backgroundColor }}

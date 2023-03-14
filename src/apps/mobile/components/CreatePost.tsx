@@ -149,6 +149,12 @@ function CreatePost(props: CreatePostProps): JSX.Element {
   const [search, setSearch] = React.useState<string>('');
   const [loading, setLoading] = React.useState<boolean>(false);
   const { userLocation, getBoundingBox } = useLocation();
+  const {
+    route: {
+      params: { data },
+    },
+    navigation,
+  } = props;
 
   const getAutocomplete = React.useCallback(
     debounce(async (searchString: string): Promise<void> => {
@@ -176,12 +182,29 @@ function CreatePost(props: CreatePostProps): JSX.Element {
     [],
   );
 
-  const {
-    route: {
-      params: { data },
-    },
-    navigation,
-  } = props;
+  // set location
+  React.useEffect(() => {
+    setLoading(true);
+    axios
+      .get(
+        `https://nominatim.openstreetmap.org/reverse?lat=${encodeURIComponent(
+          userLocation[1],
+        )}&lon=${encodeURIComponent(
+          userLocation[0],
+        )}&format=geojson&limit=8&namedetails=1&addressdetails=1
+`,
+      )
+      .then((response: AxiosResponse) => {
+        setLocation(
+          (response.data as FeatureCollection).features[0].geometry.coordinates as [number, number],
+        );
+        setSearch((response.data as FeatureCollection).features[0].properties.namedetails.name);
+      })
+      .catch((err: AxiosError) => {
+        console.log(err.message);
+      })
+      .finally(() => setLoading(false));
+  }, []);
 
   if (loading) return <Loading />;
 
