@@ -20,7 +20,6 @@ function AppStack(): JSX.Element {
           name="MapStack"
           component={MapStack}
           options={{
-            tabBarBadge: 3,
             tabBarIcon: ({ color, size }) => (
               <FontAwesome5 name="globe-americas" color={color} size={size} />
             ),

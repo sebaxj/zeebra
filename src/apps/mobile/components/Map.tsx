@@ -55,15 +55,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: horizontalScale(20),
     paddingVertical: verticalScale(10),
   },
-  searchIcon: {
-    shadowColor: '#000000',
-    shadowOpacity: 0.4,
-    shadowRadius: 1,
-    shadowOffset: {
-      height: 1,
-      width: 1,
-    },
-  },
   footer: {
     position: 'absolute',
     bottom: 0,
@@ -71,9 +62,9 @@ const styles = StyleSheet.create({
     zIndex: 1,
   },
   buttonContainer: {
-    width: verticalScale(36),
-    height: verticalScale(36),
-    borderRadius: verticalScale(18),
+    width: scaleFont(48),
+    height: scaleFont(48),
+    borderRadius: scaleFont(24),
     backgroundColor: '#000000',
     shadowColor: '#000000',
     shadowOpacity: 0.8,
@@ -260,6 +251,8 @@ export default function Map(props: MapProps): JSX.Element {
   const [showOnboarding, setShowOnboarding] = React.useState(false);
   const [location, setLocation] = React.useState<[number | null, number | null]>([null, null]);
   const [feed, setFeed] = React.useState<PopulatedPost[]>([]);
+  const [user, setUser] = React.useState<User | null>(null);
+  const [posts, setPosts] = React.useState<PopulatedPost[]>([]);
 
   // initialize map
   React.useEffect(() => {
@@ -304,6 +297,22 @@ export default function Map(props: MapProps): JSX.Element {
       });
   }, []);
 
+  // set user and posts when Search returns results
+  React.useEffect(() => {
+    if (params?.user) {
+      setUser(params.user);
+    }
+  }, [params]);
+
+  // toggle map pins between feed and search results
+  React.useEffect(() => {
+    if (user) {
+      setPosts(params.postsFromSearch || []);
+    } else {
+      setPosts(feed);
+    }
+  }, [user]);
+
   return (
     <View style={styles.page}>
       <Modal
@@ -332,21 +341,47 @@ export default function Map(props: MapProps): JSX.Element {
                   <Ionicons name="ios-notifications" size={scaleFont(25)} color="white" />
                 </TouchableOpacity>
               </View> */}
+            {user && (
+              <TouchableOpacity
+                style={styles.buttonContainer}
+                onPress={() => {
+                  setUser(null);
+                  setPosts([]);
+                }}
+              >
+                <Ionicons name="chevron-back" size={scaleFont(32)} color="white" />
+              </TouchableOpacity>
+            )}
             <TouchableOpacity
               style={styles.buttonContainer}
               onPress={() => navigation.navigate('Invite')}
             >
               <FontAwesome name="send" size={scaleFont(20)} color="white" />
             </TouchableOpacity>
+            {feed.length === 0 && (
+              <TouchableOpacity
+                style={styles.buttonContainer}
+                onPress={() => {
+                  // generate feed
+                  searchPosts('')
+                    .then((response: ApiResponse) => {
+                      setFeed(response.data);
+                    })
+                    .catch((err: unknown) => {
+                      console.log(err);
+                    });
+                }}
+              >
+                <Ionicons name="refresh" size={scaleFont(28)} color="white" />
+              </TouchableOpacity>
+            )}
           </View>
-          <View style={styles.searchIcon}>
-            <FontAwesome
-              name="search"
-              size={scaleFont(30)}
-              color="black"
-              onPress={() => navigation.navigate('Search')}
-            />
-          </View>
+          <FontAwesome
+            name="search"
+            size={scaleFont(32)}
+            color="black"
+            onPress={() => navigation.navigate('Search')}
+          />
         </View>
         <MapboxGL.MapView
           zoomEnabled
@@ -367,11 +402,11 @@ export default function Map(props: MapProps): JSX.Element {
             followUserLocation={false}
             centerCoordinate={[location[0] || userLocation[0], location[1] || userLocation[1]]}
           />
-          {feed.map((post: PopulatedPost) => (
+          {posts.map((post: PopulatedPost) => (
             <MapPin key={post._id} post={post} onClick={() => {}} />
           ))}
         </MapboxGL.MapView>
-        {feed.length > 0 && (
+        {feed.length > 0 && !user && (
           <View style={styles.footer}>
             <PostCard
               key={feed.map((post: PopulatedPost) => post._id).join('')}
@@ -389,6 +424,11 @@ export default function Map(props: MapProps): JSX.Element {
                   });
               }}
             />
+          </View>
+        )}
+        {user && (
+          <View style={styles.footer}>
+            <Profile key={params.user?._id} user={params.user as User} setFocusedPost={() => {}} />
           </View>
         )}
       </View>
