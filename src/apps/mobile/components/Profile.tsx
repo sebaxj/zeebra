@@ -103,10 +103,11 @@ interface ProfileProps {
   user: User;
   setFocusedPost: (post: Post) => void;
   disableCloseButton?: boolean;
+  onSwipeDown?: () => void;
 }
 
 function Profile(props: ProfileProps): JSX.Element {
-  const { setFocusedPost, disableCloseButton } = props;
+  const { setFocusedPost, disableCloseButton, onSwipeDown } = props;
   const [user, setUser] = React.useState<User>(props.user);
   const [posts, setPosts] = React.useState<Post[]>([]);
   const [followers, setFollowers] = React.useState<User[]>([]);
@@ -132,7 +133,7 @@ function Profile(props: ProfileProps): JSX.Element {
         .then((values) => {
           if (showFollowers) setShowFollowers(false);
           if (showFollowing) setShowFollowing(false);
-          navigation.navigate('Map', { data: values[0].data, postsFromSearch: values[1].data });
+          navigation.navigate('Map', { user: values[0].data, postsFromSearch: values[1].data });
         })
         .catch((error: AxiosError) => {
           // TODO: handle error
@@ -430,7 +431,7 @@ function Profile(props: ProfileProps): JSX.Element {
   }, [posts, refreshing, renderHeader, listEmptyComponent, keyExtractor]);
 
   return (
-    <Modal disableCloseButton={disableCloseButton} onClose={() => navigation.navigate('Map')}>
+    <Modal disableCloseButton={disableCloseButton} onClose={onSwipeDown}>
       <RNModal
         animationType="slide"
         presentationStyle="pageSheet"

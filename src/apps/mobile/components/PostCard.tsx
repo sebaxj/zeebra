@@ -32,7 +32,7 @@ function PostCard(props: PostCardProps): JSX.Element {
   const onUsernameClick = React.useCallback((id: string) => {
     Promise.all([getUser(id), searchPosts(`user=${id}`)])
       .then((values) => {
-        navigation.navigate('Map', { data: values[0].data, postsFromSearch: values[1].data });
+        navigation.navigate('Map', { user: values[0].data, postsFromSearch: values[1].data });
       })
       .catch((error: AxiosError) => {
         // TODO: handle error

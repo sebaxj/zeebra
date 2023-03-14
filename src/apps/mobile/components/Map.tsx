@@ -428,7 +428,12 @@ export default function Map(props: MapProps): JSX.Element {
         )}
         {user && (
           <View style={styles.footer}>
-            <Profile key={params.user?._id} user={params.user as User} setFocusedPost={() => {}} />
+            <Profile
+              key={params.user?._id}
+              user={params.user as User}
+              onSwipeDown={() => setUser(null)}
+              setFocusedPost={() => {}}
+            />
           </View>
         )}
       </View>
