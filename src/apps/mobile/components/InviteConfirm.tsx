@@ -25,7 +25,7 @@ const { width } = Dimensions.get('window');
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#F8F8FF',
   },
   inviteButton: {
     backgroundColor: '#B6465F',
@@ -48,8 +48,9 @@ const styles = StyleSheet.create({
     position: 'absolute',
     flexDirection: 'row',
     justifyContent: 'center',
-    right: horizontalScale(20),
     bottom: verticalScale(28),
+    width: '100%',
+    alignItems: 'center',
     zIndex: 1,
   },
   userContainer: {

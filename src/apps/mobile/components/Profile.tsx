@@ -80,6 +80,7 @@ const styles = StyleSheet.create({
   listHeader: {
     width: '100%',
     alignItems: 'center',
+    marginBottom: verticalScale(16),
   },
 });
 
@@ -101,7 +102,7 @@ function ListHeaderComponent({ title }: { title: string }): JSX.Element {
 
 interface ProfileProps {
   user: User;
-  setFocusedPost: (post: Post) => void;
+  setFocusedPost?: (config: MapboxGL.CameraStop | MapboxGL.CameraStops) => void;
   disableCloseButton?: boolean;
   onSwipeDown?: () => void;
 }
@@ -121,10 +122,17 @@ function Profile(props: ProfileProps): JSX.Element {
   const navigation = useNavigation();
 
   // track the current post being viewed
-  const onViewableItemsChanged = React.useRef(({ viewableItems }: { viewableItems: any }) => {
-    // FIX: Move this to Context provider?
-    const currentPost = viewableItems[0];
-    if (currentPost !== undefined) setFocusedPost(currentPost.item);
+  const onViewableItemsChanged = React.useRef(({ changed }: { changed: any }) => {
+    if (changed.length > 0 && setFocusedPost) {
+      setFocusedPost({
+        centerCoordinate: [
+          (changed[0].item as Post).location.coordinates[0],
+          (changed[0].item as Post).location.coordinates[1] - 0.02,
+        ],
+        zoomLevel: 12,
+        animationMode: 'easeTo',
+      });
+    }
   });
 
   const onUsernameClick = React.useCallback(
@@ -362,19 +370,12 @@ function Profile(props: ProfileProps): JSX.Element {
         data={posts}
         renderItem={({ item }) => <Post post={item} user={user} onClick={onUsernameClick} />}
         keyExtractor={keyExtractor}
-        getItemLayout={(data, index) => {
-          return {
-            length: POST_HEIGHT,
-            offset: POST_HEIGHT * index,
-            index,
-          };
-        }}
         refreshing={refreshing}
         ListHeaderComponent={renderHeader}
         ListEmptyComponent={listEmptyComponent}
         onViewableItemsChanged={onViewableItemsChanged.current}
         viewabilityConfig={{
-          itemVisiblePercentThreshold: 80,
+          itemVisiblePercentThreshold: 75,
         }}
         onRefresh={() => {
           setRefreshing(true);

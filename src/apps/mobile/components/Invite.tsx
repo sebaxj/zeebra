@@ -23,13 +23,13 @@ import { useLocation } from './LocationProvider';
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#F8F8FF',
   },
   userContainer: {
     alignItems: 'center',
-    gap: horizontalScale(2),
-    marginVertical: horizontalScale(8),
-    marginHorizontal: horizontalScale(12),
+    gap: horizontalScale(8),
+    marginVertical: horizontalScale(12),
+    marginHorizontal: horizontalScale(14),
   },
   listContainer: {
     marginHorizontal: horizontalScale(14),
@@ -70,7 +70,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
   },
   locationList: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#F8F8FF',
   },
   locationListItem: {
     paddingBottom: verticalScale(12),
@@ -150,12 +150,14 @@ const RenderUser = React.memo(
         }}
         style={styles.userContainer}
       >
-        <Text style={{ fontSize: scaleFont(17), fontFamily: 'SpaceGrotesk-Bold' }}>
-          {user.firstName}
-        </Text>
-        <Text style={{ fontSize: scaleFont(13), fontFamily: 'SpaceGrotesk-Light' }}>
-          @{user.username}
-        </Text>
+        <View style={{ gap: horizontalScale(2) }}>
+          <Text style={{ fontSize: scaleFont(17), fontFamily: 'SpaceGrotesk-Bold' }}>
+            {user.firstName}
+          </Text>
+          <Text style={{ fontSize: scaleFont(13), fontFamily: 'SpaceGrotesk-Light' }}>
+            @{user.username}
+          </Text>
+        </View>
         <Image
           source={{ uri: `https://cdn.zeebra.app/profile-pictures/${user.profilePicture}-250` }}
           style={{
@@ -201,7 +203,7 @@ function Invite(props: InviteProps): JSX.Element {
     [],
   );
 
-  // fetch following users
+  // fetch following users and set location
   React.useEffect(() => {
     setLoading(true);
     Promise.all([

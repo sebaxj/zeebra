@@ -6,6 +6,7 @@ import { getUser, searchPosts } from '../api/zeebra.api';
 import { moderateScale, verticalScale, horizontalScale } from '../util/Metrics';
 import Modal from './Modal';
 import Post from './Post';
+import MapboxGL from '@rnmapbox/maps';
 
 const POST_HEIGHT = Dimensions.get('window').width;
 
@@ -18,7 +19,7 @@ const styles = StyleSheet.create({
 
 interface PostCardProps {
   populatedPosts: PopulatedPost[];
-  setFocusedPost: (post: Post) => void;
+  setFocusedPost?: (config: MapboxGL.CameraStop | MapboxGL.CameraStops) => void;
   onSwipeDown: () => void;
   onRefresh: () => void;
 }
@@ -41,10 +42,20 @@ function PostCard(props: PostCardProps): JSX.Element {
   }, []);
 
   // track the current post being viewed
-  const onViewableItemsChanged = React.useRef(({ viewableItems }: { viewableItems: any }) => {
-    const currentPost = viewableItems[0];
-    if (currentPost !== undefined) setFocusedPost(currentPost.item);
-  });
+  const onViewableItemsChanged = React.useRef(
+    ({ viewableItems, changed }: { viewableItems: any; changed: any }) => {
+      if (changed.length > 0 && setFocusedPost) {
+        setFocusedPost({
+          centerCoordinate: [
+            (changed[0].item as Post).location.coordinates[0],
+            (changed[0].item as Post).location.coordinates[1] - 0.02,
+          ],
+          zoomLevel: 12,
+          animationMode: 'easeTo',
+        });
+      }
+    },
+  );
 
   const keyExtractor = React.useCallback((item: PopulatedPost): string => item._id, []);
 
@@ -57,17 +68,10 @@ function PostCard(props: PostCardProps): JSX.Element {
           <Post post={item as unknown as Post} user={item.owner} onClick={onUsernameClick} />
         )}
         keyExtractor={keyExtractor}
-        getItemLayout={(data, index) => {
-          return {
-            length: POST_HEIGHT,
-            offset: POST_HEIGHT * index,
-            index,
-          };
-        }}
         refreshing={refreshing}
         onViewableItemsChanged={onViewableItemsChanged.current}
         viewabilityConfig={{
-          itemVisiblePercentThreshold: 80,
+          itemVisiblePercentThreshold: 75,
         }}
         onRefresh={() => {
           setRefreshing(true);

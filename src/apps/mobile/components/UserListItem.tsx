@@ -33,7 +33,7 @@ const styles = StyleSheet.create({
   followButton: {
     width: horizontalScale(134),
     height: verticalScale(31),
-    borderRadius: moderateScale(6),
+    borderRadius: moderateScale(8),
     gap: horizontalScale(8),
     flexDirection: 'row',
     alignItems: 'center',
