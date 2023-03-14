@@ -4,6 +4,7 @@ import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { followUser, unfollowUser } from '../api/zeebra.api';
 import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../util/Metrics';
+import { useAuth } from '../auth/AuthProvider';
 
 const styles = StyleSheet.create({
   container: {
@@ -47,6 +48,7 @@ function UserListItem({
   const [isFollowing, setIsFollowing] = React.useState(user.isFollowing);
   const [isPending, setIsPending] = React.useState(false);
   const [backgroundColor, setBackgroundColor] = React.useState('#B6465F');
+  const { decodeJWT } = useAuth();
 
   React.useEffect(() => {
     if (isPending) {
@@ -76,52 +78,54 @@ function UserListItem({
           </View>
         </View>
       </TouchableOpacity>
-      <TouchableOpacity
-        style={{ ...styles.followButton, backgroundColor }}
-        onPress={() => {
-          if (isFollowing || isPending) {
-            unfollowUser(user?.username as string)
-              .then(() => {
-                setIsFollowing(false);
-                setIsPending(false);
-              })
-              .catch((err: unknown) => {
-                // TODO: enable logging
-                console.log(err);
-              });
-          } else {
-            followUser(user.username as string)
-              .then(() => {
-                if (user.private) {
-                  setIsPending(true);
-                } else {
-                  setIsFollowing(true);
-                }
-              })
-              .catch((err: unknown) => {
-                // TODO: enable logging
-                console.log(err);
-              });
-          }
-        }}
-      >
-        {isPending ? (
-          <MaterialIcons
-            style={{ marginRight: horizontalScale(5) }}
-            name="pending"
-            color="#ffffff"
-          />
-        ) : null}
-        {isPending ? <Text style={styles.followButtonText}>Pending</Text> : null}
-        {!isFollowing && !isPending ? (
-          <Ionicons name="add-circle" size={horizontalScale(16)} color="#FFFFFF" />
-        ) : null}
-        {isFollowing ? (
-          <Text style={styles.followButtonText}>Following</Text>
-        ) : (
-          <Text style={styles.followButtonText}>Add</Text>
-        )}
-      </TouchableOpacity>
+      {decodeJWT().id !== user._id && (
+        <TouchableOpacity
+          style={{ ...styles.followButton, backgroundColor }}
+          onPress={() => {
+            if (isFollowing || isPending) {
+              unfollowUser(user?.username as string)
+                .then(() => {
+                  setIsFollowing(false);
+                  setIsPending(false);
+                })
+                .catch((err: unknown) => {
+                  // TODO: enable logging
+                  console.log(err);
+                });
+            } else {
+              followUser(user.username as string)
+                .then(() => {
+                  if (user.private) {
+                    setIsPending(true);
+                  } else {
+                    setIsFollowing(true);
+                  }
+                })
+                .catch((err: unknown) => {
+                  // TODO: enable logging
+                  console.log(err);
+                });
+            }
+          }}
+        >
+          {isPending ? (
+            <MaterialIcons
+              style={{ marginRight: horizontalScale(5) }}
+              name="pending"
+              color="#ffffff"
+            />
+          ) : null}
+          {isPending ? <Text style={styles.followButtonText}>Pending</Text> : null}
+          {!isFollowing && !isPending ? (
+            <Ionicons name="add-circle" size={horizontalScale(16)} color="#FFFFFF" />
+          ) : null}
+          {isFollowing ? (
+            <Text style={styles.followButtonText}>Following</Text>
+          ) : (
+            <Text style={styles.followButtonText}>Add</Text>
+          )}
+        </TouchableOpacity>
+      )}
     </View>
   );
 }
