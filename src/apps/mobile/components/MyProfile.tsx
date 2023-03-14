@@ -8,6 +8,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { getUser, searchPosts } from '../api/zeebra.api';
 import Profile from './Profile';
 import { horizontalScale, moderateScale, verticalScale } from '../util/Metrics';
+import { useLocation } from './LocationProvider';
 
 MapboxGL.setAccessToken(Config.MAPBOX_SECRET_KEY as string);
 
@@ -63,17 +64,16 @@ function MapPin({ post, onClick }: { post: PopulatedPost; onClick: () => void })
 type MyProfileProps = NativeStackScreenProps<NavigationTypes.ProfileStackParamList, 'MyProfile'>;
 
 function MyProfile(props: MyProfileProps) {
-  const [latitude, setLatitude] = React.useState<number>(37.774929);
-  const [longitude, setLongitude] = React.useState<number>(-122.419418);
   const { decodeJWT } = useAuth();
+  const { userLocation, setUserLocation } = useLocation();
   const [user, setUser] = React.useState<User | null>(null);
   const [posts, setPosts] = React.useState<JSX.Element[]>([]);
-  const [focusedPost, setFocusedPost] = React.useState<Post | null>(null);
+  const camera = React.useRef<MapboxGL.Camera>(null);
 
   React.useEffect(() => {
     // disable telemetry once
     MapboxGL.setTelemetryEnabled(false);
-  });
+  }, []);
 
   React.useEffect(() => {
     // get user from api
@@ -110,21 +110,20 @@ function MyProfile(props: MyProfileProps) {
           pitchEnabled={false}
           styleURL="mapbox://styles/mapbox/light-v11"
           style={styles.map}
+          onDidFinishLoadingMap={() =>
+            camera.current?.setCamera({
+              centerCoordinate: userLocation,
+              zoomLevel: 12,
+              animationMode: 'easeTo',
+            })
+          }
         >
           <MapboxGL.UserLocation
-            onUpdate={(location: MapboxGL.Location) => {
-              setLatitude(location.coords.latitude);
-              setLongitude(location.coords.longitude);
+            onUpdate={(newLocation: MapboxGL.Location) => {
+              setUserLocation([newLocation.coords.longitude, newLocation.coords.latitude]);
             }}
           />
-          <MapboxGL.Camera
-            zoomLevel={8}
-            animationMode="easeTo"
-            centerCoordinate={[
-              focusedPost?.location.coordinates[0] || longitude,
-              focusedPost?.location.coordinates[1] || latitude,
-            ]}
-          />
+          <MapboxGL.Camera followUserLocation={false} ref={camera} />
           {posts}
         </MapboxGL.MapView>
         <View style={styles.footer}>
@@ -132,7 +131,7 @@ function MyProfile(props: MyProfileProps) {
             <Profile
               key={user._id}
               user={user}
-              setFocusedPost={setFocusedPost}
+              setFocusedPost={camera.current?.setCamera}
               disableCloseButton
             />
           ) : null}
