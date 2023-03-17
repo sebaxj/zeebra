@@ -202,7 +202,7 @@ function Search(props: SearchProps): JSX.Element {
             searchPosts(`user=${(item.data as User)._id}`)
               .then((response: ApiResponse) => {
                 navigation.navigate('Map', {
-                  data: item.data as User,
+                  user: item.data as User,
                   postsFromSearch: response.data,
                 });
               })

@@ -1,10 +1,11 @@
 import React from 'react';
-import { View, Text } from 'react-native';
+import { View } from 'react-native';
+import Notification from './Notification';
 
 function Activity(): JSX.Element {
   return (
     <View>
-      <Text>Acitivity</Text>
+      <Notification message="You have a new message" />
     </View>
   );
 }

@@ -27,8 +27,6 @@ import Post from './Post';
 import Modal from './Modal';
 import UserListItem from './UserListItem';
 
-const POST_HEIGHT = Dimensions.get('window').width;
-
 const styles = StyleSheet.create({
   content: {
     marginTop: verticalScale(24),
@@ -80,27 +78,40 @@ const styles = StyleSheet.create({
   listHeader: {
     width: '100%',
     alignItems: 'center',
+    marginBottom: verticalScale(16),
   },
 });
 
 function ListHeaderComponent({ title }: { title: string }): JSX.Element {
   return (
     <View style={styles.listHeader}>
-      <Text style={{ fontSize: scaleFont(22), fontFamily: 'SpaceGrotesk-Bold' }}>{title}</Text>
+      <Text
+        style={{
+          fontSize: scaleFont(15),
+          fontFamily: 'Righteous-Regular',
+          letterSpacing: 1.5,
+        }}
+      >
+        {title}
+      </Text>
     </View>
   );
 }
 
 interface ProfileProps {
   user: User;
-  setFocusedPost: (post: Post) => void;
+  posts: PopulatedPost[];
+  setFocusedPost?: (config: MapboxGL.CameraStop | MapboxGL.CameraStops) => void;
   disableCloseButton?: boolean;
+  onSwipeDown?: () => void;
+  flatlistRef?: React.RefObject<FlatList<PopulatedPost>>;
+  onRefresh: () => void;
 }
 
 function Profile(props: ProfileProps): JSX.Element {
-  const { setFocusedPost, disableCloseButton } = props;
+  const { setFocusedPost, disableCloseButton, onSwipeDown, flatlistRef, onRefresh } = props;
   const [user, setUser] = React.useState<User>(props.user);
-  const [posts, setPosts] = React.useState<Post[]>([]);
+  const [posts, setPosts] = React.useState<PopulatedPost[]>(props.posts);
   const [followers, setFollowers] = React.useState<User[]>([]);
   const [following, setFollowing] = React.useState<User[]>([]);
   const [isFollowing, setIsFollowing] = React.useState<boolean>(false);
@@ -112,10 +123,17 @@ function Profile(props: ProfileProps): JSX.Element {
   const navigation = useNavigation();
 
   // track the current post being viewed
-  const onViewableItemsChanged = React.useRef(({ viewableItems }: { viewableItems: any }) => {
-    // FIX: Move this to Context provider?
-    const currentPost = viewableItems[0];
-    if (currentPost !== undefined) setFocusedPost(currentPost.item);
+  const onViewableItemsChanged = React.useRef(({ changed }: { changed: any }) => {
+    if (changed.length > 0 && setFocusedPost) {
+      setFocusedPost({
+        centerCoordinate: [
+          (changed[0].item as Post).location.coordinates[0],
+          (changed[0].item as Post).location.coordinates[1] - 0.02,
+        ],
+        zoomLevel: 12,
+        animationMode: 'easeTo',
+      });
+    }
   });
 
   const onUsernameClick = React.useCallback(
@@ -124,7 +142,7 @@ function Profile(props: ProfileProps): JSX.Element {
         .then((values) => {
           if (showFollowers) setShowFollowers(false);
           if (showFollowing) setShowFollowing(false);
-          navigation.navigate('Map', { data: values[0].data, postsFromSearch: values[1].data });
+          navigation.navigate('Map', { user: values[0].data, postsFromSearch: values[1].data });
         })
         .catch((error: AxiosError) => {
           // TODO: handle error
@@ -137,7 +155,7 @@ function Profile(props: ProfileProps): JSX.Element {
   React.useEffect(() => {
     // get posts for user with _id
     searchPosts(`user=${user._id}`)
-      .then((res: { data: Post[]; error: any; meta: any }) => {
+      .then((res: { data: PopulatedPost[]; error: any; meta: any }) => {
         setPosts(res.data);
       })
       .catch((err: unknown) => {
@@ -201,6 +219,12 @@ function Profile(props: ProfileProps): JSX.Element {
         console.log(err);
       });
   }, [isFollowing]);
+
+  // update the user's posts when the posts refresh in the parent component
+  React.useEffect(() => {
+    setPosts(props.posts);
+    flatlistRef?.current?.scrollToOffset({ offset: 0, animated: false });
+  }, [props.posts]);
 
   const renderFollowButton = React.useMemo((): JSX.Element => {
     const { id } = decodeJWT();
@@ -340,7 +364,7 @@ function Profile(props: ProfileProps): JSX.Element {
     );
   }, [isFollowing, user.private]);
 
-  const keyExtractor = React.useCallback((item: Post): string => item._id, []);
+  const keyExtractor = React.useCallback((item: PopulatedPost): string => item._id, []);
   const userKeyExtractor = React.useCallback(
     (item: User & { isFollowing: boolean }): string => item._id,
     [],
@@ -349,28 +373,22 @@ function Profile(props: ProfileProps): JSX.Element {
   const renderContent = React.useMemo((): JSX.Element => {
     return (
       <FlatList
+        ref={flatlistRef}
         style={styles.content}
         data={posts}
         renderItem={({ item }) => <Post post={item} user={user} onClick={onUsernameClick} />}
         keyExtractor={keyExtractor}
-        getItemLayout={(data, index) => {
-          return {
-            length: POST_HEIGHT,
-            offset: POST_HEIGHT * index,
-            index,
-          };
-        }}
         refreshing={refreshing}
         ListHeaderComponent={renderHeader}
         ListEmptyComponent={listEmptyComponent}
         onViewableItemsChanged={onViewableItemsChanged.current}
         viewabilityConfig={{
-          itemVisiblePercentThreshold: 80,
+          itemVisiblePercentThreshold: 75,
         }}
         onRefresh={() => {
           setRefreshing(true);
           Promise.all([
-            searchPosts(`user=${user._id}`),
+            onRefresh(),
             getFollowers(user._id),
             getFollowing(user._id),
             getUser(user._id),
@@ -378,14 +396,13 @@ function Profile(props: ProfileProps): JSX.Element {
             .then(
               (
                 res: [
-                  { data: Post[]; error: any; meta: any },
+                  void,
                   { data: PopulatedFollowerUserRelationship[]; error: any; meta: any },
                   { data: PopulatedFollowingUserRelationship[]; error: any; meta: any },
                   { data: User; error: any; meta: any },
                 ],
               ) => {
                 setUser(res[3].data);
-                setPosts(res[0].data);
                 setFollowers(
                   res[1].data.map(
                     (relationship: PopulatedFollowerUserRelationship) => relationship.primaryUserId,
@@ -422,7 +439,7 @@ function Profile(props: ProfileProps): JSX.Element {
   }, [posts, refreshing, renderHeader, listEmptyComponent, keyExtractor]);
 
   return (
-    <Modal disableCloseButton={disableCloseButton} onClose={() => navigation.navigate('Map')}>
+    <Modal disableCloseButton={disableCloseButton} onClose={onSwipeDown}>
       <RNModal
         animationType="slide"
         presentationStyle="pageSheet"
@@ -436,7 +453,7 @@ function Profile(props: ProfileProps): JSX.Element {
             isFollowing: following.some((u: User) => u._id === item._id),
           }))}
           keyExtractor={userKeyExtractor}
-          ListHeaderComponent={<ListHeaderComponent title="Followers" />}
+          ListHeaderComponent={<ListHeaderComponent title="FOLLOWERS" />}
           renderItem={({ item }) => <UserListItem user={item} onClick={onUsernameClick} />}
         />
       </RNModal>
@@ -450,7 +467,7 @@ function Profile(props: ProfileProps): JSX.Element {
           style={styles.content}
           data={following.map((item: User) => ({ ...item, isFollowing: true }))}
           keyExtractor={userKeyExtractor}
-          ListHeaderComponent={<ListHeaderComponent title="Following" />}
+          ListHeaderComponent={<ListHeaderComponent title="FOLLOWING" />}
           renderItem={({ item }) => <UserListItem user={item} onClick={onUsernameClick} />}
         />
       </RNModal>
