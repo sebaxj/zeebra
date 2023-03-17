@@ -375,7 +375,7 @@ export default class PostRepository {
             },
           },
           {
-            $limit: 20,
+            $limit: 30,
           },
         );
         const geoNearQuery: any = postRequestDomain;
@@ -545,7 +545,7 @@ export default class PostRepository {
             },
           },
           {
-            $limit: 20,
+            $limit: 30,
           },
         );
       }
