@@ -23,6 +23,7 @@ const styles = StyleSheet.create({
     marginVertical: verticalScale(10),
     borderWidth: moderateScale(4),
     borderColor: '#FFFFFF',
+    alignSelf: 'center',
   },
   buttonContainer: {
     flexDirection: 'row',
@@ -76,7 +77,7 @@ export default class Camera extends PureComponent<
           forceUpOrientation: true,
         };
         const data: TakePictureResponse = await this.camera.takePictureAsync(options);
-        navigation.navigate('CameraViewer', { data });
+        navigation.navigate('CreatePost', { data });
       } catch (error: unknown) {
         console.log(error);
       }
@@ -168,7 +169,7 @@ export default class Camera extends PureComponent<
                   }) => {
                     if (!response.didCancel) {
                       const { navigation } = this.props;
-                      navigation.navigate('CameraViewer', {
+                      navigation.navigate('CreatePost', {
                         data: {
                           height: response.assets[0].height,
                           width: response.assets[0].width,

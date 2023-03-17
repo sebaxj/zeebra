@@ -6,8 +6,7 @@ import { getUser, searchPosts } from '../api/zeebra.api';
 import { moderateScale, verticalScale, horizontalScale } from '../util/Metrics';
 import Modal from './Modal';
 import Post from './Post';
-
-const POST_HEIGHT = Dimensions.get('window').width;
+import MapboxGL from '@rnmapbox/maps';
 
 const styles = StyleSheet.create({
   container: {
@@ -18,20 +17,22 @@ const styles = StyleSheet.create({
 
 interface PostCardProps {
   populatedPosts: PopulatedPost[];
-  setFocusedPost: (post: Post) => void;
+  setFocusedPost?: (config: MapboxGL.CameraStop | MapboxGL.CameraStops) => void;
   onSwipeDown: () => void;
+  onRefresh: () => void;
 }
 
 function PostCard(props: PostCardProps): JSX.Element {
-  const { populatedPosts, setFocusedPost, onSwipeDown } = props;
+  const { populatedPosts, setFocusedPost, onSwipeDown, onRefresh } = props;
   const [refreshing, setRefreshing] = React.useState<boolean>(false);
   const [feed, setFeed] = React.useState<PopulatedPost[]>(populatedPosts);
+  const flatlist = React.useRef<FlatList<PopulatedPost>>(null);
   const navigation = useNavigation();
 
   const onUsernameClick = React.useCallback((id: string) => {
     Promise.all([getUser(id), searchPosts(`user=${id}`)])
       .then((values) => {
-        navigation.navigate('Map', { data: values[0].data, postsFromSearch: values[1].data });
+        navigation.navigate('Map', { user: values[0].data, postsFromSearch: values[1].data });
       })
       .catch((error: AxiosError) => {
         // TODO: handle error
@@ -39,10 +40,23 @@ function PostCard(props: PostCardProps): JSX.Element {
       });
   }, []);
 
+  React.useEffect(() => {
+    setFeed(populatedPosts);
+    flatlist.current?.scrollToIndex({ index: 0, animated: false });
+  }, [populatedPosts]);
+
   // track the current post being viewed
-  const onViewableItemsChanged = React.useRef(({ viewableItems }: { viewableItems: any }) => {
-    const currentPost = viewableItems[0];
-    if (currentPost !== undefined) setFocusedPost(currentPost.item);
+  const onViewableItemsChanged = React.useRef(({ changed }: { changed: any }) => {
+    if (changed.length > 0 && setFocusedPost) {
+      setFocusedPost({
+        centerCoordinate: [
+          (changed[0].item as Post).location.coordinates[0],
+          (changed[0].item as Post).location.coordinates[1] - 0.02,
+        ],
+        zoomLevel: 12,
+        animationMode: 'easeTo',
+      });
+    }
   });
 
   const keyExtractor = React.useCallback((item: PopulatedPost): string => item._id, []);
@@ -50,37 +64,21 @@ function PostCard(props: PostCardProps): JSX.Element {
   return (
     <Modal onClose={onSwipeDown}>
       <FlatList
+        ref={flatlist}
         style={styles.container}
         data={feed}
-        renderItem={({ item }) => (
-          <Post post={item as unknown as Post} user={item.owner} onClick={onUsernameClick} />
-        )}
+        extraData={feed[0]._id}
+        renderItem={({ item }) => <Post post={item} user={item.owner} onClick={onUsernameClick} />}
         keyExtractor={keyExtractor}
-        getItemLayout={(data, index) => {
-          return {
-            length: POST_HEIGHT,
-            offset: POST_HEIGHT * index,
-            index,
-          };
-        }}
         refreshing={refreshing}
         onViewableItemsChanged={onViewableItemsChanged.current}
         viewabilityConfig={{
-          itemVisiblePercentThreshold: 80,
+          itemVisiblePercentThreshold: 75,
         }}
         onRefresh={() => {
           setRefreshing(true);
-          searchPosts('')
-            .then((response: ApiResponse) => {
-              setFeed(response.data);
-            })
-            .catch((err: AxiosError) => {
-              // TODO: handle error
-              console.log(err);
-            })
-            .finally(() => {
-              setRefreshing(false);
-            });
+          onRefresh();
+          setRefreshing(false);
         }}
       />
     </Modal>

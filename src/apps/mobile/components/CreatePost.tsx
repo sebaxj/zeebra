@@ -4,7 +4,6 @@ import {
   FlatList,
   Image,
   Keyboard,
-  KeyboardAvoidingView,
   SafeAreaView,
   StyleSheet,
   Text,
@@ -15,7 +14,9 @@ import {
 } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import Ionicons from 'react-native-vector-icons/Ionicons';
+import AntDesign from 'react-native-vector-icons/AntDesign';
 import axios, { AxiosError, AxiosResponse } from 'axios';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 import { postImage } from '../api/zeebra.api';
 import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../util/Metrics';
 import debounce from '../util/Debounce';
@@ -25,31 +26,12 @@ import { useLocation } from './LocationProvider';
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: '#F8F8FF',
   },
-  contentContainer: {
-    flex: 1, // pushes footer to the bottom of the outer container
-  },
-  postCaption: {
-    borderBottomColor: '#DEDEDE',
-    borderBottomWidth: moderateScale(1),
-    flexDirection: 'row',
-    paddingHorizontal: horizontalScale(20),
-    paddingVertical: verticalScale(10),
-  },
-  optionsSection: {
-    justifyContent: 'center',
-    borderBottomColor: '#DEDEDE',
-    borderBottomWidth: moderateScale(1),
-    paddingHorizontal: horizontalScale(20),
-    paddingVertical: verticalScale(10),
-    marginHorizontal: horizontalScale(6),
-    marginVertical: verticalScale(2),
-  },
-  postButton: {
-    justifyContent: 'center',
+  imageContainer: {
     alignItems: 'center',
-    height: verticalScale(80),
-    backgroundColor: '#EC555E',
+    paddingHorizontal: horizontalScale(16),
+    paddingVertical: verticalScale(24),
   },
   errorSection: {
     justifyContent: 'center',
@@ -63,20 +45,45 @@ const styles = StyleSheet.create({
     fontSize: scaleFont(14),
     fontFamily: 'SpaceGrotesk-Regular',
   },
-  searchTextInput: {
-    flex: 1,
-    fontFamily: 'SpaceGrotesk-Regular',
+  postButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#B6465F',
+    paddingHorizontal: horizontalScale(32),
+    paddingVertical: verticalScale(12),
+    borderRadius: moderateScale(8),
+    gap: horizontalScale(10),
+    shadowColor: '#000000',
+    shadowOpacity: 0.8,
+    shadowRadius: 2,
+    shadowOffset: {
+      height: 1,
+      width: 1,
+    },
   },
-  locationSearchBar: {
-    flexDirection: 'column',
+  postButtonContainer: {
+    position: 'absolute',
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    right: horizontalScale(16),
+    bottom: verticalScale(24),
+  },
+  segmentContainer: {
+    backgroundColor: '#F8F8FF',
+    marginHorizontal: horizontalScale(16),
   },
   locationSegmentContent: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
+  textInput: {
+    width: '80%',
+    fontFamily: 'SpaceGrotesk-Regular',
+    paddingVertical: verticalScale(16),
+  },
   listItem: {
-    marginVertical: verticalScale(6),
+    marginTop: verticalScale(16),
   },
 });
 
@@ -125,9 +132,7 @@ const RenderItem = React.memo(
         }}
         style={styles.listItem}
       >
-        <View>
-          <Text style={{ fontFamily: 'SpaceGrotesk-Regular' }}>{displayName}</Text>
-        </View>
+        <Text style={{ fontFamily: 'SpaceGrotesk-Regular' }}>{displayName}</Text>
       </TouchableOpacity>
     );
   },
@@ -144,6 +149,12 @@ function CreatePost(props: CreatePostProps): JSX.Element {
   const [search, setSearch] = React.useState<string>('');
   const [loading, setLoading] = React.useState<boolean>(false);
   const { userLocation, getBoundingBox } = useLocation();
+  const {
+    route: {
+      params: { data },
+    },
+    navigation,
+  } = props;
 
   const getAutocomplete = React.useCallback(
     debounce(async (searchString: string): Promise<void> => {
@@ -171,87 +182,90 @@ function CreatePost(props: CreatePostProps): JSX.Element {
     [],
   );
 
-  const {
-    route: {
-      params: { data },
-    },
-    navigation,
-  } = props;
+  // set location
+  React.useEffect(() => {
+    setLoading(true);
+    axios
+      .get(
+        `https://nominatim.openstreetmap.org/reverse?lat=${encodeURIComponent(
+          userLocation[1],
+        )}&lon=${encodeURIComponent(
+          userLocation[0],
+        )}&format=geojson&limit=8&namedetails=1&addressdetails=1
+`,
+      )
+      .then((response: AxiosResponse) => {
+        setLocation(
+          (response.data as FeatureCollection).features[0].geometry.coordinates as [number, number],
+        );
+        setSearch((response.data as FeatureCollection).features[0].properties.namedetails.name);
+      })
+      .catch((err: AxiosError) => {
+        console.log(err.message);
+      })
+      .finally(() => setLoading(false));
+  }, []);
 
   if (loading) return <Loading />;
 
   return (
-    <TouchableWithoutFeedback onPress={() => Keyboard.dismiss()}>
-      <SafeAreaView style={styles.container}>
-        <KeyboardAvoidingView style={styles.contentContainer} behavior="height">
-          {error ? (
-            <View style={styles.errorSection}>
-              <Text style={styles.errorText}>{error}</Text>
-            </View>
-          ) : null}
-          <View style={styles.postCaption}>
-            <Image
-              source={{ uri: data.uri }}
-              style={{ height: horizontalScale(100), width: horizontalScale(100) }}
+    <SafeAreaView style={styles.container}>
+      {error ? (
+        <View style={styles.errorSection}>
+          <Text style={styles.errorText}>{error}</Text>
+        </View>
+      ) : null}
+      <KeyboardAwareScrollView>
+        <View style={styles.imageContainer}>
+          <TouchableWithoutFeedback onPress={() => Keyboard.dismiss()}>
+            <Image source={{ uri: data.uri }} style={{ width: '100%', aspectRatio: 1 }} />
+          </TouchableWithoutFeedback>
+        </View>
+        <View style={styles.segmentContainer}>
+          <View style={styles.locationSegmentContent}>
+            <TextInput
+              style={styles.textInput}
+              maxLength={40}
+              placeholder="Add location"
+              placeholderTextColor="#A6A6A6"
+              onChangeText={(newText) => {
+                getAutocomplete(newText);
+                setSearch(newText);
+              }}
+              value={search}
+              enablesReturnKeyAutomatically
             />
+            <Ionicons name="location-outline" size={scaleFont(20)} />
+          </View>
+          <FlatList
+            data={autocomplete}
+            renderItem={({ item }) => (
+              <RenderItem
+                item={item}
+                setLocation={setLocation}
+                onSelect={setSearch}
+                setAutocomplete={setAutocomplete}
+              />
+            )}
+            keyExtractor={keyExtractor}
+          />
+        </View>
+        <View style={styles.segmentContainer}>
+          <TouchableWithoutFeedback onPress={() => Keyboard.dismiss()}>
             <TextInput
               maxLength={360}
-              style={{
-                flex: 1,
-                marginLeft: horizontalScale(10),
-                fontFamily: 'SpaceGrotesk-Regular',
-              }}
+              multiline
+              style={styles.textInput}
               placeholder="Add a caption..."
               placeholderTextColor="#A6A6A6"
               onChangeText={(newText) => setText(newText)}
               enablesReturnKeyAutomatically
               value={text}
             />
-          </View>
-          <View style={styles.optionsSection}>
-            <View style={styles.locationSegmentContent}>
-              <TextInput
-                style={styles.searchTextInput}
-                maxLength={40}
-                placeholder="Add Location"
-                placeholderTextColor="#A6A6A6"
-                onChangeText={(newText) => {
-                  getAutocomplete(newText);
-                  setSearch(newText);
-                }}
-                value={search}
-                enablesReturnKeyAutomatically
-              />
-              <Ionicons
-                style={{ marginHorizontal: horizontalScale(6) }}
-                name="location-outline"
-                size={scaleFont(20)}
-              />
-            </View>
-            {search ? (
-              <FlatList
-                data={autocomplete}
-                renderItem={({ item }) => (
-                  <RenderItem
-                    item={item}
-                    setLocation={setLocation}
-                    onSelect={setSearch}
-                    setAutocomplete={setAutocomplete}
-                  />
-                )}
-                keyExtractor={keyExtractor}
-              />
-            ) : null}
-          </View>
-          {/*
-        // TODO: implement tags
-        <View style={styles.optionsSection}>
-          <TouchableOpacity onPress={() => console.log('add tags')}>
-            <Text>Add Tags</Text>
-          </TouchableOpacity>
+          </TouchableWithoutFeedback>
         </View>
-        */}
-        </KeyboardAvoidingView>
+      </KeyboardAwareScrollView>
+      <View style={styles.postButtonContainer}>
         <TouchableOpacity
           onPress={() => {
             if (typeof location[0] !== 'number' ?? typeof location[1] !== 'number') {
@@ -277,21 +291,22 @@ function CreatePost(props: CreatePostProps): JSX.Element {
                 setError('Error posting image');
               });
           }}
+          style={styles.postButton}
         >
-          <View style={styles.postButton}>
-            <Text
-              style={{
-                color: '#FFFFFF',
-                fontSize: scaleFont(24),
-                fontFamily: 'SpaceGrotesk-Regular',
-              }}
-            >
-              Post
-            </Text>
-          </View>
+          <Text
+            style={{
+              color: '#FFFFFF',
+              fontSize: scaleFont(17),
+              fontFamily: 'SpaceGrotesk-Bold',
+              letterSpacing: scaleFont(1.5),
+            }}
+          >
+            POST
+          </Text>
+          <AntDesign name="rightcircle" size={scaleFont(16)} color="white" />
         </TouchableOpacity>
-      </SafeAreaView>
-    </TouchableWithoutFeedback>
+      </View>
+    </SafeAreaView>
   );
 }
 

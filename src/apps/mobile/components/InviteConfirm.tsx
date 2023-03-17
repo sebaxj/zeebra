@@ -25,10 +25,10 @@ const { width } = Dimensions.get('window');
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#F8F8FF',
   },
   inviteButton: {
-    backgroundColor: '#EC555E',
+    backgroundColor: '#B6465F',
     shadowColor: '#000000',
     shadowOpacity: 0.8,
     shadowRadius: 2,
@@ -37,19 +37,20 @@ const styles = StyleSheet.create({
       width: 1,
     },
     paddingVertical: verticalScale(12),
-    paddingHorizontal: horizontalScale(10),
+    paddingHorizontal: horizontalScale(32),
     flexDirection: 'row',
-    gap: horizontalScale(6),
+    gap: horizontalScale(8),
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: moderateScale(6),
+    borderRadius: moderateScale(8),
   },
   inviteButtonContainer: {
     position: 'absolute',
     flexDirection: 'row',
     justifyContent: 'center',
-    right: horizontalScale(20),
     bottom: verticalScale(28),
+    width: '100%',
+    alignItems: 'center',
     zIndex: 1,
   },
   userContainer: {
@@ -231,9 +232,14 @@ function InviteConfirm(props: InviteConfirmProps): JSX.Element {
           }}
         >
           <Text
-            style={{ fontSize: scaleFont(20), fontFamily: 'SpaceGrotesk-Bold', color: '#FFFFFF' }}
+            style={{
+              fontSize: scaleFont(17),
+              fontFamily: 'SpaceGrotesk-Bold',
+              letterSpacing: 1.5,
+              color: '#FFFFFF',
+            }}
           >
-            {"Send 'em"}
+            SEND EM
           </Text>
           <FontAwesome name="send" size={scaleFont(18)} color="white" />
         </TouchableOpacity>

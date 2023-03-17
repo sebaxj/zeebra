@@ -108,7 +108,7 @@ namespace NavigationTypes {
 
   // eslint-disable-next-line @typescript-eslint/consistent-type-definitions
   type MapStackParamList = {
-    Map: { data?: User; postsFromSearch?: PopulatedPost[]; coordinates?: [number, number] };
+    Map: { user?: User; postsFromSearch?: PopulatedPost[] };
     Search: { location?: [number, number] };
     Profile: undefined;
     Invite: undefined;
@@ -119,6 +119,7 @@ namespace NavigationTypes {
     Activity: undefined;
     PostCard: undefined;
     Settings: { data: User };
+    AddFriends: undefined;
   };
 
   // eslint-disable-next-line @typescript-eslint/consistent-type-definitions
@@ -130,7 +131,7 @@ namespace NavigationTypes {
   // eslint-disable-next-line @typescript-eslint/consistent-type-definitions
   type CameraStackParamList = {
     Camera: undefined;
-    CameraViewer: {
+    CreatePost: {
       data: {
         width: number;
         height: number;
@@ -139,17 +140,6 @@ namespace NavigationTypes {
         exif?: { [name: string]: any };
         pictureOrientation?: number;
         deviceOrientation?: number;
-      };
-    };
-    CreatePost: {
-      data: {
-        width: number;
-        height: number;
-        uri: string;
-        base64?: string;
-        exif?: { [name: string]: any };
-        pictureOrientation: number;
-        deviceOrientation: number;
       };
     };
   };
