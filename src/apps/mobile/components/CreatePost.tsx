@@ -20,6 +20,7 @@ import { postImage } from '../api/zeebra.api';
 import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../util/Metrics';
 import debounce from '../util/Debounce';
 import Loading from './Loading';
+import { useLocation } from './LocationProvider';
 
 const styles = StyleSheet.create({
   container: {
@@ -60,9 +61,11 @@ const styles = StyleSheet.create({
   errorText: {
     color: '#FFFFFF',
     fontSize: scaleFont(14),
+    fontFamily: 'SpaceGrotesk-Regular',
   },
   searchTextInput: {
     flex: 1,
+    fontFamily: 'SpaceGrotesk-Regular',
   },
   locationSearchBar: {
     flexDirection: 'column',
@@ -73,7 +76,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   listItem: {
-    margin: verticalScale(6),
+    marginVertical: verticalScale(6),
   },
 });
 
@@ -123,7 +126,7 @@ const RenderItem = React.memo(
         style={styles.listItem}
       >
         <View>
-          <Text>{displayName}</Text>
+          <Text style={{ fontFamily: 'SpaceGrotesk-Regular' }}>{displayName}</Text>
         </View>
       </TouchableOpacity>
     );
@@ -140,14 +143,22 @@ function CreatePost(props: CreatePostProps): JSX.Element {
   const [autocomplete, setAutocomplete] = React.useState<Feature[]>([]);
   const [search, setSearch] = React.useState<string>('');
   const [loading, setLoading] = React.useState<boolean>(false);
+  const { userLocation, getBoundingBox } = useLocation();
 
   const getAutocomplete = React.useCallback(
     debounce(async (searchString: string): Promise<void> => {
       try {
+        // get bounding box
+        const boundingBox: [number, number][] = getBoundingBox(userLocation);
+
+        // query places
         const featureCollection: AxiosResponse = await axios.get(
-          `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(
-            searchString,
-          )}&format=geojson&limit=8&namedetails=1&addressdetails=1`,
+          // eslint-disable-next-line max-len
+          `https://nominatim.openstreetmap.org/search?q=${searchString}&format=geojson&limit=8&namedetails=1&addressdetails=1&viewbox=${encodeURIComponent(
+            boundingBox[0][0],
+          )},${encodeURIComponent(boundingBox[0][1])},${encodeURIComponent(
+            boundingBox[1][0],
+          )},${encodeURIComponent(boundingBox[1][1])}&bounded=0`,
         );
 
         setAutocomplete((featureCollection.data as FeatureCollection).features);
@@ -185,7 +196,11 @@ function CreatePost(props: CreatePostProps): JSX.Element {
             />
             <TextInput
               maxLength={360}
-              style={{ flex: 1, marginLeft: horizontalScale(10) }}
+              style={{
+                flex: 1,
+                marginLeft: horizontalScale(10),
+                fontFamily: 'SpaceGrotesk-Regular',
+              }}
               placeholder="Add a caption..."
               placeholderTextColor="#A6A6A6"
               onChangeText={(newText) => setText(newText)}
@@ -208,7 +223,7 @@ function CreatePost(props: CreatePostProps): JSX.Element {
                 enablesReturnKeyAutomatically
               />
               <Ionicons
-                style={{ marginHorizontal: 6 }}
+                style={{ marginHorizontal: horizontalScale(6) }}
                 name="location-outline"
                 size={scaleFont(20)}
               />
@@ -264,7 +279,15 @@ function CreatePost(props: CreatePostProps): JSX.Element {
           }}
         >
           <View style={styles.postButton}>
-            <Text style={{ color: '#FFFFFF', fontSize: scaleFont(24) }}>Post</Text>
+            <Text
+              style={{
+                color: '#FFFFFF',
+                fontSize: scaleFont(24),
+                fontFamily: 'SpaceGrotesk-Regular',
+              }}
+            >
+              Post
+            </Text>
           </View>
         </TouchableOpacity>
       </SafeAreaView>

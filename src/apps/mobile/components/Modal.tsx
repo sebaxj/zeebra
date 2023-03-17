@@ -1,3 +1,4 @@
+import { BlurView } from '@react-native-community/blur';
 import React from 'react';
 import { Animated, Dimensions, StyleSheet, View } from 'react-native';
 import { Directions, Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -10,15 +11,28 @@ const styles = StyleSheet.create({
   content: {
     borderTopRightRadius: moderateScale(20),
     borderTopLeftRadius: moderateScale(20),
+    overflow: 'hidden',
     shadowColor: '#000000',
     shadowRadius: 5,
     shadowOpacity: 0.3,
-    backgroundColor: 'rgba(248, 248, 255, 0.9)',
+    flex: 1,
+  },
+  background: {
     position: 'absolute',
     top: 0,
     left: 0,
     right: 0,
     bottom: 0,
+    backgroundColor: 'rgba(248, 248, 255, 0.9)',
+  },
+  pullBar: {
+    position: 'absolute',
+    height: verticalScale(5),
+    width: moderateScale(40),
+    backgroundColor: '#E0E0E0',
+    borderRadius: moderateScale(5),
+    alignSelf: 'center',
+    marginTop: verticalScale(10),
   },
 });
 
@@ -74,8 +88,18 @@ function Modal(props: ProfileProps): JSX.Element {
           transform: [{ translateY: cardTransistion }],
         }}
       >
-        <View style={styles.content} />
-        {children}
+        <View style={styles.content}>
+          <View style={styles.background} />
+          <BlurView
+            style={{ flex: 1 }}
+            reducedTransparencyFallbackColor="rgba(248, 248, 255, 0.9)"
+            blurType="light"
+            blurAmount={2}
+          >
+            <View style={styles.pullBar} />
+            {children}
+          </BlurView>
+        </View>
       </Animated.View>
     </GestureDetector>
   );

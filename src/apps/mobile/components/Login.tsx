@@ -81,22 +81,30 @@ function header(props: LoginScreenProps): JSX.Element {
   return isLogin ? (
     <View style={{ justifyContent: 'center', alignItems: 'center' }}>
       <Image style={styles.icon} source={require('../assets/zeebra.png')} />
-      <View style={{ flexDirection: 'row', marginBottom: 10 }}>
+      <View style={{ flexDirection: 'row', marginBottom: verticalScale(10) }}>
         <TouchableOpacity style={{ ...styles.contextSwitch, borderBottomColor: '#EC555E' }}>
-          <Text style={{ color: '#EC555E', fontSize: 20 }}>Login</Text>
+          <Text
+            style={{ color: '#EC555E', fontSize: scaleFont(20), fontFamily: 'SpaceGrotesk-Bold' }}
+          >
+            Login
+          </Text>
         </TouchableOpacity>
         <TouchableOpacity
           style={{ ...styles.contextSwitch, borderBottomColor: '#DEDEDE' }}
           onPress={() => setIsLogin(false)}
         >
-          <Text style={{ color: '#A9A9A9', fontSize: 20 }}>Sign Up</Text>
+          <Text
+            style={{ color: '#A9A9A9', fontSize: scaleFont(20), fontFamily: 'SpaceGrotesk-Bold' }}
+          >
+            Sign Up
+          </Text>
         </TouchableOpacity>
       </View>
     </View>
   ) : (
     <View style={{ justifyContent: 'center', alignItems: 'center' }}>
       <Image style={styles.icon} source={require('../assets/zeebra.png')} />
-      <View style={{ flexDirection: 'row', marginBottom: 10 }}>
+      <View style={{ flexDirection: 'row', marginBottom: verticalScale(10) }}>
         <TouchableOpacity
           style={{
             ...styles.contextSwitch,
@@ -104,7 +112,11 @@ function header(props: LoginScreenProps): JSX.Element {
           }}
           onPress={() => setIsLogin(true)}
         >
-          <Text style={{ color: '#A9A9A9', fontSize: 20 }}>Login</Text>
+          <Text
+            style={{ color: '#A9A9A9', fontSize: scaleFont(20), fontFamily: 'SpaceGrotesk-Bold' }}
+          >
+            Login
+          </Text>
         </TouchableOpacity>
         <TouchableOpacity
           style={{
@@ -113,7 +125,11 @@ function header(props: LoginScreenProps): JSX.Element {
           }}
           onPress={() => setIsLogin(false)}
         >
-          <Text style={{ color: '#EC555E', fontSize: 20 }}>Sign Up</Text>
+          <Text
+            style={{ color: '#EC555E', fontSize: scaleFont(20), fontFamily: 'SpaceGrotesk-Bold' }}
+          >
+            Sign Up
+          </Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -134,7 +150,7 @@ function LoginScreen(
     <SafeAreaView style={styles.container}>
       <KeyboardAvoidingView behavior="position">
         {header({ isLogin, setIsLogin })}
-        <View style={{ width: 200 }}>
+        <View style={{ width: horizontalScale(200) }}>
           <View style={styles.inputContainer}>
             <TextInput
               placeholder="username"
@@ -146,7 +162,11 @@ function LoginScreen(
               onChangeText={(newText) => setUsername(newText)}
               value={username}
               blurOnSubmit
-              style={{ marginHorizontal: 2 }}
+              style={{
+                marginHorizontal: horizontalScale(2),
+                fontSize: scaleFont(17),
+                fontFamily: 'SpaceGrotesk-Regular',
+              }}
             />
           </View>
           <View style={styles.inputContainer}>
@@ -161,20 +181,40 @@ function LoginScreen(
               value={password}
               secureTextEntry
               blurOnSubmit
-              style={{ marginHorizontal: 2 }}
+              style={{
+                marginHorizontal: horizontalScale(2),
+                fontSize: scaleFont(17),
+                fontFamily: 'SpaceGrotesk-Regular',
+              }}
               returnKeyType="go"
               onSubmitEditing={() => signIn(username, password)}
             />
           </View>
           <TouchableOpacity
-            style={{ justifyContent: 'center', alignItems: 'center', marginVertical: 2 }}
+            style={{
+              justifyContent: 'center',
+              alignItems: 'center',
+              marginVertical: verticalScale(2),
+            }}
             onPress={() => navigation.navigate('ForgotPassword')}
           >
-            <Text style={{ color: 'blue', fontSize: 12 }}>Forgot your password?</Text>
+            <Text
+              style={{ color: 'blue', fontSize: scaleFont(13), fontFamily: 'SpaceGrotesk-Light' }}
+            >
+              Forgot your password?
+            </Text>
           </TouchableOpacity>
           <TouchableOpacity onPress={() => signIn(username, password)}>
             <View style={styles.buttonContainer}>
-              <Text style={{ color: 'white', fontSize: 18 }}>Login</Text>
+              <Text
+                style={{
+                  color: 'white',
+                  fontSize: scaleFont(22),
+                  fontFamily: 'SpaceGrotesk-Regular',
+                }}
+              >
+                Login
+              </Text>
             </View>
           </TouchableOpacity>
         </View>
@@ -221,7 +261,7 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
       <KeyboardAvoidingView behavior="position">
         {header({ isLogin, setIsLogin })}
         {errorMessageBox()}
-        <View style={{ width: 200 }}>
+        <View style={{ width: horizontalScale(200) }}>
           <View style={styles.inputContainer}>
             <TextInput
               placeholder="username"
@@ -234,7 +274,11 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
               onChangeText={(newText) => setUsername(newText)}
               value={username}
               blurOnSubmit
-              style={{ marginHorizontal: 2 }}
+              style={{
+                marginHorizontal: horizontalScale(2),
+                fontSize: scaleFont(17),
+                fontFamily: 'SpaceGrotesk-Regular',
+              }}
             />
           </View>
           <View style={styles.inputContainer}>
@@ -250,7 +294,11 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
               value={password}
               secureTextEntry
               blurOnSubmit
-              style={{ marginHorizontal: 2 }}
+              style={{
+                marginHorizontal: horizontalScale(2),
+                fontSize: scaleFont(17),
+                fontFamily: 'SpaceGrotesk-Regular',
+              }}
             />
           </View>
           <View style={styles.inputContainer}>
@@ -266,7 +314,11 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
               value={confirmPassword}
               secureTextEntry
               blurOnSubmit
-              style={{ marginHorizontal: 2 }}
+              style={{
+                marginHorizontal: horizontalScale(2),
+                fontSize: scaleFont(17),
+                fontFamily: 'SpaceGrotesk-Regular',
+              }}
             />
           </View>
           <View style={styles.inputContainer}>
@@ -281,7 +333,11 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
               onChangeText={(newText) => setFirstName(newText)}
               value={firstName}
               blurOnSubmit
-              style={{ marginHorizontal: 2 }}
+              style={{
+                marginHorizontal: horizontalScale(2),
+                fontSize: scaleFont(17),
+                fontFamily: 'SpaceGrotesk-Regular',
+              }}
             />
           </View>
           <View style={styles.inputContainer}>
@@ -296,7 +352,11 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
               onChangeText={(newText) => setLastName(newText)}
               value={lastName}
               blurOnSubmit
-              style={{ marginHorizontal: 2 }}
+              style={{
+                marginHorizontal: horizontalScale(2),
+                fontSize: scaleFont(17),
+                fontFamily: 'SpaceGrotesk-Regular',
+              }}
             />
           </View>
           <View style={{ flexDirection: 'row' }}>
@@ -315,7 +375,11 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
                 onChangeText={(newText) => setPhoneCountryCode(newText)}
                 value={phoneCountryCode}
                 blurOnSubmit
-                style={{ marginHorizontal: 2 }}
+                style={{
+                  marginHorizontal: horizontalScale(2),
+                  fontSize: scaleFont(17),
+                  fontFamily: 'SpaceGrotesk-Regular',
+                }}
               />
             </View>
             <View style={{ ...styles.inputContainer, flex: 1 }}>
@@ -329,7 +393,11 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
                 onChangeText={(newText) => setPhoneNumber(newText)}
                 value={phoneNumber}
                 blurOnSubmit
-                style={{ marginHorizontal: 2 }}
+                style={{
+                  marginHorizontal: horizontalScale(2),
+                  fontSize: scaleFont(17),
+                  fontFamily: 'SpaceGrotesk-Regular',
+                }}
               />
             </View>
           </View>
@@ -424,7 +492,15 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
             }}
           >
             <View style={styles.buttonContainer}>
-              <Text style={{ color: 'white', fontSize: scaleFont(18) }}>Sign Up</Text>
+              <Text
+                style={{
+                  color: 'white',
+                  fontSize: scaleFont(22),
+                  fontFamily: 'SpaceGrotesk-Regular',
+                }}
+              >
+                Sign Up
+              </Text>
             </View>
           </TouchableOpacity>
         </View>

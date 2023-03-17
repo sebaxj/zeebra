@@ -59,13 +59,21 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   footer: {
-    flexDirection: 'row',
     gap: horizontalScale(8),
     marginTop: verticalScale(8),
+  },
+  caption: {
+    flexDirection: 'row',
+    gap: horizontalScale(8),
+  },
+  likes: {
+    flexDirection: 'row',
+    gap: horizontalScale(8),
   },
   deleteText: {
     fontSize: scaleFont(17),
     color: '#FF0000',
+    fontFamily: 'SpaceGrotesk-Regular',
   },
   modalContent: {
     marginHorizontal: horizontalScale(10),
@@ -106,9 +114,18 @@ function ParsedText({ text }: { text: string }): JSX.Element {
   );
 }
 
-function Post({ post, user }: { post: Post; user: User }): JSX.Element {
+function Post({
+  post,
+  user,
+  onClick,
+}: {
+  post: Post;
+  user: User;
+  onClick?: (id: string) => void;
+}): JSX.Element {
   const [liked, setLiked] = React.useState<boolean>(false);
   const [saved, setSaved] = React.useState<boolean>(false);
+  const [numberOfLikes, setNumberOfLikes] = React.useState<number>(post.numberOfLikes);
   const [modalVisible, setModalVisible] = React.useState<boolean>(false);
   const [loading, setLoading] = React.useState<boolean>(false);
   const { decodeJWT } = useAuth();
@@ -120,14 +137,20 @@ function Post({ post, user }: { post: Post; user: User }): JSX.Element {
       if (event.nativeEvent.state === State.ACTIVE) {
         if (liked) {
           unlikePost(post._id)
-            .then(() => setLiked(false))
+            .then(() => {
+              setNumberOfLikes(numberOfLikes - 1);
+              setLiked(false);
+            })
             .catch((err: unknown) => {
               // TODO: Show error
               console.log(err);
             });
         } else {
           likePost(post._id)
-            .then(() => setLiked(true))
+            .then(() => {
+              setNumberOfLikes(numberOfLikes + 1);
+              setLiked(true);
+            })
             .catch((err: unknown) => {
               // TODO: Show error
               console.log(err);
@@ -216,9 +239,11 @@ function Post({ post, user }: { post: Post; user: User }): JSX.Element {
             url={`https://cdn.zeebra.app/profile-pictures/${user.profilePicture}-50`}
           />
           <View>
-            <Text style={{ fontFamily: 'SpaceGrotesk-Bold', fontSize: scaleFont(15) }}>
-              {user.username}
-            </Text>
+            <TouchableOpacity onPress={() => onClick && onClick(user._id)}>
+              <Text style={{ fontFamily: 'SpaceGrotesk-Bold', fontSize: scaleFont(15) }}>
+                {user.username}
+              </Text>
+            </TouchableOpacity>
             <Text style={{ fontFamily: 'SpaceGrotesk-Light', fontSize: scaleFont(13) }}>
               {post.properties.name.split(', ')[0].length > 32
                 ? `${post.properties.name.split(', ')[0].slice(0, 32)}...`
@@ -308,12 +333,22 @@ function Post({ post, user }: { post: Post; user: User }): JSX.Element {
         </View>
       </TapGestureHandler>
       <View style={styles.footer}>
-        {post.caption ? (
+        <View style={styles.likes}>
           <Text style={{ fontSize: scaleFont(15), fontFamily: 'SpaceGrotesk-Bold' }}>
-            {user.username}
+            {numberOfLikes}
           </Text>
-        ) : null}
-        {post.caption ? <ParsedText text={post.caption} /> : null}
+          <Text style={{ fontSize: scaleFont(15), fontFamily: 'SpaceGrotesk-Light' }}>Likes</Text>
+        </View>
+        <View style={styles.caption}>
+          {post.caption ? (
+            <TouchableOpacity onPress={() => onClick && onClick(user._id)}>
+              <Text style={{ fontSize: scaleFont(15), fontFamily: 'SpaceGrotesk-Bold' }}>
+                {user.username}
+              </Text>
+            </TouchableOpacity>
+          ) : null}
+          {post.caption ? <ParsedText text={post.caption} /> : null}
+        </View>
       </View>
     </View>
   );

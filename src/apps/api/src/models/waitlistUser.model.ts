@@ -11,7 +11,6 @@ export interface IWaitlistUser {
   firstName: string;
   lastName: string;
   email: string;
-  howDidYouHear: string;
   createdAt?: Date;
   updatedAt?: Date;
   __v?: number;
@@ -22,11 +21,6 @@ export const waitlistUserSchema: Schema<IWaitlistUser> = new Schema<IWaitlistUse
     firstName: { type: String, required: true },
     lastName: { type: String, required: true },
     email: { type: String, unique: true, required: true },
-    howDidYouHear: {
-      type: String,
-      required: true,
-      enum: ['word-of-mouth', 'facebook', 'reddit', 'twitter', 'instagram', 'other'],
-    },
   },
   { timestamps: true },
 );

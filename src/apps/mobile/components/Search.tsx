@@ -18,6 +18,7 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import { searchPosts, searchUsers } from '../api/zeebra.api';
 import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../util/Metrics';
 import debounce from '../util/Debounce';
+import { useLocation } from './LocationProvider';
 
 const styles = StyleSheet.create({
   container: {
@@ -49,6 +50,7 @@ const styles = StyleSheet.create({
     width: '100%',
     height: verticalScale(40),
     color: '#565656',
+    fontFamily: 'SpaceGrotesk-Regular',
   },
   searchContent: {
     flex: 1,
@@ -78,6 +80,7 @@ function Search(props: SearchProps): JSX.Element {
     { id: string; picture?: string; type: string; data: Feature | User | string }[]
   >([]);
   const { navigation } = props;
+  const { userLocation, getBoundingBox } = useLocation();
 
   React.useEffect(() => {
     // create searchResponse for flatList
@@ -120,9 +123,17 @@ function Search(props: SearchProps): JSX.Element {
       try {
         const query = searchString.replace(' ', '+');
 
+        // get bounding box
+        const boundingBox: [number, number][] = getBoundingBox(userLocation);
+
         // query places
         const placesResponse: AxiosResponse = await axios.get(
-          `https://nominatim.openstreetmap.org/search?q=${query}&format=geojson&limit=8&namedetails=1&addressdetails=1`,
+          // eslint-disable-next-line max-len
+          `https://nominatim.openstreetmap.org/search?q=${query}&format=geojson&limit=8&namedetails=1&addressdetails=1&viewbox=${encodeURIComponent(
+            boundingBox[0][0],
+          )},${encodeURIComponent(boundingBox[0][1])},${encodeURIComponent(
+            boundingBox[1][0],
+          )},${encodeURIComponent(boundingBox[1][1])}&bounded=0`,
         );
 
         // query users
@@ -209,10 +220,16 @@ function Search(props: SearchProps): JSX.Element {
               />
             </View>
             <View style={{ flex: 1, flexDirection: 'column' }}>
-              <Text style={{ fontSize: scaleFont(16) }}>{(item.data as User).username}</Text>
-              <Text style={{ fontSize: scaleFont(12), color: '#808080' }}>{`${
-                (item.data as User).firstName
-              } ${(item.data as User).lastName}`}</Text>
+              <Text style={{ fontSize: scaleFont(16), fontFamily: 'SpaceGrotesk-Regular' }}>
+                {(item.data as User).username}
+              </Text>
+              <Text
+                style={{
+                  fontSize: scaleFont(12),
+                  color: '#808080',
+                  fontFamily: 'SpaceGrotesk-Regular',
+                }}
+              >{`${(item.data as User).firstName} ${(item.data as User).lastName}`}</Text>
             </View>
           </View>
         </TouchableOpacity>
@@ -291,7 +308,7 @@ function Search(props: SearchProps): JSX.Element {
             placeholder="Search users"
             placeholderTextColor="#A6A6A6"
             onChangeText={(newText) => {
-              if (newText.length > 3) {
+              if (newText.length > 2) {
                 getAutocomplete(newText);
                 setSearch(newText);
               } else {
@@ -304,7 +321,7 @@ function Search(props: SearchProps): JSX.Element {
           />
         </View>
         <TouchableOpacity onPress={() => navigation.navigate('Map')}>
-          <Text>Cancel</Text>
+          <Text style={{ fontFamily: 'SpaceGrotesk-Regular' }}>Cancel</Text>
         </TouchableOpacity>
       </View>
       <View style={styles.searchContent}>

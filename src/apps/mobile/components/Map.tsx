@@ -139,6 +139,7 @@ const styles = StyleSheet.create({
   },
   followButtonText: {
     color: '#ffffff',
+    fontFamily: 'SpaceGrotesk-Regular',
   },
 });
 
@@ -176,15 +177,15 @@ const RenderUser = React.memo(
   ({ user }: { user: User & { isFollowing: boolean } }): JSX.Element => {
     const [isFollowing, setIsFollowing] = React.useState(user.isFollowing);
     const [isPending, setIsPending] = React.useState(false);
-    const [backgroundColor, setBackgroundColor] = React.useState('#1e90ff');
+    const [backgroundColor, setBackgroundColor] = React.useState('#B6465F');
 
     React.useEffect(() => {
       if (isPending) {
-        setBackgroundColor('#808080');
+        setBackgroundColor('#AAAABB');
       } else if (isFollowing) {
-        setBackgroundColor('#EC555E');
+        setBackgroundColor('#7A7A7A');
       } else {
-        setBackgroundColor('#1e90ff');
+        setBackgroundColor('#B6465F');
       }
     }, [isFollowing, isPending]);
 
@@ -196,10 +197,12 @@ const RenderUser = React.memo(
             style={styles.userAvatar}
           />
           <View style={styles.userItemText}>
-            <Text style={{ fontSize: scaleFont(17), fontWeight: 'bold' }}>
+            <Text style={{ fontSize: scaleFont(17), fontFamily: 'SpaceGrotesk-Bold' }}>
               {user.firstName} {user.lastName}
             </Text>
-            <Text style={{ fontSize: scaleFont(13) }}>@{user.username}</Text>
+            <Text style={{ fontSize: scaleFont(13), fontFamily: 'SpaceGrotesk-Light' }}>
+              @{user.username}
+            </Text>
           </View>
         </View>
         <TouchableOpacity
@@ -405,9 +408,7 @@ export default class Map extends Component<
       navigation.setParams({ postsFromSearch: undefined });
     } else if (!feedGenerated && latitude && longitude) {
       // generate feed
-      searchPosts(
-        `longitude=${encodeURIComponent(longitude)}&latitude=${encodeURIComponent(latitude)}`,
-      )
+      searchPosts('')
         .then((response: ApiResponse) => {
           this.setState({
             feed: response.data,
@@ -521,7 +522,7 @@ export default class Map extends Component<
             <Text
               style={{
                 fontSize: scaleFont(22),
-                fontWeight: 'bold',
+                fontFamily: 'SpaceGrotesk-Bold',
                 textAlign: 'center',
                 marginBottom: verticalScale(13),
               }}
@@ -530,7 +531,8 @@ export default class Map extends Component<
             </Text>
             <Text
               style={{
-                fontSize: scaleFont(14),
+                fontSize: scaleFont(15),
+                fontFamily: 'SpaceGrotesk-Regular',
                 textAlign: 'center',
                 marginBottom: verticalScale(13),
               }}

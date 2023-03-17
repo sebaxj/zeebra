@@ -102,8 +102,12 @@ const RenderUser = React.memo(({ user, onRemove }: { user: User; onRemove: () =>
           style={styles.userAvatar}
         />
         <View style={styles.userItemText}>
-          <Text style={{ fontSize: scaleFont(17), fontWeight: 'bold' }}>{user.firstName}</Text>
-          <Text style={{ fontSize: scaleFont(11) }}>@{user.username}</Text>
+          <Text style={{ fontSize: scaleFont(17), fontFamily: 'SpaceGrotesk-Bold' }}>
+            {user.firstName}
+          </Text>
+          <Text style={{ fontSize: scaleFont(11), fontFamily: 'SpaceGrotesk-Light' }}>
+            @{user.username}
+          </Text>
         </View>
       </View>
       <AntDesign name="closecircle" size={scaleFont(20)} color="#AAAABB" onPress={onRemove} />
@@ -147,10 +151,20 @@ function InviteConfirm(props: InviteConfirmProps): JSX.Element {
     <SafeAreaView style={styles.container}>
       <View style={styles.headerContainer}>
         <View style={styles.header}>
-          <Text style={{ fontSize: scaleFont(13), color: '#FFFFFF' }}>Inviting Friends To:</Text>
+          <Text
+            style={{ fontSize: scaleFont(13), color: '#FFFFFF', fontFamily: 'SpaceGrotesk-Bold' }}
+          >
+            Inviting Friends To:
+          </Text>
           <View style={styles.locationName}>
             <Ionicons name="location-sharp" size={scaleFont(20)} color="#7A7A7A" />
-            <Text style={{ fontSize: scaleFont(17), color: '#FFFFFF' }}>
+            <Text
+              style={{
+                fontSize: scaleFont(17),
+                color: '#FFFFFF',
+                fontFamily: 'SpaceGrotesk-Regular',
+              }}
+            >
               {location.properties.name}
             </Text>
           </View>
@@ -165,7 +179,7 @@ function InviteConfirm(props: InviteConfirmProps): JSX.Element {
         <Text
           style={{
             fontSize: scaleFont(15),
-            fontWeight: '400',
+            fontFamily: 'SpaceGrotesk-Medium',
             color: '#909090',
           }}
         >
@@ -216,7 +230,9 @@ function InviteConfirm(props: InviteConfirmProps): JSX.Element {
               });
           }}
         >
-          <Text style={{ fontSize: scaleFont(20), fontWeight: 'bold', color: '#FFFFFF' }}>
+          <Text
+            style={{ fontSize: scaleFont(20), fontFamily: 'SpaceGrotesk-Bold', color: '#FFFFFF' }}
+          >
             {"Send 'em"}
           </Text>
           <FontAwesome name="send" size={scaleFont(18)} color="white" />

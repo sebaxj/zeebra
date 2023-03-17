@@ -68,6 +68,7 @@ interface Post {
   };
   tags: string[];
   taggedUsers: string[];
+  numberOfLikes: number;
 }
 
 interface PopulatedPost extends Omit<Post, 'owner'> {

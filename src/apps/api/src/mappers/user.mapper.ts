@@ -134,7 +134,6 @@ export class UserMapper {
       email: waitlistUserDocument.email,
       firstName: waitlistUserDocument.firstName,
       lastName: waitlistUserDocument.lastName,
-      howDidYouHear: waitlistUserDocument.howDidYouHear,
       createdAt: waitlistUserDocument.createdAt as Date,
       updatedAt: waitlistUserDocument.updatedAt as Date,
     };
@@ -150,7 +149,6 @@ export class UserMapper {
       email: waitlistUserDomain.email,
       firstName: waitlistUserDomain.firstName,
       lastName: waitlistUserDomain.lastName,
-      howDidYouHear: waitlistUserDomain.howDidYouHear,
     };
   }
 

@@ -1,55 +1,18 @@
+import { AxiosError } from 'axios';
 import React from 'react';
-import {
-  Animated,
-  Dimensions,
-  FlatList,
-  Image,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
-import { Directions, Gesture, GestureDetector } from 'react-native-gesture-handler';
-import { Avatar } from 'react-native-ios-kit';
+import { Animated, Dimensions, FlatList, StyleSheet } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import { getUser, searchPosts } from '../api/zeebra.api';
 import { moderateScale, verticalScale, horizontalScale } from '../util/Metrics';
+import Modal from './Modal';
 import Post from './Post';
 
-const POST_HEIGHT = Dimensions.get('window').width * 0.95;
+const POST_HEIGHT = Dimensions.get('window').width;
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: '#ffffff',
-    borderTopRightRadius: moderateScale(20),
-    borderTopLeftRadius: moderateScale(20),
-    shadowColor: '#000000',
-    shadowRadius: 5,
-    shadowOpacity: 0.3,
-  },
-  postList: {
-    marginTop: verticalScale(30),
-    width: '100%',
-  },
-  postHeader: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-start',
-    marginHorizontal: horizontalScale(20),
-    marginVertical: verticalScale(10),
-  },
-  postTitle: {
-    flex: 1,
-    flexDirection: 'column',
-    alignItems: 'flex-start',
-    justifyContent: 'center',
-  },
-  postFooter: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: horizontalScale(10),
-    marginHorizontal: horizontalScale(10),
-    marginTop: verticalScale(4),
+    marginTop: verticalScale(25),
+    marginHorizontal: horizontalScale(16),
   },
 });
 
@@ -62,13 +25,19 @@ interface PostCardProps {
 function PostCard(props: PostCardProps): JSX.Element {
   const { populatedPosts, setFocusedPost, onSwipeDown } = props;
   const [refreshing, setRefreshing] = React.useState<boolean>(false);
-  const [fullHeight, setFullHeight] = React.useState<boolean>(false);
-  const [cardHeight, setCardHeight] = React.useState<Animated.Value>(
-    new Animated.Value(verticalScale(280)),
-  );
-  const [cardTransistion, setCardTransistion] = React.useState<Animated.Value>(
-    new Animated.Value(0),
-  );
+  const [feed, setFeed] = React.useState<PopulatedPost[]>(populatedPosts);
+  const navigation = useNavigation();
+
+  const onUsernameClick = React.useCallback((id: string) => {
+    Promise.all([getUser(id), searchPosts(`user=${id}`)])
+      .then((values) => {
+        navigation.navigate('Map', { data: values[0].data, postsFromSearch: values[1].data });
+      })
+      .catch((error: AxiosError) => {
+        // TODO: handle error
+        console.log(error);
+      });
+  }, []);
 
   // track the current post being viewed
   const onViewableItemsChanged = React.useRef(({ viewableItems }: { viewableItems: any }) => {
@@ -78,65 +47,43 @@ function PostCard(props: PostCardProps): JSX.Element {
 
   const keyExtractor = React.useCallback((item: PopulatedPost): string => item._id, []);
 
-  const flingUp = Gesture.Fling()
-    .direction(Directions.UP)
-    .onStart(() => {
-      Animated.spring(cardHeight, {
-        toValue: verticalScale(680),
-        speed: 10,
-        useNativeDriver: false,
-      }).start(() => setFullHeight(true));
-    });
-  const flingDown = Gesture.Fling()
-    .direction(Directions.DOWN)
-    .onStart(() => {
-      if (cardHeight > new Animated.Value(verticalScale(280)) || fullHeight) {
-        Animated.spring(cardHeight, {
-          toValue: verticalScale(280),
-          useNativeDriver: false,
-        }).start(() => setFullHeight(false));
-      } else {
-        Animated.spring(cardTransistion, {
-          toValue: verticalScale(320),
-          useNativeDriver: false,
-        }).start(() => onSwipeDown());
-      }
-    });
-  const composedGestures = Gesture.Race(flingUp, flingDown);
-
   return (
-    <GestureDetector gesture={composedGestures}>
-      <Animated.View
-        style={{
-          ...styles.container,
-          height: cardHeight,
-          transform: [{ translateY: cardTransistion }],
+    <Modal onClose={onSwipeDown}>
+      <FlatList
+        style={styles.container}
+        data={feed}
+        renderItem={({ item }) => (
+          <Post post={item as unknown as Post} user={item.owner} onClick={onUsernameClick} />
+        )}
+        keyExtractor={keyExtractor}
+        getItemLayout={(data, index) => {
+          return {
+            length: POST_HEIGHT,
+            offset: POST_HEIGHT * index,
+            index,
+          };
         }}
-      >
-        <FlatList
-          style={styles.postList}
-          data={populatedPosts}
-          renderItem={({ item }) => <Post post={item as unknown as Post} user={item.owner} />}
-          keyExtractor={keyExtractor}
-          getItemLayout={(data, index) => {
-            return {
-              length: POST_HEIGHT,
-              offset: POST_HEIGHT * index,
-              index,
-            };
-          }}
-          refreshing={refreshing}
-          onViewableItemsChanged={onViewableItemsChanged.current}
-          viewabilityConfig={{
-            itemVisiblePercentThreshold: 40,
-          }}
-          onRefresh={() => {
-            setRefreshing(true);
-            setRefreshing(false);
-          }}
-        />
-      </Animated.View>
-    </GestureDetector>
+        refreshing={refreshing}
+        onViewableItemsChanged={onViewableItemsChanged.current}
+        viewabilityConfig={{
+          itemVisiblePercentThreshold: 80,
+        }}
+        onRefresh={() => {
+          setRefreshing(true);
+          searchPosts('')
+            .then((response: ApiResponse) => {
+              setFeed(response.data);
+            })
+            .catch((err: AxiosError) => {
+              // TODO: handle error
+              console.log(err);
+            })
+            .finally(() => {
+              setRefreshing(false);
+            });
+        }}
+      />
+    </Modal>
   );
 }
 

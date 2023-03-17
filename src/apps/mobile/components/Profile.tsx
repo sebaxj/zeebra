@@ -1,17 +1,18 @@
 import React from 'react';
 import {
-  Animated,
   Dimensions,
   FlatList,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
+  Modal as RNModal,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Avatar } from 'react-native-ios-kit';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
+import { AxiosError } from 'axios';
 import {
   followUser,
   getFollowers,
@@ -24,6 +25,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { scaleFont, moderateScale, verticalScale, horizontalScale } from '../util/Metrics';
 import Post from './Post';
 import Modal from './Modal';
+import UserListItem from './UserListItem';
 
 const POST_HEIGHT = Dimensions.get('window').width;
 
@@ -36,7 +38,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    // marginHorizontal: horizontalScale(16),
   },
   headerLeft: {
     flexDirection: 'row',
@@ -76,7 +77,19 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginVertical: verticalScale(20),
   },
+  listHeader: {
+    width: '100%',
+    alignItems: 'center',
+  },
 });
+
+function ListHeaderComponent({ title }: { title: string }): JSX.Element {
+  return (
+    <View style={styles.listHeader}>
+      <Text style={{ fontSize: scaleFont(22), fontFamily: 'SpaceGrotesk-Bold' }}>{title}</Text>
+    </View>
+  );
+}
 
 interface ProfileProps {
   user: User;
@@ -93,6 +106,8 @@ function Profile(props: ProfileProps): JSX.Element {
   const [isFollowing, setIsFollowing] = React.useState<boolean>(false);
   const [isPending, setIsPending] = React.useState<boolean>(false);
   const [refreshing, setRefreshing] = React.useState<boolean>(false);
+  const [showFollowers, setShowFollowers] = React.useState<boolean>(false);
+  const [showFollowing, setShowFollowing] = React.useState<boolean>(false);
   const { decodeJWT } = useAuth();
   const navigation = useNavigation();
 
@@ -102,6 +117,22 @@ function Profile(props: ProfileProps): JSX.Element {
     const currentPost = viewableItems[0];
     if (currentPost !== undefined) setFocusedPost(currentPost.item);
   });
+
+  const onUsernameClick = React.useCallback(
+    (id: string) => {
+      Promise.all([getUser(id), searchPosts(`user=${id}`)])
+        .then((values) => {
+          if (showFollowers) setShowFollowers(false);
+          if (showFollowing) setShowFollowing(false);
+          navigation.navigate('Map', { data: values[0].data, postsFromSearch: values[1].data });
+        })
+        .catch((error: AxiosError) => {
+          // TODO: handle error
+          console.log(error);
+        });
+    },
+    [showFollowers, showFollowing],
+  );
 
   React.useEffect(() => {
     // get posts for user with _id
@@ -274,22 +305,26 @@ function Profile(props: ProfileProps): JSX.Element {
         </View>
         <View style={styles.headerRight}>
           <View style={styles.headerRightTop}>
-            <View style={styles.headerRightTopItem}>
-              <Text style={{ fontSize: scaleFont(17), fontFamily: 'SpaceGrotesk-Medium' }}>
-                {followers.length}
-              </Text>
-              <Text style={{ fontSize: scaleFont(13), fontFamily: 'SpaceGrotesk-Light' }}>
-                Followers
-              </Text>
-            </View>
-            <View style={styles.headerRightTopItem}>
-              <Text style={{ fontSize: scaleFont(17), fontFamily: 'SpaceGrotesk-Medium' }}>
-                {following.length}
-              </Text>
-              <Text style={{ fontSize: scaleFont(13), fontFamily: 'SpaceGrotesk-Light' }}>
-                Following
-              </Text>
-            </View>
+            <TouchableOpacity onPress={() => setShowFollowers(true)}>
+              <View style={styles.headerRightTopItem}>
+                <Text style={{ fontSize: scaleFont(17), fontFamily: 'SpaceGrotesk-Medium' }}>
+                  {followers.length}
+                </Text>
+                <Text style={{ fontSize: scaleFont(13), fontFamily: 'SpaceGrotesk-Light' }}>
+                  Followers
+                </Text>
+              </View>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={() => setShowFollowing(true)}>
+              <View style={styles.headerRightTopItem}>
+                <Text style={{ fontSize: scaleFont(17), fontFamily: 'SpaceGrotesk-Medium' }}>
+                  {following.length}
+                </Text>
+                <Text style={{ fontSize: scaleFont(13), fontFamily: 'SpaceGrotesk-Light' }}>
+                  Following
+                </Text>
+              </View>
+            </TouchableOpacity>
           </View>
           {renderFollowButton}
         </View>
@@ -306,13 +341,17 @@ function Profile(props: ProfileProps): JSX.Element {
   }, [isFollowing, user.private]);
 
   const keyExtractor = React.useCallback((item: Post): string => item._id, []);
+  const userKeyExtractor = React.useCallback(
+    (item: User & { isFollowing: boolean }): string => item._id,
+    [],
+  );
 
   const renderContent = React.useMemo((): JSX.Element => {
     return (
       <FlatList
         style={styles.content}
         data={posts}
-        renderItem={({ item }) => <Post post={item} user={user} />}
+        renderItem={({ item }) => <Post post={item} user={user} onClick={onUsernameClick} />}
         keyExtractor={keyExtractor}
         getItemLayout={(data, index) => {
           return {
@@ -384,6 +423,37 @@ function Profile(props: ProfileProps): JSX.Element {
 
   return (
     <Modal disableCloseButton={disableCloseButton} onClose={() => navigation.navigate('Map')}>
+      <RNModal
+        animationType="slide"
+        presentationStyle="pageSheet"
+        visible={showFollowers}
+        onRequestClose={() => setShowFollowers(false)}
+      >
+        <FlatList
+          style={styles.content}
+          data={followers.map((item: User) => ({
+            ...item,
+            isFollowing: following.some((u: User) => u._id === item._id),
+          }))}
+          keyExtractor={userKeyExtractor}
+          ListHeaderComponent={<ListHeaderComponent title="Followers" />}
+          renderItem={({ item }) => <UserListItem user={item} onClick={onUsernameClick} />}
+        />
+      </RNModal>
+      <RNModal
+        animationType="slide"
+        presentationStyle="pageSheet"
+        visible={showFollowing}
+        onRequestClose={() => setShowFollowing(false)}
+      >
+        <FlatList
+          style={styles.content}
+          data={following.map((item: User) => ({ ...item, isFollowing: true }))}
+          keyExtractor={userKeyExtractor}
+          ListHeaderComponent={<ListHeaderComponent title="Following" />}
+          renderItem={({ item }) => <UserListItem user={item} onClick={onUsernameClick} />}
+        />
+      </RNModal>
       {renderContent}
     </Modal>
   );
