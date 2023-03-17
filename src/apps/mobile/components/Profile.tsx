@@ -27,8 +27,6 @@ import Post from './Post';
 import Modal from './Modal';
 import UserListItem from './UserListItem';
 
-const POST_HEIGHT = Dimensions.get('window').width;
-
 const styles = StyleSheet.create({
   content: {
     marginTop: verticalScale(24),
@@ -378,9 +376,7 @@ function Profile(props: ProfileProps): JSX.Element {
         ref={flatlistRef}
         style={styles.content}
         data={posts}
-        renderItem={({ item }) => (
-          <Post post={item as unknown as Post} user={user} onClick={onUsernameClick} />
-        )}
+        renderItem={({ item }) => <Post post={item} user={user} onClick={onUsernameClick} />}
         keyExtractor={keyExtractor}
         refreshing={refreshing}
         ListHeaderComponent={renderHeader}

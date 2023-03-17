@@ -226,6 +226,7 @@ export default function Map(props: MapProps): JSX.Element {
   const [feed, setFeed] = React.useState<PopulatedPost[]>([]);
   const [user, setUser] = React.useState<User | null>(null);
   const [posts, setPosts] = React.useState<PopulatedPost[]>([]);
+  const [pins, setPins] = React.useState<JSX.Element[]>([]);
   const camera = React.useRef<MapboxGL.Camera>(null);
   const flatlist = React.useRef<FlatList<PopulatedPost>>(null);
 
@@ -288,6 +289,23 @@ export default function Map(props: MapProps): JSX.Element {
       setPosts(feed);
     }
   }, [user]);
+
+  // when posts change, update pins
+  React.useEffect(() => {
+    setPins(
+      posts.map((post: PopulatedPost, index: number) => (
+        <MapPin
+          key={post._id}
+          post={post}
+          onClick={
+            user
+              ? () => flatlist.current?.scrollToIndex({ index, animated: false })
+              : () => shuffleFeed(feed, post, setFeed)
+          }
+        />
+      )),
+    );
+  }, [posts]);
 
   return (
     <View style={styles.page}>
@@ -388,17 +406,7 @@ export default function Map(props: MapProps): JSX.Element {
             }}
           />
           <MapboxGL.Camera followUserLocation={false} ref={camera} />
-          {posts.map((post: PopulatedPost, index: number) => (
-            <MapPin
-              key={post._id}
-              post={post}
-              onClick={
-                user
-                  ? () => flatlist.current?.scrollToIndex({ index, animated: false })
-                  : () => shuffleFeed(feed, post, setFeed)
-              }
-            />
-          ))}
+          {pins}
         </MapboxGL.MapView>
         {feed.length > 0 && !user && (
           <View style={styles.footer}>

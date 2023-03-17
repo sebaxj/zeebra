@@ -181,7 +181,7 @@ function Post({
   user,
   onClick,
 }: {
-  post: Post;
+  post: PopulatedPost;
   user: User;
   onClick?: (id: string) => void;
 }): JSX.Element {

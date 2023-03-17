@@ -8,8 +8,6 @@ import Modal from './Modal';
 import Post from './Post';
 import MapboxGL from '@rnmapbox/maps';
 
-const POST_HEIGHT = Dimensions.get('window').width;
-
 const styles = StyleSheet.create({
   container: {
     marginTop: verticalScale(25),
@@ -70,9 +68,7 @@ function PostCard(props: PostCardProps): JSX.Element {
         style={styles.container}
         data={feed}
         extraData={feed[0]._id}
-        renderItem={({ item }) => (
-          <Post post={item as unknown as Post} user={item.owner} onClick={onUsernameClick} />
-        )}
+        renderItem={({ item }) => <Post post={item} user={item.owner} onClick={onUsernameClick} />}
         keyExtractor={keyExtractor}
         refreshing={refreshing}
         onViewableItemsChanged={onViewableItemsChanged.current}

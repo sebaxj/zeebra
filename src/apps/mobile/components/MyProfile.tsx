@@ -65,6 +65,7 @@ function MyProfile(props: MyProfileProps) {
   const { userLocation, setUserLocation } = useLocation();
   const [user, setUser] = React.useState<User | null>(null);
   const [posts, setPosts] = React.useState<PopulatedPost[]>([]);
+  const [pins, setPins] = React.useState<JSX.Element[]>([]);
   const camera = React.useRef<MapboxGL.Camera>(null);
   const flatlist = React.useRef<FlatList<PopulatedPost>>(null);
 
@@ -94,6 +95,19 @@ function MyProfile(props: MyProfileProps) {
       });
   }, [decodeJWT]);
 
+  // when posts change, update pins
+  React.useEffect(() => {
+    setPins(
+      posts.map((post: PopulatedPost, index: number) => (
+        <MapPin
+          key={post._id}
+          post={post}
+          onClick={() => flatlist.current?.scrollToIndex({ index, animated: false })}
+        />
+      )),
+    );
+  }, [posts]);
+
   return (
     <View style={styles.page}>
       <View style={styles.container}>
@@ -114,13 +128,7 @@ function MyProfile(props: MyProfileProps) {
         >
           <MapboxGL.UserLocation />
           <MapboxGL.Camera followUserLocation={false} ref={camera} />
-          {posts.map((post: PopulatedPost, index: number) => (
-            <MapPin
-              key={post._id}
-              post={post}
-              onClick={() => flatlist.current?.scrollToIndex({ index, animated: false })}
-            />
-          ))}
+          {pins}
         </MapboxGL.MapView>
         <View style={styles.footer}>
           {user && (
