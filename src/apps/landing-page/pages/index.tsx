@@ -1,7 +1,7 @@
-import styles from '../styles/index.module.css';
 import { Button, Notification, Popup } from 'ui';
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
+import styles from '../styles/index.module.css';
 
 /*
  * Helper function to fetch data and return the json response
@@ -64,12 +64,12 @@ function Home(): JSX.Element {
           setSuccessTrigger(true);
         } else {
           // Error!
-          const responseJson = await res.json();
-          alert('Error: ' + responseJson.error);
+          const errorResponseJson = await res.json();
+          alert(`Error: ${errorResponseJson.error}`);
         }
       })
       .catch((err: unknown) => {
-        alert('Error: ' + err);
+        alert(`Error: ${err}`);
       });
   };
 
