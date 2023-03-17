@@ -35,7 +35,7 @@ function Home(): JSX.Element {
     event.preventDefault();
 
     // get csrf token from api
-    const responseJson = await fetcher('http://localhost:8080/waitlist/csrf-token');
+    const responseJson = await fetcher('https://api.zeebra.app/waitlist/csrf-token');
 
     // Get data from the form.
     const data: WaitlistSignup = {
@@ -48,7 +48,7 @@ function Home(): JSX.Element {
     const JSONdata = JSON.stringify(data);
 
     // Send the request
-    fetch('http://localhost:8080/waitlist', {
+    fetch('https://api.zeebra.app/waitlist', {
       method: 'POST',
       credentials: 'include',
       headers: {
