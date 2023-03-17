@@ -29,7 +29,7 @@ import UserListItem from './UserListItem';
 
 const styles = StyleSheet.create({
   content: {
-    marginTop: verticalScale(24),
+    marginTop: verticalScale(32),
     marginHorizontal: horizontalScale(16),
   },
   header: {
@@ -383,7 +383,7 @@ function Profile(props: ProfileProps): JSX.Element {
         ListEmptyComponent={listEmptyComponent}
         onViewableItemsChanged={onViewableItemsChanged.current}
         viewabilityConfig={{
-          itemVisiblePercentThreshold: 75,
+          itemVisiblePercentThreshold: 60,
         }}
         onRefresh={() => {
           setRefreshing(true);

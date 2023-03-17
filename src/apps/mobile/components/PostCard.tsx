@@ -10,7 +10,7 @@ import MapboxGL from '@rnmapbox/maps';
 
 const styles = StyleSheet.create({
   container: {
-    marginTop: verticalScale(25),
+    marginTop: verticalScale(24),
     marginHorizontal: horizontalScale(16),
   },
 });
@@ -73,7 +73,7 @@ function PostCard(props: PostCardProps): JSX.Element {
         refreshing={refreshing}
         onViewableItemsChanged={onViewableItemsChanged.current}
         viewabilityConfig={{
-          itemVisiblePercentThreshold: 75,
+          itemVisiblePercentThreshold: 60,
         }}
         onRefresh={() => {
           setRefreshing(true);

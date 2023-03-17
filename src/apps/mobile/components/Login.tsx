@@ -22,7 +22,7 @@ const styles = StyleSheet.create({
     flexDirection: 'column',
     justifyContent: 'center',
     alignItems: 'center',
-    marginHorizontal: horizontalScale(40),
+    marginHorizontal: horizontalScale(8),
   },
   error: {
     backgroundColor: '#FF0000',
@@ -47,20 +47,18 @@ const styles = StyleSheet.create({
   inputContainer: {
     borderWidth: horizontalScale(2),
     borderRadius: moderateScale(6),
-    paddingHorizontal: horizontalScale(2),
-    paddingVertical: verticalScale(2),
+    paddingHorizontal: horizontalScale(4),
+    paddingVertical: verticalScale(4),
     borderColor: '#DEDEDE',
-    marginVertical: verticalScale(3),
-    height: verticalScale(30),
+    marginVertical: verticalScale(6),
     justifyContent: 'center',
   },
   buttonContainer: {
     backgroundColor: '#EC555E',
-    paddingHorizontal: horizontalScale(2),
-    paddingVertical: verticalScale(2),
+    paddingHorizontal: horizontalScale(3),
+    paddingVertical: verticalScale(8),
     borderRadius: moderateScale(6),
     marginVertical: verticalScale(10),
-    height: verticalScale(30),
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -84,7 +82,12 @@ function header(props: LoginScreenProps): JSX.Element {
       <View style={{ flexDirection: 'row', marginBottom: verticalScale(10) }}>
         <TouchableOpacity style={{ ...styles.contextSwitch, borderBottomColor: '#EC555E' }}>
           <Text
-            style={{ color: '#EC555E', fontSize: scaleFont(20), fontFamily: 'SpaceGrotesk-Bold' }}
+            style={{
+              color: '#EC555E',
+              fontSize: scaleFont(17),
+              fontFamily: 'SpaceGrotesk-Bold',
+              textAlign: 'center',
+            }}
           >
             Login
           </Text>
@@ -94,7 +97,12 @@ function header(props: LoginScreenProps): JSX.Element {
           onPress={() => setIsLogin(false)}
         >
           <Text
-            style={{ color: '#A9A9A9', fontSize: scaleFont(20), fontFamily: 'SpaceGrotesk-Bold' }}
+            style={{
+              color: '#A9A9A9',
+              fontSize: scaleFont(17),
+              fontFamily: 'SpaceGrotesk-Bold',
+              textAlign: 'center',
+            }}
           >
             Sign Up
           </Text>
@@ -113,7 +121,12 @@ function header(props: LoginScreenProps): JSX.Element {
           onPress={() => setIsLogin(true)}
         >
           <Text
-            style={{ color: '#A9A9A9', fontSize: scaleFont(20), fontFamily: 'SpaceGrotesk-Bold' }}
+            style={{
+              color: '#A9A9A9',
+              fontSize: scaleFont(17),
+              fontFamily: 'SpaceGrotesk-Bold',
+              textAlign: 'center',
+            }}
           >
             Login
           </Text>
@@ -126,7 +139,12 @@ function header(props: LoginScreenProps): JSX.Element {
           onPress={() => setIsLogin(false)}
         >
           <Text
-            style={{ color: '#EC555E', fontSize: scaleFont(20), fontFamily: 'SpaceGrotesk-Bold' }}
+            style={{
+              color: '#EC555E',
+              fontSize: scaleFont(17),
+              fontFamily: 'SpaceGrotesk-Bold',
+              textAlign: 'center',
+            }}
           >
             Sign Up
           </Text>
@@ -150,7 +168,7 @@ function LoginScreen(
     <SafeAreaView style={styles.container}>
       <KeyboardAvoidingView behavior="position">
         {header({ isLogin, setIsLogin })}
-        <View style={{ width: horizontalScale(200) }}>
+        <View>
           <View style={styles.inputContainer}>
             <TextInput
               placeholder="username"
@@ -163,8 +181,7 @@ function LoginScreen(
               value={username}
               blurOnSubmit
               style={{
-                marginHorizontal: horizontalScale(2),
-                fontSize: scaleFont(17),
+                fontSize: scaleFont(15),
                 fontFamily: 'SpaceGrotesk-Regular',
               }}
             />
@@ -182,8 +199,7 @@ function LoginScreen(
               secureTextEntry
               blurOnSubmit
               style={{
-                marginHorizontal: horizontalScale(2),
-                fontSize: scaleFont(17),
+                fontSize: scaleFont(15),
                 fontFamily: 'SpaceGrotesk-Regular',
               }}
               returnKeyType="go"
@@ -209,8 +225,8 @@ function LoginScreen(
               <Text
                 style={{
                   color: 'white',
-                  fontSize: scaleFont(22),
-                  fontFamily: 'SpaceGrotesk-Regular',
+                  fontSize: scaleFont(17),
+                  fontFamily: 'SpaceGrotesk-Bold',
                 }}
               >
                 Login
@@ -261,7 +277,7 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
       <KeyboardAvoidingView behavior="position">
         {header({ isLogin, setIsLogin })}
         {errorMessageBox()}
-        <View style={{ width: horizontalScale(200) }}>
+        <View>
           <View style={styles.inputContainer}>
             <TextInput
               placeholder="username"
@@ -275,8 +291,7 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
               value={username}
               blurOnSubmit
               style={{
-                marginHorizontal: horizontalScale(2),
-                fontSize: scaleFont(17),
+                fontSize: scaleFont(15),
                 fontFamily: 'SpaceGrotesk-Regular',
               }}
             />
@@ -295,8 +310,7 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
               secureTextEntry
               blurOnSubmit
               style={{
-                marginHorizontal: horizontalScale(2),
-                fontSize: scaleFont(17),
+                fontSize: scaleFont(15),
                 fontFamily: 'SpaceGrotesk-Regular',
               }}
             />
@@ -315,8 +329,7 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
               secureTextEntry
               blurOnSubmit
               style={{
-                marginHorizontal: horizontalScale(2),
-                fontSize: scaleFont(17),
+                fontSize: scaleFont(15),
                 fontFamily: 'SpaceGrotesk-Regular',
               }}
             />
@@ -334,8 +347,7 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
               value={firstName}
               blurOnSubmit
               style={{
-                marginHorizontal: horizontalScale(2),
-                fontSize: scaleFont(17),
+                fontSize: scaleFont(15),
                 fontFamily: 'SpaceGrotesk-Regular',
               }}
             />
@@ -353,8 +365,7 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
               value={lastName}
               blurOnSubmit
               style={{
-                marginHorizontal: horizontalScale(2),
-                fontSize: scaleFont(17),
+                fontSize: scaleFont(15),
                 fontFamily: 'SpaceGrotesk-Regular',
               }}
             />
@@ -376,15 +387,14 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
                 value={phoneCountryCode}
                 blurOnSubmit
                 style={{
-                  marginHorizontal: horizontalScale(2),
-                  fontSize: scaleFont(17),
+                  fontSize: scaleFont(15),
                   fontFamily: 'SpaceGrotesk-Regular',
                 }}
               />
             </View>
             <View style={{ ...styles.inputContainer, flex: 1 }}>
               <TextInput
-                placeholder="(888) 888-8888"
+                placeholder="8888888888"
                 placeholderTextColor="#A6A6A6"
                 spellCheck={false}
                 autoCorrect={false}
@@ -394,8 +404,7 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
                 value={phoneNumber}
                 blurOnSubmit
                 style={{
-                  marginHorizontal: horizontalScale(2),
-                  fontSize: scaleFont(17),
+                  fontSize: scaleFont(15),
                   fontFamily: 'SpaceGrotesk-Regular',
                 }}
               />
@@ -495,8 +504,8 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
               <Text
                 style={{
                   color: 'white',
-                  fontSize: scaleFont(22),
-                  fontFamily: 'SpaceGrotesk-Regular',
+                  fontSize: scaleFont(17),
+                  fontFamily: 'SpaceGrotesk-Bold',
                 }}
               >
                 Sign Up

@@ -23,16 +23,15 @@ const styles = StyleSheet.create({
   textInputContainer: {
     borderWidth: moderateScale(2),
     borderRadius: moderateScale(6),
-    paddingHorizontal: horizontalScale(2),
-    paddingVertical: verticalScale(2),
+    paddingHorizontal: horizontalScale(4),
+    paddingVertical: verticalScale(4),
     borderColor: '#DEDEDE',
-    marginVertical: verticalScale(3),
-    height: verticalScale(30),
+    marginVertical: verticalScale(6),
     justifyContent: 'center',
   },
   textInput: {
-    marginHorizontal: horizontalScale(2),
     fontFamily: 'SpaceGrotesk-Regular',
+    fontSize: scaleFont(15),
   },
   header: {
     fontSize: scaleFont(17),
@@ -47,11 +46,10 @@ const styles = StyleSheet.create({
   },
   button: {
     backgroundColor: '#EC555E',
-    paddingHorizontal: horizontalScale(2),
-    paddingVertical: verticalScale(2),
+    paddingHorizontal: horizontalScale(3),
+    paddingVertical: verticalScale(8),
     borderRadius: moderateScale(6),
     marginVertical: verticalScale(10),
-    height: verticalScale(30),
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -153,7 +151,7 @@ function ForgotPassword(props: ForgotPasswordProps): JSX.Element {
               style={{
                 color: '#FFFFFF',
                 fontSize: scaleFont(17),
-                fontFamily: 'SpaceGrotesk-Regular',
+                fontFamily: 'SpaceGrotesk-Bold',
               }}
             >
               Reset Password

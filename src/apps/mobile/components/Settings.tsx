@@ -90,13 +90,13 @@ const styles = StyleSheet.create({
     fontFamily: 'SpaceGrotesk-Regular',
   },
   profileSectionText: {
-    width: '20%',
+    width: '25%',
     fontSize: moderateScale(14),
     fontFamily: 'SpaceGrotesk-Regular',
   },
   input: {
     fontSize: moderateScale(14),
-    width: '80%',
+    width: '75%',
     fontFamily: 'SpaceGrotesk-Regular',
   },
   actionButtonContainer: {
