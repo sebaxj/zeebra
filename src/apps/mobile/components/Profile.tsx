@@ -112,8 +112,8 @@ function Profile(props: ProfileProps): JSX.Element {
   const { setFocusedPost, disableCloseButton, onSwipeDown, flatlistRef, onRefresh } = props;
   const [user, setUser] = React.useState<User>(props.user);
   const [posts, setPosts] = React.useState<PopulatedPost[]>(props.posts);
-  const [followers, setFollowers] = React.useState<User[]>([]);
-  const [following, setFollowing] = React.useState<User[]>([]);
+  const [followers, setFollowers] = React.useState<(User & { isFollowing: boolean })[]>([]);
+  const [following, setFollowing] = React.useState<(User & { isFollowing: boolean })[]>([]);
   const [isFollowing, setIsFollowing] = React.useState<boolean>(false);
   const [isPending, setIsPending] = React.useState<boolean>(false);
   const [refreshing, setRefreshing] = React.useState<boolean>(false);
@@ -154,19 +154,21 @@ function Profile(props: ProfileProps): JSX.Element {
 
   React.useEffect(() => {
     // get posts for user with _id
-    searchPosts(`user=${user._id}`)
-      .then((res: { data: PopulatedPost[]; error: any; meta: any }) => {
-        setPosts(res.data);
-      })
-      .catch((err: unknown) => {
-        console.log(err);
-      });
+    Promise.all([
+      searchPosts(`user=${user._id}`),
+      getFollowers(user._id as string),
+      getFollowing(user._id as string),
+      getUser(user._id as string),
+      getFollowing(decodeJWT().id),
+    ])
+      .then(([postsRes, followersRes, followingRes, userRes, followingUsersRes]: ApiResponse[]) => {
+        // set user and posts
+        setPosts(postsRes.data);
+        setUser(userRes.data);
 
-    // get number of followers for user with _id
-    getFollowers(user._id as string)
-      .then((res: { data: PopulatedFollowerUserRelationship[]; error: any; meta: any }) => {
+        // set followers and check if current user is following
         if (
-          res.data.some(
+          followersRes.data.some(
             (relationship: PopulatedFollowerUserRelationship) =>
               relationship.primaryUserId._id === decodeJWT().id,
           )
@@ -175,45 +177,48 @@ function Profile(props: ProfileProps): JSX.Element {
         } else {
           setIsFollowing(false);
         }
-        const followerUsers: User[] = res.data.map(
-          (relationship: PopulatedFollowerUserRelationship) => relationship.primaryUserId,
-        );
-        setFollowers(followerUsers);
-      })
-      .catch((err: unknown) => {
-        console.log(err);
-      });
 
-    // get number of following for user with _id
-    getFollowing(user._id as string)
-      .then((res: { data: PopulatedFollowingUserRelationship[]; error: any; meta: any }) => {
-        const followerUsers: User[] = res.data.map(
-          (relationship: PopulatedFollowingUserRelationship) => relationship.secondaryUserId,
+        // set followers
+        setFollowers(
+          followersRes.data.map((relationship: PopulatedFollowerUserRelationship) => ({
+            ...relationship.primaryUserId,
+            isFollowing: followingUsersRes.data.some(
+              (userRelationship: PopulatedFollowingUserRelationship) =>
+                userRelationship.secondaryUserId._id === relationship.primaryUserId._id,
+            ),
+          })),
         );
-        setFollowing(followerUsers);
-      })
-      .catch((err: unknown) => {
-        console.log(err);
-      });
 
-    // refresh user
-    getUser(user._id as string)
-      .then((response: ApiResponse) => {
-        setUser(response.data);
+        // set following
+        setFollowing(
+          followingRes.data.map((relationship: PopulatedFollowingUserRelationship) => ({
+            ...relationship.secondaryUserId,
+            isFollowing: followingUsersRes.data.some(
+              (userRelationship: PopulatedFollowingUserRelationship) =>
+                userRelationship.secondaryUserId._id === relationship.secondaryUserId._id,
+            ),
+          })),
+        );
       })
-      .catch((err: unknown) => {
+      .catch((error: AxiosError) => {
         console.log(err);
       });
   }, []);
 
   React.useEffect(() => {
     // get number of followers for user with _id
-    getFollowers(user._id as string)
-      .then((res: { data: PopulatedFollowerUserRelationship[]; error: any; meta: any }) => {
-        const followerUsers: User[] = res.data.map(
-          (relationship: PopulatedFollowerUserRelationship) => relationship.primaryUserId,
+    Promise.all([getFollowers(user._id as string), getFollowing(decodeJWT().id)])
+      .then(([followersRes, followingUsersRes]: ApiResponse[]) => {
+        // set followers
+        setFollowers(
+          followersRes.data.map((relationship: PopulatedFollowerUserRelationship) => ({
+            ...relationship.primaryUserId,
+            isFollowing: followingUsersRes.data.some(
+              (userRelationship: PopulatedFollowingUserRelationship) =>
+                userRelationship.secondaryUserId._id === relationship.primaryUserId._id,
+            ),
+          })),
         );
-        setFollowers(followerUsers);
       })
       .catch((err: unknown) => {
         console.log(err);
@@ -389,33 +394,25 @@ function Profile(props: ProfileProps): JSX.Element {
           setRefreshing(true);
           Promise.all([
             onRefresh(),
-            getFollowers(user._id),
-            getFollowing(user._id),
-            getUser(user._id),
+            getFollowers(user._id as string),
+            getFollowing(user._id as string),
+            getUser(user._id as string),
+            getFollowing(decodeJWT().id),
           ])
             .then(
-              (
-                res: [
-                  void,
-                  { data: PopulatedFollowerUserRelationship[]; error: any; meta: any },
-                  { data: PopulatedFollowingUserRelationship[]; error: any; meta: any },
-                  { data: User; error: any; meta: any },
-                ],
-              ) => {
-                setUser(res[3].data);
-                setFollowers(
-                  res[1].data.map(
-                    (relationship: PopulatedFollowerUserRelationship) => relationship.primaryUserId,
-                  ),
-                );
-                setFollowing(
-                  res[2].data.map(
-                    (relationship: PopulatedFollowingUserRelationship) =>
-                      relationship.secondaryUserId,
-                  ),
-                );
+              ([refreshResponse, followersRes, followingRes, userRes, followingUsersRes]: [
+                void,
+                ApiResponse,
+                ApiResponse,
+                ApiResponse,
+                ApiResponse,
+              ]) => {
+                // set user and posts
+                setUser(userRes.data);
+
+                // set followers and check if current user is following
                 if (
-                  res[1].data.some(
+                  followersRes.data.some(
                     (relationship: PopulatedFollowerUserRelationship) =>
                       relationship.primaryUserId._id === decodeJWT().id,
                   )
@@ -424,6 +421,28 @@ function Profile(props: ProfileProps): JSX.Element {
                 } else {
                   setIsFollowing(false);
                 }
+
+                // set followers
+                setFollowers(
+                  followersRes.data.map((relationship: PopulatedFollowerUserRelationship) => ({
+                    ...relationship.primaryUserId,
+                    isFollowing: followingUsersRes.data.some(
+                      (userRelationship: PopulatedFollowingUserRelationship) =>
+                        userRelationship.secondaryUserId._id === relationship.primaryUserId._id,
+                    ),
+                  })),
+                );
+
+                // set following
+                setFollowing(
+                  followingRes.data.map((relationship: PopulatedFollowingUserRelationship) => ({
+                    ...relationship.secondaryUserId,
+                    isFollowing: followingUsersRes.data.some(
+                      (userRelationship: PopulatedFollowingUserRelationship) =>
+                        userRelationship.secondaryUserId._id === relationship.secondaryUserId._id,
+                    ),
+                  })),
+                );
               },
             )
             .catch((err: unknown) => {
@@ -448,10 +467,7 @@ function Profile(props: ProfileProps): JSX.Element {
       >
         <FlatList
           style={styles.content}
-          data={followers.map((item: User) => ({
-            ...item,
-            isFollowing: following.some((u: User) => u._id === item._id),
-          }))}
+          data={followers}
           keyExtractor={userKeyExtractor}
           ListHeaderComponent={<ListHeaderComponent title="FOLLOWERS" />}
           renderItem={({ item }) => <UserListItem user={item} onClick={onUsernameClick} />}
@@ -465,7 +481,7 @@ function Profile(props: ProfileProps): JSX.Element {
       >
         <FlatList
           style={styles.content}
-          data={following.map((item: User) => ({ ...item, isFollowing: true }))}
+          data={following}
           keyExtractor={userKeyExtractor}
           ListHeaderComponent={<ListHeaderComponent title="FOLLOWING" />}
           renderItem={({ item }) => <UserListItem user={item} onClick={onUsernameClick} />}
