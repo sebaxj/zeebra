@@ -91,7 +91,7 @@ function ListHeaderComponent({ title }: { title: string }): JSX.Element {
         style={{
           fontSize: scaleFont(15),
           fontFamily: 'Righteous-Regular',
-          letterSpacing: 2,
+          letterSpacing: 1.5,
         }}
       >
         {title}
@@ -102,15 +102,18 @@ function ListHeaderComponent({ title }: { title: string }): JSX.Element {
 
 interface ProfileProps {
   user: User;
+  posts: PopulatedPost[];
   setFocusedPost?: (config: MapboxGL.CameraStop | MapboxGL.CameraStops) => void;
   disableCloseButton?: boolean;
   onSwipeDown?: () => void;
+  flatlistRef?: React.RefObject<FlatList<PopulatedPost>>;
+  onRefresh: () => void;
 }
 
 function Profile(props: ProfileProps): JSX.Element {
-  const { setFocusedPost, disableCloseButton, onSwipeDown } = props;
+  const { setFocusedPost, disableCloseButton, onSwipeDown, flatlistRef, onRefresh } = props;
   const [user, setUser] = React.useState<User>(props.user);
-  const [posts, setPosts] = React.useState<Post[]>([]);
+  const [posts, setPosts] = React.useState<PopulatedPost[]>(props.posts);
   const [followers, setFollowers] = React.useState<User[]>([]);
   const [following, setFollowing] = React.useState<User[]>([]);
   const [isFollowing, setIsFollowing] = React.useState<boolean>(false);
@@ -154,7 +157,7 @@ function Profile(props: ProfileProps): JSX.Element {
   React.useEffect(() => {
     // get posts for user with _id
     searchPosts(`user=${user._id}`)
-      .then((res: { data: Post[]; error: any; meta: any }) => {
+      .then((res: { data: PopulatedPost[]; error: any; meta: any }) => {
         setPosts(res.data);
       })
       .catch((err: unknown) => {
@@ -218,6 +221,12 @@ function Profile(props: ProfileProps): JSX.Element {
         console.log(err);
       });
   }, [isFollowing]);
+
+  // update the user's posts when the posts refresh in the parent component
+  React.useEffect(() => {
+    setPosts(props.posts);
+    flatlistRef?.current?.scrollToOffset({ offset: 0, animated: false });
+  }, [props.posts]);
 
   const renderFollowButton = React.useMemo((): JSX.Element => {
     const { id } = decodeJWT();
@@ -357,7 +366,7 @@ function Profile(props: ProfileProps): JSX.Element {
     );
   }, [isFollowing, user.private]);
 
-  const keyExtractor = React.useCallback((item: Post): string => item._id, []);
+  const keyExtractor = React.useCallback((item: PopulatedPost): string => item._id, []);
   const userKeyExtractor = React.useCallback(
     (item: User & { isFollowing: boolean }): string => item._id,
     [],
@@ -366,9 +375,12 @@ function Profile(props: ProfileProps): JSX.Element {
   const renderContent = React.useMemo((): JSX.Element => {
     return (
       <FlatList
+        ref={flatlistRef}
         style={styles.content}
         data={posts}
-        renderItem={({ item }) => <Post post={item} user={user} onClick={onUsernameClick} />}
+        renderItem={({ item }) => (
+          <Post post={item as unknown as Post} user={user} onClick={onUsernameClick} />
+        )}
         keyExtractor={keyExtractor}
         refreshing={refreshing}
         ListHeaderComponent={renderHeader}
@@ -380,7 +392,7 @@ function Profile(props: ProfileProps): JSX.Element {
         onRefresh={() => {
           setRefreshing(true);
           Promise.all([
-            searchPosts(`user=${user._id}`),
+            onRefresh(),
             getFollowers(user._id),
             getFollowing(user._id),
             getUser(user._id),
@@ -388,14 +400,13 @@ function Profile(props: ProfileProps): JSX.Element {
             .then(
               (
                 res: [
-                  { data: Post[]; error: any; meta: any },
+                  void,
                   { data: PopulatedFollowerUserRelationship[]; error: any; meta: any },
                   { data: PopulatedFollowingUserRelationship[]; error: any; meta: any },
                   { data: User; error: any; meta: any },
                 ],
               ) => {
                 setUser(res[3].data);
-                setPosts(res[0].data);
                 setFollowers(
                   res[1].data.map(
                     (relationship: PopulatedFollowerUserRelationship) => relationship.primaryUserId,

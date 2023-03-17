@@ -119,6 +119,7 @@ namespace NavigationTypes {
     Activity: undefined;
     PostCard: undefined;
     Settings: { data: User };
+    AddFriends: undefined;
   };
 
   // eslint-disable-next-line @typescript-eslint/consistent-type-definitions

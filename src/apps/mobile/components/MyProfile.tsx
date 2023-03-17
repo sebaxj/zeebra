@@ -1,6 +1,6 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React from 'react';
-import { StyleSheet, TouchableOpacity, View } from 'react-native';
+import { FlatList, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Avatar } from 'react-native-ios-kit';
 import MapboxGL from '@rnmapbox/maps';
 import Config from 'react-native-config';
@@ -17,12 +17,12 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#F5FCFF',
+    backgroundColor: '#F8F8FF',
   },
   container: {
     height: '100%',
     width: '100%',
-    backgroundColor: 'white',
+    backgroundColor: '#F8F8FF',
   },
   map: {
     flex: 1,
@@ -38,21 +38,18 @@ const styles = StyleSheet.create({
 function MapPin({ post, onClick }: { post: PopulatedPost; onClick: () => void }): JSX.Element {
   return (
     <MapboxGL.MarkerView coordinate={post.location.coordinates} allowOverlap>
-      <TouchableOpacity onPress={() => onClick()}>
+      <TouchableOpacity onPress={onClick}>
         <View
           style={{
-            height: verticalScale(40),
-            width: horizontalScale(40),
-            borderWidth: 1,
+            borderWidth: 3,
             borderColor: '#EC555E',
-            backgroundColor: '#FFFFFF',
             borderRadius: moderateScale(40),
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
           <Avatar
-            style={{ height: '100%', width: '100%' }}
+            style={{ height: horizontalScale(40), width: horizontalScale(40) }}
             url={`https://cdn.zeebra.app/profile-pictures/${post.owner.profilePicture}-50`}
           />
         </View>
@@ -67,8 +64,9 @@ function MyProfile(props: MyProfileProps) {
   const { decodeJWT } = useAuth();
   const { userLocation, setUserLocation } = useLocation();
   const [user, setUser] = React.useState<User | null>(null);
-  const [posts, setPosts] = React.useState<JSX.Element[]>([]);
+  const [posts, setPosts] = React.useState<PopulatedPost[]>([]);
   const camera = React.useRef<MapboxGL.Camera>(null);
+  const flatlist = React.useRef<FlatList<PopulatedPost>>(null);
 
   React.useEffect(() => {
     // disable telemetry once
@@ -88,11 +86,7 @@ function MyProfile(props: MyProfileProps) {
 
     searchPosts(`user=${decodeJWT().id}`)
       .then((response: ApiResponse) => {
-        setPosts(
-          response.data.map((post: PopulatedPost) => (
-            <MapPin key={post._id} post={post} onClick={() => {}} />
-          )),
-        );
+        setPosts(response.data);
       })
       .catch((error: unknown) => {
         // TODO: handle logging
@@ -118,23 +112,37 @@ function MyProfile(props: MyProfileProps) {
             })
           }
         >
-          <MapboxGL.UserLocation
-            onUpdate={(newLocation: MapboxGL.Location) => {
-              setUserLocation([newLocation.coords.longitude, newLocation.coords.latitude]);
-            }}
-          />
+          <MapboxGL.UserLocation />
           <MapboxGL.Camera followUserLocation={false} ref={camera} />
-          {posts}
+          {posts.map((post: PopulatedPost, index: number) => (
+            <MapPin
+              key={post._id}
+              post={post}
+              onClick={() => flatlist.current?.scrollToIndex({ index, animated: false })}
+            />
+          ))}
         </MapboxGL.MapView>
         <View style={styles.footer}>
-          {user ? (
+          {user && (
             <Profile
               key={user._id}
+              flatlistRef={flatlist}
+              posts={posts}
               user={user}
               setFocusedPost={camera.current?.setCamera}
               disableCloseButton
+              onRefresh={() => {
+                searchPosts(`user=${decodeJWT().id}`)
+                  .then((response: ApiResponse) => {
+                    setPosts(response.data);
+                  })
+                  .catch((error: unknown) => {
+                    // TODO: handle logging
+                    console.log(error);
+                  });
+              }}
             />
-          ) : null}
+          )}
         </View>
       </View>
     </View>

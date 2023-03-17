@@ -27,9 +27,9 @@ const styles = StyleSheet.create({
   },
   userContainer: {
     alignItems: 'center',
-    gap: horizontalScale(8),
+    gap: verticalScale(8),
     marginVertical: horizontalScale(12),
-    marginHorizontal: horizontalScale(14),
+    marginHorizontal: horizontalScale(15),
   },
   listContainer: {
     marginHorizontal: horizontalScale(14),

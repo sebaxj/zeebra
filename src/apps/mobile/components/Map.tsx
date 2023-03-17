@@ -67,7 +67,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  activityAndInviteGroup: {
+  headerSection: {
     gap: horizontalScale(10),
     flexDirection: 'row',
     alignItems: 'center',
@@ -94,34 +94,52 @@ const styles = StyleSheet.create({
   },
 });
 
+function shuffleFeed(
+  feed: PopulatedPost[],
+  clickedPost: PopulatedPost,
+  setFeed: (feed: PopulatedPost[]) => void,
+): void {
+  // make a copy of the feed
+  const newFeed = [...feed];
+
+  // get index of clicked post
+  const postIndex = newFeed.findIndex((p) => p._id === clickedPost._id);
+
+  // remove the item at the index and return it
+  const postToMove = newFeed.splice(postIndex, 1)[0];
+
+  // add the removed element to the beginning of the array
+  newFeed.unshift(postToMove);
+
+  // set the feed to the new feed
+  setFeed(newFeed);
+}
+
+function keyExtractor(user: User): string {
+  return user._id;
+}
+
 function MapPin({ post, onClick }: { post: PopulatedPost; onClick: () => void }): JSX.Element {
   return (
     <MapboxGL.MarkerView coordinate={post.location.coordinates} allowOverlap>
-      <TouchableOpacity onPress={() => onClick()}>
+      <TouchableOpacity onPress={onClick}>
         <View
           style={{
-            height: verticalScale(40),
-            width: horizontalScale(40),
-            borderWidth: 1,
+            borderWidth: 3,
             borderColor: '#EC555E',
-            backgroundColor: '#FFFFFF',
             borderRadius: moderateScale(40),
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
           <Avatar
-            style={{ height: '100%', width: '100%' }}
+            style={{ height: horizontalScale(40), width: horizontalScale(40) }}
             url={`https://cdn.zeebra.app/profile-pictures/${post.owner.profilePicture}-50`}
           />
         </View>
       </TouchableOpacity>
     </MapboxGL.MarkerView>
   );
-}
-
-function keyExtractor(user: User): string {
-  return user._id;
 }
 
 function OnboardingModal({ id }: { id: string }): JSX.Element {
@@ -133,21 +151,18 @@ function OnboardingModal({ id }: { id: string }): JSX.Element {
     setLoading(true);
     getAllUsers()
       .then((response: ApiResponse) => {
-        getFollowing(
-          id,
-          response.data.map((user: User) => user._id),
-        )
+        getFollowing(id)
           .then((res: ApiResponse) => {
             // for each user check if the current user is following them
-            response.data.forEach((user: User) => {
-              // eslint-disable-next-line no-param-reassign
-              (user as User & { isFollowing: boolean }).isFollowing = res.data.some(
-                (userRelationship: PopulatedFollowingUserRelationship) =>
-                  user._id === userRelationship.secondaryUserId._id,
-              );
-            });
+            const usersToFollow: User[] = response.data.filter(
+              (user: User) =>
+                !res.data.some(
+                  (followingUser: PopulatedFollowingUserRelationship) =>
+                    user._id === followingUser.secondaryUserId._id,
+                ),
+            );
 
-            setUsers(response.data);
+            setUsers(usersToFollow.map((user: User) => ({ ...user, isFollowing: false })));
           })
           .catch((err: AxiosError) => {
             // TODO: handle error
@@ -173,6 +188,7 @@ function OnboardingModal({ id }: { id: string }): JSX.Element {
           fontFamily: 'Righteous-Regular',
           textAlign: 'center',
           marginBottom: verticalScale(13),
+          letterSpacing: 1.5,
         }}
       >
         Welcome to Zeebra!
@@ -211,6 +227,7 @@ export default function Map(props: MapProps): JSX.Element {
   const [user, setUser] = React.useState<User | null>(null);
   const [posts, setPosts] = React.useState<PopulatedPost[]>([]);
   const camera = React.useRef<MapboxGL.Camera>(null);
+  const flatlist = React.useRef<FlatList<PopulatedPost>>(null);
 
   // initialize map
   React.useEffect(() => {
@@ -288,7 +305,7 @@ export default function Map(props: MapProps): JSX.Element {
       </Modal>
       <View style={styles.container}>
         <View style={styles.header}>
-          <View style={styles.activityAndInviteGroup}>
+          <View style={styles.headerSection}>
             {/* <View>
                 <View style={styles.notificationNumberContainer}>
                   <Text style={styles.notificationNumber}>4</Text>
@@ -305,7 +322,6 @@ export default function Map(props: MapProps): JSX.Element {
                 style={styles.buttonContainer}
                 onPress={() => {
                   setUser(null);
-                  setPosts([]);
                 }}
               >
                 <Ionicons name="chevron-back" size={scaleFont(32)} color="white" />
@@ -325,6 +341,7 @@ export default function Map(props: MapProps): JSX.Element {
                   searchPosts('')
                     .then((response: ApiResponse) => {
                       setFeed(response.data);
+                      setPosts(response.data);
                     })
                     .catch((err: unknown) => {
                       console.log(err);
@@ -335,12 +352,20 @@ export default function Map(props: MapProps): JSX.Element {
               </TouchableOpacity>
             )}
           </View>
-          <FontAwesome
-            name="search"
-            size={scaleFont(32)}
-            color="black"
-            onPress={() => navigation.navigate('Search')}
-          />
+          <View style={styles.headerSection}>
+            <Ionicons
+              name="ios-person-add"
+              size={scaleFont(26)}
+              color="black"
+              onPress={() => navigation.navigate('AddFriends')}
+            />
+            <Ionicons
+              name="search"
+              size={scaleFont(30)}
+              color="black"
+              onPress={() => navigation.navigate('Search')}
+            />
+          </View>
         </View>
         <MapboxGL.MapView
           zoomEnabled
@@ -363,14 +388,21 @@ export default function Map(props: MapProps): JSX.Element {
             }}
           />
           <MapboxGL.Camera followUserLocation={false} ref={camera} />
-          {posts.map((post: PopulatedPost) => (
-            <MapPin key={post._id} post={post} onClick={() => {}} />
+          {posts.map((post: PopulatedPost, index: number) => (
+            <MapPin
+              key={post._id}
+              post={post}
+              onClick={
+                user
+                  ? () => flatlist.current?.scrollToIndex({ index, animated: false })
+                  : () => shuffleFeed(feed, post, setFeed)
+              }
+            />
           ))}
         </MapboxGL.MapView>
         {feed.length > 0 && !user && (
           <View style={styles.footer}>
             <PostCard
-              key={feed.map((post: PopulatedPost) => post._id).join('')}
               populatedPosts={feed}
               setFocusedPost={camera.current?.setCamera}
               onSwipeDown={() => setFeed([])}
@@ -379,6 +411,7 @@ export default function Map(props: MapProps): JSX.Element {
                 searchPosts('')
                   .then((response: ApiResponse) => {
                     setFeed(response.data);
+                    setPosts(response.data);
                   })
                   .catch((err: unknown) => {
                     console.log(err);
@@ -391,9 +424,21 @@ export default function Map(props: MapProps): JSX.Element {
           <View style={styles.footer}>
             <Profile
               key={params.user?._id}
+              flatlistRef={flatlist}
               user={params.user as User}
+              posts={params.postsFromSearch || []}
               onSwipeDown={() => setUser(null)}
               setFocusedPost={camera.current?.setCamera}
+              onRefresh={() => {
+                searchPosts(`user=${params.user?._id}`)
+                  .then((response: ApiResponse) => {
+                    setPosts(response.data);
+                  })
+                  .catch((error: unknown) => {
+                    // TODO: handle logging
+                    console.log(error);
+                  });
+              }}
             />
           </View>
         )}
