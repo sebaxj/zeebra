@@ -30,12 +30,3 @@
   border-radius: 16px;
   font-family: SfPro;
 }
-
-.footer-popup {
-  display: flex;
-  justify-content: space-evenly;
-  align-items: center;
-  flex-direction: row;
-  margin-top: 24px;
-  padding: 8px;
-}

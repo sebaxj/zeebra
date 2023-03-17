@@ -3,7 +3,6 @@ import '../styles/Popup.css';
 type PopupProps = {
   children: React.ReactNode;
   trigger: boolean;
-  setTrigger: (trigger: boolean) => void;
 };
 
 /**
