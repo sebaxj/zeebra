@@ -93,11 +93,3 @@ export const generateFeed = async (req: Request, res: Response) => {
     return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
   }
 };
-
-export const getCsrfToken = async (req: Request, res: Response) => {
-  // get the csrf token
-  const csrfToken = req.csrfToken();
-
-  // return OK response
-  return res.status(HttpStatus.OK).json(response(csrfToken, null, null));
-};

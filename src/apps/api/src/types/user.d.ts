@@ -20,7 +20,6 @@ namespace UserTypes {
     email: string;
     firstName: string;
     lastName: string;
-    howDidYouHear: string;
   }
 
   /**
@@ -36,7 +35,6 @@ namespace UserTypes {
     email: string;
     firstName: string;
     lastName: string;
-    howDidYouHear: string;
     createdAt: Date;
     updatedAt: Date;
   }
@@ -48,7 +46,6 @@ namespace UserTypes {
     email: string;
     firstName: string;
     lastName: string;
-    howDidYouHear: string;
   }
 
   /**

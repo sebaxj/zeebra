@@ -21,10 +21,5 @@ router.get('/feed', [userAuthenticator], indexController.getFeed);
 //--------
 router.get('/feed/new', [userAuthenticator], indexController.generateFeed);
 
-//--------
-// GET '/csrf-token'
-//--------
-router.get('/csrf-token', indexController.getCsrfToken);
-
 // export to make importable by 'app.ts'
 export default router;
