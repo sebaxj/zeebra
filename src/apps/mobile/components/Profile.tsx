@@ -383,7 +383,7 @@ function Profile(props: ProfileProps): JSX.Element {
         ListEmptyComponent={listEmptyComponent}
         onViewableItemsChanged={onViewableItemsChanged.current}
         viewabilityConfig={{
-          itemVisiblePercentThreshold: 60,
+          itemVisiblePercentThreshold: 50,
         }}
         onRefresh={() => {
           setRefreshing(true);
