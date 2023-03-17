@@ -1,7 +1,7 @@
 import styles from '../styles/index.module.css';
 import { Button, Notification, Popup } from 'ui';
 import Image from 'next/image';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 /*
  * Helper function to fetch data and return the json response
@@ -15,13 +15,19 @@ interface WaitlistSignup {
   email: string;
   firstName: string;
   lastName: string;
-  howDidYouHear: string;
-  _csrf: string;
 }
 
 function Home(): JSX.Element {
   // trigger controls the sign-up popup
   const [trigger, setTrigger] = useState(false);
+  const [successTrigger, setSuccessTrigger] = useState(false);
+
+  // close the success popup after 2 seconds
+  useEffect(() => {
+    if (successTrigger) {
+      setTimeout(() => setSuccessTrigger(false), 2000);
+    }
+  }, [successTrigger]);
 
   // callback function on form submit
   const handleSubmit = async (event) => {
@@ -29,34 +35,33 @@ function Home(): JSX.Element {
     event.preventDefault();
 
     // get csrf token from api
-    const responseJson = await fetcher('https://api.zeebra.app/csrf-token');
+    const responseJson = await fetcher('http://localhost:8080/waitlist/csrf-token');
 
     // Get data from the form.
     const data: WaitlistSignup = {
       email: event.target.email.value,
       firstName: event.target.firstName.value,
       lastName: event.target.lastName.value,
-      howDidYouHear: event.target.howDidYouHear.value,
-      _csrf: responseJson.data,
     };
 
     // Send the data to the server in JSON format.
     const JSONdata = JSON.stringify(data);
 
     // Send the request
-    fetch('https://api.zeebra.app/waitlist', {
+    fetch('http://localhost:8080/waitlist', {
       method: 'POST',
       credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
+        'x-csrf-token': responseJson.data,
       },
       body: JSONdata,
     })
       .then(async (res: Response) => {
         if (res.status === 200) {
           // Success!
-          alert('Success!');
           setTrigger(false);
+          setSuccessTrigger(true);
         } else {
           // Error!
           const responseJson = await res.json();
@@ -109,7 +114,7 @@ function Home(): JSX.Element {
       <div className={styles.iphone}>
         <Image src="/iphone.webp" alt="iPhone prototype" width={292} height={600} />
       </div>
-      <Popup trigger={trigger} setTrigger={setTrigger}>
+      <Popup trigger={trigger}>
         <form onSubmit={handleSubmit}>
           <input type="text" name="email" placeholder="E-Mail" required />
           <input
@@ -126,14 +131,6 @@ function Home(): JSX.Element {
             autoCapitalize="words"
             required
           />
-          <select name="howDidYouHear" required defaultValue="">
-            <option value="" disabled>
-              How did you hear about Zeebra?
-            </option>
-            <option value="reddit">Reddit</option>
-            <option value="instagram">Instagram</option>
-            <option value="word-of-mouth">Word of mouth</option>
-          </select>
           <div className={styles.footer}>
             <Button width="120px" onClick={() => setTrigger(false)}>
               CANCEL
@@ -143,6 +140,9 @@ function Home(): JSX.Element {
             </Button>
           </div>
         </form>
+      </Popup>
+      <Popup trigger={successTrigger}>
+        <p className={styles.success}>Success!</p>
       </Popup>
     </div>
   );
