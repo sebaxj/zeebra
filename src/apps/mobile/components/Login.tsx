@@ -176,6 +176,7 @@ function LoginScreen(
               spellCheck={false}
               autoCorrect={false}
               autoCapitalize="none"
+              autoComplete="username"
               textContentType="username"
               onChangeText={(newText) => setUsername(newText)}
               value={username}
@@ -193,6 +194,7 @@ function LoginScreen(
               spellCheck={false}
               autoCorrect={false}
               autoCapitalize="none"
+              autoComplete="current-password"
               textContentType="password"
               onChangeText={(newText) => setPassword(newText)}
               value={password}
@@ -220,7 +222,7 @@ function LoginScreen(
               Forgot your password?
             </Text>
           </TouchableOpacity>
-          <TouchableOpacity onPress={() => signIn(username, password)}>
+          <TouchableOpacity onPress={() => signIn(username.trim(), password.trim())}>
             <View style={styles.buttonContainer}>
               <Text
                 style={{
@@ -284,7 +286,7 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
               placeholderTextColor="#A6A6A6"
               spellCheck={false}
               autoCorrect={false}
-              autoComplete="username"
+              autoComplete="username-new"
               autoCapitalize="none"
               textContentType="username"
               onChangeText={(newText) => setUsername(newText)}
@@ -412,17 +414,25 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
           </View>
           <TouchableOpacity
             onPress={async () => {
+              const trimmedUsername = username.trim();
+              const trimmedPassword = password.trim();
+              const trimmedConfirmPassword = confirmPassword.trim();
+              const trimmedFirstName = firstName.trim();
+              const trimmedLastName = lastName.trim();
+              const trimmedPhoneCountryCode = phoneCountryCode.trim();
+              const trimmedPhoneNumber = phoneNumber.trim();
+
               try {
                 // check that all fields are filled out
                 if (
                   !(
-                    username &&
-                    password &&
-                    confirmPassword &&
-                    firstName &&
-                    lastName &&
-                    phoneCountryCode &&
-                    phoneNumber
+                    trimmedUsername &&
+                    trimmedPassword &&
+                    trimmedConfirmPassword &&
+                    trimmedFirstName &&
+                    trimmedLastName &&
+                    trimmedPhoneCountryCode &&
+                    trimmedPhoneNumber
                   )
                 ) {
                   setError('All fields must be filled out');
@@ -430,14 +440,16 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
                 }
 
                 // check that passwords match
-                if (password !== confirmPassword) {
+                if (trimmedPassword !== trimmedConfirmPassword) {
                   setError('Passwords do not match');
                   return;
                 }
 
                 // check password against regex
                 if (
-                  !/(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[!@#\$%\^&\*])(?=.{8,})/.test(password)
+                  !/(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[!@#\$%\^&\*])(?=.{8,})/.test(
+                    trimmedPassword,
+                  )
                 ) {
                   setError(
                     'Password is not strong enough. Password must contain at least 8 characters, 1 uppercase letter, 1 lowercase letter, 1 number, and 1 special character',
@@ -446,31 +458,31 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
                 }
 
                 // check that username is valid
-                if (!username.match(/^[a-zA-Z0-9]+$/)) {
+                if (!trimmedUsername.match(/^[a-zA-Z0-9]+$/)) {
                   setError('Username must be alphanumeric');
                   return;
                 }
 
                 // check that first name is valid
-                if (!firstName.match(/^[a-zA-Z]+$/)) {
+                if (!trimmedFirstName.match(/^[a-zA-Z]+$/)) {
                   setError('First name must be alphabetic');
                   return;
                 }
 
                 // check that first name is valid
-                if (!lastName.match(/^[a-zA-Z]+$/)) {
+                if (!trimmedLastName.match(/^[a-zA-Z]+$/)) {
                   setError('Last name must be alphabetic');
                   return;
                 }
 
                 // check that phone country code is valid
-                if (!phoneCountryCode.match(/^\+[0-9]+$/)) {
+                if (!trimmedPhoneCountryCode.match(/^\+[0-9]+$/)) {
                   setError("Phone country code must be in the form '+' followed by 1-3 digits");
                   return;
                 }
 
                 // check that phone number is valid 10 digits a no dashes
-                if (!phoneNumber.match(/^[0-9]{10}$/)) {
+                if (!trimmedPhoneNumber.match(/^[0-9]{10}$/)) {
                   setError("Phone number must be in the form 'xxxxxxxxxx'");
                   return;
                 }
@@ -478,12 +490,12 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
                 // sign up user
                 setLoading(true);
                 const tempToken = await signup({
-                  username,
-                  password,
-                  firstName,
-                  lastName,
-                  phoneCountryCode,
-                  phoneNumber,
+                  username: trimmedUsername,
+                  password: trimmedPassword,
+                  firstName: trimmedFirstName,
+                  lastName: trimmedLastName,
+                  phoneCountryCode: trimmedPhoneCountryCode,
+                  phoneNumber: trimmedPhoneNumber,
                 });
 
                 // navigate to sms verification screen
