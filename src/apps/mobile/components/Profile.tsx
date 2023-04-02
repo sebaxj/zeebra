@@ -465,13 +465,14 @@ function Profile(props: ProfileProps): JSX.Element {
         visible={showFollowers}
         onRequestClose={() => setShowFollowers(false)}
       >
-        <FlatList
-          style={styles.content}
-          data={followers}
-          keyExtractor={userKeyExtractor}
-          ListHeaderComponent={<ListHeaderComponent title="FOLLOWERS" />}
-          renderItem={({ item }) => <UserListItem user={item} onClick={onUsernameClick} />}
-        />
+        <View style={styles.content}>
+          <ListHeaderComponent title="FOLLOWERS" />
+          <FlatList
+            data={followers}
+            keyExtractor={userKeyExtractor}
+            renderItem={({ item }) => <UserListItem user={item} onClick={onUsernameClick} />}
+          />
+        </View>
       </RNModal>
       <RNModal
         animationType="slide"
