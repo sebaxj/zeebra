@@ -17,6 +17,7 @@ import { useAuth } from '../auth/AuthProvider';
 import Loading from './Loading';
 import { useLocation } from './LocationProvider';
 import UserListItem from './UserListItem';
+import { Invite, Search } from './icons';
 
 MapboxGL.setAccessToken(Config.MAPBOX_SECRET_KEY as string);
 
@@ -53,11 +54,11 @@ const styles = StyleSheet.create({
     zIndex: 1,
   },
   buttonContainer: {
-    width: scaleFont(48),
-    height: scaleFont(48),
-    borderRadius: scaleFont(24),
-    backgroundColor: '#000000',
-    shadowColor: '#000000',
+    width: scaleFont(54),
+    height: scaleFont(54),
+    borderRadius: scaleFont(27),
+    backgroundColor: '#B6465F',
+    shadowColor: '#B6465F',
     shadowOpacity: 0.8,
     shadowRadius: 2,
     shadowOffset: {
@@ -350,7 +351,7 @@ export default function Map(props: MapProps): JSX.Element {
               style={styles.buttonContainer}
               onPress={() => navigation.navigate('Invite')}
             >
-              <FontAwesome name="send" size={scaleFont(20)} color="white" />
+              <Invite color="#FFFFFF" width={scaleFont(24)} height={scaleFont(24)} />
             </TouchableOpacity>
             {feed.length === 0 && (
               <TouchableOpacity
@@ -372,18 +373,12 @@ export default function Map(props: MapProps): JSX.Element {
             )}
           </View>
           <View style={styles.headerSection}>
-            <Ionicons
-              name="ios-person-add"
-              size={scaleFont(26)}
-              color="black"
-              onPress={() => navigation.navigate('AddFriends')}
-            />
-            <Ionicons
-              name="search"
-              size={scaleFont(30)}
-              color="black"
-              onPress={() => navigation.navigate('Search')}
-            />
+            <TouchableOpacity onPress={() => navigation.navigate('AddFriends')}>
+              <Ionicons name="ios-person-add" color="#2E2C2F" size={scaleFont(24)} />
+            </TouchableOpacity>
+            <TouchableOpacity onPress={() => navigation.navigate('Search')}>
+              <Search color="#2E2C2F" width={scaleFont(24)} height={scaleFont(24)} />
+            </TouchableOpacity>
           </View>
         </View>
         <MapboxGL.MapView
