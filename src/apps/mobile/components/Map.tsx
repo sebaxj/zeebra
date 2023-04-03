@@ -89,8 +89,9 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
   },
   onboarding: {
-    paddingTop: verticalScale(30),
-    paddingHorizontal: horizontalScale(20),
+    flex: 1,
+    marginTop: verticalScale(32),
+    marginHorizontal: horizontalScale(16),
   },
 });
 

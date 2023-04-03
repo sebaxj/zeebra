@@ -1,4 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Keychain from 'react-native-keychain';
+import { Alert } from 'react-native';
 import React from 'react';
 import jwt_decode from 'jwt-decode';
 import { login, submitVerificationCode } from '../api/zeebra.api';
@@ -49,6 +51,28 @@ function AuthProvider({ children }: AuthProviderProps): JSX.Element {
 
           // set JWT
           setJwt(currentJwt);
+
+          // save credentials in keychain
+          Alert.alert(
+            'Would you like to update your credentials in your Keychain?',
+            'You may change your decision at any time.',
+            [
+              {
+                text: 'Not Now',
+                style: 'cancel',
+              },
+              {
+                text: 'OK',
+                onPress: async () => {
+                  await Keychain.setGenericPassword(username, password, {
+                    service: 'com.zeebra.app',
+                    accessControl: Keychain.ACCESS_CONTROL.BIOMETRY_CURRENT_SET_OR_DEVICE_PASSCODE,
+                    accessible: Keychain.ACCESSIBLE.WHEN_UNLOCKED,
+                  });
+                },
+              },
+            ],
+          );
         } catch (error: unknown) {
           console.log(error);
           setJwt(null);

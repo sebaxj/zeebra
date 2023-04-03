@@ -8,10 +8,12 @@ import {
   KeyboardAvoidingView,
   SafeAreaView,
   Image,
+  Alert,
 } from 'react-native';
 import { AxiosError } from 'axios';
 import { useNavigation } from '@react-navigation/native';
 import parsePhoneNumber, { PhoneNumber } from 'libphonenumber-js';
+import * as Keychain from 'react-native-keychain';
 import { signup } from '../api/zeebra.api';
 import { useAuth } from '../auth/AuthProvider';
 import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../util/Metrics';
@@ -165,6 +167,36 @@ function LoginScreen(
   const { isLogin, setIsLogin, signIn } = props;
   const navigation = useNavigation();
 
+  // attempt to get credentials from keychain
+  React.useEffect(() => {
+    let authenticationPrompt;
+    Keychain.getSupportedBiometryType()
+      .then((biometryType: Keychain.BIOMETRY_TYPE | null) => {
+        if (biometryType === Keychain.BIOMETRY_TYPE.TOUCH_ID) {
+          authenticationPrompt = 'Use Touch ID to login to Zeebra';
+        } else if (biometryType === Keychain.BIOMETRY_TYPE.FACE_ID) {
+          authenticationPrompt = 'Use Face ID to login to Zeebra';
+        } else {
+          authenticationPrompt = 'Use device passcode to login to Zeebra';
+        }
+        Keychain.getGenericPassword({
+          service: 'com.zeebra.app',
+          authenticationPrompt: {
+            title: authenticationPrompt,
+          },
+          accessControl: Keychain.ACCESS_CONTROL.BIOMETRY_CURRENT_SET_OR_DEVICE_PASSCODE,
+        }).then((credentials) => {
+          if (credentials) {
+            setUsername(credentials.username);
+            setPassword(credentials.password);
+          }
+        });
+      })
+      .catch((error: unknown) => {
+        console.log(error);
+      });
+  }, []);
+
   return (
     <SafeAreaView style={styles.container}>
       <KeyboardAvoidingView behavior="position">
@@ -177,7 +209,7 @@ function LoginScreen(
               spellCheck={false}
               autoCorrect={false}
               autoCapitalize="none"
-              autoComplete="username"
+              textContentType="username"
               onChangeText={(newText) => setUsername(newText)}
               value={username}
               blurOnSubmit
@@ -194,7 +226,7 @@ function LoginScreen(
               spellCheck={false}
               autoCorrect={false}
               autoCapitalize="none"
-              autoComplete="current-password"
+              textContentType="password"
               onChangeText={(newText) => setPassword(newText)}
               value={password}
               secureTextEntry
@@ -284,7 +316,7 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
               placeholderTextColor="#A6A6A6"
               spellCheck={false}
               autoCorrect={false}
-              autoComplete="username"
+              textContentType="username"
               autoCapitalize="none"
               onChangeText={(newText) => setUsername(newText)}
               value={username}
@@ -320,8 +352,6 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
               placeholderTextColor="#A6A6A6"
               spellCheck={false}
               autoCorrect={false}
-              textContentType="newPassword"
-              passwordRules="minlength: 8; required: lower; required: upper; required: digit; required: special;"
               autoCapitalize="none"
               onChangeText={(newText) => setConfirmPassword(newText)}
               value={confirmPassword}
@@ -340,6 +370,7 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
               spellCheck={false}
               autoCorrect={false}
               autoCapitalize="words"
+              textContentType="givenName"
               autoComplete="given-name"
               onChangeText={(newText) => setFirstName(newText)}
               value={firstName}
@@ -451,7 +482,15 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
                 }
 
                 // parse phone number
-                const parsedPhoneNumber: PhoneNumber = parsePhoneNumber(trimmedPhoneNumber, 'US');
+                const parsedPhoneNumber: PhoneNumber | undefined = parsePhoneNumber(
+                  trimmedPhoneNumber,
+                  'US',
+                );
+
+                if (!parsedPhoneNumber) {
+                  setError('Phone number must be valid');
+                  return;
+                }
 
                 // sign up user
                 setLoading(true);
@@ -463,6 +502,29 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
                   phoneCountryCode: `+${parsedPhoneNumber.countryCallingCode}`,
                   phoneNumber: parsedPhoneNumber.nationalNumber,
                 });
+
+                // save credentials in keychain
+                Alert.alert(
+                  'Would you like to save this password for a faster login in the future?',
+                  'You may change your decision at any time.',
+                  [
+                    {
+                      text: 'Not Now',
+                      style: 'cancel',
+                    },
+                    {
+                      text: 'OK',
+                      onPress: async () => {
+                        await Keychain.setGenericPassword(trimmedUsername, trimmedPassword, {
+                          service: 'com.zeebra.app',
+                          accessControl:
+                            Keychain.ACCESS_CONTROL.BIOMETRY_CURRENT_SET_OR_DEVICE_PASSCODE,
+                          accessible: Keychain.ACCESSIBLE.WHEN_UNLOCKED,
+                        });
+                      },
+                    },
+                  ],
+                );
 
                 // navigate to sms verification screen
                 navigation.navigate('SmsCodeScreen', { tempToken });
