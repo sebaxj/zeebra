@@ -271,24 +271,24 @@ function Post({
         )}
       </Modal>
       <View style={styles.header}>
-        <View style={styles.headerLeft}>
-          <Avatar
-            size={horizontalScale(48)}
-            url={`https://cdn.zeebra.app/profile-pictures/${user.profilePicture}-50`}
-          />
-          <View>
-            <TouchableOpacity onPress={() => onClick && onClick(user._id)}>
+        <TouchableOpacity onPress={() => onClick && onClick(user._id)}>
+          <View style={styles.headerLeft}>
+            <Avatar
+              size={horizontalScale(48)}
+              url={`https://cdn.zeebra.app/profile-pictures/${user.profilePicture}-50`}
+            />
+            <View>
               <Text style={{ fontFamily: 'SpaceGrotesk-Bold', fontSize: scaleFont(15) }}>
                 {user.username}
               </Text>
-            </TouchableOpacity>
-            <Text style={{ fontFamily: 'SpaceGrotesk-Light', fontSize: scaleFont(13) }}>
-              {post.properties.name.split(', ')[0].length > 32
-                ? `${post.properties.name.split(', ')[0].slice(0, 32)}...`
-                : post.properties.name.split(', ')[0]}
-            </Text>
+              <Text style={{ fontFamily: 'SpaceGrotesk-Light', fontSize: scaleFont(13) }}>
+                {post.properties.name.split(', ')[0].length > 32
+                  ? `${post.properties.name.split(', ')[0].slice(0, 32)}...`
+                  : post.properties.name.split(', ')[0]}
+              </Text>
+            </View>
           </View>
-        </View>
+        </TouchableOpacity>
         <View style={styles.headerRight}>
           <Entypo
             name="dots-three-horizontal"

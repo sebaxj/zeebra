@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+  <key>NSFaceIDUsageDescription</key>
+  <string>Zeebra Authentication with TouchId or FaceID</string>
 	<key>API_BASE_URL</key>
 	<string>$(API_BASE_URL)</string>
 	<key>CFBundleDevelopmentRegion</key>
@@ -40,7 +42,9 @@
 	<key>NSCameraUsageDescription</key>
 	<string>Zeebra would like to use your camera</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string/>
+  <string>Zeebra would like to use your location when using the app for easy post location tagging, invite autofills, and personalized content</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+  <string>Zeebra would like to use your location in the background and when using the app for easy post location tagging, invite autofills, and personalized content</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Zeebra would like to use your microphone</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>

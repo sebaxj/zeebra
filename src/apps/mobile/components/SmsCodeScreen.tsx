@@ -77,6 +77,7 @@ function SmsCodeScreen(props: SmsCodeScreenProps): JSX.Element {
     route: {
       params: { tempToken },
     },
+    navigation,
   } = props;
   const auth = useAuth();
 
@@ -89,6 +90,7 @@ function SmsCodeScreen(props: SmsCodeScreenProps): JSX.Element {
         .catch((error: unknown) => {
           // TODO: enable logging
           console.log(error);
+          navigation.navigate('Login');
         })
         .finally(() => {
           setLoading(false);
@@ -144,7 +146,6 @@ function SmsCodeScreen(props: SmsCodeScreenProps): JSX.Element {
           </Pressable>
           <TextInput
             ref={ref}
-            autoComplete="sms-otp"
             keyboardType="number-pad"
             maxLength={CODE_LENGTH}
             blurOnSubmit
