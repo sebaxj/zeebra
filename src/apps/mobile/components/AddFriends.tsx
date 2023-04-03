@@ -87,7 +87,10 @@ const RenderUser = React.memo(
 
     return (
       <View style={styles.userContainer}>
-        <TouchableOpacity style={{ gap: verticalScale(1) }} onPress={() => onPress(user._id)}>
+        <TouchableOpacity
+          style={{ gap: verticalScale(1), alignItems: 'center' }}
+          onPress={() => onPress(user._id)}
+        >
           <Text style={{ fontSize: scaleFont(17), fontFamily: 'SpaceGrotesk-Bold' }}>
             {user.firstName}
           </Text>

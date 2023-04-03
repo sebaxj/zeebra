@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { AxiosError } from 'axios';
 import { useNavigation } from '@react-navigation/native';
+import parsePhoneNumber, { PhoneNumber } from 'libphonenumber-js';
 import { signup } from '../api/zeebra.api';
 import { useAuth } from '../auth/AuthProvider';
 import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../util/Metrics';
@@ -177,7 +178,6 @@ function LoginScreen(
               autoCorrect={false}
               autoCapitalize="none"
               autoComplete="username"
-              textContentType="username"
               onChangeText={(newText) => setUsername(newText)}
               value={username}
               blurOnSubmit
@@ -195,7 +195,6 @@ function LoginScreen(
               autoCorrect={false}
               autoCapitalize="none"
               autoComplete="current-password"
-              textContentType="password"
               onChangeText={(newText) => setPassword(newText)}
               value={password}
               secureTextEntry
@@ -248,7 +247,6 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
   const [confirmPassword, setConfirmPassword] = React.useState('');
   const [firstName, setFirstName] = React.useState('');
   const [lastName, setLastName] = React.useState('');
-  const [phoneCountryCode, setPhoneCountryCode] = React.useState('');
   const [phoneNumber, setPhoneNumber] = React.useState('');
   const [error, setError] = React.useState('');
   const navigation = useNavigation();
@@ -286,9 +284,8 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
               placeholderTextColor="#A6A6A6"
               spellCheck={false}
               autoCorrect={false}
-              autoComplete="username-new"
+              autoComplete="username"
               autoCapitalize="none"
-              textContentType="username"
               onChangeText={(newText) => setUsername(newText)}
               value={username}
               blurOnSubmit
@@ -304,9 +301,9 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
               placeholderTextColor="#A6A6A6"
               spellCheck={false}
               autoCorrect={false}
-              autoComplete="password-new"
-              autoCapitalize="none"
               textContentType="newPassword"
+              passwordRules="minlength: 8; required: lower; required: upper; required: digit; required: special;"
+              autoCapitalize="none"
               onChangeText={(newText) => setPassword(newText)}
               value={password}
               secureTextEntry
@@ -323,9 +320,9 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
               placeholderTextColor="#A6A6A6"
               spellCheck={false}
               autoCorrect={false}
-              autoComplete="password-new"
-              autoCapitalize="none"
               textContentType="newPassword"
+              passwordRules="minlength: 8; required: lower; required: upper; required: digit; required: special;"
+              autoCapitalize="none"
               onChangeText={(newText) => setConfirmPassword(newText)}
               value={confirmPassword}
               secureTextEntry
@@ -343,8 +340,7 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
               spellCheck={false}
               autoCorrect={false}
               autoCapitalize="words"
-              textContentType="givenName"
-              autoComplete="name-given"
+              autoComplete="given-name"
               onChangeText={(newText) => setFirstName(newText)}
               value={firstName}
               blurOnSubmit
@@ -361,8 +357,7 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
               spellCheck={false}
               autoCorrect={false}
               autoCapitalize="words"
-              textContentType="familyName"
-              autoComplete="name-family"
+              autoComplete="family-name"
               onChangeText={(newText) => setLastName(newText)}
               value={lastName}
               blurOnSubmit
@@ -372,45 +367,21 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
               }}
             />
           </View>
-          <View style={{ flexDirection: 'row' }}>
-            <View
+          <View style={styles.inputContainer}>
+            <TextInput
+              placeholder="1 (555) 555-5555"
+              placeholderTextColor="#A6A6A6"
+              spellCheck={false}
+              autoCorrect={false}
+              autoComplete="tel"
+              onChangeText={(newText) => setPhoneNumber(newText)}
+              value={phoneNumber}
+              blurOnSubmit
               style={{
-                ...styles.inputContainer,
-                width: horizontalScale(40),
-                marginRight: horizontalScale(5),
+                fontSize: scaleFont(15),
+                fontFamily: 'SpaceGrotesk-Regular',
               }}
-            >
-              <TextInput
-                placeholder="+1"
-                placeholderTextColor="#A6A6A6"
-                spellCheck={false}
-                autoCorrect={false}
-                onChangeText={(newText) => setPhoneCountryCode(newText)}
-                value={phoneCountryCode}
-                blurOnSubmit
-                style={{
-                  fontSize: scaleFont(15),
-                  fontFamily: 'SpaceGrotesk-Regular',
-                }}
-              />
-            </View>
-            <View style={{ ...styles.inputContainer, flex: 1 }}>
-              <TextInput
-                placeholder="8888888888"
-                placeholderTextColor="#A6A6A6"
-                spellCheck={false}
-                autoCorrect={false}
-                autoComplete="tel"
-                textContentType="telephoneNumber"
-                onChangeText={(newText) => setPhoneNumber(newText)}
-                value={phoneNumber}
-                blurOnSubmit
-                style={{
-                  fontSize: scaleFont(15),
-                  fontFamily: 'SpaceGrotesk-Regular',
-                }}
-              />
-            </View>
+            />
           </View>
           <TouchableOpacity
             onPress={async () => {
@@ -419,7 +390,6 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
               const trimmedConfirmPassword = confirmPassword.trim();
               const trimmedFirstName = firstName.trim();
               const trimmedLastName = lastName.trim();
-              const trimmedPhoneCountryCode = phoneCountryCode.trim();
               const trimmedPhoneNumber = phoneNumber.trim();
 
               try {
@@ -431,7 +401,6 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
                     trimmedConfirmPassword &&
                     trimmedFirstName &&
                     trimmedLastName &&
-                    trimmedPhoneCountryCode &&
                     trimmedPhoneNumber
                   )
                 ) {
@@ -475,17 +444,14 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
                   return;
                 }
 
-                // check that phone country code is valid
-                if (!trimmedPhoneCountryCode.match(/^\+[0-9]+$/)) {
-                  setError("Phone country code must be in the form '+' followed by 1-3 digits");
+                // check that phone number is between 10 and 18 digits, and only contains numbers, spaces, dashes, and parentheses
+                if (!trimmedPhoneNumber.match(/^[0-9\-\(\)\s]{10,18}$/)) {
+                  setError('Phone number must be valid');
                   return;
                 }
 
-                // check that phone number is valid 10 digits a no dashes
-                if (!trimmedPhoneNumber.match(/^[0-9]{10}$/)) {
-                  setError("Phone number must be in the form 'xxxxxxxxxx'");
-                  return;
-                }
+                // parse phone number
+                const parsedPhoneNumber: PhoneNumber = parsePhoneNumber(trimmedPhoneNumber, 'US');
 
                 // sign up user
                 setLoading(true);
@@ -494,8 +460,8 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
                   password: trimmedPassword,
                   firstName: trimmedFirstName,
                   lastName: trimmedLastName,
-                  phoneCountryCode: trimmedPhoneCountryCode,
-                  phoneNumber: trimmedPhoneNumber,
+                  phoneCountryCode: `+${parsedPhoneNumber.countryCallingCode}`,
+                  phoneNumber: parsedPhoneNumber.nationalNumber,
                 });
 
                 // navigate to sms verification screen

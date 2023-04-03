@@ -1,12 +1,5 @@
 import React from 'react';
-import {
-  Image,
-  StyleSheet,
-  Text,
-  TouchableWithoutFeedback,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { followUser, unfollowUser } from '../api/zeebra.api';
@@ -18,7 +11,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginTop: verticalScale(16),
+    marginVertical: verticalScale(8),
   },
   userAvatar: {
     width: horizontalScale(56),
@@ -79,7 +72,9 @@ function UserListItem({
             />
             <View>
               <Text style={{ fontSize: scaleFont(17), fontFamily: 'SpaceGrotesk-Bold' }}>
-                {user.firstName} {user.lastName}
+                {user.firstName.length + user.lastName.length > 13
+                  ? `${`${user.firstName} ${user.lastName}`.slice(0, 13)}...`
+                  : `${user.firstName} ${user.lastName}`}
               </Text>
               <Text style={{ fontSize: scaleFont(13), fontFamily: 'SpaceGrotesk-Light' }}>
                 @{user.username}
@@ -95,7 +90,9 @@ function UserListItem({
           />
           <View>
             <Text style={{ fontSize: scaleFont(17), fontFamily: 'SpaceGrotesk-Bold' }}>
-              {user.firstName} {user.lastName}
+              {user.firstName.length + user.lastName.length > 13
+                ? `${`${user.firstName} ${user.lastName}`.slice(0, 13)}...`
+                : `${user.firstName} ${user.lastName}`}
             </Text>
             <Text style={{ fontSize: scaleFont(13), fontFamily: 'SpaceGrotesk-Light' }}>
               @{user.username}

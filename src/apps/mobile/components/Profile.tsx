@@ -29,6 +29,7 @@ import UserListItem from './UserListItem';
 
 const styles = StyleSheet.create({
   content: {
+    flex: 1,
     marginTop: verticalScale(32),
     marginHorizontal: horizontalScale(16),
   },
@@ -480,13 +481,14 @@ function Profile(props: ProfileProps): JSX.Element {
         visible={showFollowing}
         onRequestClose={() => setShowFollowing(false)}
       >
-        <FlatList
-          style={styles.content}
-          data={following}
-          keyExtractor={userKeyExtractor}
-          ListHeaderComponent={<ListHeaderComponent title="FOLLOWING" />}
-          renderItem={({ item }) => <UserListItem user={item} onClick={onUsernameClick} />}
-        />
+        <View style={styles.content}>
+          <ListHeaderComponent title="FOLLOWING" />
+          <FlatList
+            data={following}
+            keyExtractor={userKeyExtractor}
+            renderItem={({ item }) => <UserListItem user={item} onClick={onUsernameClick} />}
+          />
+        </View>
       </RNModal>
       {renderContent}
     </Modal>

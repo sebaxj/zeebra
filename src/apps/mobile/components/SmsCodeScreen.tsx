@@ -144,7 +144,6 @@ function SmsCodeScreen(props: SmsCodeScreenProps): JSX.Element {
           </Pressable>
           <TextInput
             ref={ref}
-            autoComplete="sms-otp"
             keyboardType="number-pad"
             maxLength={CODE_LENGTH}
             blurOnSubmit

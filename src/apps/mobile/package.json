@@ -21,6 +21,7 @@
     "@rnmapbox/maps": "github:rnmapbox/maps#main",
     "axios": "^1.2.3",
     "jwt-decode": "^3.1.2",
+    "libphonenumber-js": "^1.10.24",
     "react": "18.2.0",
     "react-native": "0.71.0",
     "react-native-camera": "^4.2.1",
