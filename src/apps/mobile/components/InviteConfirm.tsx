@@ -11,14 +11,15 @@ import {
   Dimensions,
 } from 'react-native';
 import FontAwesome from 'react-native-vector-icons/FontAwesome';
+import { AxiosError } from 'axios';
 import AntDesign from 'react-native-vector-icons/AntDesign';
 import Ionicons from 'react-native-vector-icons/Ionicons';
+import Entypo from 'react-native-vector-icons/Entypo';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { inviteUsers } from '../api/zeebra.api';
 import { useAuth } from '../auth/AuthProvider';
 import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../util/Metrics';
 import Loading from './Loading';
-import { AxiosError } from 'axios';
 
 const { width } = Dimensions.get('window');
 
@@ -81,12 +82,20 @@ const styles = StyleSheet.create({
   header: {
     alignItems: 'center',
     gap: verticalScale(16),
-    marginVertical: verticalScale(40),
+    marginBottom: verticalScale(24),
   },
   headerContainer: {
     backgroundColor: '#2E2C2f',
-    borderBottomStartRadius: width / 2,
-    borderBottomEndRadius: width / 2,
+    paddingTop: verticalScale(54),
+    borderBottomRightRadius: width / 2,
+    borderBottomLeftRadius: width / 2,
+  },
+  backButton: {
+    marginLeft: horizontalScale(17),
+    width: horizontalScale(24),
+    height: horizontalScale(24),
+    borderRadius: horizontalScale(12),
+    backgroundColor: '#AAAABB',
   },
 });
 
@@ -149,8 +158,11 @@ function InviteConfirm(props: InviteConfirmProps): JSX.Element {
   }
 
   return (
-    <SafeAreaView style={styles.container}>
+    <View style={styles.container}>
       <View style={styles.headerContainer}>
+        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+          <Entypo name="chevron-left" size={scaleFont(24)} color="#2E2C2f" />
+        </TouchableOpacity>
         <View style={styles.header}>
           <Text
             style={{ fontSize: scaleFont(13), color: '#FFFFFF', fontFamily: 'SpaceGrotesk-Bold' }}
@@ -244,7 +256,7 @@ function InviteConfirm(props: InviteConfirmProps): JSX.Element {
           <FontAwesome name="send" size={scaleFont(18)} color="white" />
         </TouchableOpacity>
       </View>
-    </SafeAreaView>
+    </View>
   );
 }
 

@@ -19,6 +19,7 @@ import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../uti
 import Loading from './Loading';
 import debounce from '../util/Debounce';
 import { useLocation } from './LocationProvider';
+import CustomHeader from './CustomHeader';
 
 const styles = StyleSheet.create({
   container: {
@@ -33,7 +34,6 @@ const styles = StyleSheet.create({
   },
   listContainer: {
     marginHorizontal: horizontalScale(14),
-    marginTop: verticalScale(60),
   },
   userAvatar: {
     width: horizontalScale(86),
@@ -67,6 +67,7 @@ const styles = StyleSheet.create({
   locationListContainer: {
     zIndex: 1,
     position: 'absolute',
+    top: verticalScale(60),
   },
   locationList: {
     backgroundColor: '#F8F8FF',
@@ -240,6 +241,11 @@ function Invite(props: InviteProps): JSX.Element {
 
   return (
     <SafeAreaView style={styles.container}>
+      <CustomHeader
+        title="Invite"
+        onBack={() => navigation.goBack()}
+        marginTop={verticalScale(24)}
+      />
       <View style={styles.locationListContainer}>
         <SearchBar
           placeholder="Search location to invite friends to"

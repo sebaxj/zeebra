@@ -17,7 +17,6 @@ import { useAuth } from '../auth/AuthProvider';
 import Loading from './Loading';
 import { useLocation } from './LocationProvider';
 import UserListItem from './UserListItem';
-import { Invite, Search } from './icons';
 
 MapboxGL.setAccessToken(Config.MAPBOX_SECRET_KEY as string);
 
@@ -344,18 +343,17 @@ export default function Map(props: MapProps): JSX.Element {
                   setUser(null);
                 }}
               >
-                <Ionicons name="chevron-back" size={scaleFont(32)} color="white" />
+                <Ionicons name="chevron-back" size={scaleFont(32)} color="#F8F8FF" />
               </TouchableOpacity>
             )}
             <TouchableOpacity
               style={styles.buttonContainer}
               onPress={() => navigation.navigate('Invite')}
             >
-              <Invite color="#FFFFFF" width={scaleFont(24)} height={scaleFont(24)} />
+              <FontAwesome name="send" size={scaleFont(24)} color="#F8F8FF" />
             </TouchableOpacity>
             {feed.length === 0 && (
               <TouchableOpacity
-                style={styles.buttonContainer}
                 onPress={() => {
                   // generate feed
                   searchPosts('')
@@ -368,7 +366,7 @@ export default function Map(props: MapProps): JSX.Element {
                     });
                 }}
               >
-                <Ionicons name="refresh" size={scaleFont(28)} color="white" />
+                <Ionicons name="refresh" size={scaleFont(28)} color="#2E2C2F" />
               </TouchableOpacity>
             )}
           </View>
@@ -377,7 +375,12 @@ export default function Map(props: MapProps): JSX.Element {
               <Ionicons name="ios-person-add" color="#2E2C2F" size={scaleFont(24)} />
             </TouchableOpacity>
             <TouchableOpacity onPress={() => navigation.navigate('Search')}>
-              <Search color="#2E2C2F" width={scaleFont(24)} height={scaleFont(24)} />
+              <Ionicons
+                name="search"
+                size={scaleFont(28)}
+                color="#2E2C2F"
+                onPress={() => navigation.navigate('Search')}
+              />
             </TouchableOpacity>
           </View>
         </View>
