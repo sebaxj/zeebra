@@ -1,7 +1,6 @@
 import React from 'react';
 import { FlatList, Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import MapboxGL from '@rnmapbox/maps';
-import FontAwesome from 'react-native-vector-icons/FontAwesome';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { Avatar } from 'react-native-ios-kit';
 import Config from 'react-native-config';
@@ -17,6 +16,7 @@ import { useAuth } from '../auth/AuthProvider';
 import Loading from './Loading';
 import { useLocation } from './LocationProvider';
 import UserListItem from './UserListItem';
+import { AddFriends, Back, Invite, Search } from './icons';
 
 MapboxGL.setAccessToken(Config.MAPBOX_SECRET_KEY as string);
 
@@ -338,19 +338,18 @@ export default function Map(props: MapProps): JSX.Element {
               </View> */}
             {user && (
               <TouchableOpacity
-                style={styles.buttonContainer}
                 onPress={() => {
                   setUser(null);
                 }}
               >
-                <Ionicons name="chevron-back" size={scaleFont(32)} color="#F8F8FF" />
+                <Back size={scaleFont(44)} color="#AAAABB" />
               </TouchableOpacity>
             )}
             <TouchableOpacity
               style={styles.buttonContainer}
               onPress={() => navigation.navigate('Invite')}
             >
-              <FontAwesome name="send" size={scaleFont(24)} color="#F8F8FF" />
+              <Invite size={scaleFont(24)} color="#F8F8FF" />
             </TouchableOpacity>
             {feed.length === 0 && (
               <TouchableOpacity
@@ -372,15 +371,10 @@ export default function Map(props: MapProps): JSX.Element {
           </View>
           <View style={styles.headerSection}>
             <TouchableOpacity onPress={() => navigation.navigate('AddFriends')}>
-              <Ionicons name="ios-person-add" color="#2E2C2F" size={scaleFont(24)} />
+              <AddFriends color="#2E2C2F" size={scaleFont(24)} />
             </TouchableOpacity>
             <TouchableOpacity onPress={() => navigation.navigate('Search')}>
-              <Ionicons
-                name="search"
-                size={scaleFont(28)}
-                color="#2E2C2F"
-                onPress={() => navigation.navigate('Search')}
-              />
+              <Search size={scaleFont(24)} color="#2E2C2F" />
             </TouchableOpacity>
           </View>
         </View>

@@ -22,6 +22,8 @@ import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../uti
 import debounce from '../util/Debounce';
 import Loading from './Loading';
 import { useLocation } from './LocationProvider';
+import { Forward, Location } from './icons';
+import CustomHeader from './CustomHeader';
 
 const styles = StyleSheet.create({
   container: {
@@ -31,7 +33,7 @@ const styles = StyleSheet.create({
   imageContainer: {
     alignItems: 'center',
     paddingHorizontal: horizontalScale(16),
-    paddingVertical: verticalScale(24),
+    paddingVertical: verticalScale(12),
   },
   errorSection: {
     justifyContent: 'center',
@@ -210,6 +212,11 @@ function CreatePost(props: CreatePostProps): JSX.Element {
 
   return (
     <SafeAreaView style={styles.container}>
+      <CustomHeader
+        title="NEW POST"
+        onBack={() => navigation.goBack()}
+        marginTop={verticalScale(12)}
+      />
       {error ? (
         <View style={styles.errorSection}>
           <Text style={styles.errorText}>{error}</Text>
@@ -227,7 +234,7 @@ function CreatePost(props: CreatePostProps): JSX.Element {
               style={styles.textInput}
               maxLength={40}
               placeholder="Add location"
-              placeholderTextColor="#A6A6A6"
+              placeholderTextColor="#7C7C83"
               onChangeText={(newText) => {
                 getAutocomplete(newText);
                 setSearch(newText);
@@ -235,7 +242,7 @@ function CreatePost(props: CreatePostProps): JSX.Element {
               value={search}
               enablesReturnKeyAutomatically
             />
-            <Ionicons name="location-outline" size={scaleFont(20)} />
+            <Location size={scaleFont(24)} color="#7C7C83" />
           </View>
           <FlatList
             data={autocomplete}
@@ -257,7 +264,7 @@ function CreatePost(props: CreatePostProps): JSX.Element {
               multiline
               style={styles.textInput}
               placeholder="Add a caption..."
-              placeholderTextColor="#A6A6A6"
+              placeholderTextColor="#7C7C83"
               onChangeText={(newText) => setText(newText)}
               enablesReturnKeyAutomatically
               value={text}
@@ -303,7 +310,7 @@ function CreatePost(props: CreatePostProps): JSX.Element {
           >
             POST
           </Text>
-          <AntDesign name="rightcircle" size={scaleFont(16)} color="white" />
+          <Forward size={scaleFont(16)} color="white" />
         </TouchableOpacity>
       </View>
     </SafeAreaView>

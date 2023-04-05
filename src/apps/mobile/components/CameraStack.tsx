@@ -18,7 +18,7 @@ function CameraStack(): JSX.Element {
         name="CreatePost"
         component={CreatePost}
         options={{
-          headerTitle: 'New Post',
+          headerShown: false,
         }}
       />
     </CameraStackNavigation.Navigator>

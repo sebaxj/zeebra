@@ -9,6 +9,7 @@ import { updateProfilePicture, updateUser, updateUserPassword } from '../api/zee
 import { useAuth } from '../auth/AuthProvider';
 import { horizontalScale, moderateScale, verticalScale } from '../util/Metrics';
 import Loading from './Loading';
+import CustomHeader from './CustomHeader';
 
 const styles = StyleSheet.create({
   container: {
@@ -140,6 +141,7 @@ function Settings(props: SettingsProps): JSX.Element {
     route: {
       params: { data },
     },
+    navigation,
   } = props;
   const auth = useAuth();
   const [user, setUser] = React.useState<User>(data);
@@ -160,6 +162,11 @@ function Settings(props: SettingsProps): JSX.Element {
 
   return (
     <SafeAreaView style={styles.container}>
+      <CustomHeader
+        title="SETTINGS"
+        onBack={() => navigation.goBack()}
+        marginTop={verticalScale(12)}
+      />
       <View style={styles.contentContainer}>
         <View style={styles.header}>
           <Avatar

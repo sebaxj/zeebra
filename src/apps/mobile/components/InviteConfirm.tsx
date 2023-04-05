@@ -20,6 +20,7 @@ import { inviteUsers } from '../api/zeebra.api';
 import { useAuth } from '../auth/AuthProvider';
 import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../util/Metrics';
 import Loading from './Loading';
+import { Back, Exit, Invite, Location } from './icons';
 
 const { width } = Dimensions.get('window');
 
@@ -40,7 +41,7 @@ const styles = StyleSheet.create({
     paddingVertical: verticalScale(12),
     paddingHorizontal: horizontalScale(32),
     flexDirection: 'row',
-    gap: horizontalScale(8),
+    gap: horizontalScale(10),
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: moderateScale(8),
@@ -77,7 +78,7 @@ const styles = StyleSheet.create({
   locationName: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: horizontalScale(10),
+    gap: horizontalScale(4),
   },
   header: {
     alignItems: 'center',
@@ -92,10 +93,6 @@ const styles = StyleSheet.create({
   },
   backButton: {
     marginLeft: horizontalScale(17),
-    width: horizontalScale(24),
-    height: horizontalScale(24),
-    borderRadius: horizontalScale(12),
-    backgroundColor: '#AAAABB',
   },
 });
 
@@ -120,7 +117,9 @@ const RenderUser = React.memo(({ user, onRemove }: { user: User; onRemove: () =>
           </Text>
         </View>
       </View>
-      <AntDesign name="closecircle" size={scaleFont(20)} color="#AAAABB" onPress={onRemove} />
+      <TouchableOpacity onPress={onRemove}>
+        <Exit size={scaleFont(20)} color="#AAAABB" />
+      </TouchableOpacity>
     </View>
   );
 });
@@ -161,7 +160,7 @@ function InviteConfirm(props: InviteConfirmProps): JSX.Element {
     <View style={styles.container}>
       <View style={styles.headerContainer}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <Entypo name="chevron-left" size={scaleFont(24)} color="#2E2C2f" />
+          <Back size={scaleFont(24)} color="#AAAABB" />
         </TouchableOpacity>
         <View style={styles.header}>
           <Text
@@ -170,7 +169,7 @@ function InviteConfirm(props: InviteConfirmProps): JSX.Element {
             Inviting Friends To:
           </Text>
           <View style={styles.locationName}>
-            <Ionicons name="location-sharp" size={scaleFont(20)} color="#7A7A7A" />
+            <Location size={scaleFont(22)} color="#7A7A7A" />
             <Text
               style={{
                 fontSize: scaleFont(17),
@@ -253,7 +252,8 @@ function InviteConfirm(props: InviteConfirmProps): JSX.Element {
           >
             SEND EM
           </Text>
-          <FontAwesome name="send" size={scaleFont(18)} color="white" />
+
+          <Invite size={scaleFont(16)} color="#FFFFFF" />
         </TouchableOpacity>
       </View>
     </View>
