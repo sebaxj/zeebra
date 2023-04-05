@@ -21,6 +21,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../util/Metrics';
 import Loading from './Loading';
 import { Back, Exit, Invite, Location } from './icons';
+import Notification from './Notification';
 
 const { width } = Dimensions.get('window');
 
@@ -180,6 +181,25 @@ function InviteConfirm(props: InviteConfirmProps): JSX.Element {
               {location.properties.name}
             </Text>
           </View>
+        </View>
+      </View>
+      <View
+        style={{
+          marginHorizontal: horizontalScale(16),
+          marginTop: verticalScale(16),
+        }}
+      >
+        <Text
+          style={{
+            fontSize: scaleFont(15),
+            fontFamily: 'SpaceGrotesk-Medium',
+            color: '#909090',
+          }}
+        >
+          Preview:
+        </Text>
+        <View style={{ marginTop: verticalScale(16) }}>
+          <Notification message="Someone invited you to Alpine Inn!" />
         </View>
       </View>
       <View
