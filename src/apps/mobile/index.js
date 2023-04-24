@@ -2,7 +2,7 @@
  * @format
  */
 
-import { AppRegistry, Text, TextInput } from 'react-native';
+import { AppRegistry, Linking, Text, TextInput } from 'react-native';
 import App from './App';
 import { name as appName } from './app.json';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -27,14 +27,29 @@ OneSignal.promptForPushNotificationsWithUserResponse();
 
 // Method for handling notifications opened
 OneSignal.setNotificationOpenedHandler((notificationEvent) => {
-  // TODO: Handle notification opened
   const { action, notification } = notificationEvent;
-  // {type: 'Point', coordinates: [number, number], public: boolean, properties: {name: string}}
-  console.log(notification.additionalData.location);
+  // notification.additionalData.event = {type: 'event' | 'invite', eventId: string }
+  const { type, eventId } = notification.additionalData?.event || {};
+
   if (action?.type) {
-    console.log('Send RSVP then go to map');
+    // send RSVP
+    if (
+      action.actionID === 'decline' ||
+      notification.additionalData?.actionSelected === 'decline'
+    ) {
+      console.log('DECLINE');
+    } else if (
+      action.actionID === 'accept' ||
+      notification.additionalData?.actionSelected === 'accept'
+    ) {
+      console.log('ACCEPT');
+    }
+
+    // go to map
+    Linking.openURL(`zeebra://event/${type}/${eventId}`);
   } else {
-    console.log('Go to map');
+    // go to map
+    Linking.openURL(`zeebra://event/${type}/${eventId}`);
   }
 });
 

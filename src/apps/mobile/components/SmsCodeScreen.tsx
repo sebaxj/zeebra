@@ -8,12 +8,19 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
+  TouchableWithoutFeedback,
+  Keyboard,
   View,
 } from 'react-native';
-import { submitVerificationCode } from '../api/zeebra.api';
+import RNReactNativeHapticFeedback from 'react-native-haptic-feedback';
 import { useAuth } from '../auth/AuthProvider';
 import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../util/Metrics';
 import Loading from './Loading';
+
+const hapticOptions: { enableVibrateFallback: boolean; ignoreAndroidSystemSettings: boolean } = {
+  enableVibrateFallback: true,
+  ignoreAndroidSystemSettings: false,
+};
 
 const CODE_LENGTH = 6;
 
@@ -100,6 +107,7 @@ function SmsCodeScreen(props: SmsCodeScreenProps): JSX.Element {
 
   // Focus the hidden input when the pressable container is pressed
   const handleOnPress = () => {
+    RNReactNativeHapticFeedback.trigger('impactMedium', hapticOptions);
     setContainerIsFocused(true);
     ref?.current?.focus();
   };
@@ -137,31 +145,33 @@ function SmsCodeScreen(props: SmsCodeScreenProps): JSX.Element {
   }
 
   return (
-    <SafeAreaView style={{ flex: 1 }}>
-      <KeyboardAvoidingView style={styles.container} behavior="height">
-        <Text style={styles.header}>Enter your SMS code here:</Text>
-        <View>
-          <Pressable style={styles.inputsContainer} onPress={handleOnPress}>
-            {codeDigitsArray.map(toDigitInput)}
-          </Pressable>
-          <TextInput
-            ref={ref}
-            keyboardType="number-pad"
-            maxLength={CODE_LENGTH}
-            blurOnSubmit
-            onSubmitEditing={handleOnBlur}
-            textContentType="oneTimeCode"
-            returnKeyType="done"
-            onChangeText={(text) => setCode(text)}
-            value={code}
-            style={styles.hiddenCodeInput}
-          />
-        </View>
-        <TouchableOpacity>
-          <Text style={styles.footer}>Resend code?</Text>
-        </TouchableOpacity>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+    <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: '#F8F8FF' }}>
+        <KeyboardAvoidingView style={styles.container} behavior="height">
+          <Text style={styles.header}>Enter your SMS code here:</Text>
+          <View>
+            <Pressable style={styles.inputsContainer} onPress={handleOnPress}>
+              {codeDigitsArray.map(toDigitInput)}
+            </Pressable>
+            <TextInput
+              ref={ref}
+              keyboardType="number-pad"
+              maxLength={CODE_LENGTH}
+              blurOnSubmit
+              onSubmitEditing={handleOnBlur}
+              textContentType="oneTimeCode"
+              returnKeyType="done"
+              onChangeText={(text) => setCode(text)}
+              value={code}
+              style={styles.hiddenCodeInput}
+            />
+          </View>
+          <TouchableOpacity>
+            <Text style={styles.footer}>Resend code?</Text>
+          </TouchableOpacity>
+        </KeyboardAvoidingView>
+      </SafeAreaView>
+    </TouchableWithoutFeedback>
   );
 }
 

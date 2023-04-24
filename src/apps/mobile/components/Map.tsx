@@ -8,6 +8,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import OneSignal from 'react-native-onesignal';
 import { AxiosError } from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import RNReactNativeHapticFeedback from 'react-native-haptic-feedback';
 import Profile from './Profile';
 import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../util/Metrics';
 import { getAllUsers, getFollowing, searchPosts, updateUser } from '../api/zeebra.api';
@@ -19,6 +20,11 @@ import UserListItem from './UserListItem';
 import { AddFriends, Back, Invite, Search } from './icons';
 
 MapboxGL.setAccessToken(Config.MAPBOX_SECRET_KEY as string);
+
+const hapticOptions: { enableVibrateFallback: boolean; ignoreAndroidSystemSettings: boolean } = {
+  enableVibrateFallback: true,
+  ignoreAndroidSystemSettings: false,
+};
 
 const styles = StyleSheet.create({
   page: {
@@ -280,7 +286,12 @@ export default function Map(props: MapProps): JSX.Element {
     if (params?.user) {
       setUser(params.user);
     }
-  }, [params]);
+    if (params?.eventType && params?.eventId) {
+      // TODO: fetch invite from the database and display
+      RNReactNativeHapticFeedback.trigger('impactMedium', hapticOptions);
+      console.log(params.eventType, params.eventId);
+    }
+  }, [params, params?.eventId]);
 
   // toggle map pins between feed and search results
   React.useEffect(() => {

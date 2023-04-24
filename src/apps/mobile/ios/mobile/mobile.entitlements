@@ -6,11 +6,17 @@
 	<string>development</string>
 	<key>com.apple.developer.associated-domains</key>
 	<array>
-		<string>webcredentials:zeebra.app</string>
+		<string>webcredentials:*.zeebra.app</string>
+		<string>applinks:*.zeebra.app</string>
 	</array>
 	<key>com.apple.security.application-groups</key>
 	<array>
 		<string>group.com.zeebra.app.onesignal</string>
+	</array>
+	<key>keychain-access-groups</key>
+	<array>
+		<string>$(AppIdentifierPrefix)org.reactjs.native.example.RNKeychainIOS10Repro</string>
+		<string>$(AppIdentifierPrefix)com.zeebra.app</string>
 	</array>
 </dict>
 </plist>

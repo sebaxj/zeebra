@@ -2,7 +2,6 @@ import React from 'react';
 import {
   FlatList,
   Text,
-  SafeAreaView,
   TouchableOpacity,
   StyleSheet,
   View,
@@ -15,13 +14,19 @@ import {
 } from 'react-native';
 import { AxiosError } from 'axios';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import RNReactNativeHapticFeedback from 'react-native-haptic-feedback';
+import { TouchableWithoutFeedback } from 'react-native-gesture-handler';
 import { inviteUsers } from '../api/zeebra.api';
 import { useAuth } from '../auth/AuthProvider';
 import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../util/Metrics';
 import Loading from './Loading';
 import { Back, Exit, Invite, Location } from './icons';
 import Notification from './Notification';
-import { TouchableWithoutFeedback } from 'react-native-gesture-handler';
+
+const hapticOptions: { enableVibrateFallback: boolean; ignoreAndroidSystemSettings: boolean } = {
+  enableVibrateFallback: true,
+  ignoreAndroidSystemSettings: false,
+};
 
 const { width } = Dimensions.get('window');
 
@@ -154,7 +159,7 @@ function InviteConfirm(props: InviteConfirmProps): JSX.Element {
     navigation,
   } = props;
   const { decodeJWT } = useAuth();
-  const firstName = decodeJWT().firstName;
+  const {firstName} = decodeJWT();
   const [users, setUsers] = React.useState<User[]>();
   const [isPublic, setIsPublic] = React.useState<boolean>(true);
   const [locationName, setLocationName] = React.useState<string>(location.properties.name);
@@ -196,6 +201,7 @@ function InviteConfirm(props: InviteConfirmProps): JSX.Element {
                 color: '#FFFFFF',
                 fontFamily: 'SpaceGrotesk-Regular',
               }}
+              onFocus={() => RNReactNativeHapticFeedback.trigger('impactHeavy', hapticOptions)}
               onChangeText={setLocationName}
               value={locationName}
               returnKeyType="done"
@@ -216,7 +222,10 @@ function InviteConfirm(props: InviteConfirmProps): JSX.Element {
             ...styles.menuSegment,
             backgroundColor: isPublic ? '#F8F8FF' : undefined,
           }}
-          onPress={() => setIsPublic(true)}
+          onPress={() => {
+            RNReactNativeHapticFeedback.trigger('impactMedium', hapticOptions);
+            setIsPublic(true);
+          }}
         >
           <Text style={styles.menuText}>Public</Text>
         </TouchableOpacity>
@@ -225,7 +234,10 @@ function InviteConfirm(props: InviteConfirmProps): JSX.Element {
             ...styles.menuSegment,
             backgroundColor: !isPublic ? '#F8F8FF' : undefined,
           }}
-          onPress={() => setIsPublic(false)}
+          onPress={() => {
+            RNReactNativeHapticFeedback.trigger('impactMedium', hapticOptions);
+            setIsPublic(false);
+          }}
         >
           <Text style={styles.menuText}>Anonymous</Text>
         </TouchableOpacity>
@@ -241,7 +253,7 @@ function InviteConfirm(props: InviteConfirmProps): JSX.Element {
           >
             Preview:
           </Text>
-          <View style={{ marginTop: verticalScale(16) }}>
+          <View style={{ marginTop: verticalScale(8) }}>
             <Notification
               message={
                 isPublic

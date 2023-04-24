@@ -5,12 +5,30 @@ import LoginStack from './LoginStack';
 import { useAuth } from '../auth/AuthProvider';
 import Loading from './Loading';
 
+// Deep Links
+const linking = {
+  prefixes: ['https://zeebra.app', 'https://www.zeebra.app', 'zeebra://'],
+  config: {
+    screens: {
+      MapStack: {
+        screens: {
+          Map: '/event/:eventType/:eventId',
+        },
+      },
+    },
+  },
+};
+
 function Router(): JSX.Element {
   const { jwt, loading } = useAuth();
 
   if (loading) return <Loading />;
 
-  return <NavigationContainer>{jwt ? <AppStack /> : <LoginStack />}</NavigationContainer>;
+  return (
+    <NavigationContainer linking={linking}>
+      {jwt ? <AppStack /> : <LoginStack />}
+    </NavigationContainer>
+  );
 }
 
 export default Router;
