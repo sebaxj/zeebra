@@ -123,9 +123,7 @@ const RenderUser = React.memo(
             />
           ) : null}
           {pending ? <Text style={styles.followButtonText}>PENDING</Text> : null}
-          {!following && !pending ? (
-            <Add size={horizontalScale(13)} color="#FFFFFF" />
-          ) : null}
+          {!following && !pending ? <Add size={horizontalScale(13)} color="#FFFFFF" /> : null}
           {following ? (
             <Text style={styles.followButtonText}>FOLLOWING</Text>
           ) : (
