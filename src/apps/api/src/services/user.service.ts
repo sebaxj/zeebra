@@ -1161,6 +1161,11 @@ export default class UserService {
                   icon: 'hand.thumbdown',
                 },
               ];
+              notification.data = {
+                location: inviteUsersRequestDomain.location,
+              };
+
+              // TODO: add invite to the database
 
               // send to OneSignal User Ids
               notification.include_player_ids = oneSignalUserIds;

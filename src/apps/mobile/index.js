@@ -29,6 +29,8 @@ OneSignal.promptForPushNotificationsWithUserResponse();
 OneSignal.setNotificationOpenedHandler((notificationEvent) => {
   // TODO: Handle notification opened
   const { action, notification } = notificationEvent;
+  // {type: 'Point', coordinates: [number, number], public: boolean, properties: {name: string}}
+  console.log(notification.additionalData.location);
   if (action?.type) {
     console.log('Send RSVP then go to map');
   } else {
