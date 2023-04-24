@@ -10,8 +10,6 @@ import {
   View,
   Alert,
 } from 'react-native';
-import FontAwesome from 'react-native-vector-icons/FontAwesome';
-import { SearchBar } from 'react-native-ios-kit';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { getFollowing } from '../api/zeebra.api';
 import { useAuth } from '../auth/AuthProvider';
@@ -19,6 +17,9 @@ import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../uti
 import Loading from './Loading';
 import debounce from '../util/Debounce';
 import { useLocation } from './LocationProvider';
+import CustomHeader from './CustomHeader';
+import { Invite as InviteIcon } from './icons';
+import SearchBar from './SearchBar';
 
 const styles = StyleSheet.create({
   container: {
@@ -33,7 +34,7 @@ const styles = StyleSheet.create({
   },
   listContainer: {
     marginHorizontal: horizontalScale(14),
-    marginTop: verticalScale(60),
+    marginTop: verticalScale(44),
   },
   userAvatar: {
     width: horizontalScale(86),
@@ -51,7 +52,7 @@ const styles = StyleSheet.create({
     paddingVertical: verticalScale(12),
     paddingHorizontal: horizontalScale(32),
     flexDirection: 'row',
-    gap: horizontalScale(8),
+    gap: horizontalScale(10),
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: moderateScale(8),
@@ -66,7 +67,11 @@ const styles = StyleSheet.create({
   },
   locationListContainer: {
     zIndex: 1,
+  },
+  locationListContent: {
     position: 'absolute',
+    width: '100%',
+    paddingHorizontal: horizontalScale(17),
   },
   locationList: {
     backgroundColor: '#F8F8FF',
@@ -180,16 +185,23 @@ function Invite(props: InviteProps): JSX.Element {
   const [autocomplete, setAutocomplete] = React.useState<Feature[]>([]);
   const [loading, setLoading] = React.useState<boolean>(false);
   const { decodeJWT } = useAuth();
-  const { userLocation } = useLocation();
+  const { userLocation, getBoundingBox } = useLocation();
   const { navigation } = props;
 
   const getAutocomplete = React.useCallback(
     debounce(async (searchString: string): Promise<void> => {
       try {
+        // get bounding box
+        const boundingBox: [number, number][] = getBoundingBox(userLocation);
+
+        // query places
         const featureCollection: AxiosResponse = await axios.get(
-          `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(
-            searchString,
-          )}&format=geojson&limit=8&namedetails=1&addressdetails=1`,
+          // eslint-disable-next-line max-len
+          `https://nominatim.openstreetmap.org/search?q=${searchString}&format=geojson&limit=8&namedetails=1&addressdetails=1&viewbox=${encodeURIComponent(
+            boundingBox[0][0],
+          )},${encodeURIComponent(boundingBox[0][1])},${encodeURIComponent(
+            boundingBox[1][0],
+          )},${encodeURIComponent(boundingBox[1][1])}&bounded=0`,
         );
 
         setAutocomplete((featureCollection.data as FeatureCollection).features);
@@ -240,30 +252,45 @@ function Invite(props: InviteProps): JSX.Element {
 
   return (
     <SafeAreaView style={styles.container}>
+      <CustomHeader
+        title="INVITE"
+        onBack={() => navigation.goBack()}
+        marginTop={verticalScale(24)}
+      />
       <View style={styles.locationListContainer}>
-        <SearchBar
-          placeholder="Search location to invite friends to"
-          value={search}
-          onValueChange={(text: string) => {
-            getAutocomplete(text);
-            setSearch(text);
-          }}
-        />
-        {autocomplete.length ? (
-          <FlatList
-            style={styles.locationList}
-            data={autocomplete}
-            renderItem={({ item }) => (
-              <RenderLocation
-                item={item}
-                setLocation={setLocation}
-                onSelect={setSearch}
-                setAutocomplete={setAutocomplete}
-              />
-            )}
-            keyExtractor={keyExtractor}
+        <View style={styles.locationListContent}>
+          <SearchBar
+            placeholder="Search location to invite friends to"
+            value={search}
+            onValueChange={(text: string) => {
+              getAutocomplete(text);
+              setSearch(text);
+            }}
+            onClear={() => {
+              setSearch('');
+              setAutocomplete([]);
+            }}
+            onCancel={() => {
+              setSearch('');
+              setAutocomplete([]);
+            }}
           />
-        ) : null}
+          {autocomplete.length ? (
+            <FlatList
+              style={styles.locationList}
+              data={autocomplete}
+              renderItem={({ item }) => (
+                <RenderLocation
+                  item={item}
+                  setLocation={setLocation}
+                  onSelect={setSearch}
+                  setAutocomplete={setAutocomplete}
+                />
+              )}
+              keyExtractor={keyExtractor}
+            />
+          ) : null}
+        </View>
       </View>
       <FlatList
         style={styles.listContainer}
@@ -322,7 +349,8 @@ function Invite(props: InviteProps): JSX.Element {
           >
             SEND INVITES
           </Text>
-          <FontAwesome name="send" size={scaleFont(16)} color="white" />
+
+          <InviteIcon size={scaleFont(16)} color="#FFFFFF" />
         </TouchableOpacity>
       </View>
     </SafeAreaView>

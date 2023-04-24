@@ -17,7 +17,7 @@ function MapStack(): JSX.Element {
     <MapStackNav.Navigator>
       <MapStackNav.Screen name="Map" component={Map} options={{ headerShown: false }} />
       <MapStackNav.Screen name="Search" component={Search} options={{ headerShown: false }} />
-      <MapStackNav.Screen name="Invite" component={Invite} />
+      <MapStackNav.Screen name="Invite" component={Invite} options={{ headerShown: false }} />
       <MapStackNav.Screen name="Activity" component={Activity} />
       <MapStackNav.Screen
         name="SearchProfile"
@@ -29,7 +29,7 @@ function MapStack(): JSX.Element {
       <MapStackNav.Screen
         name="InviteConfirm"
         component={InviteConfirm}
-        options={{ headerTitle: 'Confirm Invites' }}
+        options={{ headerShown: false }}
       />
       <MapStackNav.Screen
         name="AddFriends"

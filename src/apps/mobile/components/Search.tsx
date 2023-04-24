@@ -7,50 +7,27 @@ import {
   SafeAreaView,
   StyleSheet,
   TouchableOpacity,
-  TextInput,
   FlatList,
-  Alert,
 } from 'react-native';
-import FontAwesome5 from 'react-native-vector-icons/FontAwesome5';
-import FontAwesome from 'react-native-vector-icons/FontAwesome';
 import { Avatar } from 'react-native-ios-kit';
-import Ionicons from 'react-native-vector-icons/Ionicons';
 import { searchPosts, searchUsers } from '../api/zeebra.api';
 import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../util/Metrics';
 import debounce from '../util/Debounce';
 import { useLocation } from './LocationProvider';
+import SearchBar from './SearchBar';
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#ffffff',
+    backgroundColor: '#F8F8FF',
   },
   searchContainer: {
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
     paddingHorizontal: horizontalScale(10),
     borderBottomWidth: moderateScale(1),
     borderBottomColor: '#DEDEDE',
     paddingBottom: verticalScale(15),
     marginVertical: verticalScale(10),
-    gap: horizontalScale(10),
-  },
-  searchBox: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-start',
-    borderWidth: moderateScale(1),
-    borderColor: '#DEDEDE',
-    borderRadius: moderateScale(6),
-    backgroundColor: '#DEDEDE',
-  },
-  searchTextInput: {
-    width: '100%',
-    height: verticalScale(40),
-    color: '#565656',
-    fontFamily: 'SpaceGrotesk-Regular',
   },
   searchContent: {
     flex: 1,
@@ -295,34 +272,26 @@ function Search(props: SearchProps): JSX.Element {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.searchContainer}>
-        <View style={styles.searchBox}>
-          <FontAwesome
-            size={moderateScale(20)}
-            style={{ marginHorizontal: horizontalScale(10) }}
-            name="search"
-            color="#A6A6A6"
-          />
-          <TextInput
-            style={styles.searchTextInput}
-            maxLength={40}
-            placeholder="Search users"
-            placeholderTextColor="#A6A6A6"
-            onChangeText={(newText) => {
-              if (newText.length > 2) {
-                getAutocomplete(newText);
-                setSearch(newText);
-              } else {
-                setUsers([]);
-                setPlaces([]);
-                setSearch(newText);
-              }
-            }}
-            value={search}
-          />
-        </View>
-        <TouchableOpacity onPress={() => navigation.navigate('Map')}>
-          <Text style={{ fontFamily: 'SpaceGrotesk-Regular' }}>Cancel</Text>
-        </TouchableOpacity>
+        <SearchBar
+          placeholder="Search users"
+          value={search}
+          onValueChange={(newText) => {
+            if (newText.length > 2) {
+              getAutocomplete(newText);
+              setSearch(newText);
+            } else {
+              setUsers([]);
+              setPlaces([]);
+              setSearch(newText);
+            }
+          }}
+          onClear={() => {
+            setUsers([]);
+            setPlaces([]);
+            setSearch('');
+          }}
+          onCancel={() => navigation.navigate('Map')}
+        />
       </View>
       <View style={styles.searchContent}>
         <FlatList

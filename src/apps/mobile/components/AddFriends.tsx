@@ -3,8 +3,6 @@ import { AxiosError } from 'axios';
 import React from 'react';
 import { StyleSheet, Text, View, SafeAreaView, FlatList, Image, Alert } from 'react-native';
 import { TouchableOpacity } from 'react-native-gesture-handler';
-import Entypo from 'react-native-vector-icons/Entypo';
-import Ionicons from 'react-native-vector-icons/Ionicons';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import {
   followUser,
@@ -17,30 +15,16 @@ import {
 import { useAuth } from '../auth/AuthProvider';
 import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../util/Metrics';
 import Loading from './Loading';
+import CustomHeader from './CustomHeader';
+import { Add } from './icons';
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#F8F8FF',
   },
-  header: {
-    paddingVertical: verticalScale(24),
-    paddingHorizontal: horizontalScale(17),
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
   content: {
     flex: 1,
-  },
-  backButton: {
-    width: horizontalScale(24),
-    height: horizontalScale(24),
-    borderRadius: horizontalScale(12),
-    backgroundColor: '#AAAABB',
-  },
-  headerSection: {
-    flex: 1,
-    justifyContent: 'center',
   },
   userContainer: {
     alignItems: 'center',
@@ -139,9 +123,7 @@ const RenderUser = React.memo(
             />
           ) : null}
           {pending ? <Text style={styles.followButtonText}>PENDING</Text> : null}
-          {!following && !pending ? (
-            <Ionicons name="add-circle" size={horizontalScale(13)} color="#FFFFFF" />
-          ) : null}
+          {!following && !pending ? <Add size={horizontalScale(13)} color="#FFFFFF" /> : null}
           {following ? (
             <Text style={styles.followButtonText}>FOLLOWING</Text>
           ) : (
@@ -229,26 +211,11 @@ export default function AddFriends(props: AddFriendsProps): JSX.Element {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <View style={styles.headerSection}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-            <Entypo name="chevron-left" size={scaleFont(24)} color="#FFFFFF" />
-          </TouchableOpacity>
-        </View>
-        <View style={styles.headerSection}>
-          <Text
-            style={{
-              fontSize: scaleFont(15),
-              fontFamily: 'Righteous-Regular',
-              alignSelf: 'center',
-              letterSpacing: 1.5,
-            }}
-          >
-            FRIENDS
-          </Text>
-        </View>
-        <View style={styles.headerSection} />
-      </View>
+      <CustomHeader
+        title="FRIENDS"
+        onBack={() => navigation.goBack()}
+        marginTop={verticalScale(24)}
+      />
       <View style={styles.content}>
         <FlatList
           data={usersToFollow}

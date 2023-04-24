@@ -10,15 +10,14 @@ import {
   Image,
   Dimensions,
 } from 'react-native';
-import FontAwesome from 'react-native-vector-icons/FontAwesome';
-import AntDesign from 'react-native-vector-icons/AntDesign';
-import Ionicons from 'react-native-vector-icons/Ionicons';
+import { AxiosError } from 'axios';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { inviteUsers } from '../api/zeebra.api';
 import { useAuth } from '../auth/AuthProvider';
 import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../util/Metrics';
 import Loading from './Loading';
-import { AxiosError } from 'axios';
+import { Back, Exit, Invite, Location } from './icons';
+import Notification from './Notification';
 
 const { width } = Dimensions.get('window');
 
@@ -39,7 +38,7 @@ const styles = StyleSheet.create({
     paddingVertical: verticalScale(12),
     paddingHorizontal: horizontalScale(32),
     flexDirection: 'row',
-    gap: horizontalScale(8),
+    gap: horizontalScale(10),
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: moderateScale(8),
@@ -76,17 +75,21 @@ const styles = StyleSheet.create({
   locationName: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: horizontalScale(10),
+    gap: horizontalScale(4),
   },
   header: {
     alignItems: 'center',
     gap: verticalScale(16),
-    marginVertical: verticalScale(40),
+    marginBottom: verticalScale(24),
   },
   headerContainer: {
     backgroundColor: '#2E2C2f',
-    borderBottomStartRadius: width / 2,
-    borderBottomEndRadius: width / 2,
+    paddingTop: verticalScale(54),
+    borderBottomRightRadius: width / 2,
+    borderBottomLeftRadius: width / 2,
+  },
+  backButton: {
+    marginLeft: horizontalScale(17),
   },
 });
 
@@ -111,7 +114,9 @@ const RenderUser = React.memo(({ user, onRemove }: { user: User; onRemove: () =>
           </Text>
         </View>
       </View>
-      <AntDesign name="closecircle" size={scaleFont(20)} color="#AAAABB" onPress={onRemove} />
+      <TouchableOpacity onPress={onRemove}>
+        <Exit size={scaleFont(20)} color="#AAAABB" />
+      </TouchableOpacity>
     </View>
   );
 });
@@ -149,8 +154,11 @@ function InviteConfirm(props: InviteConfirmProps): JSX.Element {
   }
 
   return (
-    <SafeAreaView style={styles.container}>
+    <View style={styles.container}>
       <View style={styles.headerContainer}>
+        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+          <Back size={scaleFont(24)} color="#AAAABB" />
+        </TouchableOpacity>
         <View style={styles.header}>
           <Text
             style={{ fontSize: scaleFont(13), color: '#FFFFFF', fontFamily: 'SpaceGrotesk-Bold' }}
@@ -158,7 +166,7 @@ function InviteConfirm(props: InviteConfirmProps): JSX.Element {
             Inviting Friends To:
           </Text>
           <View style={styles.locationName}>
-            <Ionicons name="location-sharp" size={scaleFont(20)} color="#7A7A7A" />
+            <Location size={scaleFont(24)} color="#7A7A7A" />
             <Text
               style={{
                 fontSize: scaleFont(17),
@@ -169,6 +177,25 @@ function InviteConfirm(props: InviteConfirmProps): JSX.Element {
               {location.properties.name}
             </Text>
           </View>
+        </View>
+      </View>
+      <View
+        style={{
+          marginHorizontal: horizontalScale(16),
+          marginTop: verticalScale(16),
+        }}
+      >
+        <Text
+          style={{
+            fontSize: scaleFont(15),
+            fontFamily: 'SpaceGrotesk-Medium',
+            color: '#909090',
+          }}
+        >
+          Preview:
+        </Text>
+        <View style={{ marginTop: verticalScale(16) }}>
+          <Notification message="Someone invited you to Alpine Inn!" />
         </View>
       </View>
       <View
@@ -241,10 +268,11 @@ function InviteConfirm(props: InviteConfirmProps): JSX.Element {
           >
             SEND EM
           </Text>
-          <FontAwesome name="send" size={scaleFont(18)} color="white" />
+
+          <Invite size={scaleFont(16)} color="#FFFFFF" />
         </TouchableOpacity>
       </View>
-    </SafeAreaView>
+    </View>
   );
 }
 

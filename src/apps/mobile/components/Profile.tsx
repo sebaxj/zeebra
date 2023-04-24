@@ -1,16 +1,7 @@
 import React from 'react';
-import {
-  Dimensions,
-  FlatList,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-  Modal as RNModal,
-} from 'react-native';
+import { FlatList, StyleSheet, Text, TouchableOpacity, View, Modal as RNModal } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Avatar } from 'react-native-ios-kit';
-import Ionicons from 'react-native-vector-icons/Ionicons';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import { AxiosError } from 'axios';
 import {
@@ -26,6 +17,8 @@ import { scaleFont, moderateScale, verticalScale, horizontalScale } from '../uti
 import Post from './Post';
 import Modal from './Modal';
 import UserListItem from './UserListItem';
+import CustomHeader from './CustomHeader';
+import { Add } from './icons';
 
 const styles = StyleSheet.create({
   content: {
@@ -76,28 +69,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginVertical: verticalScale(20),
   },
-  listHeader: {
-    width: '100%',
-    alignItems: 'center',
-    marginBottom: verticalScale(16),
-  },
 });
-
-function ListHeaderComponent({ title }: { title: string }): JSX.Element {
-  return (
-    <View style={styles.listHeader}>
-      <Text
-        style={{
-          fontSize: scaleFont(15),
-          fontFamily: 'Righteous-Regular',
-          letterSpacing: 1.5,
-        }}
-      >
-        {title}
-      </Text>
-    </View>
-  );
-}
 
 interface ProfileProps {
   user: User;
@@ -310,7 +282,7 @@ function Profile(props: ProfileProps): JSX.Element {
             });
         }}
       >
-        <Ionicons name="add-circle" size={horizontalScale(16)} color="#FFFFFF" />
+        <Add size={horizontalScale(16)} color="#FFFFFF" />
         <Text style={styles.followButtonText}>Add</Text>
       </TouchableOpacity>
     );
@@ -467,7 +439,7 @@ function Profile(props: ProfileProps): JSX.Element {
         onRequestClose={() => setShowFollowers(false)}
       >
         <View style={styles.content}>
-          <ListHeaderComponent title="FOLLOWERS" />
+          <CustomHeader title="FOLLOWERS" />
           <FlatList
             data={followers}
             keyExtractor={userKeyExtractor}
@@ -482,7 +454,7 @@ function Profile(props: ProfileProps): JSX.Element {
         onRequestClose={() => setShowFollowing(false)}
       >
         <View style={styles.content}>
-          <ListHeaderComponent title="FOLLOWING" />
+          <CustomHeader title="FOLLOWING" />
           <FlatList
             data={following}
             keyExtractor={userKeyExtractor}
@@ -497,6 +469,9 @@ function Profile(props: ProfileProps): JSX.Element {
 
 Profile.defaultProps = {
   disableCloseButton: false,
+  setFocusedPost: undefined,
+  onSwipeDown: undefined,
+  flatlistRef: undefined,
 };
 
 export default React.memo(Profile);

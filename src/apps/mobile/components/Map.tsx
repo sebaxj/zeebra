@@ -1,7 +1,6 @@
 import React from 'react';
 import { FlatList, Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import MapboxGL from '@rnmapbox/maps';
-import FontAwesome from 'react-native-vector-icons/FontAwesome';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { Avatar } from 'react-native-ios-kit';
 import Config from 'react-native-config';
@@ -17,6 +16,7 @@ import { useAuth } from '../auth/AuthProvider';
 import Loading from './Loading';
 import { useLocation } from './LocationProvider';
 import UserListItem from './UserListItem';
+import { AddFriends, Back, Invite, Search } from './icons';
 
 MapboxGL.setAccessToken(Config.MAPBOX_SECRET_KEY as string);
 
@@ -53,16 +53,16 @@ const styles = StyleSheet.create({
     zIndex: 1,
   },
   buttonContainer: {
-    width: scaleFont(48),
-    height: scaleFont(48),
-    borderRadius: scaleFont(24),
-    backgroundColor: '#000000',
-    shadowColor: '#000000',
-    shadowOpacity: 0.8,
+    width: scaleFont(54),
+    height: scaleFont(54),
+    borderRadius: scaleFont(27),
+    backgroundColor: '#B6465F',
+    shadowColor: '#B6465F',
+    shadowOpacity: 0.4,
     shadowRadius: 2,
     shadowOffset: {
-      height: 1,
-      width: 1,
+      height: 4,
+      width: 0,
     },
     alignItems: 'center',
     justifyContent: 'center',
@@ -338,23 +338,21 @@ export default function Map(props: MapProps): JSX.Element {
               </View> */}
             {user && (
               <TouchableOpacity
-                style={styles.buttonContainer}
                 onPress={() => {
                   setUser(null);
                 }}
               >
-                <Ionicons name="chevron-back" size={scaleFont(32)} color="white" />
+                <Back size={scaleFont(36)} color="#AAAABB" />
               </TouchableOpacity>
             )}
             <TouchableOpacity
               style={styles.buttonContainer}
               onPress={() => navigation.navigate('Invite')}
             >
-              <FontAwesome name="send" size={scaleFont(20)} color="white" />
+              <Invite size={scaleFont(24)} color="#F8F8FF" />
             </TouchableOpacity>
             {feed.length === 0 && (
               <TouchableOpacity
-                style={styles.buttonContainer}
                 onPress={() => {
                   // generate feed
                   searchPosts('')
@@ -367,23 +365,17 @@ export default function Map(props: MapProps): JSX.Element {
                     });
                 }}
               >
-                <Ionicons name="refresh" size={scaleFont(28)} color="white" />
+                <Ionicons name="refresh" size={scaleFont(28)} color="#2E2C2F" />
               </TouchableOpacity>
             )}
           </View>
           <View style={styles.headerSection}>
-            <Ionicons
-              name="ios-person-add"
-              size={scaleFont(26)}
-              color="black"
-              onPress={() => navigation.navigate('AddFriends')}
-            />
-            <Ionicons
-              name="search"
-              size={scaleFont(30)}
-              color="black"
-              onPress={() => navigation.navigate('Search')}
-            />
+            <TouchableOpacity onPress={() => navigation.navigate('AddFriends')}>
+              <AddFriends color="#2E2C2F" size={scaleFont(24)} />
+            </TouchableOpacity>
+            <TouchableOpacity onPress={() => navigation.navigate('Search')}>
+              <Search size={scaleFont(24)} color="#2E2C2F" />
+            </TouchableOpacity>
           </View>
         </View>
         <MapboxGL.MapView
