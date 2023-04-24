@@ -91,6 +91,22 @@ const styles = StyleSheet.create({
   backButton: {
     marginLeft: horizontalScale(17),
   },
+  sectionContainer: {
+    marginHorizontal: horizontalScale(16),
+    marginTop: verticalScale(16),
+  },
+  menuSegment: {
+    flex: 1,
+    alignItems: 'center',
+    margin: verticalScale(3),
+    borderRadius: moderateScale(4),
+    paddingVertical: verticalScale(8),
+  },
+  menuText: {
+    fontSize: scaleFont(15),
+    fontFamily: 'SpaceGrotesk-Medium',
+    color: '#000000',
+  },
 });
 
 function keyExtractor(user: User): string {
@@ -134,7 +150,9 @@ function InviteConfirm(props: InviteConfirmProps): JSX.Element {
     navigation,
   } = props;
   const { decodeJWT } = useAuth();
+  const firstName = decodeJWT().firstName;
   const [users, setUsers] = React.useState<User[]>();
+  const [isPublic, setIsPublic] = React.useState<boolean>(true);
   const [confirmedUserIds, setConfirmedUserIds] = React.useState<string[]>(
     selectedUsers.map((user: User) => user._id),
   );
@@ -181,10 +199,32 @@ function InviteConfirm(props: InviteConfirmProps): JSX.Element {
       </View>
       <View
         style={{
-          marginHorizontal: horizontalScale(16),
-          marginTop: verticalScale(16),
+          ...styles.sectionContainer,
+          backgroundColor: '#E1E1EB',
+          flexDirection: 'row',
+          borderRadius: moderateScale(6),
         }}
       >
+        <TouchableOpacity
+          style={{
+            ...styles.menuSegment,
+            backgroundColor: isPublic ? '#F8F8FF' : undefined,
+          }}
+          onPress={() => setIsPublic(true)}
+        >
+          <Text style={styles.menuText}>Public</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={{
+            ...styles.menuSegment,
+            backgroundColor: !isPublic ? '#F8F8FF' : undefined,
+          }}
+          onPress={() => setIsPublic(false)}
+        >
+          <Text style={styles.menuText}>Anonymous</Text>
+        </TouchableOpacity>
+      </View>
+      <View style={styles.sectionContainer}>
         <Text
           style={{
             fontSize: scaleFont(15),
@@ -195,15 +235,16 @@ function InviteConfirm(props: InviteConfirmProps): JSX.Element {
           Preview:
         </Text>
         <View style={{ marginTop: verticalScale(16) }}>
-          <Notification message="Someone invited you to Alpine Inn!" />
+          <Notification
+            message={
+              isPublic
+                ? `${firstName} invited you to ${location.properties.name}!`
+                : `Someone invited you to ${location.properties.name} \uD83D\uDC40`
+            }
+          />
         </View>
       </View>
-      <View
-        style={{
-          marginHorizontal: horizontalScale(16),
-          marginVertical: verticalScale(16),
-        }}
-      >
+      <View style={styles.sectionContainer}>
         <Text
           style={{
             fontSize: scaleFont(15),
