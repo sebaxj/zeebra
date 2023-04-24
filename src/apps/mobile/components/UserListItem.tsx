@@ -5,6 +5,7 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import { followUser, unfollowUser } from '../api/zeebra.api';
 import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../util/Metrics';
 import { useAuth } from '../auth/AuthProvider';
+import { Add } from './icons';
 
 const styles = StyleSheet.create({
   container: {
@@ -138,9 +139,7 @@ function UserListItem({
             />
           ) : null}
           {isPending ? <Text style={styles.followButtonText}>Pending</Text> : null}
-          {!isFollowing && !isPending ? (
-            <Ionicons name="add-circle" size={horizontalScale(16)} color="#FFFFFF" />
-          ) : null}
+          {!isFollowing && !isPending ? <Add size={horizontalScale(16)} color="#FFFFFF" /> : null}
           {isFollowing ? (
             <Text style={styles.followButtonText}>Following</Text>
           ) : (

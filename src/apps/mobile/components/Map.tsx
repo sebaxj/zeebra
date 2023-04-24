@@ -342,7 +342,7 @@ export default function Map(props: MapProps): JSX.Element {
                   setUser(null);
                 }}
               >
-                <Back size={scaleFont(44)} color="#AAAABB" />
+                <Back size={scaleFont(36)} color="#AAAABB" />
               </TouchableOpacity>
             )}
             <TouchableOpacity

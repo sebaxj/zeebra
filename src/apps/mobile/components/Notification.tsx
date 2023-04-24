@@ -6,8 +6,6 @@ import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../uti
 const styles = StyleSheet.create({
   container: {
     borderRadius: moderateScale(16),
-    marginHorizontal: horizontalScale(16),
-    marginVertical: verticalScale(8),
     shadowColor: '#000000',
     shadowOffset: { width: 4, height: 4 },
     shadowOpacity: 0.25,

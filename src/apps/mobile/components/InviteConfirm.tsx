@@ -20,7 +20,7 @@ import { inviteUsers } from '../api/zeebra.api';
 import { useAuth } from '../auth/AuthProvider';
 import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../util/Metrics';
 import Loading from './Loading';
-import { Back, Exit, Invite, Location } from './icons';
+import { Add, Back, Exit, Invite, Location } from './icons';
 import Notification from './Notification';
 
 const { width } = Dimensions.get('window');
@@ -170,7 +170,7 @@ function InviteConfirm(props: InviteConfirmProps): JSX.Element {
             Inviting Friends To:
           </Text>
           <View style={styles.locationName}>
-            <Location size={scaleFont(22)} color="#7A7A7A" />
+            <Location size={scaleFont(24)} color="#7A7A7A" />
             <Text
               style={{
                 fontSize: scaleFont(17),
