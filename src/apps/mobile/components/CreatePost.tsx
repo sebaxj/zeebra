@@ -222,7 +222,7 @@ function CreatePost(props: CreatePostProps): JSX.Element {
       ) : null}
       <KeyboardAwareScrollView>
         <View style={styles.imageContainer}>
-          <TouchableWithoutFeedback onPress={() => Keyboard.dismiss()}>
+          <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
             <Image source={{ uri: data.uri }} style={{ width: '100%', aspectRatio: 1 }} />
           </TouchableWithoutFeedback>
         </View>
@@ -239,6 +239,7 @@ function CreatePost(props: CreatePostProps): JSX.Element {
               }}
               value={search}
               enablesReturnKeyAutomatically
+              returnKeyType="done"
             />
             <Location size={scaleFont(24)} color="#7C7C83" />
           </View>
@@ -264,7 +265,6 @@ function CreatePost(props: CreatePostProps): JSX.Element {
               placeholder="Add a caption..."
               placeholderTextColor="#7C7C83"
               onChangeText={(newText) => setText(newText)}
-              enablesReturnKeyAutomatically
               value={text}
             />
           </TouchableWithoutFeedback>

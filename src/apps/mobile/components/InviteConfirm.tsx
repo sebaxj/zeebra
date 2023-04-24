@@ -9,6 +9,9 @@ import {
   Alert,
   Image,
   Dimensions,
+  TextInput,
+  Keyboard,
+  KeyboardAvoidingView,
 } from 'react-native';
 import { AxiosError } from 'axios';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -18,6 +21,7 @@ import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../uti
 import Loading from './Loading';
 import { Back, Exit, Invite, Location } from './icons';
 import Notification from './Notification';
+import { TouchableWithoutFeedback } from 'react-native-gesture-handler';
 
 const { width } = Dimensions.get('window');
 
@@ -153,6 +157,7 @@ function InviteConfirm(props: InviteConfirmProps): JSX.Element {
   const firstName = decodeJWT().firstName;
   const [users, setUsers] = React.useState<User[]>();
   const [isPublic, setIsPublic] = React.useState<boolean>(true);
+  const [locationName, setLocationName] = React.useState<string>(location.properties.name);
   const [confirmedUserIds, setConfirmedUserIds] = React.useState<string[]>(
     selectedUsers.map((user: User) => user._id),
   );
@@ -183,18 +188,19 @@ function InviteConfirm(props: InviteConfirmProps): JSX.Element {
           >
             Inviting Friends To:
           </Text>
-          <View style={styles.locationName}>
+          <KeyboardAvoidingView style={styles.locationName} behavior="height">
             <Location size={scaleFont(24)} color="#7A7A7A" />
-            <Text
+            <TextInput
               style={{
                 fontSize: scaleFont(17),
                 color: '#FFFFFF',
                 fontFamily: 'SpaceGrotesk-Regular',
               }}
-            >
-              {location.properties.name}
-            </Text>
-          </View>
+              onChangeText={setLocationName}
+              value={locationName}
+              returnKeyType="done"
+            />
+          </KeyboardAvoidingView>
         </View>
       </View>
       <View
@@ -224,37 +230,39 @@ function InviteConfirm(props: InviteConfirmProps): JSX.Element {
           <Text style={styles.menuText}>Anonymous</Text>
         </TouchableOpacity>
       </View>
-      <View style={styles.sectionContainer}>
-        <Text
-          style={{
-            fontSize: scaleFont(15),
-            fontFamily: 'SpaceGrotesk-Medium',
-            color: '#909090',
-          }}
-        >
-          Preview:
-        </Text>
-        <View style={{ marginTop: verticalScale(16) }}>
-          <Notification
-            message={
-              isPublic
-                ? `${firstName} invited you to ${location.properties.name}!`
-                : `Someone invited you to ${location.properties.name} \uD83D\uDC40`
-            }
-          />
+      <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+        <View style={styles.sectionContainer}>
+          <Text
+            style={{
+              fontSize: scaleFont(15),
+              fontFamily: 'SpaceGrotesk-Medium',
+              color: '#909090',
+            }}
+          >
+            Preview:
+          </Text>
+          <View style={{ marginTop: verticalScale(16) }}>
+            <Notification
+              message={
+                isPublic
+                  ? `${firstName} invited you to ${locationName}!`
+                  : `Someone invited you to ${locationName} \uD83D\uDC40`
+              }
+            />
+          </View>
         </View>
-      </View>
-      <View style={styles.sectionContainer}>
-        <Text
-          style={{
-            fontSize: scaleFont(15),
-            fontFamily: 'SpaceGrotesk-Medium',
-            color: '#909090',
-          }}
-        >
-          You are inviting:
-        </Text>
-      </View>
+        <View style={styles.sectionContainer}>
+          <Text
+            style={{
+              fontSize: scaleFont(15),
+              fontFamily: 'SpaceGrotesk-Medium',
+              color: '#909090',
+            }}
+          >
+            You are inviting:
+          </Text>
+        </View>
+      </TouchableWithoutFeedback>
       <FlatList
         data={users}
         keyExtractor={keyExtractor}
@@ -281,11 +289,11 @@ function InviteConfirm(props: InviteConfirmProps): JSX.Element {
             }
 
             setLoading(true);
-            inviteUsers(
-              decodeJWT().username,
-              confirmedUserIds,
-              location as GeoJSONPoint & { properties: { name: string } },
-            )
+            inviteUsers(decodeJWT().username, confirmedUserIds, {
+              ...location,
+              properties: { name: locationName },
+              public: isPublic,
+            })
               .then(() => {
                 Alert.alert('Invites Sent!', 'Your friends are coming soon.', [
                   { text: 'OK', onPress: () => navigation.navigate('Map') },

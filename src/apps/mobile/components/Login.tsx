@@ -163,6 +163,7 @@ function LoginScreen(
   // track login credentials
   const [username, setUsername] = React.useState('');
   const [password, setPassword] = React.useState('');
+  const passwordRef = React.useRef<TextInput>(null);
 
   const { isLogin, setIsLogin, signIn } = props;
   const navigation = useNavigation();
@@ -217,10 +218,14 @@ function LoginScreen(
                 fontSize: scaleFont(15),
                 fontFamily: 'SpaceGrotesk-Regular',
               }}
+              enablesReturnKeyAutomatically
+              returnKeyType="next"
+              onSubmitEditing={() => passwordRef.current?.focus()}
             />
           </View>
           <View style={styles.inputContainer}>
             <TextInput
+              ref={passwordRef}
               placeholder="password"
               placeholderTextColor="#A6A6A6"
               spellCheck={false}
@@ -235,6 +240,7 @@ function LoginScreen(
                 fontSize: scaleFont(15),
                 fontFamily: 'SpaceGrotesk-Regular',
               }}
+              enablesReturnKeyAutomatically
               returnKeyType="go"
               onSubmitEditing={() => signIn(username, password)}
             />
@@ -284,6 +290,11 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
   const navigation = useNavigation();
   const { isLogin, setIsLogin } = props;
   const [loading, setLoading] = React.useState(false);
+  const passwordRef = React.useRef<TextInput>(null);
+  const confirmPasswordRef = React.useRef<TextInput>(null);
+  const firstNameRef = React.useRef<TextInput>(null);
+  const lastNameRef = React.useRef<TextInput>(null);
+  const phoneRef = React.useRef<TextInput>(null);
 
   const errorMessageBox = () => {
     return error ? (
@@ -325,10 +336,14 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
                 fontSize: scaleFont(15),
                 fontFamily: 'SpaceGrotesk-Regular',
               }}
+              enablesReturnKeyAutomatically
+              returnKeyType="next"
+              onSubmitEditing={() => passwordRef.current?.focus()}
             />
           </View>
           <View style={styles.inputContainer}>
             <TextInput
+              ref={passwordRef}
               placeholder="password"
               placeholderTextColor="#A6A6A6"
               spellCheck={false}
@@ -344,10 +359,14 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
                 fontSize: scaleFont(15),
                 fontFamily: 'SpaceGrotesk-Regular',
               }}
+              enablesReturnKeyAutomatically
+              returnKeyType="next"
+              onSubmitEditing={() => confirmPasswordRef.current?.focus()}
             />
           </View>
           <View style={styles.inputContainer}>
             <TextInput
+              ref={confirmPasswordRef}
               placeholder="confirm password"
               placeholderTextColor="#A6A6A6"
               spellCheck={false}
@@ -361,10 +380,14 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
                 fontSize: scaleFont(15),
                 fontFamily: 'SpaceGrotesk-Regular',
               }}
+              enablesReturnKeyAutomatically
+              returnKeyType="next"
+              onSubmitEditing={() => firstNameRef.current?.focus()}
             />
           </View>
           <View style={styles.inputContainer}>
             <TextInput
+              ref={firstNameRef}
               placeholder="First Name"
               placeholderTextColor="#A6A6A6"
               spellCheck={false}
@@ -379,10 +402,14 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
                 fontSize: scaleFont(15),
                 fontFamily: 'SpaceGrotesk-Regular',
               }}
+              enablesReturnKeyAutomatically
+              returnKeyType="next"
+              onSubmitEditing={() => lastNameRef.current?.focus()}
             />
           </View>
           <View style={styles.inputContainer}>
             <TextInput
+              ref={lastNameRef}
               placeholder="Last Name"
               placeholderTextColor="#A6A6A6"
               spellCheck={false}
@@ -396,10 +423,14 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
                 fontSize: scaleFont(15),
                 fontFamily: 'SpaceGrotesk-Regular',
               }}
+              enablesReturnKeyAutomatically
+              returnKeyType="next"
+              onSubmitEditing={() => phoneRef.current?.focus()}
             />
           </View>
           <View style={styles.inputContainer}>
             <TextInput
+              ref={phoneRef}
               placeholder="1 (555) 555-5555"
               placeholderTextColor="#A6A6A6"
               spellCheck={false}
@@ -412,6 +443,8 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
                 fontSize: scaleFont(15),
                 fontFamily: 'SpaceGrotesk-Regular',
               }}
+              enablesReturnKeyAutomatically
+              returnKeyType="done"
             />
           </View>
           <TouchableOpacity
