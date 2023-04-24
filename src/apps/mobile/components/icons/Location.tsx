@@ -1,7 +1,6 @@
-import * as React from 'react';
-import Svg, { SvgProps, Path } from 'react-native-svg';
-import { View } from 'react-native';
-import PropTypes from 'prop-types';
+import * as React from "react";
+import Svg, { SvgProps, Path } from "react-native-svg";
+import PropTypes from "prop-types";
 function SvgLocation(props: SvgProps) {
   return (
     <Svg
@@ -9,12 +8,14 @@ function SvgLocation(props: SvgProps) {
       width={props.size}
       height={props.size}
       fill="none"
-      viewBox="-3.5 -1.5 24 24"
+      viewBox="0 0 24 24"
       {...props}
     >
       <Path
         fill={props.color}
-        d="M16 8c0 .069 0 .137-.003.205.023.723-.097 1.459-.38 2.25a7.974 7.974 0 0 1-1.158 2.267c-1.233 1.92-3.262 4.242-6.287 7.34a.2.2 0 0 1-.18.057.2.2 0 0 1-.177-.056c-3.036-3.115-5.066-5.444-6.295-7.37a7.975 7.975 0 0 1-1.13-2.22c-.288-.798-.41-1.54-.387-2.268A8 8 0 1 1 16 8Zm-8 4a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z"
+        fillRule="evenodd"
+        d="M20 10.004c0 .069 0 .137-.003.205.023.723-.097 1.46-.38 2.252a7.98 7.98 0 0 1-1.159 2.267c-1.232 1.922-3.26 4.245-6.286 7.345a.199.199 0 0 1-.18.057.2.2 0 0 1-.178-.057C8.78 18.957 6.75 16.627 5.52 14.699a7.98 7.98 0 0 1-1.13-2.22c-.288-.8-.41-1.541-.387-2.27A8.002 8.002 0 0 1 12 2c4.418.001 8 3.585 8 8.005Zm-8 4.002c2.21 0 4-1.792 4-4.002a4.001 4.001 0 1 0-4 4.002Z"
+        clipRule="evenodd"
       />
     </Svg>
   );

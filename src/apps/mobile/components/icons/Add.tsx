@@ -1,6 +1,6 @@
-import * as React from 'react';
-import Svg, { SvgProps, Path } from 'react-native-svg';
-import PropTypes from 'prop-types';
+import * as React from "react";
+import Svg, { SvgProps, G, Path, Defs, ClipPath } from "react-native-svg";
+import PropTypes from "prop-types";
 function SvgAdd(props: SvgProps) {
   return (
     <Svg
@@ -8,15 +8,22 @@ function SvgAdd(props: SvgProps) {
       width={props.size}
       height={props.size}
       fill="none"
-      viewBox={`0 0 ${props.size} ${props.size}`}
+      viewBox="0 0 24 24"
       {...props}
     >
-      <Path
-        fill={props.color}
-        fillRule="evenodd"
-        d="M8 16A8 8 0 1 0 8 0a8 8 0 0 0 0 16ZM8 3.548c.384 0 .696.311.696.696v3.06h3.06a.696.696 0 1 1 0 1.392h-3.06v3.06a.696.696 0 1 1-1.392 0v-3.06h-3.06a.696.696 0 0 1 0-1.392h3.06v-3.06c0-.385.312-.696.696-.696Z"
-        clipRule="evenodd"
-      />
+      <G clipPath="url(#Add_svg__a)">
+        <Path
+          fill={props.color}
+          fillRule="evenodd"
+          d="M20.485 20.485c4.687-4.686 4.687-12.284 0-16.97-4.686-4.687-12.284-4.687-16.97 0-4.687 4.686-4.687 12.284 0 16.97 4.686 4.687 12.284 4.687 16.97 0Zm-8.706-2.204a1.133 1.133 0 0 1-1.133-1.133v-4.22H6.9a1.133 1.133 0 0 1 0-2.266h3.745V6.918a1.133 1.133 0 0 1 2.265 0v3.744h4.22a1.133 1.133 0 1 1 0 2.266h-4.22v4.22c0 .626-.507 1.133-1.132 1.133Z"
+          clipRule="evenodd"
+        />
+      </G>
+      <Defs>
+        <ClipPath id="Add_svg__a">
+          <Path fill="#fff" d="M0 0h24v24H0z" />
+        </ClipPath>
+      </Defs>
     </Svg>
   );
 }
