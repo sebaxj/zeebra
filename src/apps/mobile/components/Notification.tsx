@@ -62,7 +62,7 @@ function Notification({ message }: { message: string }): JSX.Element {
       <View style={styles.background} />
       <BlurView style={{ flex: 1 }} blurType="regular" blurAmount={2}>
         <View style={styles.content}>
-          <Image style={styles.icon} source={require('../assets/zeebra.png')} />
+          <Image style={styles.icon} source={require('../assets/zeebra-small.png')} />
           <View style={styles.textContainer}>
             <View style={styles.titleContainer}>
               <Text style={styles.title}>Zeebra</Text>

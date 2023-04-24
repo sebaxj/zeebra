@@ -35,7 +35,19 @@ export class UserMapper {
   public inviteUsersRequestDtoToDomain(
     inviteUsersDto: UserTypes.InviteUsersRequestDto,
   ): UserTypes.InviteUsersRequestDomain {
-    return inviteUsersDto;
+    return {
+      userId: inviteUsersDto.userId,
+      inviterName: inviteUsersDto.inviterName,
+      inviteUsers: inviteUsersDto.inviteUsers,
+      location: {
+        type: 'Point',
+        coordinates: inviteUsersDto.location.coordinates,
+        properties: {
+          name: inviteUsersDto.location.properties.name,
+        },
+        public: inviteUsersDto.location.public,
+      },
+    };
   }
 
   /**

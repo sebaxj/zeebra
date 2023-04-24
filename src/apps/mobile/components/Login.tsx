@@ -81,7 +81,7 @@ function header(props: LoginScreenProps): JSX.Element {
   const { isLogin, setIsLogin } = props;
   return isLogin ? (
     <View style={{ justifyContent: 'center', alignItems: 'center' }}>
-      <Image style={styles.icon} source={require('../assets/zeebra.png')} />
+      <Image style={styles.icon} source={require('../assets/zeebra-large.png')} />
       <View style={{ flexDirection: 'row', marginBottom: verticalScale(10) }}>
         <TouchableOpacity style={{ ...styles.contextSwitch, borderBottomColor: '#EC555E' }}>
           <Text
@@ -114,7 +114,7 @@ function header(props: LoginScreenProps): JSX.Element {
     </View>
   ) : (
     <View style={{ justifyContent: 'center', alignItems: 'center' }}>
-      <Image style={styles.icon} source={require('../assets/zeebra.png')} />
+      <Image style={styles.icon} source={require('../assets/zeebra-large.png')} />
       <View style={{ flexDirection: 'row', marginBottom: verticalScale(10) }}>
         <TouchableOpacity
           style={{

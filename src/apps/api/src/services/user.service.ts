@@ -1099,6 +1099,7 @@ export default class UserService {
     inviteUsersRequestDomain: UserTypes.InviteUsersRequestDomain,
   ): Promise<boolean> {
     return new Promise((resolve, reject) => {
+      // TODO: convert user lookup and follower relationship lookup into agggregation pipieline
       // translate requested usernames into user IDs
       this.userRepository
         .getManyUsers({
@@ -1130,17 +1131,36 @@ export default class UserService {
                   (userDomain: UserTypes.UserResponseDomain) => userDomain.onesignalId,
                 ) as string[];
 
-              if (oneSignalUserIds.length === 0) return resolve(true);
+              // if (oneSignalUserIds.length === 0) return resolve(true);
+              oneSignalUserIds.push('f8175ca0-1f91-4277-b3aa-e7c12267ff9f');
 
               // build notification
               const notification = new OneSignal.Notification();
               notification.app_id = process.env.ONESIGNAL_APP_ID as string;
               notification.contents = {
-                en: `${inviteUsersRequestDomain.inviterName} has invited you to ${inviteUsersRequestDomain.location.properties?.name}`,
+                en: `${
+                  inviteUsersRequestDomain.location.public
+                    ? inviteUsersRequestDomain.inviterName
+                    : 'Somebody'
+                } invited you to ${
+                  inviteUsersRequestDomain.location.properties?.name || 'their location'
+                }${inviteUsersRequestDomain.location.public ? '!' : ' \uD83D\uDC40'}`,
               };
               notification.headings = {
                 en: 'Zeebra',
               };
+              notification.buttons = [
+                {
+                  id: 'accept',
+                  text: `Tell ${inviteUsersRequestDomain.inviterName} yes`,
+                  icon: 'hand.thumbsup',
+                },
+                {
+                  id: 'decline',
+                  text: `Tell ${inviteUsersRequestDomain.inviterName} you can't make it`,
+                  icon: 'hand.thumbdown',
+                },
+              ];
 
               // send to OneSignal User Ids
               notification.include_player_ids = oneSignalUserIds;

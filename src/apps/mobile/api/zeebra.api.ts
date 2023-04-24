@@ -439,7 +439,7 @@ export async function resetPassword(code: string, password: string): Promise<Api
 export async function inviteUsers(
   username: string,
   inviteUserIds: string[],
-  location: GeoJSONPoint & { properties: { name: string }, public: boolean },
+  location: GeoJSONPoint & { properties: { name: string }; public: boolean },
 ): Promise<ApiResponse> {
   CookieManager.clearAll();
 

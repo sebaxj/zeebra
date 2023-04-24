@@ -25,22 +25,15 @@ OneSignal.setAppId(Config.ONESIGNAL_APP_ID);
 // promptForPushNotificationsWithUserResponse will show the native iOS or Android notification permission prompt.
 OneSignal.promptForPushNotificationsWithUserResponse();
 
-//Method for handling notifications received while app in foreground
-OneSignal.setNotificationWillShowInForegroundHandler((notificationReceivedEvent) => {
-  // TODO: Add your code for handling notifications received while app in foreground
-  console.log('OneSignal: notification will show in foreground:', notificationReceivedEvent);
-  let notification = notificationReceivedEvent.getNotification();
-  console.log('notification: ', notification);
-  const data = notification.additionalData;
-  console.log('additionalData: ', data);
-  // Complete with null means don't show a notification.
-  notificationReceivedEvent.complete(notification);
-});
-
-//Method for handling notifications opened
-OneSignal.setNotificationOpenedHandler((notification) => {
+// Method for handling notifications opened
+OneSignal.setNotificationOpenedHandler((notificationEvent) => {
   // TODO: Handle notification opened
-  console.log('OneSignal: notification opened:', notification);
+  const { action, notification } = notificationEvent;
+  if (action?.type) {
+    console.log('Send RSVP then go to map');
+  } else {
+    console.log('Go to map');
+  }
 });
 
 function AppWrapper() {
