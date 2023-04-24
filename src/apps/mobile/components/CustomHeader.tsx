@@ -1,5 +1,4 @@
 import React from 'react';
-import Entypo from 'react-native-vector-icons/Entypo';
 import { StyleSheet, TouchableOpacity, View, Text } from 'react-native';
 import { horizontalScale, scaleFont, verticalScale } from '../util/Metrics';
 import { Back } from './icons';

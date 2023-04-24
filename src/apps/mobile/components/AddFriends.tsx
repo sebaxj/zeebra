@@ -3,8 +3,6 @@ import { AxiosError } from 'axios';
 import React from 'react';
 import { StyleSheet, Text, View, SafeAreaView, FlatList, Image, Alert } from 'react-native';
 import { TouchableOpacity } from 'react-native-gesture-handler';
-import Entypo from 'react-native-vector-icons/Entypo';
-import Ionicons from 'react-native-vector-icons/Ionicons';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import {
   followUser,
@@ -18,6 +16,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../util/Metrics';
 import Loading from './Loading';
 import CustomHeader from './CustomHeader';
+import { Add } from './icons';
 
 const styles = StyleSheet.create({
   container: {
@@ -125,7 +124,7 @@ const RenderUser = React.memo(
           ) : null}
           {pending ? <Text style={styles.followButtonText}>PENDING</Text> : null}
           {!following && !pending ? (
-            <Ionicons name="add-circle" size={horizontalScale(13)} color="#FFFFFF" />
+            <Add size={horizontalScale(13)} color="#FFFFFF" />
           ) : null}
           {following ? (
             <Text style={styles.followButtonText}>FOLLOWING</Text>

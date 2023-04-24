@@ -2,7 +2,6 @@ import React from 'react';
 import { FlatList, StyleSheet, Text, TouchableOpacity, View, Modal as RNModal } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Avatar } from 'react-native-ios-kit';
-import Ionicons from 'react-native-vector-icons/Ionicons';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import { AxiosError } from 'axios';
 import {
@@ -19,6 +18,7 @@ import Post from './Post';
 import Modal from './Modal';
 import UserListItem from './UserListItem';
 import CustomHeader from './CustomHeader';
+import { Add } from './icons';
 
 const styles = StyleSheet.create({
   content: {
@@ -282,7 +282,7 @@ function Profile(props: ProfileProps): JSX.Element {
             });
         }}
       >
-        <Ionicons name="add-circle" size={horizontalScale(16)} color="#FFFFFF" />
+        <Add size={horizontalScale(16)} color="#FFFFFF" />
         <Text style={styles.followButtonText}>Add</Text>
       </TouchableOpacity>
     );

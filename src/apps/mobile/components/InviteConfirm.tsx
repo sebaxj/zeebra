@@ -10,17 +10,13 @@ import {
   Image,
   Dimensions,
 } from 'react-native';
-import FontAwesome from 'react-native-vector-icons/FontAwesome';
 import { AxiosError } from 'axios';
-import AntDesign from 'react-native-vector-icons/AntDesign';
-import Ionicons from 'react-native-vector-icons/Ionicons';
-import Entypo from 'react-native-vector-icons/Entypo';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { inviteUsers } from '../api/zeebra.api';
 import { useAuth } from '../auth/AuthProvider';
 import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../util/Metrics';
 import Loading from './Loading';
-import { Add, Back, Exit, Invite, Location } from './icons';
+import { Back, Exit, Invite, Location } from './icons';
 import Notification from './Notification';
 
 const { width } = Dimensions.get('window');

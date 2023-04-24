@@ -10,7 +10,6 @@ import {
   View,
   Alert,
 } from 'react-native';
-import FontAwesome from 'react-native-vector-icons/FontAwesome';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { getFollowing } from '../api/zeebra.api';
 import { useAuth } from '../auth/AuthProvider';

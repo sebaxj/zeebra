@@ -7,14 +7,9 @@ import {
   SafeAreaView,
   StyleSheet,
   TouchableOpacity,
-  TextInput,
   FlatList,
-  Alert,
 } from 'react-native';
-import FontAwesome5 from 'react-native-vector-icons/FontAwesome5';
-import FontAwesome from 'react-native-vector-icons/FontAwesome';
 import { Avatar } from 'react-native-ios-kit';
-import Ionicons from 'react-native-vector-icons/Ionicons';
 import { searchPosts, searchUsers } from '../api/zeebra.api';
 import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../util/Metrics';
 import debounce from '../util/Debounce';
