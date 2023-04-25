@@ -5,7 +5,11 @@
  */
 
 // import user model
+import AWS from 'aws-sdk';
+import { PromiseResult } from 'aws-sdk/lib/request';
 import { Request, Response } from 'express';
+import { OAuth2Client } from 'google-auth-library';
+import axios from 'axios';
 import { response } from '../types/responseDto.interface';
 import 'dotenv/config';
 import {
@@ -16,18 +20,14 @@ import {
   AWS_S3_BUCKET,
 } from '../utils/constants';
 import { Logger, createLog } from '../utils/logger';
-import AWS from 'aws-sdk';
 import UserService from '../services/user.service';
 import { UserMapper } from '../mappers/user.mapper';
 import { JwtService } from '../services/jwt.service';
 import { SmsService } from '../services/sms.service';
-import { PostService } from '../services/post.service';
+import PostService from '../services/post.service';
 import { PostMapper } from '../mappers/post.mapper';
-import { PromiseResult } from 'aws-sdk/lib/request';
 import { CommentService } from '../services/comment.service';
 import { CloudfrontService } from '../services/cloudfront.service';
-import { OAuth2Client } from 'google-auth-library';
-import axios from 'axios';
 
 const userService = new UserService();
 const userMapper = new UserMapper();

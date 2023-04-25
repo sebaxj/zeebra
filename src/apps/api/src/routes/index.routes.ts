@@ -1,7 +1,6 @@
 // import packages
 import { Router } from 'express';
 import * as indexController from '../controllers/index.controller';
-import { userAuthenticator } from '../middleware/user.auth';
 
 // routes
 const router = Router();
@@ -10,16 +9,6 @@ const router = Router();
 // Base Healthcheck route
 //--------
 router.get('/', indexController.healthCheck);
-
-//--------
-// GET '/feed?filter=filter&location=location&scope=scope'
-//--------
-router.get('/feed', [userAuthenticator], indexController.getFeed);
-
-//--------
-// GET '/feed/new?latitude=latitude&longitude=longitude'
-//--------
-router.get('/feed/new', [userAuthenticator], indexController.generateFeed);
 
 // export to make importable by 'app.ts'
 export default router;

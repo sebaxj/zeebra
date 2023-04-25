@@ -3,15 +3,15 @@
  * These are used in 'post.router.ts' for the corresponsing functions
  * to each CRUD request.
  */
-import { HttpStatus, ErrorCode, AWS_REGION, AWS_S3_BUCKET } from '../utils/constants';
+import AWS from 'aws-sdk';
+import { PromiseResult } from 'aws-sdk/lib/request';
 import { Request, Response } from 'express';
+import { HttpStatus, ErrorCode, AWS_REGION, AWS_S3_BUCKET } from '../utils/constants';
 import { response } from '../types/responseDto.interface';
 import { Logger, createLog } from '../utils/logger';
-import AWS from 'aws-sdk';
 import { CloudfrontService } from '../services/cloudfront.service';
-import { PromiseResult } from 'aws-sdk/lib/request';
 import { PostMapper } from '../mappers/post.mapper';
-import { PostService } from '../services/post.service';
+import PostService from '../services/post.service';
 import UserService from '../services/user.service';
 
 // initialize Services

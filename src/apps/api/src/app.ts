@@ -84,6 +84,3 @@ mongoose
     Logger.info('Cannot connect to the database!', err);
     process.exit();
   });
-
-const MongoService = require('./services/mongo.service');
-MongoService.init();
