@@ -6,11 +6,12 @@ import { Schema, model, Model } from 'mongoose';
 import { User } from './user.model';
 
 // Invite interface
-export interface IInvite {
+export interface IEvent {
   _id: Schema.Types.ObjectId;
-  userId: Schema.Types.ObjectId;
+  type: 'invite' | 'event';
+  hostId: Schema.Types.ObjectId;
   inviteUsers: Schema.Types.ObjectId[];
-  inviteNonUsers: string[];
+  inviteExtras: string[];
   location: PostTypes.GeoJSONPoint;
   name: string;
   address: string;
@@ -21,9 +22,10 @@ export interface IInvite {
   __v: number;
 }
 
-export const inviteSchema: Schema<IInvite> = new Schema<IInvite>(
+export const eventSchema: Schema<IEvent> = new Schema<IEvent>(
   {
-    userId: { type: Schema.Types.ObjectId, ref: 'users', required: true },
+    type: { type: String, enum: ['invite', 'event'], required: true },
+    hostId: { type: Schema.Types.ObjectId, ref: 'users', required: true },
     inviteUsers: { type: [Schema.Types.ObjectId], ref: 'users' },
     inviteNonUsers: { type: [String] },
     location: {
@@ -39,19 +41,19 @@ export const inviteSchema: Schema<IInvite> = new Schema<IInvite>(
 );
 
 // Post compound indexes
-inviteSchema.index({ location: '2dsphere' });
+eventSchema.index({ location: '2dsphere' });
 
 // validate that the owner exists
-inviteSchema.path('userId').validate(async (userId: Schema.Types.ObjectId) => {
-  const user = await User.findById(userId);
+eventSchema.path('hostId').validate(async (hostId: Schema.Types.ObjectId) => {
+  const user = await User.findById(hostId);
   return user !== null;
 }, 'User does not exist');
 
 // validate that the inviteUsers exist
-inviteSchema.path('inviteUsers').validate(async (inviteUsers: Schema.Types.ObjectId[]) => {
+eventSchema.path('inviteUsers').validate(async (inviteUsers: Schema.Types.ObjectId[]) => {
   const users = await User.find({ _id: { $in: inviteUsers } });
   return users.length === inviteUsers.length;
 }, 'One or more inviteUsers do not exist');
 
 // export so can be imported by other files
-export const Invite: Model<IInvite> = model<IInvite>('invites', inviteSchema);
+export const Event: Model<IEvent> = model<IEvent>('events', eventSchema);

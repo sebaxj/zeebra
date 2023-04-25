@@ -1102,103 +1102,116 @@ export default class UserService {
       // TODO: convert user lookup and follower relationship lookup into agggregation pipieline
       // translate requested usernames into user IDs
       this.userRepository
-        .getManyUsers({
-          $or: inviteUsersRequestDomain.inviteUsers.map((_id: string) => ({
-            _id,
-          })),
+        .getManyUsers([
+          [
+            {
+              $match: {
+                _id: {
+                  $in: inviteUsersRequestDomain.inviteUsers.map((id: string) => new ObjectId(id)),
+                },
+              },
+            },
+            {
+              $lookup: {
+                from: 'user-relationships',
+                let: {
+                  id: '$_id',
+                },
+                pipeline: [
+                  {
+                    $match: {
+                      $expr: {
+                        $and: [
+                          {
+                            $or: [
+                              {
+                                $eq: ['$$id', '$primaryUserId'],
+                              },
+                              {
+                                $eq: ['$$id', '$secondaryUserId'],
+                              },
+                            ],
+                          },
+                          {
+                            $eq: ['$blocked', true],
+                          },
+                          {
+                            $ne: ['$$id', new ObjectId(inviteUsersRequestDomain.userId)],
+                          },
+                        ],
+                      },
+                    },
+                  },
+                ],
+                as: 'blocked_user',
+              },
+            },
+            {
+              $match: {
+                blocked_user: {
+                  $eq: [],
+                },
+              },
+            },
+          ],
+        ])
+        .then(async (userDomains: UserTypes.UserResponseDomain[]) => {
+          // extract OneSignal IDs
+          const oneSignalUserIds: string[] = [];
+          userDomains.forEach((user: UserTypes.UserResponseDomain) => {
+            if (user.onesignalId) oneSignalUserIds.push(user.onesignalId);
+          });
+
+          // FIX: if (oneSignalUserIds.length === 0) return resolve(true);
+          oneSignalUserIds.push('f8175ca0-1f91-4277-b3aa-e7c12267ff9f');
+
+          // build notification
+          const notification = new OneSignal.Notification();
+          notification.app_id = process.env.ONESIGNAL_APP_ID as string;
+          notification.contents = {
+            en: `${
+              inviteUsersRequestDomain.location.public
+                ? inviteUsersRequestDomain.inviterName
+                : 'Someone'
+            } invited you to ${
+              inviteUsersRequestDomain.location.properties.name ===
+              inviteUsersRequestDomain.location.properties.message
+                ? inviteUsersRequestDomain.location.properties.name
+                : `${inviteUsersRequestDomain.location.properties.message} at ${inviteUsersRequestDomain.location.properties.name}`
+            }${inviteUsersRequestDomain.location.public ? '!' : ' \uD83D\uDC40'}`,
+          };
+          notification.headings = {
+            en: 'Zeebra',
+          };
+          notification.buttons = [
+            {
+              id: 'accept',
+              text: `Tell ${inviteUsersRequestDomain.inviterName} yes`,
+              icon: 'hand.thumbsup',
+            },
+            {
+              id: 'decline',
+              text: `Tell ${inviteUsersRequestDomain.inviterName} you can't make it`,
+              icon: 'hand.thumbdown',
+            },
+          ];
+
+          // TODO: add invite to the database
+          notification.data = {
+            event: {
+              type: 'invite',
+              eventId: '1234567890',
+            },
+          };
+
+          // send to OneSignal User Ids
+          notification.include_player_ids = oneSignalUserIds;
+          const response: OneSignal.CreateNotificationSuccessResponse =
+            await this.onesignalClient.createNotification(notification);
+          if (response.errors) return reject(response.errors);
+          return resolve(true);
         })
-        .then((userDomains: UserTypes.UserResponseDomain[]) => {
-          // check that requested users are followers of the requesting user
-          this.userRepository
-            .getManyUserRelationships({
-              primaryUserId: inviteUsersRequestDomain.userId,
-              $or: userDomains.map((user: UserTypes.UserResponseDomain) => {
-                return { secondaryUserId: user._id };
-              }),
-            })
-            .then(async (userRelationshipDomains: UserTypes.UserRelationshipResponseDomain[]) => {
-              // extract OneSignal User Ids from user domains
-              const oneSignalUserIds: string[] = userDomains
-                .filter((userDomain: UserTypes.UserResponseDomain) => {
-                  const foundFollowing: UserTypes.UserRelationshipResponseDomain | undefined =
-                    userRelationshipDomains.find(
-                      (relationship: UserTypes.UserRelationshipResponseDomain) =>
-                        relationship.secondaryUserId === userDomain._id,
-                    );
-                  return userDomain._id === foundFollowing?.secondaryUserId;
-                })
-                .map(
-                  (userDomain: UserTypes.UserResponseDomain) => userDomain.onesignalId,
-                ) as string[];
-
-              // if (oneSignalUserIds.length === 0) return resolve(true);
-              oneSignalUserIds.push('f8175ca0-1f91-4277-b3aa-e7c12267ff9f');
-
-              // build notification
-              const notification = new OneSignal.Notification();
-              notification.app_id = process.env.ONESIGNAL_APP_ID as string;
-              notification.contents = {
-                en: `${
-                  inviteUsersRequestDomain.location.public
-                    ? inviteUsersRequestDomain.inviterName
-                    : 'Someone'
-                } invited you to ${
-                  inviteUsersRequestDomain.location.properties.name ===
-                  inviteUsersRequestDomain.location.properties.message
-                    ? inviteUsersRequestDomain.location.properties.name
-                    : `${inviteUsersRequestDomain.location.properties.message} at ${inviteUsersRequestDomain.location.properties.name}`
-                }${inviteUsersRequestDomain.location.public ? '!' : ' \uD83D\uDC40'}`,
-              };
-              notification.headings = {
-                en: 'Zeebra',
-              };
-              notification.buttons = [
-                {
-                  id: 'accept',
-                  text: `Tell ${inviteUsersRequestDomain.inviterName} yes`,
-                  icon: 'hand.thumbsup',
-                },
-                {
-                  id: 'decline',
-                  text: `Tell ${inviteUsersRequestDomain.inviterName} you can't make it`,
-                  icon: 'hand.thumbdown',
-                },
-              ];
-
-              // TODO: add invite to the database
-              notification.data = {
-                event: {
-                  type: 'invite',
-                  eventId: '1234567890',
-                },
-              };
-
-              // send to OneSignal User Ids
-              notification.include_player_ids = oneSignalUserIds;
-              const response: OneSignal.CreateNotificationSuccessResponse =
-                await this.onesignalClient.createNotification(notification);
-              if (response.errors) return reject(response.errors);
-              return resolve(true);
-            });
-        })
-        .catch((err: MongooseError | string) => {
-          if (typeof err === 'string') {
-            Logger.error(
-              createLog(
-                ErrorCode.USER_NOT_FOUND,
-                `Invite usernames: ${inviteUsersRequestDomain.inviteUsers} requested by user ID: ${inviteUsersRequestDomain.userId}`,
-                err,
-              ),
-            );
-            return reject(err);
-          }
-          Logger.error(
-            createLog(
-              ErrorCode.INTERNAL_ERROR,
-              `Invite usernames: ${inviteUsersRequestDomain.inviteUsers} requested by user ID: ${inviteUsersRequestDomain.userId}`,
-              err.name,
-            ),
-          );
+        .catch((err: Error) => {
           return reject(err.message);
         });
     });
