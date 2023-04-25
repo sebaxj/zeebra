@@ -1,12 +1,18 @@
 import { AxiosError } from 'axios';
 import React from 'react';
-import { Animated, Dimensions, FlatList, StyleSheet } from 'react-native';
+import { FlatList, StyleSheet } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import MapboxGL from '@rnmapbox/maps';
+import RNReactNativeHapticFeedback from 'react-native-haptic-feedback';
 import { getUser, searchPosts } from '../api/zeebra.api';
-import { moderateScale, verticalScale, horizontalScale } from '../util/Metrics';
+import { verticalScale, horizontalScale } from '../util/Metrics';
 import Modal from './Modal';
 import Post from './Post';
-import MapboxGL from '@rnmapbox/maps';
+
+const hapticOptions: { enableVibrateFallback: boolean; ignoreAndroidSystemSettings: boolean } = {
+  enableVibrateFallback: true,
+  ignoreAndroidSystemSettings: false,
+};
 
 const styles = StyleSheet.create({
   container: {
@@ -78,6 +84,7 @@ function PostCard(props: PostCardProps): JSX.Element {
         onRefresh={() => {
           setRefreshing(true);
           onRefresh();
+          RNReactNativeHapticFeedback.trigger('impactLight', hapticOptions);
           setRefreshing(false);
         }}
       />

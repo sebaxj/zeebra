@@ -3,6 +3,7 @@ import { FlatList, StyleSheet, Text, TouchableOpacity, View, Modal as RNModal } 
 import { useNavigation } from '@react-navigation/native';
 import { Avatar } from 'react-native-ios-kit';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
+import RNReactNativeHapticFeedback from 'react-native-haptic-feedback';
 import { AxiosError } from 'axios';
 import {
   followUser,
@@ -19,6 +20,11 @@ import Modal from './Modal';
 import UserListItem from './UserListItem';
 import CustomHeader from './CustomHeader';
 import { Add } from './icons';
+
+const hapticOptions: { enableVibrateFallback: boolean; ignoreAndroidSystemSettings: boolean } = {
+  enableVibrateFallback: true,
+  ignoreAndroidSystemSettings: false,
+};
 
 const styles = StyleSheet.create({
   content: {
@@ -416,6 +422,7 @@ function Profile(props: ProfileProps): JSX.Element {
                     ),
                   })),
                 );
+                RNReactNativeHapticFeedback.trigger('impactLight', hapticOptions);
               },
             )
             .catch((err: unknown) => {
