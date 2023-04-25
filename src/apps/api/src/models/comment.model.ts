@@ -9,7 +9,7 @@ import { User } from './user.model';
 
 // Comment interface
 export interface IComment {
-  _id?: string;
+  _id: Schema.Types.ObjectId;
   text: string;
   owner: Schema.Types.ObjectId;
   postId: Schema.Types.ObjectId;

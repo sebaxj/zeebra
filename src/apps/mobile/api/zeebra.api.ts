@@ -439,7 +439,7 @@ export async function resetPassword(code: string, password: string): Promise<Api
 export async function inviteUsers(
   username: string,
   inviteUserIds: string[],
-  location: GeoJSONPoint & { properties: { name: string }; public: boolean },
+  invite: InviteLocationDto,
 ): Promise<ApiResponse> {
   CookieManager.clearAll();
 
@@ -450,7 +450,7 @@ export async function inviteUsers(
   // submit POST request
   const response: AxiosResponse = await axios.post(
     `${Config.API_BASE_URL}/user/${username}/invite`,
-    { inviteUsers: inviteUserIds, location },
+    { inviteUsers: inviteUserIds, invite },
     {
       headers: {
         Cookie: jwt,

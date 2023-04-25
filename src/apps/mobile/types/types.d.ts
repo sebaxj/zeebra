@@ -97,6 +97,14 @@ interface ApiResponse {
   meta: any;
 }
 
+interface InviteLocationDto extends GeoJSONPoint {
+  properties: {
+    name: string;
+    message: string;
+    address: string;
+  };
+}
+
 namespace NavigationTypes {
   // eslint-disable-next-line @typescript-eslint/consistent-type-definitions
   type LoginStackParamList = {
@@ -114,7 +122,7 @@ namespace NavigationTypes {
     Invite: undefined;
     InviteConfirm: {
       selectedUsers: User[];
-      location: GeoJSONPoint & { properties: { name: string } };
+      location: InviteLocationDto;
     };
     Activity: undefined;
     PostCard: undefined;

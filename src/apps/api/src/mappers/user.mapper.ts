@@ -43,7 +43,9 @@ export class UserMapper {
         type: 'Point',
         coordinates: inviteUsersDto.location.coordinates,
         properties: {
-          name: inviteUsersDto.location.properties.name,
+          name: inviteUsersDto.location.properties.name || 'their location',
+          address: inviteUsersDto.location.properties.address,
+          message: inviteUsersDto.location.properties.message || 'their location',
         },
         public: inviteUsersDto.location.public,
       },

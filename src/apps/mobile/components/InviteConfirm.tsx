@@ -159,10 +159,10 @@ function InviteConfirm(props: InviteConfirmProps): JSX.Element {
     navigation,
   } = props;
   const { decodeJWT } = useAuth();
-  const {firstName} = decodeJWT();
+  const { firstName } = decodeJWT();
   const [users, setUsers] = React.useState<User[]>();
   const [isPublic, setIsPublic] = React.useState<boolean>(true);
-  const [locationName, setLocationName] = React.useState<string>(location.properties.name);
+  const [message, setMessage] = React.useState<string>(location.properties.message);
   const [confirmedUserIds, setConfirmedUserIds] = React.useState<string[]>(
     selectedUsers.map((user: User) => user._id),
   );
@@ -202,8 +202,8 @@ function InviteConfirm(props: InviteConfirmProps): JSX.Element {
                 fontFamily: 'SpaceGrotesk-Regular',
               }}
               onFocus={() => RNReactNativeHapticFeedback.trigger('impactHeavy', hapticOptions)}
-              onChangeText={setLocationName}
-              value={locationName}
+              onChangeText={setMessage}
+              value={message}
               returnKeyType="done"
             />
           </KeyboardAvoidingView>
@@ -257,8 +257,16 @@ function InviteConfirm(props: InviteConfirmProps): JSX.Element {
             <Notification
               message={
                 isPublic
-                  ? `${firstName} invited you to ${locationName}!`
-                  : `Someone invited you to ${locationName} \uD83D\uDC40`
+                  ? `${firstName} invited you to ${
+                      message !== location.properties.name
+                        ? `${message} at ${location.properties.name}`
+                        : message
+                    }!`
+                  : `Someone invited you to ${
+                      message !== location.properties.name
+                        ? `${message} at ${location.properties.name}`
+                        : message
+                    } \uD83D\uDC40`
               }
             />
           </View>
@@ -303,7 +311,11 @@ function InviteConfirm(props: InviteConfirmProps): JSX.Element {
             setLoading(true);
             inviteUsers(decodeJWT().username, confirmedUserIds, {
               ...location,
-              properties: { name: locationName },
+              properties: {
+                name: location.properties.name,
+                message,
+                address: location.properties.address,
+              },
               public: isPublic,
             })
               .then(() => {

@@ -94,7 +94,7 @@ const RenderLocation = React.memo(
     setAutocomplete,
   }: {
     item: Feature;
-    setLocation: (location: GeoJSONPoint & { properties: { name: string } }) => void;
+    setLocation: (location: InviteLocationDto) => void;
     onSelect: (text: string) => void;
     setAutocomplete: (features: Feature[]) => void;
   }): JSX.Element => {
@@ -123,7 +123,11 @@ const RenderLocation = React.memo(
           setLocation({
             type: 'Point',
             coordinates: item.geometry.coordinates as [number, number],
-            properties: { name: item.properties.namedetails.name },
+            properties: {
+              name: item.properties.namedetails.name,
+              message: item.properties.namedetails.name,
+              address: item.properties.display_name,
+            },
           });
           onSelect(displayName);
           setAutocomplete([]);
@@ -180,7 +184,7 @@ type InviteProps = NativeStackScreenProps<NavigationTypes.MapStackParamList, 'In
 function Invite(props: InviteProps): JSX.Element {
   const [following, setFollowing] = React.useState<User[]>([]);
   const [selectedUsers, setSelectedUsers] = React.useState<User[]>([]);
-  const [location, setLocation] = React.useState<GeoJSONPoint & { properties: { name: string } }>();
+  const [location, setLocation] = React.useState<InviteLocationDto>();
   const [search, setSearch] = React.useState('');
   const [autocomplete, setAutocomplete] = React.useState<Feature[]>([]);
   const [loading, setLoading] = React.useState<boolean>(false);
@@ -236,6 +240,9 @@ function Invite(props: InviteProps): JSX.Element {
             .coordinates as [number, number],
           properties: {
             name: (responses[1].data as FeatureCollection).features[0].properties.namedetails.name,
+            message: (responses[1].data as FeatureCollection).features[0].properties.namedetails
+              .name,
+            address: (responses[1].data as FeatureCollection).features[0].properties.display_name,
           },
         });
         setSearch((responses[1].data as FeatureCollection).features[0].properties.namedetails.name);
@@ -335,7 +342,7 @@ function Invite(props: InviteProps): JSX.Element {
             // confirm invites
             navigation.navigate('InviteConfirm', {
               selectedUsers,
-              location: location as GeoJSONPoint & { properties: { name: string } },
+              location: location as InviteLocationDto,
             });
           }}
         >

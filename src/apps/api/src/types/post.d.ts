@@ -8,9 +8,9 @@ declare namespace PostTypes {
   interface GeoJSONPoint {
     type: 'Point';
     coordinates: [number, number];
-    properties?: {
-      name?: string;
-    };
+    // properties?: {
+    //   name?: string;
+    // };
   }
 
   /**

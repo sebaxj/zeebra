@@ -1141,9 +1141,12 @@ export default class UserService {
                 en: `${
                   inviteUsersRequestDomain.location.public
                     ? inviteUsersRequestDomain.inviterName
-                    : 'Somebody'
+                    : 'Someone'
                 } invited you to ${
-                  inviteUsersRequestDomain.location.properties?.name || 'their location'
+                  inviteUsersRequestDomain.location.properties.name ===
+                  inviteUsersRequestDomain.location.properties.message
+                    ? inviteUsersRequestDomain.location.properties.name
+                    : `${inviteUsersRequestDomain.location.properties.message} at ${inviteUsersRequestDomain.location.properties.name}`
                 }${inviteUsersRequestDomain.location.public ? '!' : ' \uD83D\uDC40'}`,
               };
               notification.headings = {

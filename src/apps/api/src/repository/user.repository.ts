@@ -175,8 +175,7 @@ export default class UserRepository {
       });
     }
     try {
-      const MongoService = require('../services/mongo.service');
-      const users: IUser[] = await MongoService.Users.aggregate(userQuery).toArray();
+      const users: IUser[] = await User.aggregate(userQuery);
       return users.map((user: IUser) => this.userMapper.userEntityToDomain(user));
     } catch (err: unknown) {
       Logger.error(
