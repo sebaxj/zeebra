@@ -1,10 +1,10 @@
 import twilio from 'twilio';
-import { UserMapper } from '../mappers/user.mapper';
+import UserMapper from '../mappers/user.mapper';
 import UserRepository from '../repository/user.repository';
 import { ErrorCode } from '../utils/constants';
 import { createLog, Logger } from '../utils/logger';
 
-export class SmsService {
+export default class SmsService {
   smsClient: twilio.Twilio;
 
   userRepository: UserRepository;

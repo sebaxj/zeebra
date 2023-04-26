@@ -3,9 +3,11 @@ import AWS from 'aws-sdk';
 import { Signer } from 'aws-sdk/lib/cloudfront/signer';
 import * as fs from 'fs';
 
-export class CloudfrontService {
+export default class CloudfrontService {
   cloudFront: CloudFront;
+
   keyPairId: string;
+  
   privateKey: string;
 
   constructor() {

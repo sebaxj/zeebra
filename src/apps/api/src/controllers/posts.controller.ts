@@ -9,8 +9,8 @@ import { Request, Response } from 'express';
 import { HttpStatus, ErrorCode, AWS_REGION, AWS_S3_BUCKET } from '../utils/constants';
 import { response } from '../types/responseDto.interface';
 import { Logger, createLog } from '../utils/logger';
-import { CloudfrontService } from '../services/cloudfront.service';
-import { PostMapper } from '../mappers/post.mapper';
+import CloudfrontService from '../services/cloudfront.service';
+import PostMapper from '../mappers/post.mapper';
 import PostService from '../services/post.service';
 import UserService from '../services/user.service';
 

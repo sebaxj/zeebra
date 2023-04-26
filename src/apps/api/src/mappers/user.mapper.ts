@@ -3,7 +3,7 @@ import { IUser } from '../models/user.model';
 import { IUserRelationship } from '../models/userRelationship.model';
 import { IWaitlistUser } from '../models/waitlistUser.model';
 
-export class UserMapper {
+export default class UserMapper {
   /**
    * Private helper method to delete null or undefined values in an object
    * @param {object} obj - the object to delete null or undefined values from
@@ -26,29 +26,6 @@ export class UserMapper {
       verifiedEmail: googleUserDto['verified_email'],
       firstName: googleUserDto['given_name'],
       lastName: googleUserDto['family_name'],
-    };
-  }
-
-  /**
-   * Map from InviteUsersRequestDto to InviteUsersRequestDomain
-   */
-  public inviteUsersRequestDtoToDomain(
-    inviteUsersDto: UserTypes.InviteUsersRequestDto,
-  ): UserTypes.InviteUsersRequestDomain {
-    return {
-      userId: inviteUsersDto.userId,
-      inviterName: inviteUsersDto.inviterName,
-      inviteUsers: inviteUsersDto.inviteUsers,
-      location: {
-        type: 'Point',
-        coordinates: inviteUsersDto.location.coordinates,
-        properties: {
-          name: inviteUsersDto.location.properties.name || 'their location',
-          address: inviteUsersDto.location.properties.address,
-          message: inviteUsersDto.location.properties.message || 'their location',
-        },
-        public: inviteUsersDto.location.public,
-      },
     };
   }
 

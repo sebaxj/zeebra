@@ -1,6 +1,6 @@
 import { MongoError, ObjectId } from 'mongodb';
 import { MongooseError, PipelineStage } from 'mongoose';
-import { PostMapper } from '../mappers/post.mapper';
+import PostMapper from '../mappers/post.mapper';
 import { ILikedPost, LikedPost } from '../models/likedPost.model';
 import { IPost, Post } from '../models/post.model';
 import { IReportedPost, ReportedPost } from '../models/reportedPost.model';

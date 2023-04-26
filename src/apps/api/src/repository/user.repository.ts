@@ -1,6 +1,6 @@
 import { HydratedDocument, MongooseError } from 'mongoose';
 import { MongoError } from 'mongodb';
-import { UserMapper } from '../mappers/user.mapper';
+import UserMapper from '../mappers/user.mapper';
 import { IReportedUser, ReportedUser } from '../models/reportedUser.model';
 import { UnverifiedUser } from '../models/unverfiedUser.model';
 import { IUser, User } from '../models/user.model';

@@ -13,9 +13,10 @@ export interface IEvent {
   inviteUsers: Schema.Types.ObjectId[];
   inviteExtras: string[];
   location: PostTypes.GeoJSONPoint;
+  time: Date;
   name: string;
   address: string;
-  message: string;
+  description: string;
   public: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -27,14 +28,15 @@ export const eventSchema: Schema<IEvent> = new Schema<IEvent>(
     type: { type: String, enum: ['invite', 'event'], required: true },
     hostId: { type: Schema.Types.ObjectId, ref: 'users', required: true },
     inviteUsers: { type: [Schema.Types.ObjectId], ref: 'users' },
-    inviteNonUsers: { type: [String] },
+    inviteExtras: { type: [String], default: [] },
     location: {
       type: { type: String, enum: ['Point'], required: true },
       coordinates: { type: [Number, Number], required: true },
     },
+    time: { type: Date, default: Date.now },
     name: { type: String, required: true },
     address: { type: String, required: true },
-    message: { type: String, required: true },
+    description: { type: String, required: true },
     public: { type: Boolean, required: true },
   },
   { timestamps: true },

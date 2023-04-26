@@ -9,14 +9,16 @@ import * as bcrypt from 'bcrypt';
 import crypto from 'crypto';
 import AWS from 'aws-sdk';
 import * as OneSignal from '@onesignal/node-onesignal';
+import { ObjectId } from 'mongodb';
 import { AWS_REGION, AWS_S3_BUCKET, ErrorCode } from '../utils/constants';
 import { createLog, Logger } from '../utils/logger';
-import { UserMapper } from '../mappers/user.mapper';
-import { PasswordResetService } from './passwordReset.service';
+import UserMapper from '../mappers/user.mapper';
+import PasswordResetService from './passwordReset.service';
 import { IUserRelationship, UserRelationship } from '../models/userRelationship.model';
-import { CloudfrontService } from './cloudfront.service';
+import CloudfrontService from './cloudfront.service';
 import UserRepository from '../repository/user.repository';
-import { ObjectId } from 'mongodb';
+import EventRepository from '../repository/event.repository';
+import EventMapper from '../mappers/event.mapper';
 
 export default class UserService {
   userMapper: UserMapper;
@@ -29,6 +31,10 @@ export default class UserService {
 
   onesignalClient: OneSignal.DefaultApi;
 
+  eventMapper: EventMapper;
+
+  eventRepository: EventRepository;
+
   constructor() {
     this.userMapper = new UserMapper();
     this.s3 = new AWS.S3({
@@ -38,6 +44,8 @@ export default class UserService {
     });
     this.cloudFrontService = new CloudfrontService();
     this.userRepository = new UserRepository(this.userMapper);
+    this.eventMapper = new EventMapper();
+    this.eventRepository = new EventRepository(this.eventMapper);
     this.onesignalClient = new OneSignal.DefaultApi(
       OneSignal.createConfiguration({
         authMethods: {
@@ -1093,10 +1101,12 @@ export default class UserService {
   /**
    * Function to invite users to a location
    * @param {InviteUsersRequestDomain} inviteUsersRequestDomain
+   * @param {string} hostName
    * @returns {Promise<boolean>} promise which resolves to true if successful
    */
   public inviteUsers(
-    inviteUsersRequestDomain: UserTypes.InviteUsersRequestDomain,
+    inviteUsersRequestDomain: EventTypes.CreateEventDomain,
+    hostName: string,
   ): Promise<boolean> {
     return new Promise((resolve, reject) => {
       // TODO: convert user lookup and follower relationship lookup into agggregation pipieline
@@ -1136,7 +1146,7 @@ export default class UserService {
                             $eq: ['$blocked', true],
                           },
                           {
-                            $ne: ['$$id', new ObjectId(inviteUsersRequestDomain.userId)],
+                            $ne: ['$$id', new ObjectId(inviteUsersRequestDomain.hostId)],
                           },
                         ],
                       },
@@ -1169,16 +1179,11 @@ export default class UserService {
           const notification = new OneSignal.Notification();
           notification.app_id = process.env.ONESIGNAL_APP_ID as string;
           notification.contents = {
-            en: `${
-              inviteUsersRequestDomain.location.public
-                ? inviteUsersRequestDomain.inviterName
-                : 'Someone'
-            } invited you to ${
-              inviteUsersRequestDomain.location.properties.name ===
-              inviteUsersRequestDomain.location.properties.message
-                ? inviteUsersRequestDomain.location.properties.name
-                : `${inviteUsersRequestDomain.location.properties.message} at ${inviteUsersRequestDomain.location.properties.name}`
-            }${inviteUsersRequestDomain.location.public ? '!' : ' \uD83D\uDC40'}`,
+            en: `${inviteUsersRequestDomain.public ? hostName : 'Someone'} invited you to ${
+              inviteUsersRequestDomain.name === inviteUsersRequestDomain.description
+                ? inviteUsersRequestDomain.name
+                : `${inviteUsersRequestDomain.description} at ${inviteUsersRequestDomain.name}`
+            }${inviteUsersRequestDomain.public ? '!' : ' \uD83D\uDC40'}`,
           };
           notification.headings = {
             en: 'Zeebra',
@@ -1186,21 +1191,24 @@ export default class UserService {
           notification.buttons = [
             {
               id: 'accept',
-              text: `Tell ${inviteUsersRequestDomain.inviterName} yes`,
+              text: `Tell ${inviteUsersRequestDomain.public ? hostName : 'them'} yes`,
               icon: 'hand.thumbsup',
             },
             {
               id: 'decline',
-              text: `Tell ${inviteUsersRequestDomain.inviterName} you can't make it`,
+              text: `Tell ${inviteUsersRequestDomain.public ? hostName : 'them'} you can't make it`,
               icon: 'hand.thumbdown',
             },
           ];
 
-          // TODO: add invite to the database
+          const eventDomain: EventTypes.EventDomain = await this.eventRepository.createEvent(
+            inviteUsersRequestDomain,
+          );
+
           notification.data = {
             event: {
               type: 'invite',
-              eventId: '1234567890',
+              eventId: eventDomain._id,
             },
           };
 

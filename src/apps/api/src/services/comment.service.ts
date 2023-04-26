@@ -4,7 +4,7 @@ import { createLog, Logger } from '../utils/logger';
 import { Comment } from '../models/comment.model';
 import { CommentReply } from '../models/commentReply.model';
 
-export class CommentService {
+export default class CommentService {
   /**
    * Private method to delete all comments by owner
    * @param {string} owner - the owner Id

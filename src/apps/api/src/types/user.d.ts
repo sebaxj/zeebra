@@ -49,33 +49,6 @@ namespace UserTypes {
   }
 
   /**
-   * interface InviteDto
-   */
-  interface InviteLocationDto extends PostTypes.GeoJSONPoint {
-    properties: {
-      name: string;
-      address: string;
-      message: string;
-    };
-    public: boolean;
-  }
-
-  /**
-   * interface InviteUsersRequestDto
-   */
-  interface InviteUsersRequestDto {
-    userId: string;
-    inviterName: string;
-    inviteUsers: string[];
-    location: InviteLocationDto;
-  }
-
-  /**
-   * interface InviteUsersRequestDomain
-   */
-  interface InviteUsersRequestDomain extends InviteUsersRequestDto {}
-
-  /**
    * CreateNewUserDto interface
    */
   interface CreateNewUserDto {

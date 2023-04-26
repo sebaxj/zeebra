@@ -1,7 +1,7 @@
 import { MongooseError } from 'mongoose';
-import { WaitlistRepository } from '../repository/waitlist.repository';
+import WaitlistRepository from '../repository/waitlist.repository';
 
-export class WaitlistService {
+export default class WaitlistService {
   waitlistRepository: WaitlistRepository;
 
   constructor() {

@@ -1,7 +1,7 @@
 import * as jwt from 'jsonwebtoken';
 import { MAX_TOKEN_AGE } from '../utils/constants';
 
-export class JwtService {
+export default class JwtService {
   /**
    * Sign a JWT token from a User domain object
    * @param {UserTypes.UserResponseDomain} userDomain - user to sign token for

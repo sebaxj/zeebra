@@ -1,0 +1,50 @@
+import { Schema } from 'mongoose';
+import { IEvent } from '../models/event.model';
+
+export default class EventMapper {
+  /**
+   * Method to map an IEvent to an EventDomain
+   * @param {IEvent} event - event document
+   * @returns {EventDomain} event domain object
+   */
+  public IEventToDomain(event: IEvent): EventTypes.EventDomain {
+    return {
+      _id: event._id.toString(),
+      type: event.type,
+      hostId: event.hostId.toString(),
+      inviteUsers: event.inviteUsers.map((inviteUser: Schema.Types.ObjectId) =>
+        inviteUser.toString(),
+      ),
+      inviteExtras: event.inviteExtras,
+      location: event.location,
+      time: event.time,
+      name: event.name,
+      address: event.address,
+      description: event.description,
+      public: event.public,
+      createdAt: event.createdAt,
+    };
+  }
+
+  /**
+   * Method to map a CreateEventDto to an CreateEventDomain
+   * @param {CreateEventDto} createEventDto
+   * @returns {CreateEventDomain}
+   */
+  static createEventDtoToDomain(
+    createEventDto: EventTypes.CreateEventDto,
+  ): EventTypes.CreateEventDomain {
+    return {
+      type: createEventDto.type,
+      hostId: createEventDto.hostId,
+      inviteUsers: createEventDto.inviteUsers,
+      inviteExtras: createEventDto.inviteExtras,
+      location: createEventDto.location,
+      time: createEventDto.time,
+      name: createEventDto.name,
+      address: createEventDto.address,
+      description: createEventDto.description,
+      public: createEventDto.public,
+    };
+  }
+}

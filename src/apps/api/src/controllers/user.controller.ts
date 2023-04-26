@@ -21,13 +21,14 @@ import {
 } from '../utils/constants';
 import { Logger, createLog } from '../utils/logger';
 import UserService from '../services/user.service';
-import { UserMapper } from '../mappers/user.mapper';
-import { JwtService } from '../services/jwt.service';
-import { SmsService } from '../services/sms.service';
+import UserMapper from '../mappers/user.mapper';
+import JwtService from '../services/jwt.service';
+import SmsService from '../services/sms.service';
 import PostService from '../services/post.service';
-import { PostMapper } from '../mappers/post.mapper';
-import { CommentService } from '../services/comment.service';
-import { CloudfrontService } from '../services/cloudfront.service';
+import PostMapper from '../mappers/post.mapper';
+import CommentService from '../services/comment.service';
+import CloudfrontService from '../services/cloudfront.service';
+import EventMapper from '../mappers/event.mapper';
 
 const userService = new UserService();
 const userMapper = new UserMapper();
@@ -718,18 +719,25 @@ export const reportUser = async (req: Request, res: Response) => {
 };
 
 //--------
-// POST '/:username/invite'
+// POST '/:username/event'
 //--------
-export const inviteUsers = async (req: Request, res: Response) => {
+export const createEvent = async (req: Request, res: Response) => {
   try {
     // invite users
     const userInviteResponse: boolean = await userService.inviteUsers(
-      userMapper.inviteUsersRequestDtoToDomain({
-        userId: req.body.jwt.id,
-        inviterName: req.body.jwt.firstName,
+      EventMapper.createEventDtoToDomain({
+        type: req.body.type,
+        hostId: req.body.jwt.id,
         inviteUsers: req.body.inviteUsers,
+        inviteExtras: req.body.inviteExtras,
         location: req.body.location,
+        time: req.body.time,
+        name: req.body.name,
+        address: req.body.address,
+        description: req.body.description,
+        public: req.body.public,
       }),
+      req.body.jwt.firstName,
     );
 
     // return OK response

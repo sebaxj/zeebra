@@ -1,10 +1,10 @@
 import { HydratedDocument, MongooseError } from 'mongoose';
-import { UserMapper } from '../mappers/user.mapper';
+import UserMapper from '../mappers/user.mapper';
 import { IWaitlistUser, WaitlistUser } from '../models/waitlistUser.model';
 import { ErrorCode } from '../utils/constants';
 import { createLog, Logger } from '../utils/logger';
 
-export class WaitlistRepository {
+export default class WaitlistRepository {
   userMapper: UserMapper;
 
   constructor() {

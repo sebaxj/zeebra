@@ -1,6 +1,6 @@
 import { HydratedDocument, MongooseError } from 'mongoose';
-import { PostMapper } from '../mappers/post.mapper';
-import { UserMapper } from '../mappers/user.mapper';
+import PostMapper from '../mappers/post.mapper';
+import UserMapper from '../mappers/user.mapper';
 import { IPost, Post } from '../models/post.model';
 import PostRepository from '../repository/post.repository';
 import UserRepository from '../repository/user.repository';
