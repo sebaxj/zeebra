@@ -97,12 +97,16 @@ interface ApiResponse {
   meta: any;
 }
 
-interface InviteLocationDto extends GeoJSONPoint {
-  properties: {
-    name: string;
-    message: string;
-    address: string;
-  };
+interface EventInvite {
+  type: 'invite' | 'event';
+  inviteUsers: string[];
+  inviteExtras?: string[] | undefined;
+  location: GeoJSONPoint;
+  time?: Date | undefined;
+  name: string;
+  address: string;
+  description: string;
+  public: boolean;
 }
 
 namespace NavigationTypes {
@@ -121,8 +125,11 @@ namespace NavigationTypes {
     Profile: undefined;
     Invite: undefined;
     InviteConfirm: {
-      selectedUsers: User[];
-      location: InviteLocationDto;
+      inviteUsers: User[];
+      location: GeoJSONPoint;
+      time?: Date | undefined;
+      name: string;
+      address: string;
     };
     Activity: undefined;
     PostCard: undefined;

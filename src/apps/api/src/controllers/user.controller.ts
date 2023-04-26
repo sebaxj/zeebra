@@ -724,7 +724,7 @@ export const reportUser = async (req: Request, res: Response) => {
 export const createEvent = async (req: Request, res: Response) => {
   try {
     // invite users
-    const userInviteResponse: boolean = await userService.inviteUsers(
+    const eventDomain: EventTypes.EventDomain = await userService.inviteUsers(
       EventMapper.createEventDtoToDomain({
         type: req.body.type,
         hostId: req.body.jwt.id,
@@ -741,17 +741,9 @@ export const createEvent = async (req: Request, res: Response) => {
     );
 
     // return OK response
-    return res.status(HttpStatus.OK).json(
-      response(
-        {
-          response: userInviteResponse,
-          invited: req.body.inviteUsers,
-          location: req.body.location,
-        },
-        null,
-        null,
-      ),
-    );
+    return res
+      .status(HttpStatus.OK)
+      .json(response(EventMapper.eventDomainToDto(eventDomain), null, null));
   } catch (err: unknown) {
     return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, `${err}`, null));
   }

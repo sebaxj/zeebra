@@ -16,7 +16,7 @@ import { AxiosError } from 'axios';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import RNReactNativeHapticFeedback from 'react-native-haptic-feedback';
 import { TouchableWithoutFeedback } from 'react-native-gesture-handler';
-import { inviteUsers } from '../api/zeebra.api';
+import { createEvent } from '../api/zeebra.api';
 import { useAuth } from '../auth/AuthProvider';
 import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../util/Metrics';
 import Loading from './Loading';
@@ -154,7 +154,7 @@ type InviteConfirmProps = NativeStackScreenProps<
 function InviteConfirm(props: InviteConfirmProps): JSX.Element {
   const {
     route: {
-      params: { selectedUsers, location },
+      params: { inviteUsers, location, time, name, address },
     },
     navigation,
   } = props;
@@ -162,9 +162,9 @@ function InviteConfirm(props: InviteConfirmProps): JSX.Element {
   const { firstName } = decodeJWT();
   const [users, setUsers] = React.useState<User[]>();
   const [isPublic, setIsPublic] = React.useState<boolean>(true);
-  const [message, setMessage] = React.useState<string>(location.properties.message);
+  const [description, setDescription] = React.useState<string>(name);
   const [confirmedUserIds, setConfirmedUserIds] = React.useState<string[]>(
-    selectedUsers.map((user: User) => user._id),
+    inviteUsers.map((user: User) => user._id),
   );
   const [loading, setLoading] = React.useState(false);
 
@@ -174,7 +174,7 @@ function InviteConfirm(props: InviteConfirmProps): JSX.Element {
       navigation.goBack();
     }
 
-    setUsers(selectedUsers.filter((user: User) => confirmedUserIds.includes(user._id)));
+    setUsers(inviteUsers.filter((user: User) => confirmedUserIds.includes(user._id)));
   }, [confirmedUserIds]);
 
   if (loading) {
@@ -202,8 +202,8 @@ function InviteConfirm(props: InviteConfirmProps): JSX.Element {
                 fontFamily: 'SpaceGrotesk-Regular',
               }}
               onFocus={() => RNReactNativeHapticFeedback.trigger('impactHeavy', hapticOptions)}
-              onChangeText={setMessage}
-              value={message}
+              onChangeText={setDescription}
+              value={description}
               returnKeyType="done"
             />
           </KeyboardAvoidingView>
@@ -258,14 +258,10 @@ function InviteConfirm(props: InviteConfirmProps): JSX.Element {
               message={
                 isPublic
                   ? `${firstName} invited you to ${
-                      message !== location.properties.name
-                        ? `${message} at ${location.properties.name}`
-                        : message
+                      description !== name ? `${description} at ${name}` : description
                     }!`
                   : `Someone invited you to ${
-                      message !== location.properties.name
-                        ? `${message} at ${location.properties.name}`
-                        : message
+                      description !== name ? `${description} at ${name}` : description
                     } \uD83D\uDC40`
               }
             />
@@ -309,13 +305,13 @@ function InviteConfirm(props: InviteConfirmProps): JSX.Element {
             }
 
             setLoading(true);
-            inviteUsers(decodeJWT().username, confirmedUserIds, {
-              ...location,
-              properties: {
-                name: location.properties.name,
-                message,
-                address: location.properties.address,
-              },
+            createEvent(decodeJWT().username, {
+              type: 'invite',
+              inviteUsers: confirmedUserIds,
+              location,
+              name,
+              address,
+              description,
               public: isPublic,
             })
               .then(() => {

@@ -47,4 +47,26 @@ export default class EventMapper {
       public: createEventDto.public,
     };
   }
+
+  /**
+   * Method to map a EventDomain to an EventDto
+   * @param {EventTypes.EventDomain} eventDomain
+   * @returns {EventTypes.EventDto}
+   */
+  static eventDomainToDto(eventDomain: EventTypes.EventDomain): EventTypes.EventDto {
+    return {
+      _id: eventDomain._id,
+      type: eventDomain.type,
+      hostId: eventDomain.hostId,
+      inviteUsers: eventDomain.inviteUsers,
+      inviteExtras: eventDomain.inviteExtras,
+      location: eventDomain.location,
+      time: eventDomain.time,
+      name: eventDomain.name,
+      address: eventDomain.address,
+      description: eventDomain.description,
+      public: eventDomain.public,
+      createdAt: eventDomain.createdAt,
+    };
+  }
 }

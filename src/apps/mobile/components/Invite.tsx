@@ -94,7 +94,7 @@ const RenderLocation = React.memo(
     setAutocomplete,
   }: {
     item: Feature;
-    setLocation: (location: InviteLocationDto) => void;
+    setLocation: (location: GeoJSONPoint & { name: string; address: string }) => void;
     onSelect: (text: string) => void;
     setAutocomplete: (features: Feature[]) => void;
   }): JSX.Element => {
@@ -123,11 +123,8 @@ const RenderLocation = React.memo(
           setLocation({
             type: 'Point',
             coordinates: item.geometry.coordinates as [number, number],
-            properties: {
-              name: item.properties.namedetails.name,
-              message: item.properties.namedetails.name,
-              address: item.properties.display_name,
-            },
+            name: item.properties.namedetails.name,
+            address: item.properties.display_name,
           });
           onSelect(displayName);
           setAutocomplete([]);
@@ -184,7 +181,9 @@ type InviteProps = NativeStackScreenProps<NavigationTypes.MapStackParamList, 'In
 function Invite(props: InviteProps): JSX.Element {
   const [following, setFollowing] = React.useState<User[]>([]);
   const [selectedUsers, setSelectedUsers] = React.useState<User[]>([]);
-  const [location, setLocation] = React.useState<InviteLocationDto>();
+  const [location, setLocation] = React.useState<
+    GeoJSONPoint & { name: string; address: string }
+  >();
   const [search, setSearch] = React.useState('');
   const [autocomplete, setAutocomplete] = React.useState<Feature[]>([]);
   const [loading, setLoading] = React.useState<boolean>(false);
@@ -231,19 +230,19 @@ function Invite(props: InviteProps): JSX.Element {
 `),
     ])
       .then((responses: [ApiResponse, AxiosResponse]) => {
-        setFollowing(
-          responses[0].data.map((user: PopulatedFollowingUserRelationship) => user.secondaryUserId),
-        );
+        // filter out 'Zeebra' from users eligible to Invite
+        const followingUsers: User[] = [];
+        responses[0].data.forEach((user: PopulatedFollowingUserRelationship) => {
+          if (user.secondaryUserId.username !== 'zeebra') followingUsers.push(user.secondaryUserId);
+        });
+
+        setFollowing(followingUsers);
         setLocation({
           type: 'Point',
           coordinates: (responses[1].data as FeatureCollection).features[0].geometry
             .coordinates as [number, number],
-          properties: {
-            name: (responses[1].data as FeatureCollection).features[0].properties.namedetails.name,
-            message: (responses[1].data as FeatureCollection).features[0].properties.namedetails
-              .name,
-            address: (responses[1].data as FeatureCollection).features[0].properties.display_name,
-          },
+          name: (responses[1].data as FeatureCollection).features[0].properties.namedetails.name,
+          address: (responses[1].data as FeatureCollection).features[0].properties.display_name,
         });
         setSearch((responses[1].data as FeatureCollection).features[0].properties.namedetails.name);
       })
@@ -341,8 +340,13 @@ function Invite(props: InviteProps): JSX.Element {
 
             // confirm invites
             navigation.navigate('InviteConfirm', {
-              selectedUsers,
-              location: location as InviteLocationDto,
+              inviteUsers: selectedUsers,
+              location: {
+                type: 'Point',
+                coordinates: location?.coordinates as [number, number],
+              },
+              name: location?.name as string,
+              address: location?.address as string,
             });
           }}
         >

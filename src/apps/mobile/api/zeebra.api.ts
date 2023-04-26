@@ -436,11 +436,7 @@ export async function resetPassword(code: string, password: string): Promise<Api
  * @param {GeoJSONPoint & {properties: {name: string}}} location
  * @returns {ApiResponse}
  */
-export async function inviteUsers(
-  username: string,
-  inviteUserIds: string[],
-  invite: InviteLocationDto,
-): Promise<ApiResponse> {
+export async function createEvent(username: string, event: EventInvite): Promise<ApiResponse> {
   CookieManager.clearAll();
 
   // get JWT
@@ -449,8 +445,8 @@ export async function inviteUsers(
 
   // submit POST request
   const response: AxiosResponse = await axios.post(
-    `${Config.API_BASE_URL}/user/${username}/invite`,
-    { inviteUsers: inviteUserIds, invite },
+    `${Config.API_BASE_URL}/user/${username}/event`,
+    { ...event },
     {
       headers: {
         Cookie: jwt,

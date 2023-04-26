@@ -25,6 +25,13 @@ namespace EventTypes {
    */
   interface EventDomain extends CreateEventDomain {
     _id: string;
+    inviteExtras: string[];
+    time: Date;
     createdAt: Date;
   }
+
+  /**
+   * EventDto
+   */
+  interface EventDto extends EventDomain {}
 }

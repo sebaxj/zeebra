@@ -1102,12 +1102,12 @@ export default class UserService {
    * Function to invite users to a location
    * @param {InviteUsersRequestDomain} inviteUsersRequestDomain
    * @param {string} hostName
-   * @returns {Promise<boolean>} promise which resolves to true if successful
+   * @returns {Promise<EventTypes.EventDomain>} promise which resolves to event domain object
    */
   public inviteUsers(
     inviteUsersRequestDomain: EventTypes.CreateEventDomain,
     hostName: string,
-  ): Promise<boolean> {
+  ): Promise<EventTypes.EventDomain> {
     return new Promise((resolve, reject) => {
       // TODO: convert user lookup and follower relationship lookup into agggregation pipieline
       // translate requested usernames into user IDs
@@ -1216,8 +1216,8 @@ export default class UserService {
           notification.include_player_ids = oneSignalUserIds;
           const response: OneSignal.CreateNotificationSuccessResponse =
             await this.onesignalClient.createNotification(notification);
-          if (response.errors) return reject(response.errors);
-          return resolve(true);
+          if (response.errors) return reject(JSON.stringify(response.errors));
+          return resolve(eventDomain);
         })
         .catch((err: Error) => {
           return reject(err.message);
