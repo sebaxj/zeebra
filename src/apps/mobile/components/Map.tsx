@@ -18,6 +18,7 @@ import Loading from './Loading';
 import { useLocation } from './LocationProvider';
 import UserListItem from './UserListItem';
 import { AddFriends, Back, Notification, Search } from './icons';
+import Event from './Event';
 
 MapboxGL.setAccessToken(Config.MAPBOX_SECRET_KEY as string);
 
@@ -288,11 +289,9 @@ export default function Map(props: MapProps): JSX.Element {
       setUser(params.user);
     }
     if (params?.eventType && params?.eventId) {
-      // TODO: fetch invite from the database and display
       RNReactNativeHapticFeedback.trigger('impactMedium', hapticOptions);
-      console.log(params.eventType, params.eventId);
     }
-  }, [params, params?.eventId]);
+  }, [params]);
 
   // toggle map pins between feed and search results
   React.useEffect(() => {
@@ -337,10 +336,14 @@ export default function Map(props: MapProps): JSX.Element {
       <View style={styles.container}>
         <View style={styles.header}>
           <View style={styles.headerSection}>
-            {user && (
+            {(user || (params?.eventType && params?.eventId)) && (
               <TouchableOpacity
                 onPress={() => {
-                  setUser(null);
+                  if (user) {
+                    setUser(null);
+                  } else if (params?.eventType && params?.eventId) {
+                    navigation.setParams({ eventType: undefined, eventId: undefined });
+                  }
                 }}
               >
                 <Back size={scaleFont(28)} color="#AAAABB" />
@@ -402,7 +405,7 @@ export default function Map(props: MapProps): JSX.Element {
           <MapboxGL.Camera followUserLocation={false} ref={camera} />
           {pins}
         </MapboxGL.MapView>
-        {feed.length > 0 && !user && (
+        {feed.length > 0 && !user && !params?.eventType && !params?.eventId && (
           <View style={styles.footer}>
             <PostCard
               populatedPosts={feed}
@@ -419,6 +422,15 @@ export default function Map(props: MapProps): JSX.Element {
                     console.log(err);
                   });
               }}
+            />
+          </View>
+        )}
+        {params?.eventType && params?.eventId && (
+          <View style={styles.footer}>
+            <Event
+              eventType={params.eventType}
+              eventId={params.eventId}
+              onSwipeDown={() => navigation.setParams({ eventType: undefined, eventId: undefined })}
             />
           </View>
         )}

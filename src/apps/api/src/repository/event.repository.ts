@@ -33,4 +33,35 @@ export default class EventRepository {
         });
     });
   }
+
+  /**
+   * Method to get an event
+   * @param {string} eventId
+   * @param {string} userId
+   * @returns {Promise<EventTypes.EventDomain>} promise which resolves to the event domain object
+   */
+  public getEvent(eventId: string, userId: string): Promise<EventTypes.EventDomain> {
+    return new Promise((resolve, reject) => {
+      Event.findOne({ _id: eventId, $or: [{ hostId: userId }, { inviteUsers: { $in: [userId] } }] })
+        .then((event: IEvent | null) => {
+          if (!event) {
+            // event not found
+            Logger.error(
+              createLog(
+                ErrorCode.EVENT_NOT_FOUND,
+                `Event ID: ${eventId}, User ID: ${userId}`,
+                'Event not found',
+              ),
+            );
+            return reject(`Event with ${eventId} not found`);
+          }
+          return resolve(this.eventMapper.IEventToDomain(event));
+        })
+        .catch((err: MongooseError) => {
+          // error saving the event
+          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, err.name, err.message));
+          return reject(err.message);
+        });
+    });
+  }
 }

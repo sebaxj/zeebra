@@ -131,11 +131,6 @@ router.get('/:id', [userAuthenticator], userController.getUser);
 router.post('/:username/report/:reportUser', [userSelfAuthenticator], userController.reportUser);
 
 //--------
-// POST '/:username/eveent'
-//--------
-router.post('/:username/event', [userSelfAuthenticator], userController.createEvent);
-
-//--------
 // DELETE '/:username'
 //--------
 router.delete('/:username/delete', [userSelfAuthenticator], userController.deleteUser);

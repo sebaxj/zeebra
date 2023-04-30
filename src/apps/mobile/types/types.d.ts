@@ -109,6 +109,21 @@ interface EventInvite {
   public: boolean;
 }
 
+interface EventDomain {
+  _id: string;
+  type: 'invite' | 'event';
+  hostId: string;
+  inviteUsers: string[];
+  inviteExtras: string[] | undefined;
+  location: GeoJSONPoint;
+  time: Date | undefined;
+  name: string;
+  address: string;
+  description: string;
+  public: boolean;
+  createdAt: Date;
+}
+
 namespace NavigationTypes {
   // eslint-disable-next-line @typescript-eslint/consistent-type-definitions
   type LoginStackParamList = {

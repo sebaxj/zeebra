@@ -28,7 +28,6 @@ import PostService from '../services/post.service';
 import PostMapper from '../mappers/post.mapper';
 import CommentService from '../services/comment.service';
 import CloudfrontService from '../services/cloudfront.service';
-import EventMapper from '../mappers/event.mapper';
 
 const userService = new UserService();
 const userMapper = new UserMapper();
@@ -713,37 +712,6 @@ export const reportUser = async (req: Request, res: Response) => {
       .json(
         response(userMapper.reportUserResponseDomainToDto(userReportResponseDomain), null, null),
       );
-  } catch (err: unknown) {
-    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, `${err}`, null));
-  }
-};
-
-//--------
-// POST '/:username/event'
-//--------
-export const createEvent = async (req: Request, res: Response) => {
-  try {
-    // invite users
-    const eventDomain: EventTypes.EventDomain = await userService.inviteUsers(
-      EventMapper.createEventDtoToDomain({
-        type: req.body.type,
-        hostId: req.body.jwt.id,
-        inviteUsers: req.body.inviteUsers,
-        inviteExtras: req.body.inviteExtras,
-        location: req.body.location,
-        time: req.body.time,
-        name: req.body.name,
-        address: req.body.address,
-        description: req.body.description,
-        public: req.body.public,
-      }),
-      req.body.jwt.firstName,
-    );
-
-    // return OK response
-    return res
-      .status(HttpStatus.OK)
-      .json(response(EventMapper.eventDomainToDto(eventDomain), null, null));
   } catch (err: unknown) {
     return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, `${err}`, null));
   }

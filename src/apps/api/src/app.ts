@@ -17,6 +17,7 @@ import indexRoutes from './routes/index.routes';
 import userRoutes from './routes/user.routes';
 import postRoutes from './routes/posts.routes';
 import waitlistRoutes from './routes/waitlist.routes';
+import eventRoutes from './routes/event.routes';
 // import commentRoutes from './routes/comment.routes';
 
 // Express instance: 'app'
@@ -69,6 +70,7 @@ app.use('/', indexRoutes);
 app.use('/user', userRoutes);
 app.use('/p', postRoutes);
 app.use('/waitlist', waitlistRoutes);
+app.use('/event', eventRoutes);
 // app.use('/comment', commentRoutes);
 
 // create mongoose connection to MongoDB

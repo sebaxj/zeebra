@@ -13,7 +13,7 @@ const styles = StyleSheet.create({
 
 type ActivityProps = NativeStackScreenProps<NavigationTypes.MapStackParamList, 'Notifications'>;
 
-function Activity(props: ActivityProps): JSX.Element {
+export default function Activity(props: ActivityProps): JSX.Element {
   const { navigation } = props;
 
   return (
@@ -26,5 +26,3 @@ function Activity(props: ActivityProps): JSX.Element {
     </SafeAreaView>
   );
 }
-
-export default Activity;

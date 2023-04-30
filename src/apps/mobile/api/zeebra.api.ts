@@ -431,12 +431,10 @@ export async function resetPassword(code: string, password: string): Promise<Api
 
 /**
  * Function to invite users to current location
- * @param {string} username
- * @param {string[]} inviteUserIds
- * @param {GeoJSONPoint & {properties: {name: string}}} location
+ * @param {EventInvite} event
  * @returns {ApiResponse}
  */
-export async function createEvent(username: string, event: EventInvite): Promise<ApiResponse> {
+export async function createEvent(event: EventInvite): Promise<ApiResponse> {
   CookieManager.clearAll();
 
   // get JWT
@@ -445,7 +443,7 @@ export async function createEvent(username: string, event: EventInvite): Promise
 
   // submit POST request
   const response: AxiosResponse = await axios.post(
-    `${Config.API_BASE_URL}/user/${username}/event`,
+    `${Config.API_BASE_URL}/event/create`,
     { ...event },
     {
       headers: {
@@ -453,6 +451,28 @@ export async function createEvent(username: string, event: EventInvite): Promise
       },
     },
   );
+
+  return response.data;
+}
+
+/**
+ * Function to get an event
+ * @param {string} eventId
+ * @returns {ApiResponse}
+ */
+export async function getEvent(eventId: string): Promise<ApiResponse> {
+  CookieManager.clearAll();
+
+  // get JWT
+  const jwt: string | null = await AsyncStorage.getItem('jwt');
+  if (jwt === null) throw new Error('No JWT found');
+
+  // submit GET request
+  const response: AxiosResponse = await axios.get(`${Config.API_BASE_URL}/event/${eventId}`, {
+    headers: {
+      Cookie: jwt,
+    },
+  });
 
   return response.data;
 }

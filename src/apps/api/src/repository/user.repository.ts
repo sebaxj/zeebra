@@ -12,7 +12,7 @@ import { createLog, Logger } from '../utils/logger';
 export default class UserRepository {
   userMapper: UserMapper;
 
-  constructor(userMapper: UserMapper) {
+  constructor(userMapper: UserMapper = new UserMapper()) {
     this.userMapper = userMapper;
   }
 
