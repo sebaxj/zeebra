@@ -123,6 +123,14 @@ namespace NavigationTypes {
     Map: { user?: User; postsFromSearch?: PopulatedPost[]; eventType?: string; eventId?: string };
     Search: { location?: [number, number] };
     Profile: undefined;
+    Notifications: undefined;
+    PostCard: undefined;
+    Settings: { data: User };
+    AddFriends: undefined;
+  };
+
+  // eslint-disable-next-line @typescript-eslint/consistent-type-definitions
+  type InviteStackParamList = {
     Invite: undefined;
     InviteConfirm: {
       inviteUsers: User[];
@@ -131,10 +139,6 @@ namespace NavigationTypes {
       name: string;
       address: string;
     };
-    Activity: undefined;
-    PostCard: undefined;
-    Settings: { data: User };
-    AddFriends: undefined;
   };
 
   // eslint-disable-next-line @typescript-eslint/consistent-type-definitions

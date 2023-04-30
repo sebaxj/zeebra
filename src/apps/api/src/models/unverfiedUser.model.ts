@@ -14,6 +14,7 @@ const userSchema: Schema<IUser> = new Schema<IUser>(
       type: String,
       lowercase: true,
       minlength: 3,
+      maxlength: 20,
       required: true,
       index: { unique: true },
     },
@@ -29,10 +30,10 @@ const userSchema: Schema<IUser> = new Schema<IUser>(
 
 /*
  * username validators
- * username must contain at least 3 characters
+ * username must contain at least 3 characters and less than 20 characters
  */
 userSchema.path('username').validate(async (username: string): Promise<boolean> => {
-  const usernameRegex = /(?=.{3,})/;
+  const usernameRegex = /(?=.{3,20})/;
   return usernameRegex.test(username);
 }, 'Username must contains atleast 3 characters.');
 

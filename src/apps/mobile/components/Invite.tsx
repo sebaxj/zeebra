@@ -11,6 +11,7 @@ import {
   Alert,
 } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import RNReactNativeHapticFeedback from 'react-native-haptic-feedback';
 import { getFollowing } from '../api/zeebra.api';
 import { useAuth } from '../auth/AuthProvider';
 import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../util/Metrics';
@@ -20,6 +21,11 @@ import { useLocation } from './LocationProvider';
 import CustomHeader from './CustomHeader';
 import { Invite as InviteIcon } from './icons';
 import SearchBar from './SearchBar';
+
+const hapticOptions: { enableVibrateFallback: boolean; ignoreAndroidSystemSettings: boolean } = {
+  enableVibrateFallback: true,
+  ignoreAndroidSystemSettings: false,
+};
 
 const styles = StyleSheet.create({
   container: {
@@ -155,13 +161,33 @@ const RenderUser = React.memo(
         }}
         style={styles.userContainer}
       >
-        <View style={{ gap: horizontalScale(2) }}>
-          <Text style={{ fontSize: scaleFont(17), fontFamily: 'SpaceGrotesk-Bold' }}>
-            {user.firstName}
-          </Text>
-          <Text style={{ fontSize: scaleFont(13), fontFamily: 'SpaceGrotesk-Light' }}>
-            @{user.username}
-          </Text>
+        <View style={{ width: '100%', gap: horizontalScale(2) }}>
+          <View style={{ flexDirection: 'row' }}>
+            <Text
+              numberOfLines={1}
+              style={{
+                flex: 1,
+                textAlign: 'center',
+                fontSize: scaleFont(17),
+                fontFamily: 'SpaceGrotesk-Bold',
+              }}
+            >
+              {user.firstName}
+            </Text>
+          </View>
+          <View style={{ flexDirection: 'row' }}>
+            <Text
+              numberOfLines={1}
+              style={{
+                flex: 1,
+                textAlign: 'center',
+                fontSize: scaleFont(13),
+                fontFamily: 'SpaceGrotesk-Light',
+              }}
+            >
+              @{user.username}
+            </Text>
+          </View>
         </View>
         <Image
           source={{ uri: `https://cdn.zeebra.app/profile-pictures/${user.profilePicture}-250` }}
@@ -176,7 +202,7 @@ const RenderUser = React.memo(
   },
 );
 
-type InviteProps = NativeStackScreenProps<NavigationTypes.MapStackParamList, 'Invite'>;
+type InviteProps = NativeStackScreenProps<NavigationTypes.InviteStackParamList, 'Invite'>;
 
 function Invite(props: InviteProps): JSX.Element {
   const [following, setFollowing] = React.useState<User[]>([]);
@@ -189,6 +215,7 @@ function Invite(props: InviteProps): JSX.Element {
   const [loading, setLoading] = React.useState<boolean>(false);
   const { decodeJWT } = useAuth();
   const { userLocation, getBoundingBox } = useLocation();
+  const [refreshing, setRefreshing] = React.useState<boolean>(false);
   const { navigation } = props;
 
   const getAutocomplete = React.useCallback(
@@ -258,11 +285,7 @@ function Invite(props: InviteProps): JSX.Element {
 
   return (
     <SafeAreaView style={styles.container}>
-      <CustomHeader
-        title="INVITE"
-        onBack={() => navigation.goBack()}
-        marginTop={verticalScale(24)}
-      />
+      <CustomHeader title="INVITE" marginTop={verticalScale(24)} />
       <View style={styles.locationListContainer}>
         <View style={styles.locationListContent}>
           <SearchBar
@@ -273,10 +296,6 @@ function Invite(props: InviteProps): JSX.Element {
               setSearch(text);
             }}
             onClear={() => {
-              setSearch('');
-              setAutocomplete([]);
-            }}
-            onCancel={() => {
               setSearch('');
               setAutocomplete([]);
             }}
@@ -302,6 +321,7 @@ function Invite(props: InviteProps): JSX.Element {
         style={styles.listContainer}
         data={following}
         numColumns={3}
+        refreshing={refreshing}
         keyExtractor={(item: User) => item._id}
         renderItem={({ item }) => (
           <RenderUser
@@ -312,6 +332,47 @@ function Invite(props: InviteProps): JSX.Element {
             }
           />
         )}
+        onRefresh={() => {
+          setRefreshing(true);
+          Promise.all([
+            getFollowing(decodeJWT().id),
+            axios.get(`https://nominatim.openstreetmap.org/reverse?lat=${encodeURIComponent(
+              userLocation[1],
+            )}&lon=${encodeURIComponent(
+              userLocation[0],
+            )}&format=geojson&limit=8&namedetails=1&addressdetails=1
+`),
+          ])
+            .then((responses: [ApiResponse, AxiosResponse]) => {
+              // filter out 'Zeebra' from users eligible to Invite
+              const followingUsers: User[] = [];
+              responses[0].data.forEach((user: PopulatedFollowingUserRelationship) => {
+                if (user.secondaryUserId.username !== 'zeebra')
+                  followingUsers.push(user.secondaryUserId);
+              });
+
+              setFollowing(followingUsers);
+              setLocation({
+                type: 'Point',
+                coordinates: (responses[1].data as FeatureCollection).features[0].geometry
+                  .coordinates as [number, number],
+                name: (responses[1].data as FeatureCollection).features[0].properties.namedetails
+                  .name,
+                address: (responses[1].data as FeatureCollection).features[0].properties
+                  .display_name,
+              });
+              setSearch(
+                (responses[1].data as FeatureCollection).features[0].properties.namedetails.name,
+              );
+            })
+            .catch((err: AxiosError) => {
+              console.log(err.message);
+            })
+            .finally(() => {
+              setRefreshing(false);
+              RNReactNativeHapticFeedback.trigger('impactLight', hapticOptions);
+            });
+        }}
       />
       <View style={styles.inviteButtonContainer}>
         <TouchableOpacity

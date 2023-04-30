@@ -4,6 +4,7 @@ import React from 'react';
 import { StyleSheet, Text, View, SafeAreaView, FlatList, Image, Alert } from 'react-native';
 import { TouchableOpacity } from 'react-native-gesture-handler';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
+import RNReactNativeHapticFeedback from 'react-native-haptic-feedback';
 import {
   followUser,
   getAllUsers,
@@ -17,6 +18,11 @@ import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../uti
 import Loading from './Loading';
 import CustomHeader from './CustomHeader';
 import { Add } from './icons';
+
+const hapticOptions: { enableVibrateFallback: boolean; ignoreAndroidSystemSettings: boolean } = {
+  enableVibrateFallback: true,
+  ignoreAndroidSystemSettings: false,
+};
 
 const styles = StyleSheet.create({
   container: {
@@ -72,15 +78,35 @@ const RenderUser = React.memo(
     return (
       <View style={styles.userContainer}>
         <TouchableOpacity
-          style={{ gap: verticalScale(1), alignItems: 'center' }}
+          style={{ gap: verticalScale(1), alignItems: 'center', width: '100%' }}
           onPress={() => onPress(user._id)}
         >
-          <Text style={{ fontSize: scaleFont(17), fontFamily: 'SpaceGrotesk-Bold' }}>
-            {user.firstName}
-          </Text>
-          <Text style={{ fontSize: scaleFont(13), fontFamily: 'SpaceGrotesk-Light' }}>
-            @{user.username}
-          </Text>
+          <View style={{ flexDirection: 'row' }}>
+            <Text
+              numberOfLines={1}
+              style={{
+                flex: 1,
+                textAlign: 'center',
+                fontSize: scaleFont(17),
+                fontFamily: 'SpaceGrotesk-Bold',
+              }}
+            >
+              {user.firstName}
+            </Text>
+          </View>
+          <View style={{ flexDirection: 'row' }}>
+            <Text
+              numberOfLines={1}
+              style={{
+                flex: 1,
+                textAlign: 'center',
+                fontSize: scaleFont(13),
+                fontFamily: 'SpaceGrotesk-Light',
+              }}
+            >
+              @{user.username}
+            </Text>
+          </View>
         </TouchableOpacity>
         <Image
           source={{ uri: `https://cdn.zeebra.app/profile-pictures/${user.profilePicture}-250` }}
@@ -159,6 +185,7 @@ export default function AddFriends(props: AddFriendsProps): JSX.Element {
   const { decodeJWT } = useAuth();
   const [usersToFollow, setUsersToFollow] = React.useState<User[]>([]);
   const [loading, setLoading] = React.useState<boolean>(false);
+  const [refreshing, setRefreshing] = React.useState<boolean>(false);
 
   const onUsernameClick = React.useCallback(
     (id: string) => {
@@ -219,10 +246,41 @@ export default function AddFriends(props: AddFriendsProps): JSX.Element {
       <View style={styles.content}>
         <FlatList
           data={usersToFollow}
+          refreshing={refreshing}
           ListHeaderComponent={Header}
           numColumns={3}
           keyExtractor={(item: User) => item._id}
           renderItem={({ item }) => <RenderUser user={item} onPress={onUsernameClick} />}
+          onRefresh={() => {
+            setRefreshing(true);
+            getAllUsers()
+              .then((users: ApiResponse) => {
+                getFollowing(decodeJWT().id)
+                  .then((following: ApiResponse) => {
+                    setUsersToFollow(
+                      users.data.filter(
+                        (user: User) =>
+                          !following.data.some(
+                            (followingUser: PopulatedFollowingUserRelationship) =>
+                              user._id === followingUser.secondaryUserId._id,
+                          ),
+                      ),
+                    );
+                  })
+                  .catch((err: AxiosError) => {
+                    console.log(err);
+                  });
+              })
+              .catch((err: AxiosError) => {
+                Alert.alert('Oops, our bad!', err.message, [
+                  { text: 'OK', onPress: () => navigation.goBack() },
+                ]);
+              })
+              .finally(() => {
+                setRefreshing(false);
+                RNReactNativeHapticFeedback.trigger('impactLight', hapticOptions);
+              });
+          }}
         />
       </View>
     </SafeAreaView>

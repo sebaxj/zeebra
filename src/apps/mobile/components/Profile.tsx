@@ -41,7 +41,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     marginVertical: verticalScale(15.5),
     gap: horizontalScale(12),
+    paddingRight: horizontalScale(8),
     alignItems: 'center',
+    flex: 1,
   },
   headerRight: {
     gap: verticalScale(16),
@@ -302,13 +304,23 @@ function Profile(props: ProfileProps): JSX.Element {
             size={horizontalScale(56)}
             url={`https://cdn.zeebra.app/profile-pictures/${user.profilePicture}-250`}
           />
-          <View>
-            <Text style={{ fontSize: scaleFont(17), fontFamily: 'SpaceGrotesk-Bold' }}>
-              {user.firstName}
-            </Text>
-            <Text style={{ fontSize: scaleFont(13), fontFamily: 'SpaceGrotesk-Light' }}>
-              @{user.username}
-            </Text>
+          <View style={{ flex: 1 }}>
+            <View>
+              <Text
+                numberOfLines={1}
+                style={{ fontSize: scaleFont(17), fontFamily: 'SpaceGrotesk-Bold' }}
+              >
+                {user.firstName}
+              </Text>
+            </View>
+            <View>
+              <Text
+                numberOfLines={1}
+                style={{ fontSize: scaleFont(13), fontFamily: 'SpaceGrotesk-Light' }}
+              >
+                @{user.username}
+              </Text>
+            </View>
           </View>
         </View>
         <View style={styles.headerRight}>

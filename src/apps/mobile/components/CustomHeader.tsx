@@ -10,9 +10,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
-  headerSection: {
+  headerText: {
     flex: 1,
+    flexDirection: 'row',
     justifyContent: 'center',
+    alignItems: 'center',
   },
   headerTitle: {
     fontSize: scaleFont(15),
@@ -21,10 +23,9 @@ const styles = StyleSheet.create({
     letterSpacing: 1.5,
   },
   backButton: {
-    width: horizontalScale(24),
-    height: horizontalScale(24),
-    borderRadius: horizontalScale(12),
-    backgroundColor: '#AAAABB',
+    position: 'absolute',
+    alignSelf: 'center',
+    zIndex: 1,
   },
 });
 
@@ -39,17 +40,14 @@ export default function CustomHeader(props: CustomHeaderProps): JSX.Element {
 
   return (
     <View style={{ ...styles.header, marginTop }}>
-      <View style={styles.headerSection}>
-        {onBack && (
-          <TouchableOpacity onPress={onBack}>
-            <Back size={scaleFont(24)} color="#AAAABB" />
-          </TouchableOpacity>
-        )}
-      </View>
-      <View style={styles.headerSection}>
+      {onBack && (
+        <TouchableOpacity onPress={onBack} style={styles.backButton}>
+          <Back size={scaleFont(24)} color="#AAAABB" />
+        </TouchableOpacity>
+      )}
+      <View style={styles.headerText}>
         <Text style={styles.headerTitle}>{title}</Text>
       </View>
-      <View style={styles.headerSection} />
     </View>
   );
 }

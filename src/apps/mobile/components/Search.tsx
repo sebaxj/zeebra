@@ -1,14 +1,7 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import axios, { AxiosError, AxiosResponse } from 'axios';
 import React from 'react';
-import {
-  View,
-  Text,
-  SafeAreaView,
-  StyleSheet,
-  TouchableOpacity,
-  FlatList,
-} from 'react-native';
+import { View, Text, SafeAreaView, StyleSheet, TouchableOpacity, FlatList } from 'react-native';
 import { Avatar } from 'react-native-ios-kit';
 import { searchPosts, searchUsers } from '../api/zeebra.api';
 import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../util/Metrics';
@@ -290,7 +283,7 @@ function Search(props: SearchProps): JSX.Element {
             setPlaces([]);
             setSearch('');
           }}
-          onCancel={() => navigation.navigate('Map')}
+          onCancel={() => navigation.goBack()}
         />
       </View>
       <View style={styles.searchContent}>

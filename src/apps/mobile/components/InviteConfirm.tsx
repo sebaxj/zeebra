@@ -147,7 +147,7 @@ const RenderUser = React.memo(({ user, onRemove }: { user: User; onRemove: () =>
 });
 
 type InviteConfirmProps = NativeStackScreenProps<
-  NavigationTypes.MapStackParamList,
+  NavigationTypes.InviteStackParamList,
   'InviteConfirm'
 >;
 

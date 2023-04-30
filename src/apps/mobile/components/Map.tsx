@@ -17,7 +17,7 @@ import { useAuth } from '../auth/AuthProvider';
 import Loading from './Loading';
 import { useLocation } from './LocationProvider';
 import UserListItem from './UserListItem';
-import { AddFriends, Back, Invite, Search } from './icons';
+import { AddFriends, Back, Notification, Search } from './icons';
 
 MapboxGL.setAccessToken(Config.MAPBOX_SECRET_KEY as string);
 
@@ -91,7 +91,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   notificationNumber: {
-    fontSize: moderateScale(12),
+    fontSize: moderateScale(11),
+    fontFamily: 'SpaceGrotesk-Regular',
     color: '#FFFFFF',
   },
   onboarding: {
@@ -336,31 +337,20 @@ export default function Map(props: MapProps): JSX.Element {
       <View style={styles.container}>
         <View style={styles.header}>
           <View style={styles.headerSection}>
-            {/* <View>
-                <View style={styles.notificationNumberContainer}>
-                  <Text style={styles.notificationNumber}>4</Text>
-                </View>
-                <TouchableOpacity
-                  style={styles.buttonContainer}
-                  onPress={() => navigation.navigate('Activity')}
-                >
-                  <Ionicons name="ios-notifications" size={scaleFont(25)} color="white" />
-                </TouchableOpacity>
-              </View> */}
             {user && (
               <TouchableOpacity
                 onPress={() => {
                   setUser(null);
                 }}
               >
-                <Back size={scaleFont(36)} color="#AAAABB" />
+                <Back size={scaleFont(28)} color="#AAAABB" />
               </TouchableOpacity>
             )}
-            <TouchableOpacity
-              style={styles.buttonContainer}
-              onPress={() => navigation.navigate('Invite')}
-            >
-              <Invite size={scaleFont(24)} color="#F8F8FF" />
+            <TouchableOpacity onPress={() => navigation.navigate('Notifications')}>
+              <View style={styles.notificationNumberContainer}>
+                <Text style={styles.notificationNumber}>4</Text>
+              </View>
+              <Notification color="#2E2C2F" size={scaleFont(24)} />
             </TouchableOpacity>
             {feed.length === 0 && (
               <TouchableOpacity

@@ -4,7 +4,8 @@ import CameraStack from './CameraStack';
 import MapStack from './MapStack';
 import ProfileStack from './ProfileStack';
 import { LocationProvider } from './LocationProvider';
-import { Home, Camera, Profile } from './icons';
+import { Home, Camera, Profile, Invite as InviteIcon } from './icons';
+import InviteStack from './InviteStack';
 
 const Tab = createBottomTabNavigator();
 
@@ -21,6 +22,13 @@ function AppStack(): JSX.Element {
           component={MapStack}
           options={{
             tabBarIcon: ({ color, size }) => <Home color={color} size={size} />,
+          }}
+        />
+        <Tab.Screen
+          name="InviteStack"
+          component={InviteStack}
+          options={{
+            tabBarIcon: ({ color, size }) => <InviteIcon color={color} size={size} />,
           }}
         />
         <Tab.Screen

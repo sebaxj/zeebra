@@ -45,7 +45,7 @@ interface SearchBarProps {
   value: string;
   onValueChange: (value: string) => void;
   onClear: () => void;
-  onCancel: () => void;
+  onCancel?: () => void;
 }
 
 export default function SearchBar(props: SearchBarProps): JSX.Element {
@@ -69,9 +69,9 @@ export default function SearchBar(props: SearchBarProps): JSX.Element {
           </TouchableOpacity>
         )}
       </View>
-      <TouchableOpacity onPress={onCancel}>
+      { onCancel && <TouchableOpacity onPress={onCancel}>
         <Text style={styles.cancelText}>Cancel</Text>
-      </TouchableOpacity>
+      </TouchableOpacity>}
     </View>
   );
 }

@@ -22,6 +22,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: horizontalScale(12),
     alignItems: 'center',
+    marginRight: horizontalScale(8),
+    flex: 1,
   },
   followButton: {
     width: horizontalScale(134),
@@ -64,21 +66,31 @@ function UserListItem({
   return (
     <View style={styles.container}>
       {onClick ? (
-        <TouchableOpacity onPress={() => onClick(user._id)}>
+        <TouchableOpacity onPress={() => onClick(user._id)} style={{ flex: 1 }}>
           <View style={styles.contentLeft}>
             <Image
-              source={{ uri: `https://cdn.zeebra.app/profile-pictures/${user.profilePicture}-250` }}
+              source={{
+                uri: `https://cdn.zeebra.app/profile-pictures/${user.profilePicture}-250`,
+              }}
               style={styles.userAvatar}
             />
-            <View>
-              <Text style={{ fontSize: scaleFont(17), fontFamily: 'SpaceGrotesk-Bold' }}>
-                {user.firstName.length + user.lastName.length > 13
-                  ? `${`${user.firstName} ${user.lastName}`.slice(0, 13)}...`
-                  : `${user.firstName} ${user.lastName}`}
-              </Text>
-              <Text style={{ fontSize: scaleFont(13), fontFamily: 'SpaceGrotesk-Light' }}>
-                @{user.username}
-              </Text>
+            <View style={{ flex: 1 }}>
+              <View>
+                <Text
+                  numberOfLines={1}
+                  style={{ fontSize: scaleFont(17), fontFamily: 'SpaceGrotesk-Bold' }}
+                >
+                  {user.firstName} {user.lastName}
+                </Text>
+              </View>
+              <View>
+                <Text
+                  numberOfLines={1}
+                  style={{ fontSize: scaleFont(13), fontFamily: 'SpaceGrotesk-Light' }}
+                >
+                  @{user.username}
+                </Text>
+              </View>
             </View>
           </View>
         </TouchableOpacity>
@@ -88,15 +100,21 @@ function UserListItem({
             source={{ uri: `https://cdn.zeebra.app/profile-pictures/${user.profilePicture}-250` }}
             style={styles.userAvatar}
           />
-          <View>
-            <Text style={{ fontSize: scaleFont(17), fontFamily: 'SpaceGrotesk-Bold' }}>
-              {user.firstName.length + user.lastName.length > 13
-                ? `${`${user.firstName} ${user.lastName}`.slice(0, 13)}...`
-                : `${user.firstName} ${user.lastName}`}
-            </Text>
-            <Text style={{ fontSize: scaleFont(13), fontFamily: 'SpaceGrotesk-Light' }}>
-              @{user.username}
-            </Text>
+          <View style={{ flex: 1 }}>
+            <View>
+              <Text
+                numberOfLines={1}
+                style={{ fontSize: scaleFont(17), fontFamily: 'SpaceGrotesk-Bold' }}
+              >
+                {user.firstName} {user.lastName}
+              </Text>
+              <Text
+                numberOfLines={1}
+                style={{ fontSize: scaleFont(13), fontFamily: 'SpaceGrotesk-Light' }}
+              >
+                @{user.username}
+              </Text>
+            </View>
           </View>
         </View>
       )}
