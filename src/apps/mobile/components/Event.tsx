@@ -1,9 +1,18 @@
 import { AxiosError } from 'axios';
 import React from 'react';
-import { Text } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { getEvent } from '../api/zeebra.api';
+import { horizontalScale, verticalScale } from '../util/Metrics';
 import Loading from './Loading';
 import Modal from './Modal';
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    marginTop: verticalScale(32),
+    marginHorizontal: horizontalScale(16),
+  },
+});
 
 interface EventProps {
   eventType: string;
@@ -37,7 +46,9 @@ export default function Event(props: EventProps): JSX.Element {
 
   return (
     <Modal onClose={onSwipeDown}>
-      <Text>{event?._id}</Text>
+      <View style={styles.container}>
+        <Text>{event?._id}</Text>
+      </View>
     </Modal>
   );
 }

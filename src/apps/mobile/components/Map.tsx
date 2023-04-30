@@ -281,6 +281,9 @@ export default function Map(props: MapProps): JSX.Element {
       .catch((err: unknown) => {
         console.log(err);
       });
+  // FIX: remove
+  navigation.setParams({ eventType: 'invite', eventId: '644e25a2245eee2e6a546f4e' });
+
   }, []);
 
   // set user and posts when Search returns results
