@@ -15,7 +15,11 @@ function MapStack(): JSX.Element {
     <MapStackNav.Navigator>
       <MapStackNav.Screen name="Map" component={Map} options={{ headerShown: false }} />
       <MapStackNav.Screen name="Search" component={Search} options={{ headerShown: false }} />
-      <MapStackNav.Screen name="Notifications" component={Activity} options={{ headerShown: false}} />
+      <MapStackNav.Screen
+        name="Notifications"
+        component={Activity}
+        options={{ headerShown: false }}
+      />
       <MapStackNav.Screen
         name="SearchProfile"
         component={Profile}

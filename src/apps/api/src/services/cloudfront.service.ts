@@ -7,7 +7,7 @@ export default class CloudfrontService {
   cloudFront: CloudFront;
 
   keyPairId: string;
-  
+
   privateKey: string;
 
   constructor() {

@@ -69,9 +69,11 @@ export default function SearchBar(props: SearchBarProps): JSX.Element {
           </TouchableOpacity>
         )}
       </View>
-      { onCancel && <TouchableOpacity onPress={onCancel}>
-        <Text style={styles.cancelText}>Cancel</Text>
-      </TouchableOpacity>}
+      {onCancel && (
+        <TouchableOpacity onPress={onCancel}>
+          <Text style={styles.cancelText}>Cancel</Text>
+        </TouchableOpacity>
+      )}
     </View>
   );
 }
