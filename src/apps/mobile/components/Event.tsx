@@ -21,11 +21,16 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     marginTop: verticalScale(32),
-    marginHorizontal: horizontalScale(16),
   },
-  title: {
-    fontSize: scaleFont(34),
-    fontFamily: 'Righteous-Regular',
+  titleTop: {
+    fontSize: scaleFont(15),
+    fontFamily: 'SpaceGrotesk-Regular',
+    textAlign: 'center',
+    color: '#000000',
+  },
+  titleMiddle: {
+    fontSize: scaleFont(22),
+    fontFamily: 'SpaceGrotesk-Bold',
     textAlign: 'center',
     color: '#000000',
   },
@@ -69,11 +74,12 @@ const styles = StyleSheet.create({
     fontSize: scaleFont(17),
     fontFamily: 'SpaceGrotesk-Medium',
     color: '#000000',
+    textAlign: 'center',
   },
   userAvatar: {
-    width: horizontalScale(40),
-    height: horizontalScale(40),
-    borderRadius: horizontalScale(20),
+    width: horizontalScale(56),
+    height: horizontalScale(56),
+    borderRadius: horizontalScale(28),
   },
 });
 
@@ -203,11 +209,12 @@ function GuestList({
                 alignItems: 'center',
                 gap: horizontalScale(8),
                 marginVertical: verticalScale(3),
+                paddingHorizontal: horizontalScale(16),
               }}
             >
               <Image
                 source={{
-                  uri: `https://cdn.zeebra.app/profile-pictures/${guest.profilePicture}-50`,
+                  uri: `https://cdn.zeebra.app/profile-pictures/${guest.profilePicture}-250`,
                 }}
                 style={styles.userAvatar}
               />
@@ -226,13 +233,36 @@ function GuestList({
     return (
       <View style={{ paddingVertical: verticalScale(8) }}>
         {Guests}
+        <View
+          style={{
+            marginTop: verticalScale(16),
+            marginBottom: verticalScale(8),
+            marginHorizontal: horizontalScale(16),
+          }}
+        >
+          <Text style={styles.subTitle}>Not Going:</Text>
+        </View>
+        <View
+          style={{
+            marginTop: verticalScale(16),
+            marginBottom: verticalScale(8),
+            marginHorizontal: horizontalScale(16),
+          }}
+        >
+          <Text style={styles.subTitle}>+3 others who haven&apos;t responded yet...</Text>
+        </View>
         <BlurView
           style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
-          blurType="ultraThinMaterialLight"
-          blurAmount={2}
+          blurType="light"
+          blurAmount={8}
           reducedTransparencyFallbackColor="#F8F8FF"
         >
-          <View style={{ alignSelf: 'center', flex: 1, justifyContent: 'center' }}>
+          <View
+            style={{
+              marginVertical: verticalScale(16),
+              justifyContent: 'center',
+            }}
+          >
             <Text style={styles.guestListText}>RSVP to see who else is going</Text>
           </View>
         </BlurView>
@@ -242,7 +272,25 @@ function GuestList({
 
   return (
     <View style={{ paddingVertical: verticalScale(8) }}>
-      <Text>{Guests}</Text>
+      {Guests}
+      <View
+        style={{
+          marginTop: verticalScale(16),
+          marginBottom: verticalScale(8),
+          marginHorizontal: horizontalScale(16),
+        }}
+      >
+        <Text style={styles.subTitle}>Not Going:</Text>
+      </View>
+      <View
+        style={{
+          marginTop: verticalScale(16),
+          marginBottom: verticalScale(8),
+          marginHorizontal: horizontalScale(16),
+        }}
+      >
+        <Text style={styles.subTitle}>+3 others who haven&apos;t responded yet...</Text>
+      </View>
     </View>
   );
 }
@@ -264,6 +312,7 @@ export default function Event(props: EventProps): JSX.Element {
   // pull to refresh
   const onRefresh = React.useCallback(() => {
     setRefreshing(true);
+    // TODO: get responses
     getEvent(eventId)
       .then((response: ApiResponse) => {
         setEvent(response.data);
@@ -318,23 +367,21 @@ export default function Event(props: EventProps): JSX.Element {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         style={styles.container}
       >
-        <View>
-          <Text style={styles.title}>
-            {event?.description !== event?.name
-              ? `Invite to ${event?.description} at ${event?.name}`
-              : `Invite to ${event?.description}`}
+        <View style={{ gap: verticalScale(8), marginHorizontal: horizontalScale(16) }}>
+          <Text style={styles.titleTop}>
+            {`${event?.public ? event?.hostId.firstName : 'Someone'} ${
+              event?.description !== event?.name
+                ? `invited you to ${event?.description} at`
+                : 'invited you to'
+            }`}
           </Text>
+          <Text style={styles.titleMiddle}>{event?.name}</Text>
+          <Text style={styles.titleTop}>{event ? formatDate(event.time) : ''}</Text>
         </View>
-        <View style={styles.sectionContainer}>
-          <Text style={styles.subTitle}>
-            Invited By: {event?.public ? event?.hostId.firstName : 'Anonymous \uD83D\uDC40'}
-          </Text>
-        </View>
-        <View style={styles.sectionContainer}>
-          <Text style={styles.subTitle}>Time: {event ? formatDate(event.time) : ''}</Text>
-        </View>
-        <View style={{ marginTop: verticalScale(24) }}>
-          <Text style={styles.subTitle}>Guest List:</Text>
+        <View style={{ marginTop: verticalScale(32) }}>
+          <View style={{ marginBottom: verticalScale(8), marginHorizontal: horizontalScale(16) }}>
+            <Text style={styles.subTitle}>Going:</Text>
+          </View>
           <GuestList guestList={event?.inviteUsers || []} hidden={response === 'RSVP'} />
         </View>
       </ScrollView>
