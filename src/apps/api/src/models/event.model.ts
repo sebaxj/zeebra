@@ -42,10 +42,10 @@ export const eventSchema: Schema<IEvent> = new Schema<IEvent>(
   { timestamps: true },
 );
 
-// Post compound indexes
+// Event compound indexes
 eventSchema.index({ location: '2dsphere' });
 
-// validate that the owner exists
+// validate that the host exists
 eventSchema.path('hostId').validate(async (hostId: Schema.Types.ObjectId) => {
   const user = await User.findById(hostId);
   return user !== null;

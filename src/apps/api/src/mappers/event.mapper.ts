@@ -1,5 +1,6 @@
 import { Schema } from 'mongoose';
 import { IEvent } from '../models/event.model';
+import { IEventResponse } from '../models/eventResponse.model';
 
 export default class EventMapper {
   /**
@@ -93,9 +94,13 @@ export default class EventMapper {
   /**
    * Method to map a EventDomain to an EventDto
    * @param {EventTypes.EventDomain} eventDomain
+   * @param {EventTypes.EventResponseDomain[]} responses
    * @returns {EventTypes.EventDto}
    */
-  static eventDomainToDto(eventDomain: EventTypes.EventDomain): EventTypes.EventDto {
+  static eventDomainToDto(
+    eventDomain: EventTypes.EventDomain,
+    responses: EventTypes.EventResponseDomain[],
+  ): EventTypes.EventDto {
     return {
       _id: eventDomain._id,
       type: eventDomain.type,
@@ -103,12 +108,63 @@ export default class EventMapper {
       inviteUsers: eventDomain.inviteUsers,
       inviteExtras: eventDomain.inviteExtras,
       location: eventDomain.location,
+      responses: responses.map((response: EventTypes.EventResponseDomain) =>
+        this.eventResponseDomainToDto(response),
+      ),
       time: eventDomain.time,
       name: eventDomain.name,
       address: eventDomain.address,
       description: eventDomain.description,
       public: eventDomain.public,
       createdAt: eventDomain.createdAt,
+    };
+  }
+
+  /**
+   * Method to map an IEventResponse to an EventResponseDomain
+   * @param {IEventResponse} eventResponseDocument
+   * @returns {EventTypes.EventResponseDomain} event response domain object
+   */
+  static IEventResponseToDomain(
+    eventResponseDocument: IEventResponse & {
+      userId: {
+        _id: Schema.Types.ObjectId;
+        firstName: string;
+        lastName: string;
+        username: string;
+        private: boolean;
+        profilePicture: string;
+      };
+    },
+  ): EventTypes.EventResponseDomain {
+    return {
+      eventId: eventResponseDocument.eventId.toString(),
+      userId: {
+        _id: eventResponseDocument.userId._id.toString(),
+        firstName: eventResponseDocument.userId.firstName,
+        lastName: eventResponseDocument.userId.lastName,
+        username: eventResponseDocument.userId.username,
+        private: eventResponseDocument.userId.private,
+        profilePicture: eventResponseDocument.userId.profilePicture,
+      },
+      userPhoneNumber: eventResponseDocument.userPhoneNumber,
+      response: eventResponseDocument.response,
+    };
+  }
+
+  /**
+   * Method to map an EventResponseDomain to EventResponseDto
+   * @param {EventTypes.EventResponseDomain} eventResponseDomain
+   * @returns {EventTypes.EventResponseDto} event response dto object
+   */
+  static eventResponseDomainToDto(
+    eventResponseDomain: EventTypes.EventResponseDomain,
+  ): EventTypes.EventResponseDto {
+    return {
+      eventId: eventResponseDomain.eventId,
+      userId: eventResponseDomain.userId,
+      userPhoneNumber: eventResponseDomain.userPhoneNumber,
+      response: eventResponseDomain.response,
     };
   }
 }

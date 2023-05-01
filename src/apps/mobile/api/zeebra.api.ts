@@ -456,6 +456,36 @@ export async function createEvent(event: EventInvite): Promise<ApiResponse> {
 }
 
 /**
+ * Function to update a response to an event
+ * @param {string} eventId
+ * @param {string} newResponse
+ * @returns {ApiResponse}
+ */
+export async function updateEventResponse(
+  eventId: string,
+  newResponse: string,
+): Promise<ApiResponse> {
+  CookieManager.clearAll();
+
+  // get JWT
+  const jwt: string | null = await AsyncStorage.getItem('jwt');
+  if (jwt === null) throw new Error('No JWT found');
+
+  // submit POST request
+  const response: AxiosResponse = await axios.post(
+    `${Config.API_BASE_URL}/event/${eventId}/response`,
+    { response: newResponse },
+    {
+      headers: {
+        Cookie: jwt,
+      },
+    },
+  );
+
+  return response.data;
+}
+
+/**
  * Function to get an event
  * @param {string} eventId
  * @returns {ApiResponse}

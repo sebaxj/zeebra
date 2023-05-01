@@ -16,5 +16,10 @@ router.post('/invite', [userAuthenticator], eventController.createEvent);
 //--------
 router.get('/:id', [userAuthenticator], eventController.getEvent);
 
+//--------
+// POST '/:id/response'
+//--------
+router.post('/:id/response', [userAuthenticator], eventController.updateEventResponse);
+
 // export to make importable by 'app.ts'
 export default router;

@@ -21,6 +21,30 @@ namespace EventTypes {
   interface CreateEventDomain extends CreateEventDto {}
 
   /**
+   * EventResponseDomain
+   */
+  interface EventResponseDomain {
+    eventId: string;
+    userId:
+      | string
+      | {
+          _id: string;
+          firstName: string;
+          lastName: string;
+          username: string;
+          private: boolean;
+          profilePicture: string;
+        };
+    userPhoneNumber: string;
+    response: 'yes' | 'no' | 'undecided';
+  }
+
+  /**
+   * EventResponseDto
+   */
+  interface EventResponseDto extends EventResponseDomain {}
+
+  /**
    * EventDomain
    */
   interface EventDomain extends CreateEventDomain {
@@ -48,5 +72,7 @@ namespace EventTypes {
   /**
    * EventDto
    */
-  interface EventDto extends EventDomain {}
+  interface EventDto extends EventDomain {
+    responses: EventResponseDto[];
+  }
 }

@@ -128,6 +128,20 @@ interface EventDomain {
     private: boolean;
     profilePicture: string;
   }[];
+  responses: {
+    _id: string;
+    eventId: string;
+    userId: {
+      _id: string;
+      firstName: string;
+      lastName: string;
+      username: string;
+      private: boolean;
+      profilePicture: string;
+    };
+    userPhoneNumber: string;
+    response: 'yes' | 'no' | 'undecided';
+  }[];
   inviteExtras: string[];
   location: GeoJSONPoint;
   time: string;

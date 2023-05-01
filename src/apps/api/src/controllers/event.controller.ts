@@ -36,7 +36,7 @@ export const createEvent = async (req: Request, res: Response) => {
     // return OK response
     return res
       .status(HttpStatus.OK)
-      .json(response(EventMapper.eventDomainToDto(eventDomain), null, null));
+      .json(response(EventMapper.eventDomainToDto(eventDomain, []), null, null));
   } catch (err: unknown) {
     return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, `${err}`, null));
   }
@@ -48,15 +48,39 @@ export const createEvent = async (req: Request, res: Response) => {
 export const getEvent = async (req: Request, res: Response) => {
   try {
     // get event
-    const eventDomain: EventTypes.EventDomain = await eventService.getEvent(
+    const [eventDomain, eventResponseDomains]: [
+      EventTypes.EventDomain,
+      EventTypes.EventResponseDomain[],
+    ] = await eventService.getEvent(req.params.id as string, req.body.jwt.id);
+
+    // return OK response
+    return res
+      .status(HttpStatus.OK)
+      .json(response(EventMapper.eventDomainToDto(eventDomain, eventResponseDomains), null, null));
+  } catch (err: unknown) {
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, `${err}`, null));
+  }
+};
+
+//--------
+// POST '/:id/response'
+//--------
+export const updateEventResponse = async (req: Request, res: Response) => {
+  try {
+    // update response, return event
+    const [eventDomain, eventResponseDomains]: [
+      EventTypes.EventDomain,
+      EventTypes.EventResponseDomain[],
+    ] = await eventService.updateEventResponse(
       req.params.id as string,
       req.body.jwt.id,
+      req.body.response,
     );
 
     // return OK response
     return res
       .status(HttpStatus.OK)
-      .json(response(EventMapper.eventDomainToDto(eventDomain), null, null));
+      .json(response(EventMapper.eventDomainToDto(eventDomain, eventResponseDomains), null, null));
   } catch (err: unknown) {
     return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, `${err}`, null));
   }

@@ -210,8 +210,8 @@ function OnboardingModal({ id }: { id: string }): JSX.Element {
           marginBottom: verticalScale(13),
         }}
       >
-        It looks like this is the first time you've opened our app. We recommend you add friends
-        quickly below:
+        It looks like this is the first time you&apos;ve opened our app. We recommend you add
+        friends quickly below:
       </Text>
       <FlatList
         data={users}
@@ -282,7 +282,7 @@ export default function Map(props: MapProps): JSX.Element {
         console.log(err);
       });
     // FIX: remove
-    navigation.setParams({ eventType: 'invite', eventId: '644ee004334760c510bcc899' });
+    navigation.setParams({ eventType: 'invite', eventId: '6450253721761e2e0f43c9d3' });
   }, []);
 
   // set user and posts when Search returns results

@@ -155,14 +155,59 @@ export default class EventService {
    * Function to get an event by ID
    * @param {string} eventId
    * @param {string} userId
-   * @returns {Promise<EventTypes.EventDomain>} promise which resolves to event domain object
+   * @returns {Promise<[EventTypes.EventDomain, EventTypes.EventResponseDomain[]]>} promise which resolves to event domain object
    */
-  public getEvent(eventId: string, userId: string): Promise<EventTypes.EventDomain> {
+  public getEvent(
+    eventId: string,
+    userId: string,
+  ): Promise<[EventTypes.EventDomain, EventTypes.EventResponseDomain[]]> {
     return new Promise((resolve, reject) => {
+      // get event and event repsonses asynchonously
+      Promise.all([
+        // get event
+        this.eventRepository.getEvent(eventId, userId),
+        // get event responses
+        this.eventRepository.getEventResponses(eventId),
+      ])
+        .then(
+          ([eventDomain, eventResponsesDomain]: [
+            EventTypes.EventDomain,
+            EventTypes.EventResponseDomain[],
+          ]) => {
+            return resolve([eventDomain, eventResponsesDomain]);
+          },
+        )
+        .catch((err: string) => {
+          return reject(err);
+        });
+    });
+  }
+
+  /**
+   * Function to update an event response
+   * @param {string} eventId
+   * @param {string} userId
+   * @param {string} response
+   * @returns {Promise<[EventTypes.EventDomain, EventTypes.EventResponseDomain[]]>} promise which resolves to event domain object
+   */
+  public updateEventResponse(
+    eventId: string,
+    userId: string,
+    response: string,
+  ): Promise<[EventTypes.EventDomain, EventTypes.EventResponseDomain[]]> {
+    return new Promise((resolve, reject) => {
+      // update event response
       this.eventRepository
-        .getEvent(eventId, userId)
-        .then((eventDomain: EventTypes.EventDomain) => {
-          return resolve(eventDomain);
+        .updateEventResponse(eventId, userId, response)
+        .then(() => {
+          this.getEvent(eventId, userId).then(
+            ([eventDomain, eventResponsesDomain]: [
+              EventTypes.EventDomain,
+              EventTypes.EventResponseDomain[],
+            ]) => {
+              return resolve([eventDomain, eventResponsesDomain]);
+            },
+          );
         })
         .catch((err: string) => {
           return reject(err);
