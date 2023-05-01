@@ -542,15 +542,27 @@ export default function Event(props: EventProps): JSX.Element {
         style={styles.container}
       >
         <View style={{ gap: verticalScale(8), marginHorizontal: horizontalScale(16) }}>
-          <Text style={styles.titleTop}>
-            {`${event?.public ? event?.hostId.firstName : 'Someone'} ${
-              event?.description !== event?.name
-                ? `invited you to ${event?.description} at`
-                : 'invited you to'
-            }`}
-          </Text>
+          {/* If hosting the event */}
+          {response === 'none' && (
+            <Text style={styles.titleTop}>
+              {`You ${event?.public ? '' : 'anonymously'} invited people to ${
+                event?.description !== event?.name ? `${event?.description} at` : ''
+              }`}
+            </Text>
+          )}
+
+          {/* If a guest at the event, either see host name or anonymous */}
+          {response !== 'none' && (
+            <Text style={styles.titleTop}>
+              {`${event?.public ? event?.hostId.firstName : 'Someone'} ${
+                event?.description !== event?.name
+                  ? `invited you to ${event?.description} at`
+                  : 'invited you to'
+              }`}
+            </Text>
+          )}
           <Text style={styles.titleMiddle}>{event?.name}</Text>
-          <Text style={styles.titleTop}>{event ? formatDate(event.time) : ''}</Text>
+          <Text style={styles.titleTop}>{event && formatDate(event.time)}</Text>
         </View>
         <View style={{ marginTop: verticalScale(32) }}>
           <View style={{ marginBottom: verticalScale(8), marginHorizontal: horizontalScale(16) }}>
