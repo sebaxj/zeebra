@@ -1,5 +1,6 @@
 export { default as Add } from "./Add";
 export { default as AddFriends } from "./AddFriends";
+export { default as AddInverted } from "./AddInverted";
 export { default as Back } from "./Back";
 export { default as Camera } from "./Camera";
 export { default as Exit } from "./Exit";

@@ -112,16 +112,30 @@ interface EventInvite {
 interface EventDomain {
   _id: string;
   type: 'invite' | 'event';
-  hostId: string;
-  inviteUsers: string[];
-  inviteExtras: string[] | undefined;
+  hostId: {
+    _id: string;
+    firstName: string;
+    lastName: string;
+    username: string;
+    private: boolean;
+    profilePicture: string;
+  };
+  inviteUsers: {
+    _id: string;
+    firstName: string;
+    lastName: string;
+    username: string;
+    private: boolean;
+    profilePicture: string;
+  }[];
+  inviteExtras: string[];
   location: GeoJSONPoint;
-  time: Date | undefined;
+  time: string;
   name: string;
   address: string;
   description: string;
   public: boolean;
-  createdAt: Date;
+  createdAt: string;
 }
 
 namespace NavigationTypes {

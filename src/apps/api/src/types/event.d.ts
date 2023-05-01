@@ -25,7 +25,22 @@ namespace EventTypes {
    */
   interface EventDomain extends CreateEventDomain {
     _id: string;
-    inviteExtras: string[];
+    inviteUsers: {
+      _id: string;
+      firstName: string;
+      lastName: string;
+      username: string;
+      private: boolean;
+      profilePicture: string;
+    }[];
+    hostId: {
+      _id: string;
+      firstName: string;
+      lastName: string;
+      username: string;
+      private: boolean;
+      profilePicture: string;
+    };
     time: Date;
     createdAt: Date;
   }

@@ -68,8 +68,8 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.4,
     shadowRadius: 2,
     shadowOffset: {
-      height: 4,
-      width: 0,
+      height: 2,
+      width: 2,
     },
     alignItems: 'center',
     justifyContent: 'center',
@@ -281,9 +281,8 @@ export default function Map(props: MapProps): JSX.Element {
       .catch((err: unknown) => {
         console.log(err);
       });
-  // FIX: remove
-  navigation.setParams({ eventType: 'invite', eventId: '644e25a2245eee2e6a546f4e' });
-
+    // FIX: remove
+    navigation.setParams({ eventType: 'invite', eventId: '644ee004334760c510bcc899' });
   }, []);
 
   // set user and posts when Search returns results
@@ -434,6 +433,7 @@ export default function Map(props: MapProps): JSX.Element {
               eventType={params.eventType}
               eventId={params.eventId}
               onSwipeDown={() => navigation.setParams({ eventType: undefined, eventId: undefined })}
+              setLocation={camera.current?.setCamera}
             />
           </View>
         )}

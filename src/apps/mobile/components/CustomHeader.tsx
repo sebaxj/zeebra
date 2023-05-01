@@ -21,6 +21,7 @@ const styles = StyleSheet.create({
     fontFamily: 'Righteous-Regular',
     alignSelf: 'center',
     letterSpacing: 1.5,
+    color: '#000000',
   },
   backButton: {
     position: 'absolute',

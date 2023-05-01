@@ -7,13 +7,55 @@ export default class EventMapper {
    * @param {IEvent} event - event document
    * @returns {EventDomain} event domain object
    */
-  public IEventToDomain(event: IEvent): EventTypes.EventDomain {
+  static IEventToDomain(
+    event: IEvent & {
+      hostId: {
+        _id: Schema.Types.ObjectId;
+        firstName: string;
+        lastName: string;
+        username: string;
+        private: boolean;
+        profilePicture: string;
+      };
+      inviteUsers: {
+        _id: Schema.Types.ObjectId;
+        firstName: string;
+        lastName: string;
+        username: string;
+        private: boolean;
+        profilePicture: string;
+      }[];
+    },
+  ): EventTypes.EventDomain {
     return {
       _id: event._id.toString(),
       type: event.type,
-      hostId: event.hostId.toString(),
-      inviteUsers: event.inviteUsers.map((inviteUser: Schema.Types.ObjectId) =>
-        inviteUser.toString(),
+      hostId: {
+        _id: event.hostId._id.toString(),
+        firstName: event.hostId.firstName,
+        lastName: event.hostId.lastName,
+        username: event.hostId.username,
+        private: event.hostId.private,
+        profilePicture: event.hostId.profilePicture,
+      },
+      inviteUsers: event.inviteUsers.map(
+        (inviteUser: {
+          _id: Schema.Types.ObjectId;
+          firstName: string;
+          lastName: string;
+          username: string;
+          private: boolean;
+          profilePicture: string;
+        }) => {
+          return {
+            _id: inviteUser._id.toString(),
+            firstName: inviteUser.firstName,
+            lastName: inviteUser.lastName,
+            username: inviteUser.username,
+            private: inviteUser.private,
+            profilePicture: inviteUser.profilePicture,
+          };
+        },
       ),
       inviteExtras: event.inviteExtras,
       location: event.location,

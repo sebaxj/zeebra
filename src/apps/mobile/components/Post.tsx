@@ -288,7 +288,7 @@ function Post({
           <View style={styles.headerLeft}>
             <Avatar
               size={horizontalScale(48)}
-              url={`https://cdn.zeebra.app/profile-pictures/${user.profilePicture}-50`}
+              url={`https://cdn.zeebra.app/profile-pictures/${user.profilePicture}-250`}
             />
             <View>
               <Text style={{ fontFamily: 'SpaceGrotesk-Bold', fontSize: scaleFont(15) }}>

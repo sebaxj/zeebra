@@ -20,8 +20,9 @@ import { createEvent } from '../api/zeebra.api';
 import { useAuth } from '../auth/AuthProvider';
 import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../util/Metrics';
 import Loading from './Loading';
-import { Back, Exit, Invite, Location } from './icons';
+import { Add, AddInverted, Back, Exit, Invite, Location } from './icons';
 import Notification from './Notification';
+import DatePicker from 'react-native-date-picker';
 
 const hapticOptions: { enableVibrateFallback: boolean; ignoreAndroidSystemSettings: boolean } = {
   enableVibrateFallback: true,
@@ -118,6 +119,16 @@ const styles = StyleSheet.create({
   },
 });
 
+function formatDate(date: Date): string {
+  const isToday = date.toDateString() === new Date().toDateString();
+  const [dateString, localeTime] = [
+    date.toDateString().split(' ').slice(0, 3).join(' '),
+    date.toLocaleTimeString(),
+  ];
+
+  return `${isToday ? 'Today' : dateString}, ${localeTime}`;
+}
+
 function keyExtractor(user: User): string {
   return `${user._id}`;
 }
@@ -163,6 +174,9 @@ function InviteConfirm(props: InviteConfirmProps): JSX.Element {
   const [users, setUsers] = React.useState<User[]>();
   const [isPublic, setIsPublic] = React.useState<boolean>(true);
   const [description, setDescription] = React.useState<string>(name);
+  const [dateOpen, setDateOpen] = React.useState<boolean>(false);
+  const [date, setDate] = React.useState<Date>(new Date());
+  const [customDate, setCustomDate] = React.useState<boolean>(false);
   const [confirmedUserIds, setConfirmedUserIds] = React.useState<string[]>(
     inviteUsers.map((user: User) => user._id),
   );
@@ -242,6 +256,33 @@ function InviteConfirm(props: InviteConfirmProps): JSX.Element {
           <Text style={styles.menuText}>Anonymous</Text>
         </TouchableOpacity>
       </View>
+      <View style={styles.sectionContainer}>
+        <View style={{ flexDirection: 'row', gap: moderateScale(8), alignItems: 'center' }}>
+          {!customDate && (
+            <TouchableOpacity onPress={() => setDateOpen(true)}>
+              <AddInverted size={scaleFont(17)} color="#AAAABB" />
+            </TouchableOpacity>
+          )}
+          <Text
+            style={{
+              fontSize: scaleFont(15),
+              fontFamily: 'SpaceGrotesk-Medium',
+              color: '#909090',
+            }}
+          >
+            {customDate ? `Time: ${formatDate(date)}` : 'Add Time'}
+          </Text>
+          {customDate && (
+            <TouchableOpacity
+              onPress={() => {
+                setCustomDate(false);
+              }}
+            >
+              <Exit size={scaleFont(17)} color="#AAAABB" />
+            </TouchableOpacity>
+          )}
+        </View>
+      </View>
       <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
         <View style={styles.sectionContainer}>
           <Text
@@ -255,15 +296,9 @@ function InviteConfirm(props: InviteConfirmProps): JSX.Element {
           </Text>
           <View style={{ marginTop: verticalScale(8) }}>
             <Notification
-              message={
-                isPublic
-                  ? `${firstName} invited you to ${
-                      description !== name ? `${description} at ${name}` : description
-                    }!`
-                  : `Someone invited you to ${
-                      description !== name ? `${description} at ${name}` : description
-                    } \uD83D\uDC40`
-              }
+              message={`${isPublic ? firstName : 'Someone'} invited you to ${
+                description !== name ? `${description} at ${name}` : description
+              }${customDate ? ` on ${formatDate(date)}` : ''}${isPublic ? '!' : ' \uD83D\uDC40'}`}
             />
           </View>
         </View>
@@ -305,11 +340,12 @@ function InviteConfirm(props: InviteConfirmProps): JSX.Element {
             }
 
             setLoading(true);
-            createEvent(decodeJWT().username, {
+            createEvent({
               type: 'invite',
               inviteUsers: confirmedUserIds,
               location,
               name,
+              time: customDate ? date : undefined,
               address,
               description,
               public: isPublic,
@@ -341,6 +377,17 @@ function InviteConfirm(props: InviteConfirmProps): JSX.Element {
           <Invite size={scaleFont(16)} color="#FFFFFF" />
         </TouchableOpacity>
       </View>
+      <DatePicker
+        modal
+        open={dateOpen}
+        date={date}
+        onConfirm={(newDate) => {
+          setDateOpen(false);
+          setDate(newDate);
+          setCustomDate(true);
+        }}
+        onCancel={() => setDateOpen(false)}
+      />
     </View>
   );
 }
