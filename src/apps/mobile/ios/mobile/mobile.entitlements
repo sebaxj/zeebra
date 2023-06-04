@@ -9,6 +9,8 @@
 		<string>webcredentials:*.zeebra.app</string>
 		<string>applinks:*.zeebra.app</string>
 	</array>
+	<key>com.apple.developer.authentication-services.autofill-credential-provider</key>
+	<true/>
 	<key>com.apple.security.application-groups</key>
 	<array>
 		<string>group.com.zeebra.app.onesignal</string>

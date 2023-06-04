@@ -299,6 +299,10 @@ function Invite(props: InviteProps): JSX.Element {
               setSearch('');
               setAutocomplete([]);
             }}
+            onCancel={() => {
+              setSearch('');
+              setAutocomplete([]);
+            }}
           />
           {autocomplete.length ? (
             <FlatList
