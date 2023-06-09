@@ -12,6 +12,8 @@ import helment from 'helmet';
 import hpp from 'hpp';
 import tooBusy from 'toobusy-js';
 import { ErrorCode, HttpStatus, MONGO_CONN_TIMEOUT } from './utils/constants';
+import swaggerUi from 'swagger-ui-express';
+import swaggerJsdoc from 'swagger-jsdoc';
 import { response } from './types/responseDto.interface';
 import indexRoutes from './routes/index.routes';
 import userRoutes from './routes/user.routes';
@@ -65,13 +67,33 @@ app.use(function (req: Request, res: Response, next) {
   next();
 });
 
+// swagger configuration
+const swaggerOptions = {
+  definition: {
+    openapi: '3.0.0',
+    info: {
+      title: 'Zeebra.app API',
+      version: '0.1.0',
+      description: 'Backend servicing all the requests for the Zeebra.app website and mobile app.',
+      copyright: '© 2023 Zeebra.app',
+    },
+    servers: [
+      {
+        url: 'http://localhost:8080',
+      },
+    ],
+  },
+  apis: ['**/*.ts'],
+};
+const specs = swaggerJsdoc(swaggerOptions);
+
 // send fetch requests to the router
 app.use('/', indexRoutes);
 app.use('/user', userRoutes);
 app.use('/p', postRoutes);
+app.use('/docs', swaggerUi.serve, swaggerUi.setup(specs));
 app.use('/waitlist', waitlistRoutes);
 app.use('/event', eventRoutes);
-// app.use('/comment', commentRoutes);
 
 // create mongoose connection to MongoDB
 mongoose
