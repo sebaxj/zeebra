@@ -2,7 +2,7 @@
  * User Authentication middleware
  */
 import { ErrorCode, HttpStatus } from '../utils/constants';
-import { Request, Response } from 'express';
+import { NextFunction, Request, Response } from 'express';
 import * as jwt from 'jsonwebtoken';
 import 'dotenv/config';
 import { response } from '../types/responseDto.interface';
@@ -36,7 +36,7 @@ function decodeJWT(encodedToken: string): jwt.JwtPayload | string {
 export function userAuthenticator(
   req: Request | any,
   res: Response,
-  next: () => void,
+  next: NextFunction,
 ): void | Response {
   const token: string = req.cookies.jwt;
   if (token == undefined) {
@@ -71,7 +71,7 @@ export function userAuthenticator(
 export function userSelfAuthenticator(
   req: Request,
   res: Response,
-  next: () => void,
+  next: NextFunction,
 ): void | Response {
   const token: string = req.cookies.jwt;
   if (token == undefined) {
@@ -107,4 +107,25 @@ export function userSelfAuthenticator(
     Logger.error(createLog(JWT_ERROR, req.cookies.jwt, err));
     return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, err, null));
   }
+}
+
+// Basic authentication middleware
+export function basicAuth(req: Request, res: Response, next: NextFunction) {
+  const authHeader = req.headers.authorization;
+
+  if (authHeader) {
+    const encodedCredentials: string = authHeader.split(' ')[1] as string;
+    const credentials = Buffer.from(encodedCredentials, 'base64').toString('utf-8');
+    const [providedUsername, providedPassword] = credentials.split(':');
+
+    if (
+      providedUsername === process.env.BASIC_AUTH_USERNAME &&
+      providedPassword === process.env.BASIC_AUTH_PASSWORD
+    ) {
+      return next();
+    }
+  }
+
+  res.set('WWW-Authenticate', 'Basic realm="Restricted Area"');
+  return res.status(401).send('Authentication required.');
 }

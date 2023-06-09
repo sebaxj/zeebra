@@ -49,7 +49,40 @@ namespace UserTypes {
   }
 
   /**
-   * CreateNewUserDto interface
+   * @swagger
+   * components:
+   *   schemas:
+   *     CreateNewUserDto:
+   *       type: object
+   *       required:
+   *         - username
+   *         - password
+   *         - firstName
+   *         - lastName
+   *         - phoneCountryCode
+   *         - phoneNumber
+   *       properties:
+   *         username:
+   *           type: string
+   *           description: Username of the user
+   *         firstName:
+   *           type: string
+   *           description: First name of the user
+   *         lastName:
+   *           type: string
+   *           description: Last name of the user
+   *         phoneCountryCode:
+   *           type: string
+   *           description: The phone country code of the user
+   *         phoneNumber:
+   *           type: string
+   *           description: The phone number of the user
+   *       example:
+   *         username: johndoe
+   *         firstName: John
+   *         lastName: Doe
+   *         phoneCountryCode: "+1"
+   *         phoneNumber: "1234567890"
    */
   interface CreateNewUserDto {
     username: string;
@@ -268,7 +301,68 @@ namespace UserTypes {
   }
 
   /**
-   * UserResponseFullDto interface
+   * @swagger
+   * components:
+   *   schemas:
+   *     UserResponseFullDto:
+   *       type: object
+   *       required:
+   *         - username
+   *         - password
+   *         - firstName
+   *         - lastName
+   *         - phoneCountryCode
+   *         - phoneNumber
+   *       properties:
+   *         _id:
+   *           type: string
+   *           description: The MongoDB ID of the user
+   *         username:
+   *           type: string
+   *           description: Username of the user
+   *         firstName:
+   *           type: string
+   *           description: First name of the user
+   *         lastName:
+   *           type: string
+   *           description: Last name of the user
+   *         profilePicture:
+   *           type: string
+   *           description: The S3 key of the profile picture
+   *         onesignalId:
+   *           type: string
+   *           description: The OneSignal Player ID of the user
+   *         phoneCountryCode:
+   *           type: string
+   *           description: The phone country code of the user
+   *         phoneNumber:
+   *           type: string
+   *           description: The phone number of the user
+   *         email:
+   *           type: string
+   *           description: The email of the user
+   *         googleAuth:
+   *           type: boolean
+   *           description: Whether the user used Google to sign up
+   *         private:
+   *           type: boolean
+   *           description: Whether the user is private
+   *         verified:
+   *           type: boolean
+   *           description: Whether the user is verified
+   *       example:
+   *         _id: 63e053919952420d0bfb7571
+   *         username: johndoe
+   *         firstName: John
+   *         lastName: Doe
+   *         profilePicture: default
+   *         onesignalId: 63e053919952420d0bfb7571
+   *         phoneCountryCode: "+1"
+   *         phoneNumber: "1234567890"
+   *         email: undefined
+   *         googleAuth: false
+   *         private: false
+   *         verified: false
    */
   interface UserResponseFullDto extends UserResponseRestrictedDto {
     email: nullOrString;

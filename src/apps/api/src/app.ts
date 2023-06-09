@@ -20,6 +20,7 @@ import userRoutes from './routes/user.routes';
 import postRoutes from './routes/posts.routes';
 import waitlistRoutes from './routes/waitlist.routes';
 import eventRoutes from './routes/event.routes';
+import { basicAuth } from './middleware/user.auth';
 // import commentRoutes from './routes/comment.routes';
 
 // Express instance: 'app'
@@ -64,7 +65,7 @@ app.use(function (req: Request, res: Response, next) {
       .status(HttpStatus.SERVER_UNAVAILABLE)
       .json(response(null, ErrorCode.SERVER_UNAVAILABLE, null));
   }
-  next();
+  return next();
 });
 
 // swagger configuration
@@ -91,9 +92,9 @@ const specs = swaggerJsdoc(swaggerOptions);
 app.use('/', indexRoutes);
 app.use('/user', userRoutes);
 app.use('/p', postRoutes);
-app.use('/docs', swaggerUi.serve, swaggerUi.setup(specs));
 app.use('/waitlist', waitlistRoutes);
 app.use('/event', eventRoutes);
+app.use('/docs', basicAuth, swaggerUi.serve, swaggerUi.setup(specs));
 
 // create mongoose connection to MongoDB
 mongoose

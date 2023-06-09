@@ -1,99 +1,3 @@
-/**
- * @swagger
- * components:
- *   schemas:
- *     CreateUserRequestDto:
- *       type: object
- *       required:
- *         - username
- *         - password
- *         - firstName
- *         - lastName
- *         - phoneCountryCode
- *         - phoneNumber
- *       properties:
- *         username:
- *           type: string
- *           description: Username of the user
- *         firstName:
- *           type: string
- *           description: First name of the user
- *         lastName:
- *           type: string
- *           description: Last name of the user
- *         phoneCountryCode:
- *           type: string
- *           description: The phone country code of the user
- *         phoneNumber:
- *           type: string
- *           description: The phone number of the user
- *       example:
- *         username: johndoe
- *         firstName: John
- *         lastName: Doe
- *         phoneCountryCode: "+1"
- *         phoneNumber: "1234567890"
- *
- *     UserFullDto:
- *       type: object
- *       required:
- *         - username
- *         - password
- *         - firstName
- *         - lastName
- *         - phoneCountryCode
- *         - phoneNumber
- *       properties:
- *         _id:
- *           type: string
- *           description: The MongoDB ID of the user
- *         username:
- *           type: string
- *           description: Username of the user
- *         firstName:
- *           type: string
- *           description: First name of the user
- *         lastName:
- *           type: string
- *           description: Last name of the user
- *         profilePicture:
- *           type: string
- *           description: The S3 key of the profile picture
- *         onesignalId:
- *           type: string
- *           description: The OneSignal Player ID of the user
- *         phoneCountryCode:
- *           type: string
- *           description: The phone country code of the user
- *         phoneNumber:
- *           type: string
- *           description: The phone number of the user
- *         email:
- *           type: string
- *           description: The email of the user
- *         googleAuth:
- *           type: boolean
- *           description: Whether the user used Google to sign up
- *         private:
- *           type: boolean
- *           description: Whether the user is private
- *         verified:
- *           type: boolean
- *           description: Whether the user is verified
- *       example:
- *         _id: 63e053919952420d0bfb7571
- *         username: johndoe
- *         firstName: John
- *         lastName: Doe
- *         profilePicture: default
- *         onesignalId: 63e053919952420d0bfb7571
- *         phoneCountryCode: "+1"
- *         phoneNumber: "1234567890"
- *         email: undefined
- *         googleAuth: false
- *         private: false
- *         verified: false
- */
 // import packages
 import { Router } from 'express';
 import * as userController from '../controllers/user.controller';
@@ -115,14 +19,14 @@ const router = Router();
  *      content:
  *        application/json:
  *          schema:
- *            $ref: '#/components/schemas/CreateUserRequestDto'
+ *            $ref: '#/components/schemas/CreateNewUserDto'
  *     responses:
  *      201:
  *        description: New user created.
  *        content:
  *          application/json:
  *            schema:
- *              $ref: '#/components/schemas/UserFullDto'
+ *              $ref: '#/components/schemas/UserResponseFullDto'
  *      500:
  *        description: Internal server error.
  */
