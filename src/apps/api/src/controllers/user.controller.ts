@@ -26,7 +26,6 @@ import JwtService from '../services/jwt.service';
 import SmsService from '../services/sms.service';
 import PostService from '../services/post.service';
 import PostMapper from '../mappers/post.mapper';
-import CommentService from '../services/comment.service';
 import CloudfrontService from '../services/cloudfront.service';
 
 const userService = new UserService();
@@ -35,7 +34,6 @@ const jwtService = new JwtService();
 const smsService = new SmsService();
 const postMapper = new PostMapper();
 const postService = new PostService(postMapper);
-const commentService = new CommentService();
 const cloudFrontService = new CloudfrontService();
 
 //--------
@@ -738,9 +736,6 @@ export const deleteUser = async (req: Request, res: Response) => {
 
     // asynchronously delete the user's posts, comments, comment replies, likes, saved posts, user relationships, s3 posts, and s3 profile pictures
     const deleteAllPosts: object = postService.deleteAllPostsByOwner(userResponseDomain._id);
-    const deleteAllComments: object = commentService.deleteAllCommentsByOwner(
-      userResponseDomain._id,
-    );
 
     // delete the posts and profile picture from AWS
     AWS.config.update({
@@ -810,18 +805,15 @@ export const deleteUser = async (req: Request, res: Response) => {
         });
 
     // wait for all promises to resolve
-    Promise.all([
-      deleteAllPosts,
-      deleteAllComments,
-      deletedPostsAndProfilePictureResponse,
-      cloudFrontResponse,
-    ]).then((deleteResults) => {
-      // return OK response
-      return res
-        .status(HttpStatus.OK)
-        .clearCookie('jwt')
-        .json(response(userMapper.UserResponseDomainToFullDto(userResponseDomain), null, null));
-    });
+    Promise.all([deleteAllPosts, deletedPostsAndProfilePictureResponse, cloudFrontResponse]).then(
+      (deleteResults) => {
+        // return OK response
+        return res
+          .status(HttpStatus.OK)
+          .clearCookie('jwt')
+          .json(response(userMapper.UserResponseDomainToFullDto(userResponseDomain), null, null));
+      },
+    );
   } catch (err: unknown) {
     return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, `${err}`, null));
   }

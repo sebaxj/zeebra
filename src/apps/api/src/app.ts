@@ -21,7 +21,6 @@ import postRoutes from './routes/posts.routes';
 import waitlistRoutes from './routes/waitlist.routes';
 import eventRoutes from './routes/event.routes';
 import { basicAuth } from './middleware/user.auth';
-// import commentRoutes from './routes/comment.routes';
 
 // Express instance: 'app'
 export const app = express();

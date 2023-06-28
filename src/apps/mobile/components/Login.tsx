@@ -13,6 +13,7 @@ import {
   Keyboard,
 } from 'react-native';
 import { AxiosError } from 'axios';
+import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import { useNavigation } from '@react-navigation/native';
 import parsePhoneNumber, { PhoneNumber } from 'libphonenumber-js';
 import * as Keychain from 'react-native-keychain';
@@ -33,7 +34,6 @@ const styles = StyleSheet.create({
     flexDirection: 'column',
     justifyContent: 'center',
     alignItems: 'center',
-    marginHorizontal: horizontalScale(8),
     backgroundColor: '#F8F8FF',
   },
   error: {
@@ -44,7 +44,7 @@ const styles = StyleSheet.create({
     marginBottom: verticalScale(10),
   },
   errorText: {
-    color: 'white',
+    color: '#F8F8FF',
     textAlign: 'center',
     fontSize: scaleFont(16),
   },
@@ -63,7 +63,9 @@ const styles = StyleSheet.create({
     paddingVertical: verticalScale(4),
     borderColor: '#DEDEDE',
     marginVertical: verticalScale(6),
-    justifyContent: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   buttonContainer: {
     backgroundColor: '#EC555E',
@@ -78,6 +80,9 @@ const styles = StyleSheet.create({
     width: horizontalScale(150),
     height: horizontalScale(150),
     marginBottom: verticalScale(20),
+  },
+  content: {
+    width: horizontalScale(200),
   },
 });
 
@@ -185,12 +190,13 @@ function LoginScreen(
 
   // attempt to get credentials from keychain
   React.useEffect(() => {
-    console.log('LOADED');
     let authenticationPrompt;
     Keychain.getSupportedBiometryType()
       .then((biometryType: Keychain.BIOMETRY_TYPE | null) => {
         if (biometryType === Keychain.BIOMETRY_TYPE.TOUCH_ID) {
           authenticationPrompt = 'Use Touch ID to login to Zeebra';
+        } else if (biometryType === Keychain.BIOMETRY_TYPE.FINGERPRINT) {
+          authenticationPrompt = 'Use Fingerprint to login to Zeebra';
         } else if (biometryType === Keychain.BIOMETRY_TYPE.FACE_ID) {
           authenticationPrompt = 'Use Face ID to login to Zeebra';
         } else {
@@ -219,7 +225,7 @@ function LoginScreen(
       <SafeAreaView style={styles.container}>
         <KeyboardAvoidingView behavior="position">
           {header({ isLogin, setIsLogin })}
-          <View>
+          <View style={styles.content}>
             <View style={styles.inputContainer}>
               <TextInput
                 placeholder="username"
@@ -257,11 +263,52 @@ function LoginScreen(
                 style={{
                   fontSize: scaleFont(15),
                   fontFamily: 'SpaceGrotesk-Regular',
+                  flex: 1,
                 }}
                 enablesReturnKeyAutomatically
                 returnKeyType="go"
                 onSubmitEditing={() => signIn(username.trim(), password.trim())}
                 onFocus={() => RNReactNativeHapticFeedback.trigger('impactMedium', hapticOptions)}
+              />
+              <MaterialIcons
+                name="fingerprint"
+                color="#2E2C2F"
+                size={verticalScale(16)}
+                style={{
+                  backgroundColor: '#F8F8FF',
+                  margin: horizontalScale(1),
+                }}
+                onPress={() => {
+                  let authenticationPrompt;
+                  Keychain.getSupportedBiometryType()
+                    .then((biometryType: Keychain.BIOMETRY_TYPE | null) => {
+                      if (biometryType === Keychain.BIOMETRY_TYPE.TOUCH_ID) {
+                        authenticationPrompt = 'Use Touch ID to login to Zeebra';
+                      } else if (biometryType === Keychain.BIOMETRY_TYPE.FINGERPRINT) {
+                        authenticationPrompt = 'Use Fingerprint to login to Zeebra';
+                      } else if (biometryType === Keychain.BIOMETRY_TYPE.FACE_ID) {
+                        authenticationPrompt = 'Use Face ID to login to Zeebra';
+                      } else {
+                        authenticationPrompt = 'Use device passcode to login to Zeebra';
+                      }
+                      Keychain.getGenericPassword({
+                        service: 'com.zeebra.app',
+                        authenticationPrompt: {
+                          title: authenticationPrompt,
+                        },
+                        accessControl:
+                          Keychain.ACCESS_CONTROL.BIOMETRY_CURRENT_SET_OR_DEVICE_PASSCODE,
+                      }).then((credentials) => {
+                        if (credentials) {
+                          setUsername(credentials.username);
+                          setPassword(credentials.password);
+                        }
+                      });
+                    })
+                    .catch((error: unknown) => {
+                      console.log(error);
+                    });
+                }}
               />
             </View>
             <TouchableOpacity
@@ -345,7 +392,7 @@ function SignUpScreen(props: LoginScreenProps): JSX.Element {
         <KeyboardAvoidingView behavior="position">
           {header({ isLogin, setIsLogin })}
           {errorMessageBox()}
-          <View>
+          <View style={styles.content}>
             <View style={styles.inputContainer}>
               <TextInput
                 placeholder="username"
