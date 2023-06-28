@@ -77,11 +77,11 @@ PODS:
     - hermes-engine/Pre-built (= 0.71.0)
   - hermes-engine/Pre-built (0.71.0)
   - libevent (2.1.12)
-  - MapboxCommon (23.2.1)
+  - MapboxCommon (23.2.3)
   - MapboxCoreMaps (10.10.0):
     - MapboxCommon (~> 23.2)
-  - MapboxMaps (10.10.1):
-    - MapboxCommon (= 23.2.1)
+  - MapboxMaps (10.10.2):
+    - MapboxCommon (= 23.2.3)
     - MapboxCoreMaps (= 10.10.0)
     - MapboxMobileEvents (= 1.0.10)
     - Turf (~> 2.0)
@@ -676,9 +676,9 @@ SPEC CHECKSUMS:
   glog: 04b94705f318337d7ead9e6d17c019bd9b1f6b1b
   hermes-engine: f6e715aa6c8bd38de6c13bc85e07b0a337edaa89
   libevent: 4049cae6c81cdb3654a443be001fb9bdceff7913
-  MapboxCommon: 235bb9c27a8985d982e17f216795b1f7ab526782
+  MapboxCommon: e7948335faacbe6f8b9b115511fd0dd0354bf565
   MapboxCoreMaps: 4075a9e415b9b3ab6229d09623fef5f791826a5b
-  MapboxMaps: 0c2f7722016bc56aa27b5e6bcf72ae4df7a98670
+  MapboxMaps: d8cf7d214d94ec18790c338f3a3fe59dd4048e97
   MapboxMobileEvents: de50b3a4de180dd129c326e09cd12c8adaaa46d6
   OneSignalXCFramework: 75844c29607ca95e6176f6f21257b4382c7fdbfb
   OpenSSL-Universal: ebc357f1e6bc71fa463ccb2fe676756aff50e88c
