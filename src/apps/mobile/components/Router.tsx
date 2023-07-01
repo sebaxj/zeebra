@@ -1,7 +1,7 @@
 import React from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import AppStack from './AppStack';
-import LoginStack from './LoginStack';
+import AuthorizationStack from './AuthorizationStack';
 import { useAuth } from '../auth/AuthProvider';
 import Loading from './Loading';
 
@@ -26,7 +26,7 @@ function Router(): JSX.Element {
 
   return (
     <NavigationContainer linking={linking}>
-      {jwt ? <AppStack /> : <LoginStack />}
+      {jwt ? <AppStack /> : <AuthorizationStack />}
     </NavigationContainer>
   );
 }

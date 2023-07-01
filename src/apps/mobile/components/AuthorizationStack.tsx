@@ -1,35 +1,36 @@
 import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import Login from './Login';
+import Authorization from './Authorization';
 import SmsCodeScreen from './SmsCodeScreen';
 import ForgotPassword from './ForgotPassword';
 import ResetPassword from './ResetPassword';
 
-const LoginStackNav = createNativeStackNavigator<NavigationTypes.LoginStackParamList>();
+const AuthorizationStackNav =
+  createNativeStackNavigator<NavigationTypes.AuthorizationStackParamList>();
 
-interface LoginStackProps {}
-
-function LoginStack(props: LoginStackProps): JSX.Element {
+export default function AuthorizationStack(): JSX.Element {
   return (
-    <LoginStackNav.Navigator>
-      <LoginStackNav.Screen name="Login" component={Login} options={{ headerShown: false }} />
-      <LoginStackNav.Screen
+    <AuthorizationStackNav.Navigator>
+      <AuthorizationStackNav.Screen
+        name="Login"
+        component={Authorization}
+        options={{ headerShown: false }}
+      />
+      <AuthorizationStackNav.Screen
         name="SmsCodeScreen"
         component={SmsCodeScreen}
         options={{ headerShown: false }}
       />
-      <LoginStackNav.Screen
+      <AuthorizationStackNav.Screen
         name="ForgotPassword"
         component={ForgotPassword}
         options={{ title: 'Forgot Password' }}
       />
-      <LoginStackNav.Screen
+      <AuthorizationStackNav.Screen
         name="ResetPassword"
         component={ResetPassword}
         options={{ title: 'Reset Password' }}
       />
-    </LoginStackNav.Navigator>
+    </AuthorizationStackNav.Navigator>
   );
 }
-
-export default LoginStack;

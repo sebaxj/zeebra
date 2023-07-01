@@ -70,7 +70,7 @@ const styles = StyleSheet.create({
 });
 
 type SmsCodeScreenProps = NativeStackScreenProps<
-  NavigationTypes.LoginStackParamList,
+  NavigationTypes.AuthorizationStackParamList,
   'SmsCodeScreen'
 >;
 

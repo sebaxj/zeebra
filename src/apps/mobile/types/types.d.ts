@@ -154,7 +154,7 @@ interface EventDomain {
 
 namespace NavigationTypes {
   // eslint-disable-next-line @typescript-eslint/consistent-type-definitions
-  type LoginStackParamList = {
+  type AuthorizationStackParamList = {
     Login: undefined;
     SmsCodeScreen: { tempToken: string };
     ForgotPassword: undefined;
