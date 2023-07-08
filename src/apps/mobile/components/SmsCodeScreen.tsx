@@ -13,7 +13,6 @@ import {
   View,
 } from 'react-native';
 import RNReactNativeHapticFeedback from 'react-native-haptic-feedback';
-import { useAuth } from '../auth/AuthProvider';
 import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../util/Metrics';
 import Loading from './Loading';
 
@@ -86,7 +85,6 @@ function SmsCodeScreen(props: SmsCodeScreenProps): JSX.Element {
     },
     navigation,
   } = props;
-  const auth = useAuth();
 
   // automatically submit the code when it's filled
   React.useEffect(() => {
@@ -103,7 +101,7 @@ function SmsCodeScreen(props: SmsCodeScreenProps): JSX.Element {
           setLoading(false);
         });
     }
-  }, [auth, code, tempToken]);
+  }, [code, tempToken]);
 
   // Focus the hidden input when the pressable container is pressed
   const handleOnPress = () => {

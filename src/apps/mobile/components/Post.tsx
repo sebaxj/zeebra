@@ -22,7 +22,7 @@ import {
 } from '../api/zeebra.api';
 import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../util/Metrics';
 import Loading from './Loading';
-import { useAuth } from '../auth/AuthProvider';
+import { useAppSelector } from '../redux/hooks';
 
 const hapticOptions: { enableVibrateFallback: boolean; ignoreAndroidSystemSettings: boolean } = {
   enableVibrateFallback: true,
@@ -131,9 +131,9 @@ function PostModal({
   setLoading: (value: boolean) => void;
   setModalVisible: (value: boolean) => void;
 }): JSX.Element {
-  const { decodeJWT } = useAuth();
+  const jwt: Jwt = useAppSelector((state) => state.authentication.jwt) as Jwt;
 
-  if (decodeJWT().id === userId) {
+  if (jwt.id === userId) {
     return (
       <TouchableOpacity
         style={styles.modalContent}
@@ -196,7 +196,6 @@ function Post({
   const [numberOfLikes, setNumberOfLikes] = React.useState<number>(post.numberOfLikes);
   const [modalVisible, setModalVisible] = React.useState<boolean>(false);
   const [loading, setLoading] = React.useState<boolean>(false);
-  const { decodeJWT } = useAuth();
 
   // like/unlike on double tap
   const doubleTapRef = React.createRef<TapGestureHandler>();

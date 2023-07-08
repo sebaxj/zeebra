@@ -56,6 +56,18 @@ const styles = StyleSheet.create({
   content: {
     width: horizontalScale(200),
   },
+  error: {
+    backgroundColor: '#FF0000',
+    borderRadius: moderateScale(5),
+    paddingHorizontal: horizontalScale(10),
+    paddingVertical: verticalScale(5),
+    marginBottom: verticalScale(10),
+  },
+  errorText: {
+    color: '#F8F8FF',
+    textAlign: 'center',
+    fontSize: scaleFont(16),
+  },
 });
 
 export default function SignupForm(): JSX.Element {
@@ -95,287 +107,285 @@ export default function SignupForm(): JSX.Element {
   }
 
   return (
-          <View style={styles.content}>
-          {errorMessageBox()}
-            <View style={styles.inputContainer}>
-              <TextInput
-                placeholder="username"
-                placeholderTextColor="#A6A6A6"
-                spellCheck={false}
-                autoCorrect={false}
-                textContentType="username"
-                autoCapitalize="none"
-                onChangeText={(newText) => setUsername(newText)}
-                value={username}
-                blurOnSubmit
-                style={{
-                  fontSize: scaleFont(15),
-                  fontFamily: 'SpaceGrotesk-Regular',
-                }}
-                enablesReturnKeyAutomatically
-                returnKeyType="next"
-                onSubmitEditing={() => passwordRef.current?.focus()}
-                onFocus={() => RNReactNativeHapticFeedback.trigger('impactMedium', hapticOptions)}
-              />
-            </View>
-            <View style={styles.inputContainer}>
-              <TextInput
-                ref={passwordRef}
-                placeholder="password"
-                placeholderTextColor="#A6A6A6"
-                spellCheck={false}
-                autoCorrect={false}
-                textContentType="newPassword"
-                passwordRules="minlength: 8; required: lower; required: upper; required: digit; required: special;"
-                autoCapitalize="none"
-                onChangeText={(newText) => setPassword(newText)}
-                value={password}
-                secureTextEntry
-                blurOnSubmit
-                style={{
-                  fontSize: scaleFont(15),
-                  fontFamily: 'SpaceGrotesk-Regular',
-                }}
-                enablesReturnKeyAutomatically
-                returnKeyType="next"
-                onSubmitEditing={() => confirmPasswordRef.current?.focus()}
-                onFocus={() => RNReactNativeHapticFeedback.trigger('impactMedium', hapticOptions)}
-              />
-            </View>
-            <View style={styles.inputContainer}>
-              <TextInput
-                ref={confirmPasswordRef}
-                placeholder="confirm password"
-                placeholderTextColor="#A6A6A6"
-                spellCheck={false}
-                autoCorrect={false}
-                autoCapitalize="none"
-                onChangeText={(newText) => setConfirmPassword(newText)}
-                value={confirmPassword}
-                secureTextEntry
-                blurOnSubmit
-                style={{
-                  fontSize: scaleFont(15),
-                  fontFamily: 'SpaceGrotesk-Regular',
-                }}
-                enablesReturnKeyAutomatically
-                returnKeyType="next"
-                onSubmitEditing={() => firstNameRef.current?.focus()}
-                onFocus={() => RNReactNativeHapticFeedback.trigger('impactMedium', hapticOptions)}
-              />
-            </View>
-            <View style={styles.inputContainer}>
-              <TextInput
-                ref={firstNameRef}
-                placeholder="First Name"
-                placeholderTextColor="#A6A6A6"
-                spellCheck={false}
-                autoCorrect={false}
-                autoCapitalize="words"
-                textContentType="givenName"
-                autoComplete="given-name"
-                onChangeText={(newText) => setFirstName(newText)}
-                value={firstName}
-                blurOnSubmit
-                style={{
-                  fontSize: scaleFont(15),
-                  fontFamily: 'SpaceGrotesk-Regular',
-                }}
-                enablesReturnKeyAutomatically
-                returnKeyType="next"
-                onSubmitEditing={() => lastNameRef.current?.focus()}
-                onFocus={() => RNReactNativeHapticFeedback.trigger('impactMedium', hapticOptions)}
-              />
-            </View>
-            <View style={styles.inputContainer}>
-              <TextInput
-                ref={lastNameRef}
-                placeholder="Last Name"
-                placeholderTextColor="#A6A6A6"
-                spellCheck={false}
-                autoCorrect={false}
-                autoCapitalize="words"
-                autoComplete="family-name"
-                onChangeText={(newText) => setLastName(newText)}
-                value={lastName}
-                blurOnSubmit
-                style={{
-                  fontSize: scaleFont(15),
-                  fontFamily: 'SpaceGrotesk-Regular',
-                }}
-                enablesReturnKeyAutomatically
-                returnKeyType="next"
-                onSubmitEditing={() => phoneRef.current?.focus()}
-                onFocus={() => RNReactNativeHapticFeedback.trigger('impactMedium', hapticOptions)}
-              />
-            </View>
-            <View style={styles.inputContainer}>
-              <TextInput
-                ref={phoneRef}
-                placeholder="1 (555) 555-5555"
-                placeholderTextColor="#A6A6A6"
-                spellCheck={false}
-                autoCorrect={false}
-                autoComplete="tel"
-                onChangeText={(newText) => setPhoneNumber(newText)}
-                value={phoneNumber}
-                blurOnSubmit
-                style={{
-                  fontSize: scaleFont(15),
-                  fontFamily: 'SpaceGrotesk-Regular',
-                }}
-                enablesReturnKeyAutomatically
-                returnKeyType="done"
-                onFocus={() => RNReactNativeHapticFeedback.trigger('impactMedium', hapticOptions)}
-              />
-            </View>
-            <TouchableOpacity
-              onPress={async () => {
-                const trimmedUsername = username.trim();
-                const trimmedPassword = password.trim();
-                const trimmedConfirmPassword = confirmPassword.trim();
-                const trimmedFirstName = firstName.trim();
-                const trimmedLastName = lastName.trim();
-                const trimmedPhoneNumber = phoneNumber.trim();
+    <View style={styles.content}>
+      {errorMessageBox()}
+      <View style={styles.inputContainer}>
+        <TextInput
+          placeholder="username"
+          placeholderTextColor="#A6A6A6"
+          spellCheck={false}
+          autoCorrect={false}
+          textContentType="username"
+          autoCapitalize="none"
+          onChangeText={(newText) => setUsername(newText)}
+          value={username}
+          blurOnSubmit
+          style={{
+            fontSize: scaleFont(15),
+            fontFamily: 'SpaceGrotesk-Regular',
+          }}
+          enablesReturnKeyAutomatically
+          returnKeyType="next"
+          onSubmitEditing={() => passwordRef.current?.focus()}
+          onFocus={() => RNReactNativeHapticFeedback.trigger('impactMedium', hapticOptions)}
+        />
+      </View>
+      <View style={styles.inputContainer}>
+        <TextInput
+          ref={passwordRef}
+          placeholder="password"
+          placeholderTextColor="#A6A6A6"
+          spellCheck={false}
+          autoCorrect={false}
+          textContentType="newPassword"
+          passwordRules="minlength: 8; required: lower; required: upper; required: digit; required: special;"
+          autoCapitalize="none"
+          onChangeText={(newText) => setPassword(newText)}
+          value={password}
+          secureTextEntry
+          blurOnSubmit
+          style={{
+            fontSize: scaleFont(15),
+            fontFamily: 'SpaceGrotesk-Regular',
+          }}
+          enablesReturnKeyAutomatically
+          returnKeyType="next"
+          onSubmitEditing={() => confirmPasswordRef.current?.focus()}
+          onFocus={() => RNReactNativeHapticFeedback.trigger('impactMedium', hapticOptions)}
+        />
+      </View>
+      <View style={styles.inputContainer}>
+        <TextInput
+          ref={confirmPasswordRef}
+          placeholder="confirm password"
+          placeholderTextColor="#A6A6A6"
+          spellCheck={false}
+          autoCorrect={false}
+          autoCapitalize="none"
+          onChangeText={(newText) => setConfirmPassword(newText)}
+          value={confirmPassword}
+          secureTextEntry
+          blurOnSubmit
+          style={{
+            fontSize: scaleFont(15),
+            fontFamily: 'SpaceGrotesk-Regular',
+          }}
+          enablesReturnKeyAutomatically
+          returnKeyType="next"
+          onSubmitEditing={() => firstNameRef.current?.focus()}
+          onFocus={() => RNReactNativeHapticFeedback.trigger('impactMedium', hapticOptions)}
+        />
+      </View>
+      <View style={styles.inputContainer}>
+        <TextInput
+          ref={firstNameRef}
+          placeholder="First Name"
+          placeholderTextColor="#A6A6A6"
+          spellCheck={false}
+          autoCorrect={false}
+          autoCapitalize="words"
+          textContentType="givenName"
+          autoComplete="given-name"
+          onChangeText={(newText) => setFirstName(newText)}
+          value={firstName}
+          blurOnSubmit
+          style={{
+            fontSize: scaleFont(15),
+            fontFamily: 'SpaceGrotesk-Regular',
+          }}
+          enablesReturnKeyAutomatically
+          returnKeyType="next"
+          onSubmitEditing={() => lastNameRef.current?.focus()}
+          onFocus={() => RNReactNativeHapticFeedback.trigger('impactMedium', hapticOptions)}
+        />
+      </View>
+      <View style={styles.inputContainer}>
+        <TextInput
+          ref={lastNameRef}
+          placeholder="Last Name"
+          placeholderTextColor="#A6A6A6"
+          spellCheck={false}
+          autoCorrect={false}
+          autoCapitalize="words"
+          autoComplete="family-name"
+          onChangeText={(newText) => setLastName(newText)}
+          value={lastName}
+          blurOnSubmit
+          style={{
+            fontSize: scaleFont(15),
+            fontFamily: 'SpaceGrotesk-Regular',
+          }}
+          enablesReturnKeyAutomatically
+          returnKeyType="next"
+          onSubmitEditing={() => phoneRef.current?.focus()}
+          onFocus={() => RNReactNativeHapticFeedback.trigger('impactMedium', hapticOptions)}
+        />
+      </View>
+      <View style={styles.inputContainer}>
+        <TextInput
+          ref={phoneRef}
+          placeholder="1 (555) 555-5555"
+          placeholderTextColor="#A6A6A6"
+          spellCheck={false}
+          autoCorrect={false}
+          autoComplete="tel"
+          onChangeText={(newText) => setPhoneNumber(newText)}
+          value={phoneNumber}
+          blurOnSubmit
+          style={{
+            fontSize: scaleFont(15),
+            fontFamily: 'SpaceGrotesk-Regular',
+          }}
+          enablesReturnKeyAutomatically
+          returnKeyType="done"
+          onFocus={() => RNReactNativeHapticFeedback.trigger('impactMedium', hapticOptions)}
+        />
+      </View>
+      <TouchableOpacity
+        onPress={async () => {
+          const trimmedUsername = username.trim();
+          const trimmedPassword = password.trim();
+          const trimmedConfirmPassword = confirmPassword.trim();
+          const trimmedFirstName = firstName.trim();
+          const trimmedLastName = lastName.trim();
+          const trimmedPhoneNumber = phoneNumber.trim();
 
-                try {
-                  // check that all fields are filled out
-                  if (
-                    !(
-                      trimmedUsername &&
-                      trimmedPassword &&
-                      trimmedConfirmPassword &&
-                      trimmedFirstName &&
-                      trimmedLastName &&
-                      trimmedPhoneNumber
-                    )
-                  ) {
-                    setError('All fields must be filled out');
-                    RNReactNativeHapticFeedback.trigger('impactHeavy', hapticOptions);
-                    return;
-                  }
+          try {
+            // check that all fields are filled out
+            if (
+              !(
+                trimmedUsername &&
+                trimmedPassword &&
+                trimmedConfirmPassword &&
+                trimmedFirstName &&
+                trimmedLastName &&
+                trimmedPhoneNumber
+              )
+            ) {
+              setError('All fields must be filled out');
+              RNReactNativeHapticFeedback.trigger('impactHeavy', hapticOptions);
+              return;
+            }
 
-                  // check that passwords match
-                  if (trimmedPassword !== trimmedConfirmPassword) {
-                    setError('Passwords do not match');
-                    RNReactNativeHapticFeedback.trigger('impactHeavy', hapticOptions);
-                    return;
-                  }
+            // check that passwords match
+            if (trimmedPassword !== trimmedConfirmPassword) {
+              setError('Passwords do not match');
+              RNReactNativeHapticFeedback.trigger('impactHeavy', hapticOptions);
+              return;
+            }
 
-                  // check password against regex
-                  if (
-                    !/(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[!@#\$%\^&\*])(?=.{8,})/.test(
-                      trimmedPassword,
-                    )
-                  ) {
-                    setError(
-                      'Password is not strong enough. Password must contain at least 8 characters, 1 uppercase letter, 1 lowercase letter, 1 number, and 1 special character',
-                    );
-                    RNReactNativeHapticFeedback.trigger('impactHeavy', hapticOptions);
-                    return;
-                  }
+            // check password against regex
+            if (
+              !/(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[!@#\$%\^&\*])(?=.{8,})/.test(trimmedPassword)
+            ) {
+              setError(
+                'Password is not strong enough. Password must contain at least 8 characters, 1 uppercase letter, 1 lowercase letter, 1 number, and 1 special character',
+              );
+              RNReactNativeHapticFeedback.trigger('impactHeavy', hapticOptions);
+              return;
+            }
 
-                  // check that username is valid
-                  if (!trimmedUsername.match(/^[a-zA-Z0-9]+$/)) {
-                    setError('Username must be alphanumeric');
-                    RNReactNativeHapticFeedback.trigger('impactHeavy', hapticOptions);
-                    return;
-                  }
+            // check that username is valid
+            if (!trimmedUsername.match(/^[a-zA-Z0-9]+$/)) {
+              setError('Username must be alphanumeric');
+              RNReactNativeHapticFeedback.trigger('impactHeavy', hapticOptions);
+              return;
+            }
 
-                  // check that first name is valid
-                  if (!trimmedFirstName.match(/^[a-zA-Z]+$/)) {
-                    setError('First name must be alphabetic');
-                    RNReactNativeHapticFeedback.trigger('impactHeavy', hapticOptions);
-                    return;
-                  }
+            // check that first name is valid
+            if (!trimmedFirstName.match(/^[a-zA-Z]+$/)) {
+              setError('First name must be alphabetic');
+              RNReactNativeHapticFeedback.trigger('impactHeavy', hapticOptions);
+              return;
+            }
 
-                  // check that first name is valid
-                  if (!trimmedLastName.match(/^[a-zA-Z]+$/)) {
-                    setError('Last name must be alphabetic');
-                    RNReactNativeHapticFeedback.trigger('impactHeavy', hapticOptions);
-                    return;
-                  }
+            // check that first name is valid
+            if (!trimmedLastName.match(/^[a-zA-Z]+$/)) {
+              setError('Last name must be alphabetic');
+              RNReactNativeHapticFeedback.trigger('impactHeavy', hapticOptions);
+              return;
+            }
 
-                  // check that phone number is between 10 and 18 digits, and only contains numbers, spaces, dashes, and parentheses
-                  if (!trimmedPhoneNumber.match(/^[0-9\-\(\)\s]{10,18}$/)) {
-                    setError('Phone number must be valid');
-                    RNReactNativeHapticFeedback.trigger('impactHeavy', hapticOptions);
-                    return;
-                  }
+            // check that phone number is between 10 and 18 digits, and only contains numbers, spaces, dashes, and parentheses
+            if (!trimmedPhoneNumber.match(/^[0-9\-\(\)\s]{10,18}$/)) {
+              setError('Phone number must be valid');
+              RNReactNativeHapticFeedback.trigger('impactHeavy', hapticOptions);
+              return;
+            }
 
-                  // parse phone number
-                  const parsedPhoneNumber: PhoneNumber | undefined = parsePhoneNumber(
-                    trimmedPhoneNumber,
-                    'US',
-                  );
+            // parse phone number
+            const parsedPhoneNumber: PhoneNumber | undefined = parsePhoneNumber(
+              trimmedPhoneNumber,
+              'US',
+            );
 
-                  if (!parsedPhoneNumber) {
-                    setError('Phone number must be valid');
-                    RNReactNativeHapticFeedback.trigger('impactHeavy', hapticOptions);
-                    return;
-                  }
+            if (!parsedPhoneNumber) {
+              setError('Phone number must be valid');
+              RNReactNativeHapticFeedback.trigger('impactHeavy', hapticOptions);
+              return;
+            }
 
-                  // sign up user
-                  setLoading(true);
-                  const tempToken = await signup({
-                    username: trimmedUsername,
-                    password: trimmedPassword,
-                    firstName: trimmedFirstName,
-                    lastName: trimmedLastName,
-                    phoneCountryCode: `+${parsedPhoneNumber.countryCallingCode}`,
-                    phoneNumber: parsedPhoneNumber.nationalNumber,
-                  });
+            // sign up user
+            setLoading(true);
+            const tempToken = await signup({
+              username: trimmedUsername,
+              password: trimmedPassword,
+              firstName: trimmedFirstName,
+              lastName: trimmedLastName,
+              phoneCountryCode: `+${parsedPhoneNumber.countryCallingCode}`,
+              phoneNumber: parsedPhoneNumber.nationalNumber,
+            });
 
-                  // save credentials in keychain
-                  Alert.alert(
-                    'Would you like to save this password for a faster login in the future?',
-                    'You may change your decision at any time.',
-                    [
-                      {
-                        text: 'Not Now',
-                        style: 'cancel',
-                      },
-                      {
-                        text: 'OK',
-                        onPress: async () => {
-                          await Keychain.setGenericPassword(trimmedUsername, trimmedPassword, {
-                            service: 'com.zeebra.app',
-                            accessControl:
-                              Keychain.ACCESS_CONTROL.BIOMETRY_CURRENT_SET_OR_DEVICE_PASSCODE,
-                            accessible: Keychain.ACCESSIBLE.WHEN_UNLOCKED,
-                          });
-                        },
-                      },
-                    ],
-                  );
+            // save credentials in keychain
+            Alert.alert(
+              'Would you like to save this password for a faster login in the future?',
+              'You may change your decision at any time.',
+              [
+                {
+                  text: 'Not Now',
+                  style: 'cancel',
+                },
+                {
+                  text: 'OK',
+                  onPress: async () => {
+                    await Keychain.setGenericPassword(trimmedUsername, trimmedPassword, {
+                      service: 'com.zeebra.app',
+                      accessControl:
+                        Keychain.ACCESS_CONTROL.BIOMETRY_CURRENT_SET_OR_DEVICE_PASSCODE,
+                      accessible: Keychain.ACCESSIBLE.WHEN_UNLOCKED,
+                    });
+                  },
+                },
+              ],
+            );
 
-                  // navigate to sms verification screen
-                  navigation.navigate('SmsCodeScreen', { tempToken });
-                } catch (err: unknown) {
-                  // TODO: enable logging
-                  if (typeof err === 'string') {
-                    setError(`${err}`);
-                  } else {
-                    RNReactNativeHapticFeedback.trigger('impactHeavy', hapticOptions);
-                    setError(`${(err as AxiosError).message}`);
-                  }
-                } finally {
-                  setLoading(false);
-                }
-              }}
-            >
-              <View style={styles.buttonContainer}>
-                <Text
-                  style={{
-                    color: 'white',
-                    fontSize: scaleFont(17),
-                    fontFamily: 'SpaceGrotesk-Bold',
-                  }}
-                >
-                  Sign Up
-                </Text>
-              </View>
-            </TouchableOpacity>
-          </View>
+            // navigate to sms verification screen
+            navigation.navigate('SmsCodeScreen', { tempToken });
+          } catch (err: unknown) {
+            // TODO: enable logging
+            if (typeof err === 'string') {
+              setError(`${err}`);
+            } else {
+              RNReactNativeHapticFeedback.trigger('impactHeavy', hapticOptions);
+              setError(`${(err as AxiosError).message}`);
+            }
+          } finally {
+            setLoading(false);
+          }
+        }}
+      >
+        <View style={styles.buttonContainer}>
+          <Text
+            style={{
+              color: 'white',
+              fontSize: scaleFont(17),
+              fontFamily: 'SpaceGrotesk-Bold',
+            }}
+          >
+            Sign Up
+          </Text>
+        </View>
+      </TouchableOpacity>
+    </View>
   );
 }

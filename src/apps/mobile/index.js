@@ -8,6 +8,8 @@ import { name as appName } from './app.json';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import OneSignal from 'react-native-onesignal';
 import Config from 'react-native-config';
+import store from './redux/store';
+import { Provider } from 'react-redux';
 
 // Text.defaultProps = Text.defaultProps || {};
 // Text.defaultProps.maxFontSizeMultiplier = 1;
@@ -55,9 +57,11 @@ OneSignal.setNotificationOpenedHandler((notificationEvent) => {
 
 function AppWrapper() {
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
-      <App />
-    </GestureHandlerRootView>
+    <Provider store={store}>
+      <GestureHandlerRootView style={{ flex: 1 }}>
+        <App />
+      </GestureHandlerRootView>
+    </Provider>
   );
 }
 

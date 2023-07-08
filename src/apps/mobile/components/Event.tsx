@@ -7,7 +7,7 @@ import { Image, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from 
 import { ScrollView } from 'react-native-gesture-handler';
 import RNReactNativeHapticFeedback from 'react-native-haptic-feedback';
 import { getEvent, getUser, searchPosts, updateEventResponse } from '../api/zeebra.api';
-import { useAuth } from '../auth/AuthProvider';
+import { useAppSelector } from '../redux/hooks';
 import { horizontalScale, scaleFont, verticalScale } from '../util/Metrics';
 import { Exit } from './icons';
 import Loading from './Loading';
@@ -430,7 +430,7 @@ export default function Event(props: EventProps): JSX.Element {
   const [refreshing, setRefreshing] = React.useState(false);
   const [response, setResponse] = React.useState<'yes' | 'no' | 'undecided' | 'none'>('undecided');
   const { eventType, eventId, onSwipeDown, setLocation } = props;
-  const myId: string = useAuth().decodeJWT().id;
+  const myId: string = (useAppSelector((state) => state.authentication.jwt) as Jwt).id;
 
   // pull to refresh
   const onRefresh = React.useCallback(() => {

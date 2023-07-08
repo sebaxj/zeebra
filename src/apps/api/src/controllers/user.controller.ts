@@ -37,23 +37,51 @@ const postService = new PostService(postMapper);
 const cloudFrontService = new CloudfrontService();
 
 //--------
+// POST '/phone-code'
+//--------
+export const verifyPhoneNumber = async (req: Request, res: Response) => {
+  try {
+    const phoneVerificationRequestDomain: UserTypes.PhoneVerificationRequestDomain =
+      UserMapper.phoneVerificationRequestDtoToDomain(req.body);
+
+    // check if phone number belongs to a registered user
+    const phoneNumberUsed: boolean = await userService.findPhoneNumber(
+      phoneVerificationRequestDomain,
+    );
+
+    if (phoneNumberUsed) {
+      // phone number used by registered user
+      return res
+        .status(HttpStatus.BAD_REQUEST)
+        .json(response(null, 'Phone number already in-use.', null));
+    }
+
+    // generate a verification code entity
+    const verificationCode: string = await userService.createVerificationCode(
+      phoneVerificationRequestDomain,
+    );
+
+    // send SMS to user
+    await smsService.sendSmsToNewUser(
+      phoneVerificationRequestDomain.phoneCountryCode + phoneVerificationRequestDomain.phoneNumber,
+      verificationCode,
+    );
+
+    // return OK response
+    return res.status(HttpStatus.OK).json(response('OK', null, null));
+  } catch (err: unknown) {
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, `${err}`, null));
+  }
+};
+
+//--------
 // POST '/register'
 //--------
 export const createUser = async (req: Request, res: Response) => {
   try {
-    // map the request body to the CreateNewUserDomain interface
-    const newUserDomain: UserTypes.CreateNewUserDomain = userMapper.createNewUserDtoToDomain({
-      username: req.body.username,
-      password: req.body.password,
-      firstName: req.body.firstName,
-      lastName: req.body.lastName,
-      phoneCountryCode: req.body.phoneCountryCode,
-      phoneNumber: req.body.phoneNumber,
-    });
-
     // create the user
     const savedUserDomain: UserTypes.UserResponseDomain = await userService.createNewUser(
-      newUserDomain,
+      UserMapper.createNewUserDtoToDomain(req.body),
     );
 
     // create the JWT
@@ -65,12 +93,6 @@ export const createUser = async (req: Request, res: Response) => {
       maxAge: MAX_COOKIE_AGE,
     });
 
-    // send sms to user
-    await smsService.sendSmsToNewUser(
-      ((savedUserDomain.phoneCountryCode as string) + savedUserDomain.phoneNumber) as string,
-      savedUserDomain._id,
-    );
-
     // return OK response
     return res
       .status(HttpStatus.CREATED)
@@ -81,31 +103,24 @@ export const createUser = async (req: Request, res: Response) => {
 };
 
 //--------
-// POST '/verify?code=<code>'
+// POST '/phone-verify'
 //--------
-export const verifyUser = async (req: Request, res: Response) => {
+export const verifyPhoneCode = async (req: Request, res: Response) => {
   try {
-    // get the code from the query
-    // check if the code is valid for user from JWT
-    // if valid, update the user's verified status
-    const userResponseDomain: UserTypes.UserResponseDomain = await userService.confirmUser(
-      req.body.jwt.id,
-      req.query.code as string,
+    // check if phone number and verification code match
+    const phoneVerified: boolean = await userService.verifyPhoneCode(
+      UserMapper.phoneCodeVerificationRequestDtoToDomain(req.body),
     );
 
-    // create the JWT
-    const jwtToken: string = jwtService.signJWT(userResponseDomain);
-    res.cookie('jwt', jwtToken, {
-      httpOnly: true,
-      secure: true,
-      sameSite: 'strict',
-      maxAge: MAX_COOKIE_AGE,
-    });
+    if (!phoneVerified) {
+      // phone number couldn't be verified
+      return res
+        .status(HttpStatus.BAD_REQUEST)
+        .json(response(null, "Phone number and code couldn't be verified.", null));
+    }
 
     // return OK response
-    return res
-      .status(HttpStatus.OK)
-      .json(response(userMapper.UserResponseDomainToFullDto(userResponseDomain), null, null));
+    return res.status(HttpStatus.OK).json(response('OK', null, null));
   } catch (err: unknown) {
     return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, `${err}`, null));
   }

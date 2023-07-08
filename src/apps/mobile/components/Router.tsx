@@ -1,9 +1,12 @@
 import React from 'react';
 import { NavigationContainer } from '@react-navigation/native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import jwt_decode from 'jwt-decode';
 import AppStack from './AppStack';
 import AuthorizationStack from './AuthorizationStack';
-import { useAuth } from '../auth/AuthProvider';
+import { useAppSelector, useAppDispatch } from '../redux/hooks';
 import Loading from './Loading';
+import { setJwt } from '../redux/features/authenticationSlice';
 
 // Deep Links
 const linking = {
@@ -20,13 +23,40 @@ const linking = {
 };
 
 function Router(): JSX.Element {
-  const { jwt, loading } = useAuth();
+  // get authentication state from redux store
+  const isLoggedIn: Jwt | undefined = useAppSelector((state) => state.authentication.jwt);
+  const [loading, setLoading] = React.useState<boolean>(false);
+  const dispatch = useAppDispatch();
+
+  // if JWT isn't found in the store, check AsyncStorage
+  React.useEffect(() => {
+    if (isLoggedIn) return;
+
+    setLoading(true);
+    AsyncStorage.getItem('jwt')
+      .then((jwt: string | null) => {
+        // if jwt is not null but is expired, set to null
+        if (jwt) {
+          const decoded: Jwt = jwt_decode(jwt);
+          const expiresAt: Date = new Date(0);
+          expiresAt.setUTCSeconds(decoded.exp);
+
+          if (expiresAt < new Date()) {
+            AsyncStorage.removeItem('jwt');
+          } else {
+            dispatch(setJwt(jwt));
+          }
+        }
+      })
+      .catch((err: unknown) => console.log(err))
+      .finally(() => setLoading(false));
+  }, []);
 
   if (loading) return <Loading />;
 
   return (
     <NavigationContainer linking={linking}>
-      {jwt ? <AppStack /> : <AuthorizationStack />}
+      {isLoggedIn ? <AppStack /> : <AuthorizationStack />}
     </NavigationContainer>
   );
 }

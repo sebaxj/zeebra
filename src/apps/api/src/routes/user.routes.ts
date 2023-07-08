@@ -4,8 +4,30 @@ import * as userController from '../controllers/user.controller';
 import { userAuthenticator, userSelfAuthenticator } from '../middleware/user.auth';
 import { uploadMedia, sharpifyAndUpload } from '../middleware/multerS3.middleware';
 
-// routes
 const router = Router();
+
+/**
+ *
+ * @swagger
+ * /user/phone-code:
+ *  post:
+ *     summary: Generate a confirmation code for a phone number.
+ *     description: Generate a confirmation code for a unique phone number.
+ *     requestBody:
+ *      required: true
+ *      content:
+ *        application/json:
+ *          schema:
+ *            $ref: '#/components/schemas/PhoneVerificationRequestDto'
+ *     responses:
+ *      200:
+ *        description: Phone number isn't already in-use.
+ *      400:
+ *        description: Phone number already in-use.
+ *      500:
+ *        description: Internal server error.
+ */
+router.post('/phone-code', userController.verifyPhoneNumber);
 
 /**
  *
@@ -32,10 +54,28 @@ const router = Router();
  */
 router.post('/register', userController.createUser);
 
-//--------
-// POST '/verify?code=<code>'
-//--------
-router.post('/verify?', [userAuthenticator], userController.verifyUser);
+/**
+ *
+ * @swagger
+ * /user/phone-verify:
+ *  post:
+ *     summary: Verify a valid phone number.
+ *     description: Verify a confirmation code for a valid phone number.
+ *     requestBody:
+ *      required: true
+ *      content:
+ *        application/json:
+ *          schema:
+ *            $ref: '#/components/schemas/PhoneCodeVerificationRequestDto'
+ *     responses:
+ *      200:
+ *        description: Phone verified successfully.
+ *      400:
+ *        description: Phone number and code couldn't be verified.
+ *      500:
+ *        description: Internal server error.
+ */
+router.post('/phone-verify?', userController.verifyPhoneCode);
 
 //--------
 // GET '/login'

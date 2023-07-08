@@ -3,8 +3,8 @@ import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import { followUser, unfollowUser } from '../api/zeebra.api';
 import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../util/Metrics';
-import { useAuth } from '../auth/AuthProvider';
 import { Add } from './icons';
+import { useAppSelector } from '../redux/hooks';
 
 const styles = StyleSheet.create({
   container: {
@@ -51,7 +51,7 @@ function UserListItem({
   const [isFollowing, setIsFollowing] = React.useState(user.isFollowing);
   const [isPending, setIsPending] = React.useState(false);
   const [backgroundColor, setBackgroundColor] = React.useState('#B6465F');
-  const { decodeJWT } = useAuth();
+  const jwt: Jwt = useAppSelector((state) => state.authentication.jwt) as Jwt;
 
   React.useEffect(() => {
     if (isPending) {
@@ -118,7 +118,7 @@ function UserListItem({
           </View>
         </View>
       )}
-      {decodeJWT().id !== user._id && (
+      {jwt.id !== user._id && (
         <TouchableOpacity
           style={{ ...styles.followButton, backgroundColor }}
           onPress={() => {

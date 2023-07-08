@@ -13,11 +13,11 @@ import {
   searchPosts,
   unfollowUser,
 } from '../api/zeebra.api';
-import { useAuth } from '../auth/AuthProvider';
 import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../util/Metrics';
 import Loading from './Loading';
 import CustomHeader from './CustomHeader';
 import { Add } from './icons';
+import { useAppSelector } from '../redux/hooks';
 
 const hapticOptions: { enableVibrateFallback: boolean; ignoreAndroidSystemSettings: boolean } = {
   enableVibrateFallback: true,
@@ -182,7 +182,7 @@ type AddFriendsProps = NativeStackScreenProps<NavigationTypes.MapStackParamList,
 
 export default function AddFriends(props: AddFriendsProps): JSX.Element {
   const { navigation } = props;
-  const { decodeJWT } = useAuth();
+  const jwt: Jwt = useAppSelector((state) => state.authentication.jwt) as Jwt;
   const [usersToFollow, setUsersToFollow] = React.useState<User[]>([]);
   const [loading, setLoading] = React.useState<boolean>(false);
   const [refreshing, setRefreshing] = React.useState<boolean>(false);
@@ -208,7 +208,7 @@ export default function AddFriends(props: AddFriendsProps): JSX.Element {
     setLoading(true);
     getAllUsers()
       .then((users: ApiResponse) => {
-        getFollowing(decodeJWT().id)
+        getFollowing(jwt.id)
           .then((following: ApiResponse) => {
             setUsersToFollow(
               users.data.filter(
@@ -255,7 +255,7 @@ export default function AddFriends(props: AddFriendsProps): JSX.Element {
             setRefreshing(true);
             getAllUsers()
               .then((users: ApiResponse) => {
-                getFollowing(decodeJWT().id)
+                getFollowing(jwt.id)
                   .then((following: ApiResponse) => {
                     setUsersToFollow(
                       users.data.filter(

@@ -13,13 +13,13 @@ import {
   searchPosts,
   unfollowUser,
 } from '../api/zeebra.api';
-import { useAuth } from '../auth/AuthProvider';
 import { scaleFont, moderateScale, verticalScale, horizontalScale } from '../util/Metrics';
 import Post from './Post';
 import Modal from './Modal';
 import UserListItem from './UserListItem';
 import CustomHeader from './CustomHeader';
 import { Add } from './icons';
+import { useAppSelector } from '../redux/hooks';
 
 const hapticOptions: { enableVibrateFallback: boolean; ignoreAndroidSystemSettings: boolean } = {
   enableVibrateFallback: true,
@@ -100,7 +100,7 @@ function Profile(props: ProfileProps): JSX.Element {
   const [refreshing, setRefreshing] = React.useState<boolean>(false);
   const [showFollowers, setShowFollowers] = React.useState<boolean>(false);
   const [showFollowing, setShowFollowing] = React.useState<boolean>(false);
-  const { decodeJWT } = useAuth();
+  const jwt: Jwt = useAppSelector((state) => state.authentication.jwt) as Jwt;
   const navigation = useNavigation();
 
   // track the current post being viewed
@@ -140,7 +140,7 @@ function Profile(props: ProfileProps): JSX.Element {
       getFollowers(user._id as string),
       getFollowing(user._id as string),
       getUser(user._id as string),
-      getFollowing(decodeJWT().id),
+      getFollowing(jwt.id),
     ])
       .then(([postsRes, followersRes, followingRes, userRes, followingUsersRes]: ApiResponse[]) => {
         // set user and posts
@@ -151,7 +151,7 @@ function Profile(props: ProfileProps): JSX.Element {
         if (
           followersRes.data.some(
             (relationship: PopulatedFollowerUserRelationship) =>
-              relationship.primaryUserId._id === decodeJWT().id,
+              relationship.primaryUserId._id === jwt.id,
           )
         ) {
           setIsFollowing(true);
@@ -188,7 +188,7 @@ function Profile(props: ProfileProps): JSX.Element {
 
   React.useEffect(() => {
     // get number of followers for user with _id
-    Promise.all([getFollowers(user._id as string), getFollowing(decodeJWT().id)])
+    Promise.all([getFollowers(user._id as string), getFollowing(jwt.id)])
       .then(([followersRes, followingUsersRes]: ApiResponse[]) => {
         // set followers
         setFollowers(
@@ -213,7 +213,7 @@ function Profile(props: ProfileProps): JSX.Element {
   }, [props.posts]);
 
   const renderFollowButton = React.useMemo((): JSX.Element => {
-    const { id } = decodeJWT();
+    const { id } = jwt;
     if (user._id === id) {
       // if user is viewing their own profile
       return (
@@ -388,7 +388,7 @@ function Profile(props: ProfileProps): JSX.Element {
             getFollowers(user._id as string),
             getFollowing(user._id as string),
             getUser(user._id as string),
-            getFollowing(decodeJWT().id),
+            getFollowing(jwt.id),
           ])
             .then(
               ([refreshResponse, followersRes, followingRes, userRes, followingUsersRes]: [
@@ -405,7 +405,7 @@ function Profile(props: ProfileProps): JSX.Element {
                 if (
                   followersRes.data.some(
                     (relationship: PopulatedFollowerUserRelationship) =>
-                      relationship.primaryUserId._id === decodeJWT().id,
+                      relationship.primaryUserId._id === jwt.id,
                   )
                 ) {
                   setIsFollowing(true);

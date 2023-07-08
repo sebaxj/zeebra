@@ -13,7 +13,6 @@ import {
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import RNReactNativeHapticFeedback from 'react-native-haptic-feedback';
 import { getFollowing } from '../api/zeebra.api';
-import { useAuth } from '../auth/AuthProvider';
 import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../util/Metrics';
 import Loading from './Loading';
 import debounce from '../util/Debounce';
@@ -21,6 +20,7 @@ import { useLocation } from './LocationProvider';
 import CustomHeader from './CustomHeader';
 import { Invite as InviteIcon } from './icons';
 import SearchBar from './SearchBar';
+import { useAppSelector } from '../redux/hooks';
 
 const hapticOptions: { enableVibrateFallback: boolean; ignoreAndroidSystemSettings: boolean } = {
   enableVibrateFallback: true,
@@ -213,7 +213,7 @@ function Invite(props: InviteProps): JSX.Element {
   const [search, setSearch] = React.useState('');
   const [autocomplete, setAutocomplete] = React.useState<Feature[]>([]);
   const [loading, setLoading] = React.useState<boolean>(false);
-  const { decodeJWT } = useAuth();
+  const jwt: Jwt = useAppSelector((state) => state.authentication.jwt) as Jwt;
   const { userLocation, getBoundingBox } = useLocation();
   const [refreshing, setRefreshing] = React.useState<boolean>(false);
   const { navigation } = props;
@@ -248,7 +248,7 @@ function Invite(props: InviteProps): JSX.Element {
   React.useEffect(() => {
     setLoading(true);
     Promise.all([
-      getFollowing(decodeJWT().id),
+      getFollowing(jwt.id),
       axios.get(`https://nominatim.openstreetmap.org/reverse?lat=${encodeURIComponent(
         userLocation[1],
       )}&lon=${encodeURIComponent(
@@ -339,7 +339,7 @@ function Invite(props: InviteProps): JSX.Element {
         onRefresh={() => {
           setRefreshing(true);
           Promise.all([
-            getFollowing(decodeJWT().id),
+            getFollowing(jwt.id),
             axios.get(`https://nominatim.openstreetmap.org/reverse?lat=${encodeURIComponent(
               userLocation[1],
             )}&lon=${encodeURIComponent(

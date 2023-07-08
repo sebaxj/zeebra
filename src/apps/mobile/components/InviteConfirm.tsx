@@ -17,12 +17,12 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import RNReactNativeHapticFeedback from 'react-native-haptic-feedback';
 import { TouchableWithoutFeedback } from 'react-native-gesture-handler';
 import { createEvent } from '../api/zeebra.api';
-import { useAuth } from '../auth/AuthProvider';
 import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../util/Metrics';
 import Loading from './Loading';
-import { Add, AddInverted, Back, Exit, Invite, Location } from './icons';
+import { AddInverted, Back, Exit, Invite, Location } from './icons';
 import Notification from './Notification';
 import DatePicker from 'react-native-date-picker';
+import { useAppSelector } from '../redux/hooks';
 
 const hapticOptions: { enableVibrateFallback: boolean; ignoreAndroidSystemSettings: boolean } = {
   enableVibrateFallback: true,
@@ -169,8 +169,8 @@ function InviteConfirm(props: InviteConfirmProps): JSX.Element {
     },
     navigation,
   } = props;
-  const { decodeJWT } = useAuth();
-  const { firstName } = decodeJWT();
+  const jwt: Jwt = useAppSelector((state) => state.authentication.jwt) as Jwt;
+  const { firstName } = jwt;
   const [users, setUsers] = React.useState<User[]>();
   const [isPublic, setIsPublic] = React.useState<boolean>(true);
   const [description, setDescription] = React.useState<string>(name);

@@ -13,12 +13,12 @@ import Profile from './Profile';
 import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../util/Metrics';
 import { getAllUsers, getFollowing, searchPosts, updateUser } from '../api/zeebra.api';
 import PostCard from './PostCard';
-import { useAuth } from '../auth/AuthProvider';
 import Loading from './Loading';
 import { useLocation } from './LocationProvider';
 import UserListItem from './UserListItem';
 import { AddFriends, Back, Notification, Search } from './icons';
 import Event from './Event';
+import { useAppSelector } from '../redux/hooks';
 
 MapboxGL.setAccessToken(Config.MAPBOX_SECRET_KEY as string);
 
@@ -230,7 +230,7 @@ export default function Map(props: MapProps): JSX.Element {
     navigation,
   } = props;
   const { userLocation, setUserLocation } = useLocation();
-  const { decodeJWT } = useAuth();
+  const jwt: Jwt = useAppSelector((state) => state.authentication.jwt) as Jwt;
   const [showOnboarding, setShowOnboarding] = React.useState(false);
   const [feed, setFeed] = React.useState<PopulatedPost[]>([]);
   const [user, setUser] = React.useState<User | null>(null);
@@ -246,12 +246,10 @@ export default function Map(props: MapProps): JSX.Element {
     OneSignal.getDeviceState()
       .then((deviceState) => {
         if (deviceState?.userId) {
-          updateUser(decodeJWT().id, { onesignalId: deviceState.userId }).catch(
-            (err: AxiosError) => {
-              // TODO: handel error
-              console.log(err.message);
-            },
-          );
+          updateUser(jwt.id, { onesignalId: deviceState.userId }).catch((err: AxiosError) => {
+            // TODO: handel error
+            console.log(err.message);
+          });
         }
       })
       .catch((err: unknown) => {
@@ -333,7 +331,7 @@ export default function Map(props: MapProps): JSX.Element {
             .finally(() => setShowOnboarding(false))
         }
       >
-        <OnboardingModal id={decodeJWT().id} />
+        <OnboardingModal id={jwt.id} />
       </Modal>
       <View style={styles.container}>
         <View style={styles.header}>

@@ -3,6 +3,68 @@
  */
 namespace UserTypes {
   /**
+   * @swagger
+   * components:
+   *   schemas:
+   *     PhoneVerificationRequestDto:
+   *       type: object
+   *       required:
+   *         - phoneCountryCode
+   *         - phoneNumber
+   *       properties:
+   *         phoneCountryCode:
+   *           type: string
+   *           description: Phone country code
+   *         phoneNumber:
+   *           type: string
+   *           description: Phone number
+   *       example:
+   *         phoneCountryCode: "+1"
+   *         phoneNumber: "1234567890"
+   */
+  interface PhoneVerificationRequestDto {
+    phoneCountryCode: string;
+    phoneNumber: string;
+  }
+
+  /**
+   * @swagger
+   * components:
+   *   schemas:
+   *     PhoneCodeVerificationRequestDto:
+   *       type: object
+   *       required:
+   *         - phoneCountryCode
+   *         - phoneNumber
+   *       properties:
+   *         phoneCountryCode:
+   *           type: string
+   *           description: Phone country code
+   *         phoneNumber:
+   *           type: string
+   *           description: Phone number
+   *         code:
+   *           type: string
+   *           description: Verification code
+   *         verified:
+   *           type: boolean
+   *           description: Whether phone number has been verified
+   *       example:
+   *         phoneCountryCode: "+1"
+   *         phoneNumber: "1234567890"
+   *         code: "123456"
+   *         verified: false
+   */
+  interface PhoneCodeVerificationRequestDto extends PhoneVerificationRequestDto {
+    code?: string;
+    verified?: boolean;
+  }
+
+  interface PhoneVerificationRequestDomain extends PhoneVerificationRequestDto {}
+
+  interface PhoneCodeVerificationRequestDomain extends PhoneCodeVerificationRequestDto {}
+
+  /**
    * GoogleUserDomain
    */
   interface GoogleUserDomain {
@@ -65,6 +127,9 @@ namespace UserTypes {
    *         username:
    *           type: string
    *           description: Username of the user
+   *         password:
+   *           type: string
+   *           description: User password
    *         firstName:
    *           type: string
    *           description: First name of the user
@@ -79,6 +144,7 @@ namespace UserTypes {
    *           description: The phone number of the user
    *       example:
    *         username: johndoe
+   *         password: 1234abcD!
    *         firstName: John
    *         lastName: Doe
    *         phoneCountryCode: "+1"
@@ -92,7 +158,6 @@ namespace UserTypes {
     email?: string | undefined;
     phoneCountryCode?: string | undefined;
     phoneNumber?: string | undefined;
-    googleAuth?: boolean | undefined;
   }
 
   /**
@@ -341,9 +406,6 @@ namespace UserTypes {
    *         email:
    *           type: string
    *           description: The email of the user
-   *         googleAuth:
-   *           type: boolean
-   *           description: Whether the user used Google to sign up
    *         private:
    *           type: boolean
    *           description: Whether the user is private
@@ -360,13 +422,11 @@ namespace UserTypes {
    *         phoneCountryCode: "+1"
    *         phoneNumber: "1234567890"
    *         email: undefined
-   *         googleAuth: false
    *         private: false
    *         verified: false
    */
   interface UserResponseFullDto extends UserResponseRestrictedDto {
     email: nullOrString;
-    googleAuth: nullOrBoolean;
     phoneCountryCode: nullOrString;
     phoneNumber: nullOrString;
   }

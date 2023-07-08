@@ -54,7 +54,7 @@ function useLocation(): LocationProviderData {
   const context = React.useContext(LocationContext);
 
   if (!context) {
-    throw new Error('useAuth must be used within an AuthProvider');
+    throw new Error('useAuth must be used within an LocationProvider');
   }
 
   return context;

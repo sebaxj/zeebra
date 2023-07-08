@@ -1,3 +1,4 @@
+import { FetchBaseQueryError } from '@reduxjs/toolkit/dist/query';
 import React from 'react';
 import {
   TouchableOpacity,
@@ -10,16 +11,11 @@ import {
   KeyboardAvoidingView,
   Keyboard,
 } from 'react-native';
-import RNReactNativeHapticFeedback from 'react-native-haptic-feedback';
-import { useAuth } from '../auth/AuthProvider';
+import { useLoginMutation } from '../redux/features/apiSlice';
 import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../util/Metrics';
+import Loading from './Loading';
 import LoginForm from './LoginForm';
 import SignupForm from './SignupForm';
-
-const hapticOptions: { enableVibrateFallback: boolean; ignoreAndroidSystemSettings: boolean } = {
-  enableVibrateFallback: true,
-  ignoreAndroidSystemSettings: false,
-};
 
 const styles = StyleSheet.create({
   container: {
@@ -86,14 +82,17 @@ interface HeaderProps {
 
 function Header(props: HeaderProps): JSX.Element {
   const { isLogin, setIsLogin } = props;
-  return isLogin ? (
+  return (
     <View style={{ justifyContent: 'center', alignItems: 'center' }}>
       <Image style={styles.icon} source={require('../assets/zeebra-large.png')} />
       <View style={{ flexDirection: 'row', marginBottom: verticalScale(10) }}>
-        <TouchableOpacity style={{ ...styles.contextSwitch, borderBottomColor: '#EC555E' }}>
+        <TouchableOpacity
+          style={{ ...styles.contextSwitch, borderBottomColor: isLogin ? '#EC555E' : '#A9A9A9' }}
+          onPress={() => setIsLogin(true)}
+        >
           <Text
             style={{
-              color: '#EC555E',
+              color: isLogin ? '#EC555E' : '#A9A9A9',
               fontSize: scaleFont(17),
               fontFamily: 'SpaceGrotesk-Bold',
               textAlign: 'center',
@@ -103,60 +102,12 @@ function Header(props: HeaderProps): JSX.Element {
           </Text>
         </TouchableOpacity>
         <TouchableOpacity
-          style={{ ...styles.contextSwitch, borderBottomColor: '#DEDEDE' }}
-          onPress={() => {
-            RNReactNativeHapticFeedback.trigger('impactMedium', hapticOptions);
-            setIsLogin(false);
-          }}
-        >
-          <Text
-            style={{
-              color: '#A9A9A9',
-              fontSize: scaleFont(17),
-              fontFamily: 'SpaceGrotesk-Bold',
-              textAlign: 'center',
-            }}
-          >
-            Sign Up
-          </Text>
-        </TouchableOpacity>
-      </View>
-    </View>
-  ) : (
-    <View style={{ justifyContent: 'center', alignItems: 'center' }}>
-      <Image style={styles.icon} source={require('../assets/zeebra-large.png')} />
-      <View style={{ flexDirection: 'row', marginBottom: verticalScale(10) }}>
-        <TouchableOpacity
-          style={{
-            ...styles.contextSwitch,
-            borderBottomColor: '#DEDEDE',
-          }}
-          onPress={() => {
-            RNReactNativeHapticFeedback.trigger('impactMedium', hapticOptions);
-            setIsLogin(true);
-          }}
-        >
-          <Text
-            style={{
-              color: '#A9A9A9',
-              fontSize: scaleFont(17),
-              fontFamily: 'SpaceGrotesk-Bold',
-              textAlign: 'center',
-            }}
-          >
-            Login
-          </Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={{
-            ...styles.contextSwitch,
-            borderBottomColor: '#EC555E',
-          }}
+          style={{ ...styles.contextSwitch, borderBottomColor: !isLogin ? '#EC555E' : '#A9A9A9' }}
           onPress={() => setIsLogin(false)}
         >
           <Text
             style={{
-              color: '#EC555E',
+              color: !isLogin ? '#EC555E' : '#A9A9A9',
               fontSize: scaleFont(17),
               fontFamily: 'SpaceGrotesk-Bold',
               textAlign: 'center',
@@ -172,13 +123,20 @@ function Header(props: HeaderProps): JSX.Element {
 
 export default function Authorization(): JSX.Element {
   const [isLogin, setIsLogin] = React.useState(true);
-  const { signIn } = useAuth();
+  const [login, { error, isLoading }] = useLoginMutation({ fixedCacheKey: 'authorization-login' });
+
+  if (isLoading) return <Loading />;
 
   return (
     <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
       <SafeAreaView style={styles.container}>
         <KeyboardAvoidingView behavior="position">
           <Header isLogin={isLogin} setIsLogin={setIsLogin} />
+          {error && (
+            <View style={styles.error}>
+              <Text style={styles.errorText}>{(error as FetchBaseQueryError).status}</Text>
+            </View>
+          )}
           {isLogin && <LoginForm />}
           {!isLogin && <SignupForm />}
         </KeyboardAvoidingView>
