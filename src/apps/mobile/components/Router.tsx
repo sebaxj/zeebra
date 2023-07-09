@@ -3,7 +3,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import jwt_decode from 'jwt-decode';
 import AppStack from './AppStack';
-import AuthorizationStack from './AuthorizationStack';
+import AuthenticationStack from './AuthenticationStack';
 import { useAppSelector, useAppDispatch } from '../redux/hooks';
 import Loading from './Loading';
 import { setJwt } from '../redux/features/authenticationSlice';
@@ -56,7 +56,7 @@ function Router(): JSX.Element {
 
   return (
     <NavigationContainer linking={linking}>
-      {isLoggedIn ? <AppStack /> : <AuthorizationStack />}
+      {isLoggedIn ? <AppStack /> : <AuthenticationStack />}
     </NavigationContainer>
   );
 }

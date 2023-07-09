@@ -163,23 +163,27 @@ export default class EventService {
   ): Promise<[EventTypes.EventDomain, EventTypes.EventResponseDomain[]]> {
     return new Promise((resolve, reject) => {
       // get event and event repsonses asynchonously
-      Promise.all([
+      Promise.allSettled([
         // get event
         this.eventRepository.getEvent(eventId, userId),
         // get event responses
         this.eventRepository.getEventResponses(eventId),
-      ])
-        .then(
-          ([eventDomain, eventResponsesDomain]: [
-            EventTypes.EventDomain,
-            EventTypes.EventResponseDomain[],
-          ]) => {
-            return resolve([eventDomain, eventResponsesDomain]);
-          },
-        )
-        .catch((err: string) => {
-          return reject(err);
-        });
+      ]).then(
+        (
+          it: [
+            PromiseSettledResult<EventTypes.EventDomain>,
+            PromiseSettledResult<EventTypes.EventResponseDomain[]>,
+          ],
+        ) => {
+          if (it[0].status === 'rejected')
+            return reject(new Error(`Could not get event ${eventId}`));
+          if (it[1].status === 'rejected')
+            return reject(new Error(`Could not get event responses for event ${eventId}`));
+
+          // both promises resolved successfully
+          return resolve([it[0].value, it[1].value]);
+        },
+      );
     });
   }
 
@@ -200,14 +204,18 @@ export default class EventService {
       this.eventRepository
         .updateEventResponse(eventId, userId, response)
         .then(() => {
-          this.getEvent(eventId, userId).then(
-            ([eventDomain, eventResponsesDomain]: [
-              EventTypes.EventDomain,
-              EventTypes.EventResponseDomain[],
-            ]) => {
-              return resolve([eventDomain, eventResponsesDomain]);
-            },
-          );
+          this.getEvent(eventId, userId)
+            .then(
+              ([eventDomain, eventResponsesDomain]: [
+                EventTypes.EventDomain,
+                EventTypes.EventResponseDomain[],
+              ]) => {
+                return resolve([eventDomain, eventResponsesDomain]);
+              },
+            )
+            .catch((err: string) => {
+              return reject(err);
+            });
         })
         .catch((err: string) => {
           return reject(err);

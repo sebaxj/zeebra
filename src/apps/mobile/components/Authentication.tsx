@@ -121,7 +121,7 @@ function Header(props: HeaderProps): JSX.Element {
   );
 }
 
-export default function Authorization(): JSX.Element {
+export default function Authentication(): JSX.Element {
   const [isLogin, setIsLogin] = React.useState(true);
   const [login, { error, isLoading }] = useLoginMutation({ fixedCacheKey: 'authorization-login' });
 

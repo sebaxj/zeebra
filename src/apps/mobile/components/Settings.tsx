@@ -9,7 +9,8 @@ import { updateProfilePicture, updateUser, updateUserPassword } from '../api/zee
 import { horizontalScale, moderateScale, verticalScale } from '../util/Metrics';
 import Loading from './Loading';
 import CustomHeader from './CustomHeader';
-import { useAppSelector } from '../redux/hooks';
+import { useAppDispatch, useAppSelector } from '../redux/hooks';
+import { logout } from '../redux/features/authenticationSlice';
 
 const styles = StyleSheet.create({
   container: {
@@ -144,6 +145,7 @@ function Settings(props: SettingsProps): JSX.Element {
     navigation,
   } = props;
   const jwt: Jwt = useAppSelector((state) => state.authentication.jwt) as Jwt;
+  const dispatch = useAppDispatch();
   const [user, setUser] = React.useState<User>(data);
   const [profilePicture, setProfilePicture] = React.useState<string>(user.profilePicture);
   const [firstName, setFirstName] = React.useState<string>(user.firstName);
@@ -327,7 +329,7 @@ function Settings(props: SettingsProps): JSX.Element {
             </TouchableOpacity>
           </View>
           <View style={styles.actionButtonView}>
-            <TouchableOpacity style={styles.actionButton} onPress={auth.signOut}>
+            <TouchableOpacity style={styles.actionButton} onPress={() => dispatch(logout())}>
               <Text
                 style={{
                   color: '#EC555E',

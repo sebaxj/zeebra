@@ -1,6 +1,6 @@
 import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import Authorization from './Authorization';
+import Authentication from './Authentication';
 import SmsCodeScreen from './SmsCodeScreen';
 import ForgotPassword from './ForgotPassword';
 import ResetPassword from './ResetPassword';
@@ -8,12 +8,12 @@ import ResetPassword from './ResetPassword';
 const AuthorizationStackNav =
   createNativeStackNavigator<NavigationTypes.AuthorizationStackParamList>();
 
-export default function AuthorizationStack(): JSX.Element {
+export default function AuthenticationStack(): JSX.Element {
   return (
     <AuthorizationStackNav.Navigator>
       <AuthorizationStackNav.Screen
         name="Login"
-        component={Authorization}
+        component={Authentication}
         options={{ headerShown: false }}
       />
       <AuthorizationStackNav.Screen
