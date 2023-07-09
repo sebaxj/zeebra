@@ -15,13 +15,13 @@ import {
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import axios, { AxiosError, AxiosResponse } from 'axios';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
-import { postImage } from '../api/zeebra.api';
 import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../util/Metrics';
 import debounce from '../util/Debounce';
 import Loading from './Loading';
 import { useLocation } from './LocationProvider';
 import { Forward, Location } from './icons';
 import CustomHeader from './CustomHeader';
+import { usePostImageMutation } from '../redux/features/apiSlice';
 
 const styles = StyleSheet.create({
   container: {
@@ -149,6 +149,7 @@ function CreatePost(props: CreatePostProps): JSX.Element {
   const [search, setSearch] = React.useState<string>('');
   const [loading, setLoading] = React.useState<boolean>(false);
   const { userLocation, getBoundingBox } = useLocation();
+  const [postImage, { isLoading }] = usePostImageMutation();
   const {
     route: {
       params: { data },
@@ -176,7 +177,6 @@ function CreatePost(props: CreatePostProps): JSX.Element {
       } catch (err: unknown) {
         // TODO: implement error handling
         console.log((err as AxiosError).name);
-        throw new Error((err as AxiosError).message);
       }
     }, 600),
     [],
@@ -206,7 +206,7 @@ function CreatePost(props: CreatePostProps): JSX.Element {
       .finally(() => setLoading(false));
   }, []);
 
-  if (loading) return <Loading />;
+  if (loading || isLoading) return <Loading />;
 
   return (
     <SafeAreaView style={styles.container}>
@@ -215,11 +215,11 @@ function CreatePost(props: CreatePostProps): JSX.Element {
         onBack={() => navigation.goBack()}
         marginTop={verticalScale(12)}
       />
-      {error ? (
+      {error && (
         <View style={styles.errorSection}>
           <Text style={styles.errorText}>{error}</Text>
         </View>
-      ) : null}
+      )}
       <KeyboardAwareScrollView>
         <View style={styles.imageContainer}>
           <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
@@ -281,19 +281,21 @@ function CreatePost(props: CreatePostProps): JSX.Element {
               navigation.navigate('Camera');
             }
 
-            setLoading(true);
-            postImage(data.uri, [location[0], location[1]], text, search)
+            postImage({
+              uri: data.uri,
+              location: [location[0], location[1]],
+              caption: text,
+              name: search,
+            })
+              .unwrap()
               .then(() => {
-                setLoading(false);
                 Alert.alert('Congratulations!', 'Your post has been created.', [
                   { text: 'OK', onPress: () => navigation.navigate('Camera') },
                 ]);
               })
-              .catch((err: AxiosError) => {
+              .catch((err: unknown) => {
                 // TODO: implement handler
-                setLoading(false);
-                console.log(err.message);
-                setError('Error posting image');
+                Alert.alert(`Error posting image ${JSON.stringify(err)}`, '', [{ text: 'OK' }]);
               });
           }}
           style={styles.postButton}

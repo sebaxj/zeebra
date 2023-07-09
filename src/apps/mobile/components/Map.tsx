@@ -280,7 +280,7 @@ export default function Map(props: MapProps): JSX.Element {
         console.log(err);
       });
     // FIX: remove
-    navigation.setParams({ eventType: 'invite', eventId: '6450253721761e2e0f43c9d3' });
+    // navigation.setParams({ eventType: 'invite', eventId: '6450253721761e2e0f43c9d3' });
   }, []);
 
   // set user and posts when Search returns results

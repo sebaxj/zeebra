@@ -5,11 +5,7 @@ import {
   StyleSheet,
   View,
   TextInput,
-  KeyboardAvoidingView,
-  SafeAreaView,
   Alert,
-  TouchableWithoutFeedback,
-  Keyboard,
 } from 'react-native';
 import { AxiosError } from 'axios';
 import { useNavigation } from '@react-navigation/native';

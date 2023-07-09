@@ -26,7 +26,7 @@ export const zeebraApi = createApi({
       query: (credentials) => ({
         url: '/user/login',
         method: 'POST',
-        body: { ...credentials },
+        body: credentials,
       }),
       async onQueryStarted(credentials, { dispatch, queryFulfilled }) {
         try {
@@ -42,9 +42,50 @@ export const zeebraApi = createApi({
         }
       },
     }),
+    postImage: builder.mutation<
+      ApiResponse,
+      { uri: string; location: [number, number]; caption: string; name: string }
+    >({
+      query: (newPost) => {
+        // construct the data form
+        const data = new FormData();
+        data.append('media', { uri: newPost.uri, name: 'post.jpg', type: 'image/jpeg' });
+        data.append('location', newPost.location[0]);
+        data.append('location', newPost.location[1]);
+        data.append('caption', newPost.caption);
+        data.append('name', newPost.name);
+
+        return {
+          url: '/p/create',
+          method: 'POST',
+          body: data,
+          headers: {
+            'Content-Type': 'multipart/form-data;',
+          },
+          formData: true,
+        };
+      },
+    }),
+    register: builder.mutation<
+      ApiResponse,
+      {
+        username: string;
+        password: string;
+        firstName: string;
+        lastName: string;
+        phoneCountryCode: string;
+        phoneNumber: string;
+      }
+    >({
+      query: (body) => ({
+        url: '/user/register',
+        method: 'POST',
+        body,
+      }),
+    }),
   }),
 });
 
 // Export hooks for usage in functional components, which are
 // auto-generated based on the defined endpoints
-export const { useLoginMutation } = zeebraApi;
+export const { useLoginMutation, usePostImageMutation } = zeebraApi;
