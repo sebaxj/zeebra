@@ -3,22 +3,22 @@ import CookieManager from '@react-native-cookies/cookies';
 import axios, { AxiosError, AxiosResponse } from 'axios';
 import Config from 'react-native-config';
 
-// export async function login(username: string, password: string): Promise<void> {
-//   CookieManager.clearAll();
-//   const response: AxiosResponse = await axios.post(
-//     `${Config.API_BASE_URL}/user/login`,
-//     { username, password },
-//     {
-//       headers: {
-//         'Content-Type': 'application/json',
-//       },
-//     },
-//   );
-//
-//   // store JWT in AsyncStorage
-//   if (response.headers['set-cookie'] === undefined) throw new Error('No JWT found');
-//   await AsyncStorage.setItem('jwt', response.headers['set-cookie'][0]);
-// }
+export async function login(username: string, password: string): Promise<void> {
+  CookieManager.clearAll();
+  const response: AxiosResponse = await axios.post(
+    `${Config.API_BASE_URL}/user/login`,
+    { username, password },
+    {
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    },
+  );
+
+  // store JWT in AsyncStorage
+  if (response.headers['set-cookie'] === undefined) throw new Error('No JWT found');
+  await AsyncStorage.setItem('jwt', response.headers['set-cookie'][0]);
+}
 
 /**
  * Private function to post the image to the server
@@ -28,37 +28,37 @@ import Config from 'react-native-config';
  * @param {string} caption of image
  * @param {{item: string}} properties
  */
-// export async function postImage(
-//   uri: string,
-//   location: [number, number],
-//   caption: string,
-//   name: string,
-// ): Promise<{ data: any; error: any; meta: any }> {
-//   // construct the data form
-//   const data = new FormData();
-//   data.append('media', { uri, name: 'post.jpg', type: 'image/jpeg' });
-//   data.append('location', location[0]);
-//   data.append('location', location[1]);
-//   data.append('caption', caption);
-//   data.append('name', name);
-//
-//   // clear all cookies
-//   CookieManager.clearAll();
-//
-//   // get JWT
-//   const jwt: string | null = await AsyncStorage.getItem('jwt');
-//   if (jwt === null) throw new Error('No JWT found');
-//
-//   const response: AxiosResponse = await axios.post(`${Config.API_BASE_URL}/p/create`, data, {
-//     headers: {
-//       'Content-Type': 'multipart/form-data',
-//       Cookie: jwt,
-//     },
-//   });
-//
-//   if (response.status !== 201) throw new Error('Post failed');
-//   return response.data;
-// }
+export async function postImage(
+  uri: string,
+  location: [number, number],
+  caption: string,
+  name: string,
+): Promise<{ data: any; error: any; meta: any }> {
+  // construct the data form
+  const data = new FormData();
+  data.append('media', { uri, name: 'post.jpg', type: 'image/jpeg' });
+  data.append('location', location[0]);
+  data.append('location', location[1]);
+  data.append('caption', caption);
+  data.append('name', name);
+
+  // clear all cookies
+  CookieManager.clearAll();
+
+  // get JWT
+  const jwt: string | null = await AsyncStorage.getItem('jwt');
+  if (jwt === null) throw new Error('No JWT found');
+
+  const response: AxiosResponse = await axios.post(`${Config.API_BASE_URL}/p/create`, data, {
+    headers: {
+      'Content-Type': 'multipart/form-data',
+      Cookie: jwt,
+    },
+  });
+
+  if (response.status !== 201) throw new Error('Post failed');
+  return response.data;
+}
 
 export async function signup(payload: {
   username: string;
@@ -530,7 +530,6 @@ export async function deletePost(postId: string): Promise<ApiResponse> {
 /**
  * Function to get all users
  * @returns {ApiResponse}
- */
 export async function getAllUsers(): Promise<ApiResponse> {
   CookieManager.clearAll();
 
@@ -545,3 +544,4 @@ export async function getAllUsers(): Promise<ApiResponse> {
 
   return response.data;
 }
+ */

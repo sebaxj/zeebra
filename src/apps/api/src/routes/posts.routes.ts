@@ -7,9 +7,31 @@ import { uploadMedia, sharpifyAndUpload } from '../middleware/multerS3.middlewar
 // routes
 const router = Router();
 
-//--------
-// POST '/p/create'
-//--------
+/**
+ *
+ * @swagger
+ * /p/create:
+ *  post:
+ *     summary: Create a new post.
+ *     description: Create a new post.
+ *     requestBody:
+ *      required: true
+ *      content:
+ *        application/json:
+ *          schema:
+ *            $ref: '#/components/schemas/CreatePostRequestDto'
+ *     responses:
+ *      201:
+ *        description: Post created successfully.
+ *        content:
+ *          application/json:
+ *            schema:
+ *              $ref: '#/components/schemas/PostResponseDto'
+ *      400:
+ *        description: Error uploading the media to S3.
+ *      500:
+ *        description: Internal server error.
+ */
 router.post(
   '/create',
   [userAuthenticator, uploadMedia('media'), sharpifyAndUpload('posts/')],

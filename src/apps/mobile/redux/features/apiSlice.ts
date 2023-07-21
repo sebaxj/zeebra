@@ -22,7 +22,8 @@ export const zeebraApi = createApi({
     },
   }),
   endpoints: (builder) => ({
-    login: builder.mutation<ApiResponse, { username: string; password: string }>({
+    // users methods
+    login: builder.mutation<void, { username: string; password: string }>({
       query: (credentials) => ({
         url: '/user/login',
         method: 'POST',
@@ -42,6 +43,122 @@ export const zeebraApi = createApi({
         }
       },
     }),
+    register: builder.mutation<
+      ApiResponse,
+      {
+        username: string;
+        password: string;
+        firstName: string;
+        lastName: string;
+        phoneCountryCode: string;
+        phoneNumber: string;
+      }
+    >({
+      query: (body) => ({
+        url: '/user/register',
+        method: 'POST',
+        body,
+      }),
+    }),
+    getAllUsers: builder.query<User[], void>({
+      query: () => ({
+        url: '/user/search/all',
+        method: 'GET',
+      }),
+      transformResponse: (response: ApiResponse) => response.data,
+    }),
+    searchUsers: builder.query<ApiResponse, string>({
+      query: (query) => ({
+        url: `/user/search?q=${query}`,
+        method: 'GET',
+      }),
+    }),
+    getUser: builder.query<User, string>({
+      query: (userId) => ({
+        url: `/user/${userId}`,
+        method: 'GET',
+      }),
+      transformResponse: (response: ApiResponse) => response.data,
+    }),
+    getFollowers: builder.query<ApiResponse, { id: string; userIds: string[] }>({
+      query: (query) => ({
+        url: `/user/${query.id}/followers`,
+        method: 'POST',
+        body: { userIds: query.userIds },
+      }),
+    }),
+    getFollowing: builder.query<
+      PopulatedFollowingUserRelationship[],
+      { id: string; userIds: string[] }
+    >({
+      query: (query) => ({
+        url: `/user/${query.id}/following`,
+        method: 'POST',
+        body: { userIds: query.userIds },
+      }),
+      transformResponse: (response: ApiResponse) => response.data,
+    }),
+    followUser: builder.mutation<void, string>({
+      query: (userId) => ({
+        url: `/user/follow/${userId}`,
+        method: 'POST',
+      }),
+    }),
+    unfollowUser: builder.mutation<void, string>({
+      query: (userId) => ({
+        url: `/user/unfollow/${userId}`,
+        method: 'DELETE',
+      }),
+    }),
+    updateUser: builder.mutation<
+      ApiResponse,
+      { username?: string; firstName?: string; lastName?: string; onesignalId?: string }
+    >({
+      query: (updates) => ({
+        url: `/user/update`,
+        method: 'PUT',
+        body: updates,
+      }),
+    }),
+    updateUserPassword: builder.mutation<ApiResponse, { password: string; newPassword: string }>({
+      query: (passwords) => ({
+        url: `/user/update/password`,
+        method: 'PUT',
+        body: passwords,
+      }),
+    }),
+    updateProfilePicture: builder.mutation<ApiResponse, string>({
+      query: (uri) => {
+        // construct the data form
+        const data = new FormData();
+        data.append('media', { uri, name: 'profilePicture.jpg', type: 'image/jpeg' });
+
+        return {
+          url: '/user/update/profile-picture',
+          method: 'PUT',
+          body: data,
+          headers: {
+            'Content-Type': 'multipart/form-data;',
+          },
+          formData: true,
+        };
+      },
+    }),
+    requestPasswordReset: builder.mutation<ApiResponse, string>({
+      query: (username) => ({
+        url: `/user/password-reset/request?user=${username}`,
+        method: 'POST',
+      }),
+    }),
+    resetPassword: builder.mutation<ApiResponse, { token: string; password: string }>({
+      query: ({ token, password }) => ({
+        url: `/user/password-reset/reset?token=${token}`,
+        method: 'PUT',
+        body: { password },
+      }),
+    }),
+
+    // image methods
     postImage: builder.mutation<
       ApiResponse,
       { uri: string; location: [number, number]; caption: string; name: string }
@@ -66,21 +183,75 @@ export const zeebraApi = createApi({
         };
       },
     }),
-    register: builder.mutation<
-      ApiResponse,
-      {
-        username: string;
-        password: string;
-        firstName: string;
-        lastName: string;
-        phoneCountryCode: string;
-        phoneNumber: string;
-      }
-    >({
-      query: (body) => ({
-        url: '/user/register',
+    searchPosts: builder.query<PopulatedPost[], string>({
+      query: (query) => ({
+        url: `/p/search?${query}`,
+        method: 'GET',
+      }),
+      transformResponse: (response: ApiResponse) => response.data,
+    }),
+    likePost: builder.mutation<ApiResponse, string>({
+      query: (postId) => ({
+        url: `/p/${postId}/like`,
         method: 'POST',
-        body,
+      }),
+    }),
+    unlikePost: builder.mutation<ApiResponse, string>({
+      query: (postId) => ({
+        url: `/p/${postId}/unlike`,
+        method: 'DELETE',
+      }),
+    }),
+    savePost: builder.mutation<ApiResponse, string>({
+      query: (postId) => ({
+        url: `/p/${postId}/save`,
+        method: 'POST',
+      }),
+    }),
+    unsavePost: builder.mutation<ApiResponse, string>({
+      query: (postId) => ({
+        url: `/p/${postId}/unsave`,
+        method: 'DELETE',
+      }),
+    }),
+    getLikedPosts: builder.query<ApiResponse, void>({
+      query: () => ({
+        url: `/p/liked`,
+        method: 'GET',
+      }),
+    }),
+    getSavedPosts: builder.query<ApiResponse, void>({
+      query: () => ({
+        url: `/p/saved`,
+        method: 'GET',
+      }),
+    }),
+    deletePost: builder.mutation<ApiResponse, string>({
+      query: (postId) => ({
+        url: `/p/${postId}/delete`,
+        method: 'DELETE',
+      }),
+    }),
+
+    // event methods
+    createEvent: builder.mutation<ApiResponse, EventInvite>({
+      query: (event) => ({
+        url: '/event/create',
+        method: 'POST',
+        body: event,
+      }),
+    }),
+    updateEventResponse: builder.mutation<ApiResponse, { id: string; response: string }>({
+      query: ({ id, response }) => ({
+        url: `/event/${id}/response`,
+        method: 'PUT',
+        body: { response },
+      }),
+    }),
+    getEvent: builder.query<ApiResponse, string>({
+      query: (id) => ({
+        url: `/event/${id}`,
+        method: 'GET',
       }),
     }),
   }),
@@ -88,4 +259,13 @@ export const zeebraApi = createApi({
 
 // Export hooks for usage in functional components, which are
 // auto-generated based on the defined endpoints
-export const { useLoginMutation, usePostImageMutation } = zeebraApi;
+export const {
+  useLoginMutation,
+  usePostImageMutation,
+  useGetAllUsersQuery,
+  useGetFollowingQuery,
+  useUnfollowUserMutation,
+  useFollowUserMutation,
+  useGetUserQuery,
+  useSearchPostsQuery,
+} = zeebraApi;

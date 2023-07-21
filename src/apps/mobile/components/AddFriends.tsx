@@ -1,23 +1,22 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { AxiosError } from 'axios';
 import React from 'react';
 import { StyleSheet, Text, View, SafeAreaView, FlatList, Image, Alert } from 'react-native';
 import { TouchableOpacity } from 'react-native-gesture-handler';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import RNReactNativeHapticFeedback from 'react-native-haptic-feedback';
-import {
-  followUser,
-  getAllUsers,
-  getFollowing,
-  getUser,
-  searchPosts,
-  unfollowUser,
-} from '../api/zeebra.api';
 import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../util/Metrics';
 import Loading from './Loading';
 import CustomHeader from './CustomHeader';
 import { Add } from './icons';
 import { useAppSelector } from '../redux/hooks';
+import {
+  useFollowUserMutation,
+  useGetAllUsersQuery,
+  useGetFollowingQuery,
+  useGetUserQuery,
+  useSearchPostsQuery,
+  useUnfollowUserMutation,
+} from '../redux/features/apiSlice';
 
 const hapticOptions: { enableVibrateFallback: boolean; ignoreAndroidSystemSettings: boolean } = {
   enableVibrateFallback: true,
@@ -43,6 +42,26 @@ const styles = StyleSheet.create({
     height: horizontalScale(86),
     borderRadius: horizontalScale(43),
   },
+  userContent: {
+    gap: verticalScale(1),
+    alignItems: 'center',
+    width: '100%',
+  },
+  userHeaderText: {
+    flex: 1,
+    textAlign: 'center',
+    fontSize: scaleFont(17),
+    fontFamily: 'SpaceGrotesk-Bold',
+  },
+  userSubHeaderText: {
+    flex: 1,
+    textAlign: 'center',
+    fontSize: scaleFont(13),
+    fontFamily: 'SpaceGrotesk-Light',
+  },
+  userLineItem: {
+    flexDirection: 'row',
+  },
   followButton: {
     width: horizontalScale(72),
     height: verticalScale(28),
@@ -57,13 +76,27 @@ const styles = StyleSheet.create({
     fontFamily: 'SpaceGrotesk-Bold',
     fontSize: scaleFont(11),
   },
+  headerContainer: {
+    marginLeft: horizontalScale(17),
+  },
+  headerText: {
+    fontSize: scaleFont(15),
+    fontFamily: 'SpaceGrotesk-Medium',
+    letterSpacing: 1.5,
+    color: '#909090',
+  },
 });
 
 const RenderUser = React.memo(
-  ({ user, onPress }: { user: User; onPress: (id: string) => void }) => {
+  ({ user, onPress }: { user: User; onPress: (user: User, posts: PopulatedPost[]) => void }) => {
     const [following, setFollowing] = React.useState<boolean>(false);
     const [pending, setPending] = React.useState<boolean>(false);
     const [backgroundColor, setBackgroundColor] = React.useState<string>('#B6465F');
+    const [skip, setSkip] = React.useState<boolean>(true);
+    const [unfollowUser] = useUnfollowUserMutation();
+    const [followUser] = useFollowUserMutation();
+    const getUserQueryResult = useGetUserQuery(user._id, { skip });
+    const searchPostsQueryResult = useSearchPostsQuery(`user=${user._id}`, { skip });
 
     React.useEffect(() => {
       if (pending) {
@@ -75,35 +108,27 @@ const RenderUser = React.memo(
       }
     }, [following, pending]);
 
+    React.useEffect(() => {
+      if (getUserQueryResult.isSuccess && searchPostsQueryResult.isSuccess) {
+        onPress(getUserQueryResult.data, searchPostsQueryResult.data);
+      }
+    }, [getUserQueryResult, searchPostsQueryResult]);
+
     return (
       <View style={styles.userContainer}>
         <TouchableOpacity
-          style={{ gap: verticalScale(1), alignItems: 'center', width: '100%' }}
-          onPress={() => onPress(user._id)}
+          style={styles.userContent}
+          onPress={() => {
+            setSkip(false);
+          }}
         >
-          <View style={{ flexDirection: 'row' }}>
-            <Text
-              numberOfLines={1}
-              style={{
-                flex: 1,
-                textAlign: 'center',
-                fontSize: scaleFont(17),
-                fontFamily: 'SpaceGrotesk-Bold',
-              }}
-            >
+          <View style={styles.userLineItem}>
+            <Text numberOfLines={1} style={styles.userHeaderText}>
               {user.firstName}
             </Text>
           </View>
-          <View style={{ flexDirection: 'row' }}>
-            <Text
-              numberOfLines={1}
-              style={{
-                flex: 1,
-                textAlign: 'center',
-                fontSize: scaleFont(13),
-                fontFamily: 'SpaceGrotesk-Light',
-              }}
-            >
+          <View style={styles.userLineItem}>
+            <Text numberOfLines={1} style={styles.userSubHeaderText}>
               @{user.username}
             </Text>
           </View>
@@ -116,17 +141,22 @@ const RenderUser = React.memo(
           style={{ ...styles.followButton, backgroundColor }}
           onPress={() => {
             if (following || pending) {
-              unfollowUser(user.username as string)
+              unfollowUser(user.username)
+                .unwrap()
                 .then(() => {
                   setFollowing(false);
                   setPending(false);
                 })
                 .catch((err: unknown) => {
-                  // TODO: enable logging
-                  console.log(err);
+                  Alert.alert('Oops, our bad!', JSON.stringify(err), [
+                    {
+                      text: 'OK',
+                    },
+                  ]);
                 });
             } else {
               followUser(user.username)
+                .unwrap()
                 .then(() => {
                   if (user.private) {
                     setPending(true);
@@ -135,15 +165,18 @@ const RenderUser = React.memo(
                   }
                 })
                 .catch((err: unknown) => {
-                  // TODO: enable logging
-                  console.log(err);
+                  Alert.alert('Oops, our bad!', JSON.stringify(err), [
+                    {
+                      text: 'OK',
+                    },
+                  ]);
                 });
             }
           }}
         >
           {pending ? (
             <MaterialIcons
-              style={{ marginRight: horizontalScale(5) }}
+              style={{ marginRight: horizontalScale(4) }}
               name="pending"
               color="#FFFFFF"
             />
@@ -161,19 +194,13 @@ const RenderUser = React.memo(
   },
 );
 
+/**
+ * Header for the users flat list
+ */
 function Header(): JSX.Element {
   return (
-    <View style={{ marginLeft: horizontalScale(17) }}>
-      <Text
-        style={{
-          fontSize: scaleFont(15),
-          fontFamily: 'SpaceGrotesk-Medium',
-          letterSpacing: 1.5,
-          color: '#909090',
-        }}
-      >
-        SUGGESTED
-      </Text>
+    <View style={styles.headerContainer}>
+      <Text style={styles.headerText}>SUGGESTED</Text>
     </View>
   );
 }
@@ -184,57 +211,65 @@ export default function AddFriends(props: AddFriendsProps): JSX.Element {
   const { navigation } = props;
   const jwt: Jwt = useAppSelector((state) => state.authentication.jwt) as Jwt;
   const [usersToFollow, setUsersToFollow] = React.useState<User[]>([]);
-  const [loading, setLoading] = React.useState<boolean>(false);
   const [refreshing, setRefreshing] = React.useState<boolean>(false);
+  const [error, setError] = React.useState<boolean>(false);
+  const getAllUsersQueryResult = useGetAllUsersQuery();
+  const getFollowingQueryResult = useGetFollowingQuery(
+    { id: jwt.id, userIds: [] },
+    { skip: !getAllUsersQueryResult.isSuccess },
+  );
 
+  /**
+   * Method to navigate to a user profile when a user item is pressed
+   */
   const onUsernameClick = React.useCallback(
-    (id: string) => {
-      setLoading(true);
-      Promise.all([getUser(id), searchPosts(`user=${id}`)])
-        .then((values) => {
-          setLoading(false);
-          navigation.navigate('Map', { user: values[0].data, postsFromSearch: values[1].data });
-        })
-        .catch((error: AxiosError) => {
-          // TODO: handle error
-          console.log(error);
-          setLoading(false);
-        });
+    (user: User, posts: PopulatedPost[]) => {
+      navigation.navigate('Map', { user, postsFromSearch: posts });
     },
     [navigation],
   );
 
   React.useEffect(() => {
-    setLoading(true);
-    getAllUsers()
-      .then((users: ApiResponse) => {
-        getFollowing(jwt.id)
-          .then((following: ApiResponse) => {
-            setUsersToFollow(
-              users.data.filter(
-                (user: User) =>
-                  !following.data.some(
-                    (followingUser: PopulatedFollowingUserRelationship) =>
-                      user._id === followingUser.secondaryUserId._id,
-                  ),
-              ),
-            );
-          })
-          .catch((err: AxiosError) => {
-            console.log(err);
-          });
-      })
-      .catch((err: AxiosError) => {
-        Alert.alert('Oops, our bad!', err.message, [
-          { text: 'OK', onPress: () => navigation.goBack() },
-        ]);
-      })
-      .finally(() => {
-        setLoading(false);
-      });
-  }, []);
+    if (!getFollowingQueryResult.isSuccess || !getAllUsersQueryResult.isSuccess) return;
+    // for each user check if the current user is following them
+    setUsersToFollow(
+      getAllUsersQueryResult.data.filter(
+        (user: User) =>
+          !getFollowingQueryResult.data.some(
+            (followingUser: PopulatedFollowingUserRelationship) =>
+              user._id === followingUser.secondaryUserId._id,
+          ),
+      ),
+    );
+  }, [getFollowingQueryResult.isSuccess]);
 
-  if (loading) return <Loading />;
+  React.useEffect(() => {
+    if (!getFollowingQueryResult.isError || error) return;
+    Alert.alert('Oops, our bad!', JSON.stringify(getFollowingQueryResult.error), [
+      {
+        text: 'OK',
+        onPress: () => {
+          setError(true);
+          navigation.goBack();
+        },
+      },
+    ]);
+  }, [getFollowingQueryResult.isError]);
+
+  React.useEffect(() => {
+    if (!getAllUsersQueryResult.isError || error) return;
+    Alert.alert('Oops, our bad!', JSON.stringify(getAllUsersQueryResult.error), [
+      {
+        text: 'OK',
+        onPress: () => {
+          setError(true);
+          navigation.goBack();
+        },
+      },
+    ]);
+  }, [getAllUsersQueryResult.isError]);
+
+  if (getAllUsersQueryResult.isLoading || getFollowingQueryResult.isLoading) return <Loading />;
 
   return (
     <SafeAreaView style={styles.container}>
@@ -253,33 +288,10 @@ export default function AddFriends(props: AddFriendsProps): JSX.Element {
           renderItem={({ item }) => <RenderUser user={item} onPress={onUsernameClick} />}
           onRefresh={() => {
             setRefreshing(true);
-            getAllUsers()
-              .then((users: ApiResponse) => {
-                getFollowing(jwt.id)
-                  .then((following: ApiResponse) => {
-                    setUsersToFollow(
-                      users.data.filter(
-                        (user: User) =>
-                          !following.data.some(
-                            (followingUser: PopulatedFollowingUserRelationship) =>
-                              user._id === followingUser.secondaryUserId._id,
-                          ),
-                      ),
-                    );
-                  })
-                  .catch((err: AxiosError) => {
-                    console.log(err);
-                  });
-              })
-              .catch((err: AxiosError) => {
-                Alert.alert('Oops, our bad!', err.message, [
-                  { text: 'OK', onPress: () => navigation.goBack() },
-                ]);
-              })
-              .finally(() => {
-                setRefreshing(false);
-                RNReactNativeHapticFeedback.trigger('impactLight', hapticOptions);
-              });
+            getFollowingQueryResult.refetch().finally(() => {
+              setRefreshing(false);
+              RNReactNativeHapticFeedback.trigger('impactLight', hapticOptions);
+            });
           }}
         />
       </View>

@@ -166,7 +166,24 @@ namespace UserTypes {
   interface CreateNewUserDomain extends CreateNewUserDto {}
 
   /**
-   * UserRequestDto interface
+   * @swagger
+   * components:
+   *   schemas:
+   *     LoginUserRequestDto:
+   *       type: object
+   *       required:
+   *         - username
+   *         - password
+   *       properties:
+   *         username:
+   *           type: string
+   *           description: Username of the user
+   *         password:
+   *           type: string
+   *           description: User password
+   *       example:
+   *         username: johndoe
+   *         password: 1234abcD!
    */
   interface UserRequestDto {
     _id?: nullOrString;

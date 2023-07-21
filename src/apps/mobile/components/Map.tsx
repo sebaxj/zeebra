@@ -11,7 +11,6 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import RNReactNativeHapticFeedback from 'react-native-haptic-feedback';
 import Profile from './Profile';
 import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../util/Metrics';
-import { getAllUsers, getFollowing, searchPosts, updateUser } from '../api/zeebra.api';
 import PostCard from './PostCard';
 import Loading from './Loading';
 import { useLocation } from './LocationProvider';
@@ -19,6 +18,8 @@ import UserListItem from './UserListItem';
 import { AddFriends, Back, Notification, Search } from './icons';
 import Event from './Event';
 import { useAppSelector } from '../redux/hooks';
+import { useGetAllUsersQuery, useGetFollowingQuery } from '../redux/features/apiSlice';
+import { searchPosts } from '../api/zeebra.api';
 
 MapboxGL.setAccessToken(Config.MAPBOX_SECRET_KEY as string);
 
@@ -152,42 +153,29 @@ function MapPin({ post, onClick }: { post: PopulatedPost; onClick: () => void })
 }
 
 function OnboardingModal({ id }: { id: string }): JSX.Element {
-  const [loading, setLoading] = React.useState(true);
   const [users, setUsers] = React.useState<(User & { isFollowing: boolean })[]>([]);
+  const getAllUsersQueryResult = useGetAllUsersQuery();
+  const getFollowingQueryResult = useGetFollowingQuery(
+    { id, userIds: [] },
+    { skip: !getAllUsersQueryResult.isSuccess },
+  );
 
   // get users and check if they are currently followed
   React.useEffect(() => {
-    setLoading(true);
-    getAllUsers()
-      .then((response: ApiResponse) => {
-        getFollowing(id)
-          .then((res: ApiResponse) => {
-            // for each user check if the current user is following them
-            const usersToFollow: User[] = response.data.filter(
-              (user: User) =>
-                !res.data.some(
-                  (followingUser: PopulatedFollowingUserRelationship) =>
-                    user._id === followingUser.secondaryUserId._id,
-                ),
-            );
+    if (!getFollowingQueryResult.isSuccess || !getAllUsersQueryResult.isSuccess) return;
+    // for each user check if the current user is following them
+    const usersToFollow: User[] = getAllUsersQueryResult.data.filter(
+      (user: User) =>
+        !getFollowingQueryResult.data.some(
+          (followingUser: PopulatedFollowingUserRelationship) =>
+            user._id === followingUser.secondaryUserId._id,
+        ),
+    );
 
-            setUsers(usersToFollow.map((user: User) => ({ ...user, isFollowing: false })));
-          })
-          .catch((err: AxiosError) => {
-            // TODO: handle error
-            console.log(err.message);
-          });
-      })
-      .catch((err: AxiosError) => {
-        // TODO: handle error
-        console.log(err.message);
-      })
-      .finally(() => {
-        setLoading(false);
-      });
-  }, []);
+    setUsers(usersToFollow.map((user: User) => ({ ...user, isFollowing: false })));
+  }, [getFollowingQueryResult.isSuccess]);
 
-  if (loading) return <Loading />;
+  if (getAllUsersQueryResult.isLoading || getFollowingQueryResult.isLoading) return <Loading />;
 
   return (
     <View style={styles.onboarding}>

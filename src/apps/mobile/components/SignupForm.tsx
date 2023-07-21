@@ -1,12 +1,5 @@
 import React from 'react';
-import {
-  TouchableOpacity,
-  Text,
-  StyleSheet,
-  View,
-  TextInput,
-  Alert,
-} from 'react-native';
+import { TouchableOpacity, Text, StyleSheet, View, TextInput, Alert } from 'react-native';
 import { AxiosError } from 'axios';
 import { useNavigation } from '@react-navigation/native';
 import parsePhoneNumber, { PhoneNumber } from 'libphonenumber-js';

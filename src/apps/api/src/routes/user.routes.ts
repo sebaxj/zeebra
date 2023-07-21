@@ -77,9 +77,29 @@ router.post('/register', userController.createUser);
  */
 router.post('/phone-verify?', userController.verifyPhoneCode);
 
-//--------
-// GET '/login'
-//--------
+/**
+ *
+ * @swagger
+ * /user/login:
+ *  post:
+ *     summary: Login a user.
+ *     description: Login with username and password authorization.
+ *     requestBody:
+ *      required: true
+ *      content:
+ *        application/json:
+ *          schema:
+ *            $ref: '#/components/schemas/LoginUserRequestDto'
+ *     responses:
+ *      200:
+ *        description: User logged in successfully.
+ *        content:
+ *          application/json:
+ *            schema:
+ *              $ref: '#/components/schemas/UserResponseFullDto'
+ *      500:
+ *        description: Internal server error.
+ */
 router.post('/login', userController.loginUser);
 
 //--------

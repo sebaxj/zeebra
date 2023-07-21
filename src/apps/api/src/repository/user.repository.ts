@@ -558,8 +558,17 @@ export default class UserRepository {
                 ),
               ),
             );
+          })
+          .catch((err: MongooseError) => {
+            Logger.error(
+              createLog(
+                ErrorCode.MONGOOSE_ERROR,
+                `Requesting User ID: ${requestingUserId}`,
+                err.message,
+              ),
+            );
+            return reject(err);
           });
-        return;
       }
       UserRelationship.find({
         primaryUserId: requestingUserId,

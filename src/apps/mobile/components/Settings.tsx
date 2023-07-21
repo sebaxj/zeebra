@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React from 'react';
-import { Image, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, Image, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { TextInput } from 'react-native-gesture-handler';
 import { Avatar } from 'react-native-ios-kit';
 import { ImagePickerResponse, launchImageLibrary } from 'react-native-image-picker';
@@ -329,7 +329,14 @@ function Settings(props: SettingsProps): JSX.Element {
             </TouchableOpacity>
           </View>
           <View style={styles.actionButtonView}>
-            <TouchableOpacity style={styles.actionButton} onPress={() => dispatch(logout())}>
+            <TouchableOpacity
+              style={styles.actionButton}
+              onPress={() => {
+                AsyncStorage.removeItem('jwt')
+                  .catch((err: unknown) => Alert.alert('Error', err as string))
+                  .finally(() => dispatch(logout()));
+              }}
+            >
               <Text
                 style={{
                   color: '#EC555E',
