@@ -64,7 +64,7 @@ const styles = StyleSheet.create({
 });
 
 type ForgotPasswordProps = NativeStackScreenProps<
-  NavigationTypes.AuthorizationStackParamList,
+  NavigationTypes.AuthenticationStackParamList,
   'ForgotPassword'
 >;
 

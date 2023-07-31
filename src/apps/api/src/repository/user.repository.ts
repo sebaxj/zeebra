@@ -569,33 +569,36 @@ export default class UserRepository {
             );
             return reject(err);
           });
-      }
-      UserRelationship.find({
-        primaryUserId: requestingUserId,
-        secondaryUserId: { $in: userIds },
-        pending: false,
-        following: true,
-      })
-        .populate('secondaryUserId')
-        .lean()
-        .exec()
-        .then((userRelationships: IUserRelationship[]) => {
-          return resolve(
-            userRelationships.map((relationship: IUserRelationship) =>
-              this.userMapper.IUserRelationshipToFollowingRelationshipResponseDomain(relationship),
-            ),
-          );
+      } else {
+        UserRelationship.find({
+          primaryUserId: requestingUserId,
+          secondaryUserId: { $in: userIds },
+          pending: false,
+          following: true,
         })
-        .catch((err: MongooseError) => {
-          Logger.error(
-            createLog(
-              ErrorCode.MONGOOSE_ERROR,
-              `Requesting User ID: ${requestingUserId}`,
-              err.message,
-            ),
-          );
-          return reject(err);
-        });
+          .populate('secondaryUserId')
+          .lean()
+          .exec()
+          .then((userRelationships: IUserRelationship[]) => {
+            return resolve(
+              userRelationships.map((relationship: IUserRelationship) =>
+                this.userMapper.IUserRelationshipToFollowingRelationshipResponseDomain(
+                  relationship,
+                ),
+              ),
+            );
+          })
+          .catch((err: MongooseError) => {
+            Logger.error(
+              createLog(
+                ErrorCode.MONGOOSE_ERROR,
+                `Requesting User ID: ${requestingUserId}`,
+                err.message,
+              ),
+            );
+            return reject(err);
+          });
+      }
     });
   }
 

@@ -9,10 +9,10 @@ const router = Router();
 /**
  *
  * @swagger
- * /user/phone-code:
+ * /user/phone-verify:
  *  post:
- *     summary: Generate a confirmation code for a phone number.
- *     description: Generate a confirmation code for a unique phone number.
+ *     summary: Verify phone number.
+ *     description: Check if a phone number is already registered.
  *     requestBody:
  *      required: true
  *      content:
@@ -27,7 +27,30 @@ const router = Router();
  *      500:
  *        description: Internal server error.
  */
-router.post('/phone-code', userController.verifyPhoneNumber);
+router.post('/phone-verify', userController.verifyPhoneNumber);
+
+/**
+ *
+ * @swagger
+ * /user/phone-code:
+ *  post:
+ *     summary: Verify a phone number and code.
+ *     description: Verify a phone number and confirmation code.
+ *     requestBody:
+ *      required: true
+ *      content:
+ *        application/json:
+ *          schema:
+ *            $ref: '#/components/schemas/PhoneCodeVerificationRequestDto'
+ *     responses:
+ *      200:
+ *        description: Phone verified successfully.
+ *      400:
+ *        description: Phone number and code couldn't be verified.
+ *      500:
+ *        description: Internal server error.
+ */
+router.post('/phone-code', userController.verifyPhoneCode);
 
 /**
  *
@@ -53,29 +76,6 @@ router.post('/phone-code', userController.verifyPhoneNumber);
  *        description: Internal server error.
  */
 router.post('/register', userController.createUser);
-
-/**
- *
- * @swagger
- * /user/phone-verify:
- *  post:
- *     summary: Verify a valid phone number.
- *     description: Verify a confirmation code for a valid phone number.
- *     requestBody:
- *      required: true
- *      content:
- *        application/json:
- *          schema:
- *            $ref: '#/components/schemas/PhoneCodeVerificationRequestDto'
- *     responses:
- *      200:
- *        description: Phone verified successfully.
- *      400:
- *        description: Phone number and code couldn't be verified.
- *      500:
- *        description: Internal server error.
- */
-router.post('/phone-verify?', userController.verifyPhoneCode);
 
 /**
  *
@@ -178,7 +178,7 @@ router.post('/follow/reject/:rejectUser', [userSelfAuthenticator], userControlle
 //--------
 // POST '/:username/unfollow/:unfollowUser'
 //--------
-router.post('/unfollow/:unfollowUser', [userAuthenticator], userController.unfollowUser);
+router.delete('/unfollow/:unfollowUser', [userAuthenticator], userController.unfollowUser);
 
 //--------
 // POST '/block/:username/:blockUser'

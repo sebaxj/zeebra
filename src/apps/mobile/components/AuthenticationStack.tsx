@@ -4,9 +4,10 @@ import Authentication from './Authentication';
 import SmsCodeScreen from './SmsCodeScreen';
 import ForgotPassword from './ForgotPassword';
 import ResetPassword from './ResetPassword';
+import Registration from './Registration';
 
 const AuthorizationStackNav =
-  createNativeStackNavigator<NavigationTypes.AuthorizationStackParamList>();
+  createNativeStackNavigator<NavigationTypes.AuthenticationStackParamList>();
 
 export default function AuthenticationStack(): JSX.Element {
   return (
@@ -19,6 +20,11 @@ export default function AuthenticationStack(): JSX.Element {
       <AuthorizationStackNav.Screen
         name="SmsCodeScreen"
         component={SmsCodeScreen}
+        options={{ headerShown: false }}
+      />
+      <AuthorizationStackNav.Screen
+        name="Registration"
+        component={Registration}
         options={{ headerShown: false }}
       />
       <AuthorizationStackNav.Screen

@@ -37,7 +37,7 @@ const postService = new PostService(postMapper);
 const cloudFrontService = new CloudfrontService();
 
 //--------
-// POST '/phone-code'
+// POST '/phone-verify'
 //--------
 export const verifyPhoneNumber = async (req: Request, res: Response) => {
   try {
@@ -103,7 +103,7 @@ export const createUser = async (req: Request, res: Response) => {
 };
 
 //--------
-// POST '/phone-verify'
+// POST '/phone-code'
 //--------
 export const verifyPhoneCode = async (req: Request, res: Response) => {
   try {

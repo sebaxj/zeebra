@@ -87,6 +87,9 @@ const styles = StyleSheet.create({
   },
 });
 
+/**
+ * User component for rendering a user in the AddFriends screen
+ */
 const RenderUser = React.memo(
   ({ user, onPress }: { user: User; onPress: (user: User, posts: PopulatedPost[]) => void }) => {
     const [following, setFollowing] = React.useState<boolean>(false);
@@ -112,7 +115,12 @@ const RenderUser = React.memo(
       if (getUserQueryResult.isSuccess && searchPostsQueryResult.isSuccess) {
         onPress(getUserQueryResult.data, searchPostsQueryResult.data);
       }
-    }, [getUserQueryResult, searchPostsQueryResult]);
+    }, [
+      getUserQueryResult.isSuccess,
+      getUserQueryResult.data,
+      searchPostsQueryResult.isSuccess,
+      searchPostsQueryResult.data,
+    ]);
 
     return (
       <View style={styles.userContainer}>
@@ -207,12 +215,14 @@ function Header(): JSX.Element {
 
 type AddFriendsProps = NativeStackScreenProps<NavigationTypes.MapStackParamList, 'AddFriends'>;
 
+/**
+ * AddFriends screen component which renders a list of users to follow
+ */
 export default function AddFriends(props: AddFriendsProps): JSX.Element {
   const { navigation } = props;
   const jwt: Jwt = useAppSelector((state) => state.authentication.jwt) as Jwt;
   const [usersToFollow, setUsersToFollow] = React.useState<User[]>([]);
   const [refreshing, setRefreshing] = React.useState<boolean>(false);
-  const [error, setError] = React.useState<boolean>(false);
   const getAllUsersQueryResult = useGetAllUsersQuery();
   const getFollowingQueryResult = useGetFollowingQuery(
     { id: jwt.id, userIds: [] },
@@ -241,33 +251,34 @@ export default function AddFriends(props: AddFriendsProps): JSX.Element {
           ),
       ),
     );
-  }, [getFollowingQueryResult.isSuccess]);
+  }, [getFollowingQueryResult.isSuccess, getFollowingQueryResult.data]);
 
   React.useEffect(() => {
-    if (!getFollowingQueryResult.isError || error) return;
-    Alert.alert('Oops, our bad!', JSON.stringify(getFollowingQueryResult.error), [
-      {
-        text: 'OK',
-        onPress: () => {
-          setError(true);
-          navigation.goBack();
+    if (getFollowingQueryResult.isError) {
+      Alert.alert('Oops, our bad!', JSON.stringify(getFollowingQueryResult.error), [
+        {
+          text: 'OK',
+          onPress: () => {
+            navigation.goBack();
+          },
         },
-      },
-    ]);
-  }, [getFollowingQueryResult.isError]);
-
-  React.useEffect(() => {
-    if (!getAllUsersQueryResult.isError || error) return;
-    Alert.alert('Oops, our bad!', JSON.stringify(getAllUsersQueryResult.error), [
-      {
-        text: 'OK',
-        onPress: () => {
-          setError(true);
-          navigation.goBack();
+      ]);
+    } else if (getAllUsersQueryResult.isError) {
+      Alert.alert('Oops, our bad!', JSON.stringify(getAllUsersQueryResult.error), [
+        {
+          text: 'OK',
+          onPress: () => {
+            navigation.goBack();
+          },
         },
-      },
-    ]);
-  }, [getAllUsersQueryResult.isError]);
+      ]);
+    }
+  }, [
+    getFollowingQueryResult.isError,
+    getFollowingQueryResult.error,
+    getAllUsersQueryResult.isError,
+    getAllUsersQueryResult.error,
+  ]);
 
   if (getAllUsersQueryResult.isLoading || getFollowingQueryResult.isLoading) return <Loading />;
 
@@ -288,10 +299,13 @@ export default function AddFriends(props: AddFriendsProps): JSX.Element {
           renderItem={({ item }) => <RenderUser user={item} onPress={onUsernameClick} />}
           onRefresh={() => {
             setRefreshing(true);
-            getFollowingQueryResult.refetch().finally(() => {
-              setRefreshing(false);
-              RNReactNativeHapticFeedback.trigger('impactLight', hapticOptions);
-            });
+            getFollowingQueryResult
+              .refetch()
+              .unwrap()
+              .finally(() => {
+                setRefreshing(false);
+                RNReactNativeHapticFeedback.trigger('impactLight', hapticOptions);
+              });
           }}
         />
       </View>

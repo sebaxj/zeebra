@@ -43,16 +43,34 @@ const styles = StyleSheet.create({
   map: {
     flex: 1,
   },
-  header: {
+  headerContainer: {
     position: 'absolute',
     top: verticalScale(40),
     width: '100%',
     zIndex: 1,
+    paddingVertical: verticalScale(10),
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  headerContent: {
+    width: '100%',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: horizontalScale(20),
-    paddingVertical: verticalScale(10),
+  },
+  headerTitleContainer: {
+    position: 'absolute',
+    width: '100%',
+    alignItems: 'center',
+  },
+  headerTitle: {
+    fontSize: scaleFont(15),
+    fontFamily: 'Righteous-Regular',
+    alignSelf: 'center',
+    letterSpacing: 1.5,
+    color: '#000000',
   },
   footer: {
     position: 'absolute',
@@ -322,52 +340,59 @@ export default function Map(props: MapProps): JSX.Element {
         <OnboardingModal id={jwt.id} />
       </Modal>
       <View style={styles.container}>
-        <View style={styles.header}>
-          <View style={styles.headerSection}>
-            {(user || (params?.eventType && params?.eventId)) && (
-              <TouchableOpacity
-                onPress={() => {
-                  if (user) {
-                    setUser(null);
-                  } else if (params?.eventType && params?.eventId) {
-                    navigation.setParams({ eventType: undefined, eventId: undefined });
-                  }
-                }}
-              >
-                <Back size={scaleFont(28)} color="#AAAABB" />
-              </TouchableOpacity>
-            )}
-            <TouchableOpacity onPress={() => navigation.navigate('Notifications')}>
-              <View style={styles.notificationNumberContainer}>
-                <Text style={styles.notificationNumber}>4</Text>
-              </View>
-              <Notification color="#2E2C2F" size={scaleFont(24)} />
-            </TouchableOpacity>
-            {feed.length === 0 && (
-              <TouchableOpacity
-                onPress={() => {
-                  // generate feed
-                  searchPosts('')
-                    .then((response: ApiResponse) => {
-                      setFeed(response.data);
-                      setPosts(response.data);
-                    })
-                    .catch((err: unknown) => {
-                      console.log(err);
-                    });
-                }}
-              >
-                <Ionicons name="refresh" size={scaleFont(28)} color="#2E2C2F" />
-              </TouchableOpacity>
-            )}
+        <View style={styles.headerContainer}>
+          <View
+            style={styles.headerTitleContainer}
+          >
+            <Text style={styles.headerTitle}>ZEEBRA</Text>
           </View>
-          <View style={styles.headerSection}>
-            <TouchableOpacity onPress={() => navigation.navigate('AddFriends')}>
-              <AddFriends color="#2E2C2F" size={scaleFont(24)} />
-            </TouchableOpacity>
-            <TouchableOpacity onPress={() => navigation.navigate('Search')}>
-              <Search size={scaleFont(24)} color="#2E2C2F" />
-            </TouchableOpacity>
+          <View style={styles.headerContent}>
+            <View style={styles.headerSection}>
+              {(user || (params?.eventType && params?.eventId)) && (
+                <TouchableOpacity
+                  onPress={() => {
+                    if (user) {
+                      setUser(null);
+                    } else if (params?.eventType && params?.eventId) {
+                      navigation.setParams({ eventType: undefined, eventId: undefined });
+                    }
+                  }}
+                >
+                  <Back size={scaleFont(28)} color="#AAAABB" />
+                </TouchableOpacity>
+              )}
+              <TouchableOpacity onPress={() => navigation.navigate('Notifications')}>
+                <View style={styles.notificationNumberContainer}>
+                  <Text style={styles.notificationNumber}>4</Text>
+                </View>
+                <Notification color="#2E2C2F" size={scaleFont(24)} />
+              </TouchableOpacity>
+              {feed.length === 0 && (
+                <TouchableOpacity
+                  onPress={() => {
+                    // generate feed
+                    searchPosts('')
+                      .then((response: ApiResponse) => {
+                        setFeed(response.data);
+                        setPosts(response.data);
+                      })
+                      .catch((err: unknown) => {
+                        console.log(err);
+                      });
+                  }}
+                >
+                  <Ionicons name="refresh" size={scaleFont(28)} color="#2E2C2F" />
+                </TouchableOpacity>
+              )}
+            </View>
+            <View style={styles.headerSection}>
+              <TouchableOpacity onPress={() => navigation.navigate('AddFriends')}>
+                <AddFriends color="#2E2C2F" size={scaleFont(24)} />
+              </TouchableOpacity>
+              <TouchableOpacity onPress={() => navigation.navigate('Search')}>
+                <Search size={scaleFont(24)} color="#2E2C2F" />
+              </TouchableOpacity>
+            </View>
           </View>
         </View>
         <MapboxGL.MapView

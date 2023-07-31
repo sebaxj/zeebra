@@ -53,7 +53,6 @@ namespace UserTypes {
    *         phoneCountryCode: "+1"
    *         phoneNumber: "1234567890"
    *         code: "123456"
-   *         verified: false
    */
   interface PhoneCodeVerificationRequestDto extends PhoneVerificationRequestDto {
     code?: string;

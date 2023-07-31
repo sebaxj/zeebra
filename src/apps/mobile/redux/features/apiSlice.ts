@@ -3,6 +3,7 @@ import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
 import Config from 'react-native-config';
 import type { RootState } from '../store';
 import { setJwt, logout } from './authenticationSlice';
+import { setPhoneNumber } from './registrationSlice';
 
 // Define a service using a base URL and expected endpoints
 export const zeebraApi = createApi({
@@ -42,6 +43,44 @@ export const zeebraApi = createApi({
           dispatch(logout());
         }
       },
+    }),
+    verifyPhoneNumber: builder.mutation<
+      void,
+      {
+        phoneCountryCode: string;
+        phoneNumber: string;
+      }
+    >({
+      query: (body) => ({
+        url: '/user/phone-verify',
+        method: 'POST',
+        body,
+      }),
+      async onQueryStarted(body, { dispatch, queryFulfilled }) {
+        try {
+          await queryFulfilled;
+
+          // set phone number and country code in the redux store
+          dispatch(setPhoneNumber(body));
+        } catch (err: unknown) {
+          // TODO:: handle error
+          console.log(err);
+        }
+      },
+    }),
+    submitPhoneCode: builder.mutation<
+      void,
+      {
+        phoneCountryCode: string;
+        phoneNumber: string;
+        code: string;
+      }
+    >({
+      query: (body) => ({
+        url: '/user/phone-code',
+        method: 'POST',
+        body,
+      }),
     }),
     register: builder.mutation<
       ApiResponse,
@@ -268,4 +307,6 @@ export const {
   useFollowUserMutation,
   useGetUserQuery,
   useSearchPostsQuery,
+  useVerifyPhoneNumberMutation,
+  useSubmitPhoneCodeMutation,
 } = zeebraApi;

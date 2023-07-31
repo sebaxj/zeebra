@@ -1,11 +1,12 @@
 import React from 'react';
-import { TouchableOpacity, Text, StyleSheet, View, TextInput } from 'react-native';
+import { TouchableOpacity, Text, StyleSheet, View, TextInput, Alert } from 'react-native';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
-import { useNavigation } from '@react-navigation/native';
 import * as Keychain from 'react-native-keychain';
 import RNReactNativeHapticFeedback from 'react-native-haptic-feedback';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../util/Metrics';
 import { useLoginMutation } from '../redux/features/apiSlice';
+import Button from './Button';
 
 const hapticOptions: { enableVibrateFallback: boolean; ignoreAndroidSystemSettings: boolean } = {
   enableVibrateFallback: true,
@@ -13,32 +14,8 @@ const hapticOptions: { enableVibrateFallback: boolean; ignoreAndroidSystemSettin
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    flexDirection: 'column',
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#F8F8FF',
-  },
-  error: {
-    backgroundColor: '#FF0000',
-    borderRadius: moderateScale(5),
-    paddingHorizontal: horizontalScale(10),
-    paddingVertical: verticalScale(5),
-    marginBottom: verticalScale(10),
-  },
-  errorText: {
-    color: '#F8F8FF',
-    textAlign: 'center',
-    fontSize: scaleFont(16),
-  },
-  contextSwitch: {
-    paddingHorizontal: horizontalScale(4),
-    paddingVertical: verticalScale(4),
-    marginHorizontal: horizontalScale(10),
-    marginVertical: verticalScale(10),
-    borderBottomWidth: horizontalScale(2),
-    width: horizontalScale(80),
+  content: {
+    width: horizontalScale(200),
   },
   inputContainer: {
     borderWidth: horizontalScale(2),
@@ -47,38 +24,53 @@ const styles = StyleSheet.create({
     paddingVertical: verticalScale(4),
     borderColor: '#DEDEDE',
     marginVertical: verticalScale(6),
+    fontSize: scaleFont(15),
+    fontFamily: 'SpaceGrotesk-Regular',
+  },
+  passwordContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  buttonContainer: {
-    backgroundColor: '#EC555E',
-    paddingHorizontal: horizontalScale(3),
-    paddingVertical: verticalScale(8),
-    borderRadius: moderateScale(6),
-    marginVertical: verticalScale(10),
-    justifyContent: 'center',
-    alignItems: 'center',
+  passwordInput: {
+    flex: 1,
   },
   icon: {
     width: horizontalScale(150),
     height: horizontalScale(150),
     marginBottom: verticalScale(20),
   },
-  content: {
-    width: horizontalScale(200),
+  forgotPasswordButton: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: verticalScale(8),
+  },
+  forgotPasswordText: {
+    color: '#0040DD',
+    fontSize: scaleFont(13),
+    fontFamily: 'SpaceGrotesk-Light',
+  },
+  fingerprintIcon: {
+    backgroundColor: '#F8F8FF',
+    margin: horizontalScale(1),
   },
 });
 
-export default function LoginForm(): JSX.Element {
+type LoginFormProps = NativeStackScreenProps<NavigationTypes.AuthenticationStackParamList, 'Login'>;
+
+/**
+ * Login form component
+ */
+export default function LoginForm(props: LoginFormProps): JSX.Element {
   // track login credentials
   const [username, setUsername] = React.useState('');
   const [password, setPassword] = React.useState('');
   const passwordRef = React.useRef<TextInput>(null);
-  const navigation = useNavigation();
+  const usernameRef = React.useRef<TextInput>(null);
+  const { navigation } = props;
   const [login] = useLoginMutation({ fixedCacheKey: 'authorization-login' });
 
-  // attempt to get credentials from keychain
+  // attempt to get credentials from keychain on component mount
   React.useEffect(() => {
     let authenticationPrompt;
     Keychain.getSupportedBiometryType()
@@ -102,68 +94,66 @@ export default function LoginForm(): JSX.Element {
           if (credentials) {
             setUsername(credentials.username);
             setPassword(credentials.password);
+          } else {
+            // initialize focus on username
+            usernameRef.current?.focus();
           }
         });
       })
       .catch((error: unknown) => {
-        console.log(error);
+        Alert.alert('Oops, our bad...', JSON.stringify(error));
       });
   }, []);
 
   return (
     <View style={styles.content}>
-      <View style={styles.inputContainer}>
-        <TextInput
-          placeholder="username"
-          placeholderTextColor="#A6A6A6"
-          spellCheck={false}
-          autoCorrect={false}
-          autoCapitalize="none"
-          textContentType="username"
-          onChangeText={(newText) => setUsername(newText)}
-          value={username}
-          blurOnSubmit
-          style={{
-            fontSize: scaleFont(15),
-            fontFamily: 'SpaceGrotesk-Regular',
-          }}
-          enablesReturnKeyAutomatically
-          returnKeyType="next"
-          onSubmitEditing={() => passwordRef.current?.focus()}
-          onFocus={() => RNReactNativeHapticFeedback.trigger('impactMedium', hapticOptions)}
-        />
-      </View>
-      <View style={styles.inputContainer}>
+      <TextInput
+        ref={usernameRef}
+        placeholder="username"
+        placeholderTextColor="#AAAABB"
+        spellCheck={false}
+        autoCorrect={false}
+        autoCapitalize="none"
+        textContentType="username"
+        onChangeText={(newText) => setUsername(newText)}
+        value={username}
+        blurOnSubmit
+        style={styles.inputContainer}
+        enablesReturnKeyAutomatically
+        returnKeyType="next"
+        onSubmitEditing={() => passwordRef.current?.focus()}
+        onFocus={() => RNReactNativeHapticFeedback.trigger('impactMedium', hapticOptions)}
+      />
+      <View style={{ ...styles.inputContainer, ...styles.passwordContainer }}>
         <TextInput
           ref={passwordRef}
           placeholder="password"
-          placeholderTextColor="#A6A6A6"
+          placeholderTextColor="#AAAABB"
           spellCheck={false}
           autoCorrect={false}
           autoCapitalize="none"
           textContentType="password"
           onChangeText={(newText) => setPassword(newText)}
+          style={styles.passwordInput}
           value={password}
           secureTextEntry
           blurOnSubmit
-          style={{
-            fontSize: scaleFont(15),
-            fontFamily: 'SpaceGrotesk-Regular',
-            flex: 1,
-          }}
           enablesReturnKeyAutomatically
           returnKeyType="go"
-          onSubmitEditing={() => login({ username: username.trim(), password: password.trim() })}
+          onSubmitEditing={() =>
+            login({ username: username.trim(), password: password.trim() })
+              .unwrap()
+              .catch((err: unknown) => {
+                Alert.alert('Oops, our bad...', JSON.stringify(err));
+              })
+          }
           onFocus={() => RNReactNativeHapticFeedback.trigger('impactMedium', hapticOptions)}
         />
         <MaterialIcons
           name="fingerprint"
           color="#2E2C2F"
           size={verticalScale(16)}
-          style={{
-            backgroundColor: '#F8F8FF',
-            margin: horizontalScale(1),
-          }}
+          style={styles.fingerprintIcon}
           onPress={() => {
             let authenticationPrompt;
             Keychain.getSupportedBiometryType()
@@ -187,48 +177,28 @@ export default function LoginForm(): JSX.Element {
                   if (credentials) {
                     setUsername(credentials.username);
                     setPassword(credentials.password);
+                  } else {
+                    // initialize focus on username
+                    usernameRef.current?.focus();
                   }
                 });
               })
-              .catch((error: unknown) => {
-                console.log(error);
+              .catch((err: unknown) => {
+                Alert.alert('Oops, our bad...', JSON.stringify(err));
               });
           }}
         />
       </View>
       <TouchableOpacity
-        style={{
-          justifyContent: 'center',
-          alignItems: 'center',
-          marginVertical: verticalScale(2),
-        }}
+        style={styles.forgotPasswordButton}
         onPress={() => navigation.navigate('ForgotPassword')}
       >
-        <Text
-          style={{
-            color: 'blue',
-            fontSize: scaleFont(13),
-            fontFamily: 'SpaceGrotesk-Light',
-          }}
-        >
-          Forgot your password?
-        </Text>
+        <Text style={styles.forgotPasswordText}>Forgot your password?</Text>
       </TouchableOpacity>
-      <TouchableOpacity
+      <Button
         onPress={() => login({ username: username.trim(), password: password.trim() })}
-      >
-        <View style={styles.buttonContainer}>
-          <Text
-            style={{
-              color: 'white',
-              fontSize: scaleFont(17),
-              fontFamily: 'SpaceGrotesk-Bold',
-            }}
-          >
-            Login
-          </Text>
-        </View>
-      </TouchableOpacity>
+        text="Login"
+      />
     </View>
   );
 }

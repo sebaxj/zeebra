@@ -9,6 +9,9 @@ import InviteStack from './InviteStack';
 
 const Tab = createBottomTabNavigator();
 
+/**
+ * AppStack component is the main navigation component for the app once authenticated
+ */
 function AppStack(): JSX.Element {
   return (
     <LocationProvider>
@@ -40,12 +43,11 @@ function AppStack(): JSX.Element {
         />
         <Tab.Screen
           name="ProfileStack"
+          component={ProfileStack}
           options={{
             tabBarIcon: ({ color, size }) => <Profile color={color} size={size} />,
           }}
-        >
-          {() => <ProfileStack />}
-        </Tab.Screen>
+        />
       </Tab.Navigator>
     </LocationProvider>
   );

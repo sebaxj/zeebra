@@ -57,7 +57,7 @@ const styles = StyleSheet.create({
 });
 
 type ResetPasswordProps = NativeStackScreenProps<
-  NavigationTypes.AuthorizationStackParamList,
+  NavigationTypes.AuthenticationStackParamList,
   'ResetPassword'
 >;
 
