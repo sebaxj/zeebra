@@ -17,9 +17,10 @@ import { useLocation } from './LocationProvider';
 import UserListItem from './UserListItem';
 import { AddFriends, Back, Notification, Search } from './icons';
 import Event from './Event';
-import { useAppSelector } from '../redux/hooks';
+import { useAppDispatch, useAppSelector } from '../redux/hooks';
 import { useGetAllUsersQuery, useGetFollowingQuery } from '../redux/features/apiSlice';
 import { searchPosts } from '../api/zeebra.api';
+import { logout } from '../redux/features/authenticationSlice';
 
 MapboxGL.setAccessToken(Config.MAPBOX_SECRET_KEY as string);
 
@@ -341,9 +342,7 @@ export default function Map(props: MapProps): JSX.Element {
       </Modal>
       <View style={styles.container}>
         <View style={styles.headerContainer}>
-          <View
-            style={styles.headerTitleContainer}
-          >
+          <View style={styles.headerTitleContainer}>
             <Text style={styles.headerTitle}>ZEEBRA</Text>
           </View>
           <View style={styles.headerContent}>

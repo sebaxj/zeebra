@@ -13,7 +13,6 @@ export interface IUser {
   profilePicture?: string;
   username?: string;
   password?: string;
-  email?: string;
   firstName?: string;
   lastName?: string;
   private?: boolean;
@@ -52,29 +51,30 @@ const userSchema: Schema<IUser> = new Schema<IUser>(
 /*
  * username validators
  * username must contain at least 3 characters and less than 20 characters
+ * where valid characters are letters, ., and _
  */
 userSchema.path('username').validate(async (username: string): Promise<boolean> => {
-  const usernameRegex = /(?=.{3,20})/;
+  const usernameRegex = /^[a-zA-Z._]{3,20}$/;
   return usernameRegex.test(username);
-}, 'Username must contains atleast 3 characters.');
+}, 'Username must contains atleast 3 characters which are letters, ., and _.');
 
 /*
  * first name validators
  * first name must contain all letters or spaces or . or -
  */
 userSchema.path('firstName').validate(async (firstName: string): Promise<boolean> => {
-  const firstNameRegex = /(?=.{1,})^[a-zA-Z\s.-]+$/;
+  const firstNameRegex = /^[a-zA-Z]{3,}$/;
   return firstNameRegex.test(firstName);
-}, 'First name must contain all letters.');
+}, 'First name must contain all letters and atleast 3 characters.');
 
 /*
  * last name validators
  * last name must contain all letters
  */
 userSchema.path('lastName').validate(async (lastName: string): Promise<boolean> => {
-  const lastNameRegex = /(?=.{1,})^[a-zA-Z\s.-]+$/;
+  const lastNameRegex = /^[a-zA-Z]+$/;
   return lastNameRegex.test(lastName);
-}, 'Last name must contain all letters.');
+}, 'Last name must contain all letters and atleast 1 character.');
 
 /*
  * password validators

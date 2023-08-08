@@ -66,6 +66,29 @@ export default function PhoneVerification(props: PhoneVerificationProps): JSX.El
         enablesReturnKeyAutomatically
         returnKeyType="send"
         onFocus={() => RNReactNativeHapticFeedback.trigger('impactMedium', hapticOptions)}
+        onSubmitEditing={() => {
+          try {
+            // parse phone number
+            const parsedPhoneNumber: PhoneNumber | undefined = parsePhoneNumber(
+              phoneNumber.trim(),
+              'US',
+            );
+
+            if (!parsedPhoneNumber) {
+              Alert.alert('Oops!', 'Please enter a valid phone number.');
+            }
+
+            // send verification code
+            verifyPhoneNumber({
+              phoneCountryCode: `+${parsedPhoneNumber.countryCallingCode}`,
+              phoneNumber: parsedPhoneNumber.nationalNumber,
+            })
+              .unwrap()
+              .then(() => onSuccess());
+          } catch (err: unknown) {
+            Alert.alert('Oops!', JSON.stringify(err));
+          }
+        }}
       />
       <Button
         text="Verify"
@@ -85,11 +108,14 @@ export default function PhoneVerification(props: PhoneVerificationProps): JSX.El
             verifyPhoneNumber({
               phoneCountryCode: `+${parsedPhoneNumber.countryCallingCode}`,
               phoneNumber: parsedPhoneNumber.nationalNumber,
-            }).then(() => onSuccess());
+            })
+              .unwrap()
+              .then(() => onSuccess());
           } catch (err: unknown) {
             Alert.alert('Oops!', JSON.stringify(err));
           }
         }}
+        active={phoneNumber.length > 0}
       />
     </View>
   );

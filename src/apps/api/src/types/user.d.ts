@@ -442,7 +442,6 @@ namespace UserTypes {
    *         verified: false
    */
   interface UserResponseFullDto extends UserResponseRestrictedDto {
-    email: nullOrString;
     phoneCountryCode: nullOrString;
     phoneNumber: nullOrString;
   }

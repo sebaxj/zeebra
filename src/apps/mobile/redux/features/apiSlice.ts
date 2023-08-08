@@ -98,6 +98,19 @@ export const zeebraApi = createApi({
         method: 'POST',
         body,
       }),
+      async onQueryStarted(body, { dispatch, queryFulfilled }) {
+        try {
+          const { meta } = await queryFulfilled;
+          if (!meta?.response) throw new Error('No JWT found');
+          const jwt: string | null = meta?.response.headers.get('set-cookie');
+
+          // set JWT in async storage and in redux store
+          await AsyncStorage.setItem('jwt', jwt as string);
+          dispatch(setJwt(jwt as string));
+        } catch (err: unknown) {
+          dispatch(logout());
+        }
+      },
     }),
     getAllUsers: builder.query<User[], void>({
       query: () => ({
@@ -309,4 +322,5 @@ export const {
   useSearchPostsQuery,
   useVerifyPhoneNumberMutation,
   useSubmitPhoneCodeMutation,
+  useRegisterMutation,
 } = zeebraApi;

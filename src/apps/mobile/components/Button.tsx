@@ -31,18 +31,31 @@ interface ButtonProps {
   text: string;
   onPress: () => void;
   children?: React.ReactNode;
+  active?: boolean;
 }
 
 /**
  * Zeebra Button component
  */
 export default function Button(props: ButtonProps): JSX.Element {
-  const { text, children, onPress } = props;
+  const { text, children, onPress, active } = props;
 
   return (
-    <TouchableOpacity style={styles.container} onPress={onPress}>
+    <TouchableOpacity
+      style={{
+        ...styles.container,
+        backgroundColor: active ? styles.container.backgroundColor : '#7A7A7A',
+      }}
+      disabled={!active}
+      onPress={onPress}
+    >
       <Text style={styles.text}>{text}</Text>
       {children}
     </TouchableOpacity>
   );
 }
+
+Button.defaultProps = {
+  active: true,
+  children: null,
+};
