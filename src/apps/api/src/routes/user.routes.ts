@@ -129,7 +129,7 @@ router.put(
 //--------
 // PUT '/:username'
 //--------
-router.put('/:id', [userAuthenticator], userController.updateUser);
+router.put('/update', [userAuthenticator], userController.updateUser);
 
 //--------
 // PUT '/:id/password'

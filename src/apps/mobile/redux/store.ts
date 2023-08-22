@@ -3,12 +3,14 @@ import { setupListeners } from '@reduxjs/toolkit/dist/query';
 import { zeebraApi } from './features/apiSlice';
 import authenticationReducer from './features/authenticationSlice';
 import registrationReducer from './features/registrationSlice';
+import locationReducer from './features/locationSlice';
 
 const store = configureStore({
   reducer: {
     [zeebraApi.reducerPath]: zeebraApi.reducer,
     authentication: authenticationReducer,
     registration: registrationReducer,
+    location: locationReducer,
   },
   middleware: (getDefaultMiddleware) => getDefaultMiddleware().concat(zeebraApi.middleware),
 });

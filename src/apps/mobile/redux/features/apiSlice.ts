@@ -163,7 +163,7 @@ export const zeebraApi = createApi({
       }),
     }),
     updateUser: builder.mutation<
-      ApiResponse,
+      FullUser,
       { username?: string; firstName?: string; lastName?: string; onesignalId?: string }
     >({
       query: (updates) => ({
@@ -171,6 +171,7 @@ export const zeebraApi = createApi({
         method: 'PUT',
         body: updates,
       }),
+      transformResponse: (response: ApiResponse) => response.data,
     }),
     updateUserPassword: builder.mutation<ApiResponse, { password: string; newPassword: string }>({
       query: (passwords) => ({
@@ -323,4 +324,6 @@ export const {
   useVerifyPhoneNumberMutation,
   useSubmitPhoneCodeMutation,
   useRegisterMutation,
+  useUpdateUserMutation,
+  useSearchUsersQuery,
 } = zeebraApi;

@@ -66,6 +66,11 @@ interface User {
   verified: boolean;
 }
 
+interface FullUser extends User {
+  phoneNumber: string;
+  phoneCountryCode: string;
+}
+
 interface Post {
   _id: string;
   mediaKey: string;
@@ -175,9 +180,22 @@ namespace NavigationTypes {
   type MapStackParamList = {
     Map: { user?: User; postsFromSearch?: PopulatedPost[]; eventType?: string; eventId?: string };
     Search: { location?: [number, number] };
-    Profile: undefined;
+    Profile: {
+      user: User;
+      posts: PopulatedPost[];
+      setFocusedPost?: (config: MapboxGL.CameraStop | MapboxGL.CameraStops) => void;
+      disableCloseButton?: boolean;
+      onSwipeDown?: () => void;
+      flatlistRef?: React.RefObject<FlatList<PopulatedPost>>;
+      onRefresh: () => void;
+    };
     Notifications: undefined;
-    PostCard: undefined;
+    PostsModal: {
+      populatedPosts: PopulatedPost[];
+      setFocusedPost?: (config: MapboxGL.CameraStop | MapboxGL.CameraStops) => void;
+      onSwipeDown: () => void;
+      onRefresh: () => void;
+    };
     Settings: { data: User };
     AddFriends: undefined;
   };

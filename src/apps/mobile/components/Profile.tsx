@@ -20,6 +20,7 @@ import UserListItem from './UserListItem';
 import CustomHeader from './CustomHeader';
 import { Add } from './icons';
 import { useAppSelector } from '../redux/hooks';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 const hapticOptions: { enableVibrateFallback: boolean; ignoreAndroidSystemSettings: boolean } = {
   enableVibrateFallback: true,

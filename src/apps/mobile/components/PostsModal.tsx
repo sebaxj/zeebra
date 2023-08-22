@@ -22,14 +22,14 @@ const styles = StyleSheet.create({
   },
 });
 
-interface PostCardProps {
+interface PostsModalProps {
   populatedPosts: PopulatedPost[];
   setFocusedPost?: (config: MapboxGL.CameraStop | MapboxGL.CameraStops) => void;
   onSwipeDown: () => void;
   onRefresh: () => void;
 }
 
-function PostCard(props: PostCardProps): JSX.Element {
+function PostsModal(props: PostsModalProps): JSX.Element {
   const { populatedPosts, setFocusedPost, onSwipeDown, onRefresh } = props;
   const [refreshing, setRefreshing] = React.useState<boolean>(false);
   const [feed, setFeed] = React.useState<PopulatedPost[]>(populatedPosts);
@@ -93,4 +93,4 @@ function PostCard(props: PostCardProps): JSX.Element {
   );
 }
 
-export default React.memo(PostCard);
+export default React.memo(PostsModal);

@@ -140,13 +140,15 @@ export default function LoginForm(props: LoginFormProps): JSX.Element {
           blurOnSubmit
           enablesReturnKeyAutomatically
           returnKeyType="go"
-          onSubmitEditing={() =>
-            login({ username: username.trim(), password: password.trim() })
-              .unwrap()
-              .catch((err: unknown) => {
-                Alert.alert('Oops, our bad...', JSON.stringify(err));
-              })
-          }
+          onSubmitEditing={() => {
+            if (username.trim().length > 0 && password.trim().length > 0) {
+              login({ username: username.trim(), password: password.trim() })
+                .unwrap()
+                .catch((err: unknown) => {
+                  Alert.alert('Oops, our bad...', JSON.stringify(err));
+                });
+            }
+          }}
           onFocus={() => RNReactNativeHapticFeedback.trigger('impactMedium', hapticOptions)}
         />
         <MaterialIcons
@@ -198,6 +200,7 @@ export default function LoginForm(props: LoginFormProps): JSX.Element {
       <Button
         onPress={() => login({ username: username.trim(), password: password.trim() })}
         text="Login"
+        active={username.trim().length > 0 && password.trim().length > 0}
       />
     </View>
   );
