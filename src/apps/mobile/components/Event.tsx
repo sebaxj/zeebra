@@ -204,7 +204,7 @@ function onUserClick(id: string, navigation: NavigationProp<ReactNavigation.Root
     .then((values) => {
       navigation.navigate('Map', {
         user: values[0].data,
-        postsFromSearch: values[1].data,
+        posts: values[1].data,
       });
     })
     .catch((error: AxiosError) => {

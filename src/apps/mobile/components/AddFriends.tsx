@@ -234,7 +234,7 @@ export default function AddFriends(props: AddFriendsProps): JSX.Element {
    */
   const onUsernameClick = React.useCallback(
     (user: User, posts: PopulatedPost[]) => {
-      navigation.navigate('Map', { user, postsFromSearch: posts });
+      navigation.navigate('Map', { user, posts });
     },
     [navigation],
   );

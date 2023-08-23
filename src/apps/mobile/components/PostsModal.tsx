@@ -25,12 +25,11 @@ const styles = StyleSheet.create({
 interface PostsModalProps {
   populatedPosts: PopulatedPost[];
   setFocusedPost?: (config: MapboxGL.CameraStop | MapboxGL.CameraStops) => void;
-  onSwipeDown: () => void;
   onRefresh: () => void;
 }
 
 function PostsModal(props: PostsModalProps): JSX.Element {
-  const { populatedPosts, setFocusedPost, onSwipeDown, onRefresh } = props;
+  const { populatedPosts, setFocusedPost, onRefresh } = props;
   const [refreshing, setRefreshing] = React.useState<boolean>(false);
   const [feed, setFeed] = React.useState<PopulatedPost[]>(populatedPosts);
   const flatlist = React.useRef<FlatList<PopulatedPost>>(null);
@@ -39,7 +38,7 @@ function PostsModal(props: PostsModalProps): JSX.Element {
   const onUsernameClick = React.useCallback((id: string) => {
     Promise.all([getUser(id), searchPosts(`user=${id}`)])
       .then((values) => {
-        navigation.navigate('Map', { user: values[0].data, postsFromSearch: values[1].data });
+        navigation.navigate('Map', { user: values[0].data, posts: values[1].data });
       })
       .catch((error: AxiosError) => {
         // TODO: handle error
@@ -69,7 +68,7 @@ function PostsModal(props: PostsModalProps): JSX.Element {
   const keyExtractor = React.useCallback((item: PopulatedPost): string => item._id, []);
 
   return (
-    <Modal onClose={onSwipeDown}>
+    <Modal>
       <FlatList
         ref={flatlist}
         style={styles.container}

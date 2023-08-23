@@ -87,11 +87,10 @@ interface ProfileProps {
   disableCloseButton?: boolean;
   onSwipeDown?: () => void;
   flatlistRef?: React.RefObject<FlatList<PopulatedPost>>;
-  onRefresh: () => void;
 }
 
 function Profile(props: ProfileProps): JSX.Element {
-  const { setFocusedPost, disableCloseButton, onSwipeDown, flatlistRef, onRefresh } = props;
+  const { setFocusedPost, disableCloseButton, onSwipeDown, flatlistRef } = props;
   const [user, setUser] = React.useState<User>(props.user);
   const [posts, setPosts] = React.useState<PopulatedPost[]>(props.posts);
   const [followers, setFollowers] = React.useState<(User & { isFollowing: boolean })[]>([]);
@@ -124,7 +123,7 @@ function Profile(props: ProfileProps): JSX.Element {
         .then((values) => {
           if (showFollowers) setShowFollowers(false);
           if (showFollowing) setShowFollowing(false);
-          navigation.navigate('Map', { user: values[0].data, postsFromSearch: values[1].data });
+          navigation.navigate('Map', { user: values[0].data, posts: values[1].data });
         })
         .catch((error: AxiosError) => {
           // TODO: handle error

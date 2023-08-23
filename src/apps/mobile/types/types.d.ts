@@ -178,7 +178,7 @@ namespace NavigationTypes {
 
   // eslint-disable-next-line @typescript-eslint/consistent-type-definitions
   type MapStackParamList = {
-    Map: { user?: User; postsFromSearch?: PopulatedPost[]; eventType?: string; eventId?: string };
+    Map: { user?: User; posts?: PopulatedPost[]; eventType?: string; eventId?: string };
     Search: { location?: [number, number] };
     Profile: {
       user: User;

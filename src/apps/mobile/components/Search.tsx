@@ -173,7 +173,7 @@ function Search(props: SearchProps): JSX.Element {
               .then((response: ApiResponse) => {
                 navigation.navigate('Map', {
                   user: item.data as User,
-                  postsFromSearch: response.data,
+                  posts: response.data,
                 });
               })
               .catch((err: unknown) => {
