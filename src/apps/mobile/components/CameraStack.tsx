@@ -1,10 +1,9 @@
 import React from 'react';
-import { TouchableOpacity } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import Camera from './Camera';
 import CreatePost from './CreatePost';
 
-const CameraStackNavigation = createNativeStackNavigator();
+const CameraStackNavigation = createNativeStackNavigator<NavigationTypes.CameraStackParamList>();
 
 function CameraStack(): JSX.Element {
   return (

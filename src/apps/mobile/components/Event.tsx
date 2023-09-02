@@ -3,31 +3,32 @@ import { NavigationProp, useNavigation } from '@react-navigation/native';
 import MapboxGL from '@rnmapbox/maps';
 import { AxiosError } from 'axios';
 import React from 'react';
-import { Image, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import {
+  Alert,
+  Image,
+  RefreshControl,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { ScrollView } from 'react-native-gesture-handler';
 import RNReactNativeHapticFeedback from 'react-native-haptic-feedback';
-import { getEvent, getUser, searchPosts, updateEventResponse } from '../api/zeebra.api';
+import {
+  useGetEventQuery,
+  useLazyGetUserQuery,
+  useLazySearchPostsQuery,
+  useUpdateEventResponseMutation,
+} from '../redux/features/apiSlice';
 import { useAppSelector } from '../redux/hooks';
 import { horizontalScale, scaleFont, verticalScale } from '../util/Metrics';
 import { Exit } from './icons';
 import Loading from './Loading';
 import Modal from './Modal';
 
-interface GuestResponse {
-  _id: string;
-  eventId: string;
-  userId: {
-    _id: string;
-    firstName: string;
-    lastName: string;
-    username: string;
-    private: boolean;
-    profilePicture: string;
-  };
-  userPhoneNumber: string;
-  response: 'yes' | 'no' | 'undecided';
-}
-
+/**
+ * React Native haptic feedback options.
+ */
 const hapticOptions: { enableVibrateFallback: boolean; ignoreAndroidSystemSettings: boolean } = {
   enableVibrateFallback: true,
   ignoreAndroidSystemSettings: false,
@@ -36,6 +37,13 @@ const hapticOptions: { enableVibrateFallback: boolean; ignoreAndroidSystemSettin
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    marginTop: verticalScale(32),
+  },
+  headerContainer: {
+    gap: verticalScale(8),
+    marginHorizontal: horizontalScale(16),
+  },
+  guestListContainer: {
     marginTop: verticalScale(32),
   },
   titleTop: {
@@ -49,20 +57,6 @@ const styles = StyleSheet.create({
     fontFamily: 'SpaceGrotesk-Bold',
     textAlign: 'center',
     color: '#000000',
-  },
-  subTitle: {
-    fontSize: scaleFont(15),
-    fontFamily: 'SpaceGrotesk-Medium',
-    color: '#909090',
-  },
-  listEmptyText: {
-    fontSize: scaleFont(15),
-    fontFamily: 'SpaceGrotesk-Medium',
-    color: '#909090',
-    textAlign: 'center',
-  },
-  sectionContainer: {
-    marginTop: verticalScale(4),
   },
   rsvpButtonContainer: {
     position: 'absolute',
@@ -103,8 +97,40 @@ const styles = StyleSheet.create({
     height: horizontalScale(56),
     borderRadius: horizontalScale(28),
   },
+  userContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: horizontalScale(8),
+    marginVertical: verticalScale(3),
+    paddingHorizontal: horizontalScale(16),
+  },
+  blurredListContainer: {
+    paddingVertical: verticalScale(8),
+  },
+  blurredListSubTitleContainer: {
+    marginTop: verticalScale(16),
+    marginBottom: verticalScale(8),
+    marginHorizontal: horizontalScale(16),
+  },
+  listEmptyText: {
+    fontSize: scaleFont(15),
+    fontFamily: 'SpaceGrotesk-Medium',
+    color: '#909090',
+    textAlign: 'center',
+  },
+  subTitle: {
+    fontSize: scaleFont(15),
+    fontFamily: 'SpaceGrotesk-Medium',
+    color: '#909090',
+  },
+  blurredView: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
 });
 
+/**
+ * Helper function to format the date and time of the event.
+ * @param {string} time - The time of the event in ISO 8601 format.
+ * @returns {string} The formatted date and time.
+ */
 function formatDate(time: string): string {
   const date = new Date(time);
   const isToday = date.toDateString() === new Date().toDateString();
@@ -116,12 +142,20 @@ function formatDate(time: string): string {
   return `${isToday ? 'Today' : dateString}, ${localeTime}`;
 }
 
+/**
+ * Helper function to format the response text for the RSVP button depending on the user's response.
+ * @param {string} response - The user's response to the event.
+ * @returns {string} The formatted response text.
+ */
 function formatResponseText(response: 'yes' | 'no' | 'undecided' | 'none'): string {
   if (response === 'yes') return '\uD83D\uDC4D';
   if (response === 'no') return '\uD83D\uDC4E';
   return 'RSVP';
 }
 
+/**
+ * Response Button component for the event page.
+ */
 function ResponseButtons({
   response,
   setResponse,
@@ -132,6 +166,7 @@ function ResponseButtons({
   const [choicesOpen, setChoicesOpen] = React.useState<boolean>(false);
 
   if (choicesOpen) {
+    // display the yes and no options
     return (
       <View style={styles.rsvpButtonContainer}>
         <TouchableOpacity
@@ -176,6 +211,7 @@ function ResponseButtons({
     );
   }
 
+  // show single RSVP button
   return (
     <View style={styles.rsvpButtonContainer}>
       <TouchableOpacity
@@ -198,19 +234,19 @@ function ResponseButtons({
   );
 }
 
-function onUserClick(id: string, navigation: NavigationProp<ReactNavigation.RootParamList>) {
-  // TODO: Add global loading component
-  Promise.all([getUser(id), searchPosts(`user=${id}`)])
-    .then((values) => {
-      navigation.navigate('Map', {
-        user: values[0].data,
-        posts: values[1].data,
-      });
-    })
-    .catch((error: AxiosError) => {
-      // TODO: handle error
-      console.log(error);
-    });
+interface GuestResponse {
+  _id: string;
+  eventId: string;
+  userId: {
+    _id: string;
+    firstName: string;
+    lastName: string;
+    username: string;
+    private: boolean;
+    profilePicture: string;
+  };
+  userPhoneNumber: string;
+  response: 'yes' | 'no' | 'undecided';
 }
 
 function GuestList({
@@ -227,6 +263,29 @@ function GuestList({
   isHost: boolean;
 }): JSX.Element {
   const navigation = useNavigation();
+  const [getUser] = useLazyGetUserQuery();
+  const [getPosts] = useLazySearchPostsQuery();
+
+  /**
+   * Memoized function to navigate to user profile when a user is clicked
+   */
+  const onUserClick = React.useCallback((id: string) => {
+    Promise.allSettled([getUser(id).unwrap(), getPosts(`user=${id}`).unwrap()]).then(
+      (responses: [PromiseSettledResult<User>, PromiseSettledResult<PopulatedPost[]>]) => {
+        if (responses[0].status === 'rejected' || responses[1].status === 'rejected') {
+          Alert.alert(
+            'Oops, our bad...',
+            "There was an error loading this user's profile. Please try again later.",
+          );
+          return;
+        }
+        navigation.navigate('Map', {
+          user: responses[0].value,
+          posts: responses[1].value,
+        });
+      },
+    );
+  }, []);
 
   // format guests into a list of JSX elements
   const YesGuests = React.useMemo((): JSX.Element => {
@@ -236,13 +295,7 @@ function GuestList({
           <TouchableOpacity
             key={guest.userId._id}
             onPress={() => onUserClick(guest.userId._id, navigation)}
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: horizontalScale(8),
-              marginVertical: verticalScale(3),
-              paddingHorizontal: horizontalScale(16),
-            }}
+            style={styles.userContainer}
           >
             <Image
               source={{
@@ -265,13 +318,7 @@ function GuestList({
           <TouchableOpacity
             key={guest.userId._id}
             onPress={() => onUserClick(guest.userId._id, navigation)}
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: horizontalScale(8),
-              marginVertical: verticalScale(3),
-              paddingHorizontal: horizontalScale(16),
-            }}
+            style={styles.userContainer}
           >
             <Image
               source={{
@@ -295,13 +342,7 @@ function GuestList({
           <TouchableOpacity
             key={guest.userId._id}
             onPress={() => onUserClick(guest.userId._id, navigation)}
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: horizontalScale(8),
-              marginVertical: verticalScale(3),
-              paddingHorizontal: horizontalScale(16),
-            }}
+            style={styles.userContainer}
           >
             <Image
               source={{
@@ -321,25 +362,13 @@ function GuestList({
   // blur component if user hasn't RSVP'd
   if (hidden) {
     return (
-      <View style={{ paddingVertical: verticalScale(8) }}>
+      <View style={styles.blurredListContainer}>
         {yesGuests.length > 0 ? YesGuests : <Text style={styles.listEmptyText}>No one yet!</Text>}
-        <View
-          style={{
-            marginTop: verticalScale(16),
-            marginBottom: verticalScale(8),
-            marginHorizontal: horizontalScale(16),
-          }}
-        >
+        <View style={styles.blurredListSubTitleContainer}>
           <Text style={styles.subTitle}>Not Going:</Text>
         </View>
         {noGuests.length > 0 ? NoGuests : <Text style={styles.listEmptyText}>No one yet!</Text>}
-        <View
-          style={{
-            marginTop: verticalScale(16),
-            marginBottom: verticalScale(8),
-            marginHorizontal: horizontalScale(16),
-          }}
-        >
+        <View style={styles.blurredListSubTitleContainer}>
           {undecidedGuests.length > 0 && (
             <Text style={styles.subTitle}>
               +{undecidedGuests.length} others who haven&apos;t responded yet...
@@ -347,7 +376,7 @@ function GuestList({
           )}
         </View>
         <BlurView
-          style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
+          style={styles.blurredView}
           blurType="light"
           blurAmount={8}
           reducedTransparencyFallbackColor="#F8F8FF"
@@ -382,13 +411,7 @@ function GuestList({
       {/* If the host of the event, show who is undecided */}
       {undecidedGuests.length > 0 && isHost && (
         <View>
-          <View
-            style={{
-              marginTop: verticalScale(16),
-              marginBottom: verticalScale(8),
-              marginHorizontal: horizontalScale(16),
-            }}
-          >
+          <View style={styles.blurredListSubTitleContainer}>
             <Text style={styles.subTitle}>Maybe:</Text>
           </View>
           {undecidedGuests.length > 0 ? (
@@ -401,13 +424,7 @@ function GuestList({
 
       {/* If not the host of the event, show number of undecideds */}
       {undecidedGuests.length > 0 && !isHost && (
-        <View
-          style={{
-            marginTop: verticalScale(32),
-            marginBottom: verticalScale(8),
-            marginHorizontal: horizontalScale(16),
-          }}
-        >
+        <View style={styles.blurredListSubTitleContainer}>
           <Text style={styles.subTitle}>
             +{undecidedGuests.length} others who haven&apos;t responded yet...
           </Text>
@@ -418,120 +435,123 @@ function GuestList({
 }
 
 interface EventProps {
-  eventType: string;
   eventId: string;
   setLocation?: (config: MapboxGL.CameraStop | MapboxGL.CameraStops) => void;
   onSwipeDown: () => void;
 }
 
+/**
+ * Event modal component
+ */
 export default function Event(props: EventProps): JSX.Element {
-  const [loading, setLoading] = React.useState<boolean>(true);
-  const [event, setEvent] = React.useState<EventDomain>();
+  const { eventId, setLocation, onSwipeDown } = props;
   const [refreshing, setRefreshing] = React.useState(false);
+  const navigation = useNavigation();
   const [response, setResponse] = React.useState<'yes' | 'no' | 'undecided' | 'none'>('undecided');
-  const { eventType, eventId, onSwipeDown, setLocation } = props;
+  const {
+    data,
+    isLoading: getEventIsLoading,
+    isError: getEventIsError,
+    error: getEventError,
+    refetch: getEventRefetch,
+  } = useGetEventQuery(eventId);
+  const [
+    updateEventResponse,
+    {
+      isLoading: updateEventResponseIsLoading,
+      isError: updateEventResponseIsError,
+      error: updateEventResponseError,
+    },
+  ] = useUpdateEventResponseMutation();
   const myId: string = (useAppSelector((state) => state.authentication.jwt) as Jwt).id;
 
-  // pull to refresh
+  /**
+   * Memoized function to refresh the event modal
+   */
   const onRefresh = React.useCallback(() => {
     setRefreshing(true);
-    getEvent(eventId)
-      .then((eventResponse: ApiResponse) => {
-        // assign types
-        const eventData: EventDomain = eventResponse.data;
-
+    getEventRefetch()
+      .unwrap()
+      .then((event: EventDomain) => {
         // evaluate RSVP status
-        if (eventData.hostId._id === myId) {
+        if (event.hostId._id === myId) {
           // current user is event host
           setResponse('none');
         } else {
           // check RSVP status
-          for (let i = 0; i < eventData.responses.length; i++) {
-            if (eventData.responses[i].userId._id === myId) {
-              setResponse(eventData.responses[i].response);
+          for (let i = 0; i < event.responses.length; i++) {
+            if (event.responses[i].userId._id === myId) {
+              setResponse(event.responses[i].response);
               break;
             }
           }
         }
 
-        setEvent(eventData);
         // move map camera to event location
-        if (event && setLocation) {
+        if (setLocation) {
           setLocation({
             centerCoordinate: [event.location.coordinates[0], event.location.coordinates[1] - 0.02],
             zoomLevel: 12,
             animationMode: 'easeTo',
           });
         }
-      })
-      .catch((err: AxiosError) => {
-        console.log(err.message);
       })
       .finally(() => {
         setRefreshing(false);
-        RNReactNativeHapticFeedback.trigger('impactLight', hapticOptions);
+        RNReactNativeHapticFeedback.trigger('impactMedium', hapticOptions);
       });
   }, []);
 
-  // function to response to an event
+  /**
+   * Memoized function to update a user's response to an event
+   */
   const updateResponse = React.useCallback((newResponse: 'yes' | 'no' | 'undecided') => {
-    setLoading(true);
-    updateEventResponse(eventId, newResponse)
-      .then((updatedEvent: ApiResponse) => {
-        // update the response and set the event to evaluate if anything has changed
-        setResponse(newResponse);
-        setEvent(updatedEvent.data);
-      })
-      .catch((err: AxiosError) => {
-        console.log(err.message);
-      })
-      .finally(() => {
-        setLoading(false);
-        RNReactNativeHapticFeedback.trigger('impactLight', hapticOptions);
-      });
+    updateEventResponse({ id: eventId, response: newResponse });
+    setResponse(newResponse);
   }, []);
 
-  // get event from params
+  // effect hook to manage get event query
   React.useEffect(() => {
-    setLoading(true);
-    getEvent(eventId)
-      .then((eventResponse: ApiResponse) => {
-        // assign types
-        const eventData: EventDomain = eventResponse.data;
-
-        // evaluate RSVP status
-        if (eventData.hostId._id === myId) {
-          // current user is event host
-          setResponse('none');
-        } else {
-          // check RSVP status
-          for (let i = 0; i < eventData.responses.length; i++) {
-            if (eventData.responses[i].userId._id === myId) {
-              setResponse(eventData.responses[i].response);
-              break;
-            }
+    // check for errors first
+    if (getEventIsError && getEventError) {
+      Alert.alert('Oops, our bad...', JSON.stringify(getEventError), [
+        { text: 'OK', onPress: () => navigation.navigate('Map', {}) },
+      ]);
+    } else if (data) {
+      // evaluate RSVP status
+      if (data.hostId._id === myId) {
+        // current user is event host
+        setResponse('none');
+      } else {
+        // check RSVP status
+        for (let i = 0; i < data.responses.length; i++) {
+          if (data.responses[i].userId._id === myId) {
+            setResponse(data.responses[i].response);
+            break;
           }
         }
+      }
 
-        setEvent(eventData);
-        // move map camera to event location
-        if (event && setLocation) {
-          setLocation({
-            centerCoordinate: [event.location.coordinates[0], event.location.coordinates[1] - 0.02],
-            zoomLevel: 12,
-            animationMode: 'easeTo',
-          });
-        }
-      })
-      .catch((err: AxiosError) => {
-        console.log(err.message);
-      })
-      .finally(() => {
-        setLoading(false);
-      });
-  }, [eventId]);
+      // move map camera to event location
+      if (setLocation) {
+        setLocation({
+          centerCoordinate: [data.location.coordinates[0], data.location.coordinates[1] - 0.02],
+          zoomLevel: 12,
+          animationMode: 'easeTo',
+        });
+      }
+      RNReactNativeHapticFeedback.trigger('impactMedium', hapticOptions);
+    }
+  }, [data, getEventIsError, getEventError]);
 
-  if (loading) {
+  // effect hook to manage update event response mutation
+  React.useEffect(() => {
+    if (updateEventResponseIsError && updateEventResponseError) {
+      Alert.alert('Oops, our bad...', JSON.stringify(updateEventResponseError));
+    }
+  }, [updateEventResponseIsError, updateEventResponseError]);
+
+  if (getEventIsLoading || updateEventResponseIsLoading) {
     return <Loading />;
   }
 
@@ -541,12 +561,12 @@ export default function Event(props: EventProps): JSX.Element {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         style={styles.container}
       >
-        <View style={{ gap: verticalScale(8), marginHorizontal: horizontalScale(16) }}>
+        <View style={styles.headerContainer}>
           {/* If hosting the event */}
           {response === 'none' && (
             <Text style={styles.titleTop}>
-              {`You ${event?.public ? '' : 'anonymously'} invited people to ${
-                event?.description !== event?.name ? `${event?.description} at` : ''
+              {`You ${data?.public ? '' : 'anonymously'} invited people to ${
+                data?.description !== data?.name ? `${data?.description} at` : ''
               }`}
             </Text>
           )}
@@ -554,33 +574,33 @@ export default function Event(props: EventProps): JSX.Element {
           {/* If a guest at the event, either see host name or anonymous */}
           {response !== 'none' && (
             <Text style={styles.titleTop}>
-              {`${event?.public ? event?.hostId.firstName : 'Someone'} ${
-                event?.description !== event?.name
-                  ? `invited you to ${event?.description} at`
+              {`${data?.public ? data?.hostId.firstName : 'Someone'} ${
+                data?.description !== data?.name
+                  ? `invited you to ${data?.description} at`
                   : 'invited you to'
               }`}
             </Text>
           )}
-          <Text style={styles.titleMiddle}>{event?.name}</Text>
-          <Text style={styles.titleTop}>{event && formatDate(event.time)}</Text>
+          <Text style={styles.titleMiddle}>{data?.name}</Text>
+          <Text style={styles.titleTop}>{data && formatDate(data.time)}</Text>
         </View>
-        <View style={{ marginTop: verticalScale(32) }}>
-          <View style={{ marginBottom: verticalScale(8), marginHorizontal: horizontalScale(16) }}>
+        <View style={styles.guestListContainer}>
+          <View style={styles.headerContainer}>
             <Text style={styles.subTitle}>Going:</Text>
           </View>
           <GuestList
             yesGuests={
-              event?.responses.filter(
+              data?.responses.filter(
                 (guestResponse: GuestResponse) => guestResponse.response === 'yes',
               ) || []
             }
             noGuests={
-              event?.responses.filter(
+              data?.responses.filter(
                 (guestResponse: GuestResponse) => guestResponse.response === 'no',
               ) || []
             }
             undecidedGuests={
-              event?.responses.filter(
+              data?.responses.filter(
                 (guestResponse: GuestResponse) => guestResponse.response === 'undecided',
               ) || []
             }
@@ -593,3 +613,7 @@ export default function Event(props: EventProps): JSX.Element {
     </Modal>
   );
 }
+
+Event.defaultProps = {
+  setLocation: undefined,
+};

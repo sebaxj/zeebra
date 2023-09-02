@@ -16,13 +16,13 @@ import { AxiosError } from 'axios';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import RNReactNativeHapticFeedback from 'react-native-haptic-feedback';
 import { TouchableWithoutFeedback } from 'react-native-gesture-handler';
-import { createEvent } from '../api/zeebra.api';
 import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../util/Metrics';
 import Loading from './Loading';
 import { AddInverted, Back, Exit, Invite, Location } from './icons';
 import Notification from './Notification';
 import DatePicker from 'react-native-date-picker';
 import { useAppSelector } from '../redux/hooks';
+import { useCreateEventMutation } from '../redux/features/apiSlice';
 
 const hapticOptions: { enableVibrateFallback: boolean; ignoreAndroidSystemSettings: boolean } = {
   enableVibrateFallback: true,
@@ -170,6 +170,7 @@ function InviteConfirm(props: InviteConfirmProps): JSX.Element {
     navigation,
   } = props;
   const jwt: Jwt = useAppSelector((state) => state.authentication.jwt) as Jwt;
+  const [createEvent] = useCreateEventMutation();
   const { firstName } = jwt;
   const [users, setUsers] = React.useState<User[]>();
   const [isPublic, setIsPublic] = React.useState<boolean>(true);
@@ -185,7 +186,7 @@ function InviteConfirm(props: InviteConfirmProps): JSX.Element {
   React.useEffect(() => {
     if (!confirmedUserIds.length) {
       // if no users are selected, go back to the previous screen
-      navigation.goBack();
+      // navigation.goBack();
     }
 
     setUsers(inviteUsers.filter((user: User) => confirmedUserIds.includes(user._id)));
@@ -339,7 +340,6 @@ function InviteConfirm(props: InviteConfirmProps): JSX.Element {
               return;
             }
 
-            setLoading(true);
             createEvent({
               type: 'invite',
               inviteUsers: confirmedUserIds,
@@ -350,16 +350,14 @@ function InviteConfirm(props: InviteConfirmProps): JSX.Element {
               description,
               public: isPublic,
             })
+              .unwrap()
               .then(() => {
                 Alert.alert('Invites Sent!', 'Your friends are coming soon.', [
                   { text: 'OK', onPress: () => navigation.navigate('Map') },
                 ]);
               })
-              .catch((err: AxiosError) => {
-                Alert.alert('Oops, our bad!', err.message, [{ text: 'OK' }]);
-              })
-              .finally(() => {
-                setLoading(false);
+              .catch((err: unknown) => {
+                Alert.alert('Oops, our bad!', JSON.stringify(err));
               });
           }}
         >

@@ -36,13 +36,10 @@ interface Feature {
   };
 }
 
-interface Jwt {
-  id: string;
-  username: string;
-  firstName: string;
-  lastName: string;
-  iat: number;
-  exp: number;
+interface FeatureCollection {
+  type: 'FeatureCollection';
+  licence: string;
+  features: Feature[];
 }
 
 interface GeoJSONPoint {
@@ -50,10 +47,13 @@ interface GeoJSONPoint {
   coordinates: [number, number];
 }
 
-interface FeatureCollection {
-  type: 'FeatureCollection';
-  licence: string;
-  features: Feature[];
+interface Jwt {
+  id: string;
+  username: string;
+  firstName: string;
+  lastName: string;
+  iat: number;
+  exp: number;
 }
 
 interface User {
@@ -178,8 +178,9 @@ namespace NavigationTypes {
 
   // eslint-disable-next-line @typescript-eslint/consistent-type-definitions
   type MapStackParamList = {
-    Map: { user?: User; posts?: PopulatedPost[]; eventType?: string; eventId?: string };
+    Map: { user?: User; posts?: PopulatedPost[]; eventId?: string };
     Search: { location?: [number, number] };
+    // TODO: refactor Profile props
     Profile: {
       user: User;
       posts: PopulatedPost[];
@@ -206,7 +207,6 @@ namespace NavigationTypes {
     InviteConfirm: {
       inviteUsers: User[];
       location: GeoJSONPoint;
-      time?: Date | undefined;
       name: string;
       address: string;
     };

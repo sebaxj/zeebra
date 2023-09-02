@@ -2,7 +2,7 @@ import React from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { useGetAllUsersQuery, useGetFollowingQuery } from '../redux/features/apiSlice';
 import { useAppSelector } from '../redux/hooks';
-import { userKeyExtractor } from '../util/keyExtractors';
+import keyExtractor from '../util/keyExtractors';
 import { horizontalScale, scaleFont, verticalScale } from '../util/Metrics';
 import Loading from './Loading';
 import UserListItem from './UserListItem';
@@ -60,7 +60,12 @@ export default function OnboardingModal(): JSX.Element {
     );
 
     setUsers(usersToFollow.map((user: User) => ({ ...user, isFollowing: false })));
-  }, [getFollowingQueryResult.isSuccess]);
+  }, [
+    getFollowingQueryResult.isSuccess,
+    getAllUsersQueryResult.isSuccess,
+    getAllUsersQueryResult.data,
+    getFollowingQueryResult.data,
+  ]);
 
   // return loading component if either query is loading
   if (getAllUsersQueryResult.isLoading || getFollowingQueryResult.isLoading) return <Loading />;
@@ -74,7 +79,7 @@ export default function OnboardingModal(): JSX.Element {
       </Text>
       <FlatList
         data={users}
-        keyExtractor={userKeyExtractor}
+        keyExtractor={keyExtractor}
         renderItem={({ item }) => <UserListItem user={item} />}
       />
     </View>

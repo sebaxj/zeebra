@@ -87,120 +87,133 @@ const styles = StyleSheet.create({
   },
 });
 
+interface RenderUserProps {
+  user: User;
+  onPress: (user: User, posts: PopulatedPost[]) => void;
+}
+
+/**
+ * Memoization equality function for the memeoized components
+ * @param prevProps - previous props
+ * @param nextProps - next props
+ * @returns {boolean} - true if the props are equal, false otherwise
+ */
+function userIsEqual(prevProps: RenderUserProps, nextProps: RenderUserProps): boolean {
+  return prevProps.user._id === nextProps.user._id;
+}
+
 /**
  * User component for rendering a user in the AddFriends screen
  */
-const RenderUser = React.memo(
-  ({ user, onPress }: { user: User; onPress: (user: User, posts: PopulatedPost[]) => void }) => {
-    const [following, setFollowing] = React.useState<boolean>(false);
-    const [pending, setPending] = React.useState<boolean>(false);
-    const [backgroundColor, setBackgroundColor] = React.useState<string>('#B6465F');
-    const [skip, setSkip] = React.useState<boolean>(true);
-    const [unfollowUser] = useUnfollowUserMutation();
-    const [followUser] = useFollowUserMutation();
-    const getUserQueryResult = useGetUserQuery(user._id, { skip });
-    const searchPostsQueryResult = useSearchPostsQuery(`user=${user._id}`, { skip });
+const RenderUser = React.memo(({ user, onPress }: RenderUserProps) => {
+  const [following, setFollowing] = React.useState<boolean>(false);
+  const [pending, setPending] = React.useState<boolean>(false);
+  const [backgroundColor, setBackgroundColor] = React.useState<string>('#B6465F');
+  const [skip, setSkip] = React.useState<boolean>(true);
+  const [unfollowUser] = useUnfollowUserMutation();
+  const [followUser] = useFollowUserMutation();
+  const getUserQueryResult = useGetUserQuery(user._id, { skip });
+  const searchPostsQueryResult = useSearchPostsQuery(`user=${user._id}`, { skip });
 
-    React.useEffect(() => {
-      if (pending) {
-        setBackgroundColor('#AAAABB');
-      } else if (following) {
-        setBackgroundColor('#7A7A7A');
-      } else {
-        setBackgroundColor('#B6465F');
-      }
-    }, [following, pending]);
+  React.useEffect(() => {
+    if (pending) {
+      setBackgroundColor('#AAAABB');
+    } else if (following) {
+      setBackgroundColor('#7A7A7A');
+    } else {
+      setBackgroundColor('#B6465F');
+    }
+  }, [following, pending]);
 
-    React.useEffect(() => {
-      if (getUserQueryResult.isSuccess && searchPostsQueryResult.isSuccess) {
-        onPress(getUserQueryResult.data, searchPostsQueryResult.data);
-      }
-    }, [
-      getUserQueryResult.isSuccess,
-      getUserQueryResult.data,
-      searchPostsQueryResult.isSuccess,
-      searchPostsQueryResult.data,
-    ]);
+  React.useEffect(() => {
+    if (getUserQueryResult.isSuccess && searchPostsQueryResult.isSuccess) {
+      onPress(getUserQueryResult.data, searchPostsQueryResult.data);
+    }
+  }, [
+    getUserQueryResult.isSuccess,
+    getUserQueryResult.data,
+    searchPostsQueryResult.isSuccess,
+    searchPostsQueryResult.data,
+  ]);
 
-    return (
-      <View style={styles.userContainer}>
-        <TouchableOpacity
-          style={styles.userContent}
-          onPress={() => {
-            setSkip(false);
-          }}
-        >
-          <View style={styles.userLineItem}>
-            <Text numberOfLines={1} style={styles.userHeaderText}>
-              {user.firstName}
-            </Text>
-          </View>
-          <View style={styles.userLineItem}>
-            <Text numberOfLines={1} style={styles.userSubHeaderText}>
-              @{user.username}
-            </Text>
-          </View>
-        </TouchableOpacity>
-        <Image
-          source={{ uri: `https://cdn.zeebra.app/profile-pictures/${user.profilePicture}-250` }}
-          style={styles.userAvatar}
-        />
-        <TouchableOpacity
-          style={{ ...styles.followButton, backgroundColor }}
-          onPress={() => {
-            if (following || pending) {
-              unfollowUser(user.username)
-                .unwrap()
-                .then(() => {
-                  setFollowing(false);
-                  setPending(false);
-                })
-                .catch((err: unknown) => {
-                  Alert.alert('Oops, our bad!', JSON.stringify(err), [
-                    {
-                      text: 'OK',
-                    },
-                  ]);
-                });
-            } else {
-              followUser(user.username)
-                .unwrap()
-                .then(() => {
-                  if (user.private) {
-                    setPending(true);
-                  } else {
-                    setFollowing(true);
-                  }
-                })
-                .catch((err: unknown) => {
-                  Alert.alert('Oops, our bad!', JSON.stringify(err), [
-                    {
-                      text: 'OK',
-                    },
-                  ]);
-                });
-            }
-          }}
-        >
-          {pending ? (
-            <MaterialIcons
-              style={{ marginRight: horizontalScale(4) }}
-              name="pending"
-              color="#FFFFFF"
-            />
-          ) : null}
-          {pending ? <Text style={styles.followButtonText}>PENDING</Text> : null}
-          {!following && !pending ? <Add size={horizontalScale(13)} color="#FFFFFF" /> : null}
-          {following ? (
-            <Text style={styles.followButtonText}>FOLLOWING</Text>
-          ) : (
-            <Text style={styles.followButtonText}>ADD</Text>
-          )}
-        </TouchableOpacity>
-      </View>
-    );
-  },
-);
+  return (
+    <View style={styles.userContainer}>
+      <TouchableOpacity
+        style={styles.userContent}
+        onPress={() => {
+          setSkip(false);
+        }}
+      >
+        <View style={styles.userLineItem}>
+          <Text numberOfLines={1} style={styles.userHeaderText}>
+            {user.firstName}
+          </Text>
+        </View>
+        <View style={styles.userLineItem}>
+          <Text numberOfLines={1} style={styles.userSubHeaderText}>
+            @{user.username}
+          </Text>
+        </View>
+      </TouchableOpacity>
+      <Image
+        source={{ uri: `https://cdn.zeebra.app/profile-pictures/${user.profilePicture}-250` }}
+        style={styles.userAvatar}
+      />
+      <TouchableOpacity
+        style={{ ...styles.followButton, backgroundColor }}
+        onPress={() => {
+          if (following || pending) {
+            unfollowUser(user.username)
+              .unwrap()
+              .then(() => {
+                setFollowing(false);
+                setPending(false);
+              })
+              .catch((err: unknown) => {
+                Alert.alert('Oops, our bad!', JSON.stringify(err), [
+                  {
+                    text: 'OK',
+                  },
+                ]);
+              });
+          } else {
+            followUser(user.username)
+              .unwrap()
+              .then(() => {
+                if (user.private) {
+                  setPending(true);
+                } else {
+                  setFollowing(true);
+                }
+              })
+              .catch((err: unknown) => {
+                Alert.alert('Oops, our bad!', JSON.stringify(err), [
+                  {
+                    text: 'OK',
+                  },
+                ]);
+              });
+          }
+        }}
+      >
+        {pending ? (
+          <MaterialIcons
+            style={{ marginRight: horizontalScale(4) }}
+            name="pending"
+            color="#FFFFFF"
+          />
+        ) : null}
+        {pending ? <Text style={styles.followButtonText}>PENDING</Text> : null}
+        {!following && !pending ? <Add size={horizontalScale(13)} color="#FFFFFF" /> : null}
+        {following ? (
+          <Text style={styles.followButtonText}>FOLLOWING</Text>
+        ) : (
+          <Text style={styles.followButtonText}>ADD</Text>
+        )}
+      </TouchableOpacity>
+    </View>
+  );
+}, userIsEqual);
 
 /**
  * Header for the users flat list
@@ -287,7 +300,7 @@ export default function AddFriends(props: AddFriendsProps): JSX.Element {
       <CustomHeader
         title="FRIENDS"
         onBack={() => navigation.goBack()}
-        marginTop={verticalScale(24)}
+        marginTop={verticalScale(12)}
       />
       <View style={styles.content}>
         <FlatList

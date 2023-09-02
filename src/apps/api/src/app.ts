@@ -92,7 +92,7 @@ app.use('/', indexRoutes);
 app.use('/user', userRoutes);
 app.use('/p', postRoutes);
 app.use('/waitlist', waitlistRoutes);
-app.use('/event', eventRoutes);
+app.use('/events', eventRoutes);
 app.use('/docs', basicAuth, swaggerUi.serve, swaggerUi.setup(specs));
 
 // create mongoose connection to MongoDB

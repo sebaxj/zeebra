@@ -5,7 +5,9 @@ import type { RootState } from '../store';
 import { setJwt, logout } from './authenticationSlice';
 import { setPhoneNumber } from './registrationSlice';
 
-// Define a service using a base URL and expected endpoints
+/**
+ * Internal backend API
+ */
 export const zeebraApi = createApi({
   reducerPath: 'zeebraApi',
   baseQuery: fetchBaseQuery({
@@ -289,23 +291,26 @@ export const zeebraApi = createApi({
     // event methods
     createEvent: builder.mutation<ApiResponse, EventInvite>({
       query: (event) => ({
-        url: '/event/create',
+        url: '/events/create',
         method: 'POST',
         body: event,
       }),
+      transformResponse: (response: ApiResponse) => response.data,
     }),
-    updateEventResponse: builder.mutation<ApiResponse, { id: string; response: string }>({
+    updateEventResponse: builder.mutation<EventDomain, { id: string; response: string }>({
       query: ({ id, response }) => ({
-        url: `/event/${id}/response`,
+        url: `/events/${id}/response`,
         method: 'PUT',
         body: { response },
       }),
+      transformResponse: (response: ApiResponse) => response.data,
     }),
-    getEvent: builder.query<ApiResponse, string>({
+    getEvent: builder.query<EventDomain, string>({
       query: (id) => ({
-        url: `/event/${id}`,
+        url: `/events/${id}`,
         method: 'GET',
       }),
+      transformResponse: (response: ApiResponse) => response.data,
     }),
   }),
 });
@@ -320,10 +325,15 @@ export const {
   useUnfollowUserMutation,
   useFollowUserMutation,
   useGetUserQuery,
+  useLazyGetUserQuery,
   useSearchPostsQuery,
+  useLazySearchPostsQuery,
   useVerifyPhoneNumberMutation,
   useSubmitPhoneCodeMutation,
   useRegisterMutation,
   useUpdateUserMutation,
   useSearchUsersQuery,
+  useCreateEventMutation,
+  useGetEventQuery,
+  useUpdateEventResponseMutation,
 } = zeebraApi;

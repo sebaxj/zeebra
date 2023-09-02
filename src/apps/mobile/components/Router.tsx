@@ -15,7 +15,7 @@ const linking = {
     screens: {
       MapStack: {
         screens: {
-          Map: '/event/:eventType/:eventId',
+          Map: '/event/:eventId',
         },
       },
     },

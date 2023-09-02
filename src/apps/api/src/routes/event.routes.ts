@@ -9,7 +9,7 @@ const router = Router();
 //--------
 // POST '/invite'
 //--------
-router.post('/invite', [userAuthenticator], eventController.createEvent);
+router.post('/create', [userAuthenticator], eventController.createEvent);
 
 //--------
 // GET '/:id'

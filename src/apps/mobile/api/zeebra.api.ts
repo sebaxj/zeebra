@@ -430,32 +430,6 @@ export async function resetPassword(code: string, password: string): Promise<Api
 }
 
 /**
- * Function to invite users to current location
- * @param {EventInvite} event
- * @returns {ApiResponse}
- */
-export async function createEvent(event: EventInvite): Promise<ApiResponse> {
-  CookieManager.clearAll();
-
-  // get JWT
-  const jwt: string | null = await AsyncStorage.getItem('jwt');
-  if (jwt === null) throw new Error('No JWT found');
-
-  // submit POST request
-  const response: AxiosResponse = await axios.post(
-    `${Config.API_BASE_URL}/event/create`,
-    { ...event },
-    {
-      headers: {
-        Cookie: jwt,
-      },
-    },
-  );
-
-  return response.data;
-}
-
-/**
  * Function to update a response to an event
  * @param {string} eventId
  * @param {string} newResponse

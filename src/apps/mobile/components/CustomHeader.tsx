@@ -36,6 +36,9 @@ interface CustomHeaderProps {
   marginTop?: number;
 }
 
+/**
+ * Zeebra header component for title of screen.
+ */
 export default function CustomHeader(props: CustomHeaderProps): JSX.Element {
   const { title, onBack, marginTop } = props;
 

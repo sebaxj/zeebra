@@ -231,7 +231,7 @@ export default function Map(props: MapProps): JSX.Element {
       });
 
     // FIX: remove
-    // navigation.setParams({ eventType: 'invite', eventId: '6450253721761e2e0f43c9d3' });
+    navigation.setParams({ eventId: '64ec2e4ab48e48db4ea319a2' });
   }, []);
 
   // hook to manage result from searchUsers query and detect data from navigation params
@@ -240,20 +240,12 @@ export default function Map(props: MapProps): JSX.Element {
       Alert.alert('Oops, our bad...', JSON.stringify(searchPostsError));
     } else if (params?.user) {
       setPosts(params?.posts || []);
-    } else if (params?.eventType && params?.eventId) {
+    } else if (params?.eventId) {
       RNReactNativeHapticFeedback.trigger('impactMedium', hapticOptions);
     } else if (feed) {
       setPosts(feed);
     }
-  }, [
-    feed,
-    searchPostsIsError,
-    searchPostsError,
-    params?.user,
-    params?.posts,
-    params?.eventType,
-    params?.eventId,
-  ]);
+  }, [feed, searchPostsIsError, searchPostsError, params?.user, params?.posts, params?.eventId]);
 
   return (
     <View style={styles.container}>
@@ -276,13 +268,12 @@ export default function Map(props: MapProps): JSX.Element {
           </View>
           <View style={styles.headerContent}>
             <View style={styles.headerSection}>
-              {(params?.user || (params?.eventType && params?.eventId)) && (
+              {(params?.user || params?.eventId) && (
                 <TouchableOpacity
                   onPress={() => {
                     navigation.setParams({
                       user: undefined,
                       posts: undefined,
-                      eventType: undefined,
                       eventId: undefined,
                     });
                   }}
@@ -346,20 +337,18 @@ export default function Map(props: MapProps): JSX.Element {
           ))}
         </MapboxGL.MapView>
         <View style={styles.footer}>
-          {feed && !params?.user && !params?.posts && (
+          {feed && !params?.user && !params?.posts && !params?.eventId && (
             <PostsModal
               populatedPosts={feed}
               setFocusedPost={mapCameraRef.current?.setCamera}
               onRefresh={searchPostsRefetch}
             />
           )}
-          {params?.eventType && params?.eventId && (
+          {params?.eventId && (
             <Event
-              eventType={params.eventType}
               eventId={params.eventId}
               onSwipeDown={() => {
                 navigation.setParams({
-                  eventType: undefined,
                   eventId: undefined,
                 });
               }}

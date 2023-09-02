@@ -21,7 +21,7 @@ export default function Activity(props: ActivityProps): JSX.Element {
       <CustomHeader
         onBack={navigation.goBack}
         title="NOTIFICATIONS"
-        marginTop={verticalScale(24)}
+        marginTop={verticalScale(12)}
       />
     </SafeAreaView>
   );
