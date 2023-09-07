@@ -5,10 +5,6 @@
           "appIDs": ["8KSLW7D6RQ.com.zeebra.app"],
           "components": [
             {
-              "/": "/invite/*",
-              "comment": "Matches any URL with a path that starts with /invite/."
-            },
-            {
               "/": "/event/*",
               "comment": "Matches any URL with a path that starts with /event/."
             }
