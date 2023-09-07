@@ -39,11 +39,10 @@ const styles = StyleSheet.create({
 interface ProfileProps {
   children: React.ReactNode;
   onClose?: () => void;
-  disableCloseButton?: boolean;
 }
 
 function Modal(props: ProfileProps): JSX.Element {
-  const { children, onClose, disableCloseButton } = props;
+  const { children, onClose } = props;
   const [fullHeight, setFullHeight] = React.useState<boolean>(false);
   const [animatedCardHeight, setAnimatedCardHeight] = React.useState<Animated.Value>(
     new Animated.Value(Dimensions.get('window').height * 0.5),
@@ -70,11 +69,11 @@ function Modal(props: ProfileProps): JSX.Element {
           toValue: Dimensions.get('window').height * 0.5,
           useNativeDriver: false,
         }).start(() => setFullHeight(false));
-      } else if (!disableCloseButton) {
+      } else if (onClose) {
         Animated.spring(cardTransistion, {
           toValue: verticalScale(420),
           useNativeDriver: false,
-        }).start(() => onClose && onClose());
+        }).start(() => onClose());
       }
     });
   const composedGestures = Gesture.Race(flingUp, flingDown);
@@ -106,8 +105,7 @@ function Modal(props: ProfileProps): JSX.Element {
 }
 
 Modal.defaultProps = {
-  disableCloseButton: false,
-  onClose: () => {},
+  onClose: undefined,
 };
 
 export default Modal;

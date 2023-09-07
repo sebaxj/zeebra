@@ -3,17 +3,49 @@ import { IUser } from '../models/user.model';
 import { IUserRelationship } from '../models/userRelationship.model';
 import { IWaitlistUser } from '../models/waitlistUser.model';
 
-export class UserMapper {
+export default class UserMapper {
   /**
    * Private helper method to delete null or undefined values in an object
    * @param {object} obj - the object to delete null or undefined values from
    * @returns {object} - the object with null or undefined values deleted
    */
+  static deleteNullUndefinedValues(obj): typeof obj {
+    Object.keys(obj).forEach((key: string) => {
+      obj[key as keyof typeof obj] != null ? {} : delete obj[key as keyof typeof obj];
+    });
+    return obj;
+  }
+
   private deleteNullUndefinedValues(obj): typeof obj {
     Object.keys(obj).forEach((key: string) => {
       obj[key as keyof typeof obj] != null ? {} : delete obj[key as keyof typeof obj];
     });
     return obj;
+  }
+
+  /**
+   * Map UserTypes.PhoneVerificationRequestDto to a domain object]
+   */
+  static phoneVerificationRequestDtoToDomain(
+    phoneVerificationRequestDto: UserTypes.PhoneVerificationRequestDto,
+  ) {
+    return this.deleteNullUndefinedValues({
+      phoneNumber: phoneVerificationRequestDto.phoneNumber,
+      phoneCountryCode: phoneVerificationRequestDto.phoneCountryCode,
+    });
+  }
+
+  /**
+   * Map UserTypes.PhoneVerificationRequestDto to a domain object]
+   */
+  static phoneCodeVerificationRequestDtoToDomain(
+    phoneCodeVerificationRequestDto: UserTypes.PhoneCodeVerificationRequestDto,
+  ) {
+    return this.deleteNullUndefinedValues({
+      phoneNumber: phoneCodeVerificationRequestDto.phoneNumber,
+      phoneCountryCode: phoneCodeVerificationRequestDto.phoneCountryCode,
+      code: phoneCodeVerificationRequestDto.code,
+    });
   }
 
   /**
@@ -27,15 +59,6 @@ export class UserMapper {
       firstName: googleUserDto['given_name'],
       lastName: googleUserDto['family_name'],
     };
-  }
-
-  /**
-   * Map from InviteUsersRequestDto to InviteUsersRequestDomain
-   */
-  public inviteUsersRequestDtoToDomain(
-    inviteUsersDto: UserTypes.InviteUsersRequestDto,
-  ): UserTypes.InviteUsersRequestDomain {
-    return inviteUsersDto;
   }
 
   /**
@@ -155,7 +178,7 @@ export class UserMapper {
   /**
    * Map from CreateNewUserDto to CreateNewUserDomain
    */
-  public createNewUserDtoToDomain(
+  static createNewUserDtoToDomain(
     userDto: UserTypes.CreateNewUserDto,
   ): UserTypes.CreateNewUserDomain {
     const userDomain: UserTypes.CreateNewUserDomain = {
@@ -164,7 +187,6 @@ export class UserMapper {
       firstName: userDto.firstName,
       lastName: userDto.lastName,
       email: userDto.email,
-      googleAuth: userDto.googleAuth,
       phoneCountryCode: userDto.phoneCountryCode,
       phoneNumber: userDto.phoneNumber,
     };
@@ -196,13 +218,11 @@ export class UserMapper {
       _id: userDocument._id.toString(),
       profilePicture: userDocument.profilePicture as string,
       username: userDocument.username as string,
-      email: userDocument.email as string,
       password: userDocument.password as string,
       firstName: userDocument.firstName as string,
       lastName: userDocument.lastName as string,
       private: userDocument.private as boolean,
       verified: userDocument.verified as boolean,
-      googleAuth: userDocument.googleAuth as boolean,
       phoneCountryCode: userDocument.phoneCountryCode as string,
       phoneNumber: userDocument.phoneNumber as string,
       onesignalId: userDocument.onesignalId as string,
@@ -219,13 +239,11 @@ export class UserMapper {
       _id: userEntity._id.toString(),
       profilePicture: userEntity.profilePicture as string,
       username: userEntity.username as string,
-      email: userEntity.email as string,
       password: userEntity.password as string,
       firstName: userEntity.firstName as string,
       lastName: userEntity.lastName as string,
       private: userEntity.private as boolean,
       verified: userEntity.verified as boolean,
-      googleAuth: userEntity.googleAuth as boolean,
       phoneCountryCode: userEntity.phoneCountryCode as string,
       phoneNumber: userEntity.phoneNumber as string,
       onesignalId: userEntity.onesignalId as string,
@@ -264,8 +282,6 @@ export class UserMapper {
       lastName: userDomain.lastName,
       private: userDomain.private,
       verified: userDomain.verified,
-      googleAuth: userDomain.googleAuth,
-      email: userDomain.email,
       phoneCountryCode: userDomain.phoneCountryCode,
       phoneNumber: userDomain.phoneNumber,
       onesignalId: userDomain.onesignalId,

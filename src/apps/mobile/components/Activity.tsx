@@ -1,13 +1,28 @@
 import React from 'react';
-import { View } from 'react-native';
-import Notification from './Notification';
+import { SafeAreaView, StyleSheet } from 'react-native';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { verticalScale } from '../util/Metrics';
+import CustomHeader from './CustomHeader';
 
-function Activity(): JSX.Element {
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#F8F8FF',
+  },
+});
+
+type ActivityProps = NativeStackScreenProps<NavigationTypes.MapStackParamList, 'Notifications'>;
+
+export default function Activity(props: ActivityProps): JSX.Element {
+  const { navigation } = props;
+
   return (
-    <View>
-      <Notification message="You have a new message" />
-    </View>
+    <SafeAreaView style={styles.container}>
+      <CustomHeader
+        onBack={navigation.goBack}
+        title="NOTIFICATIONS"
+        marginTop={verticalScale(12)}
+      />
+    </SafeAreaView>
   );
 }
-
-export default Activity;

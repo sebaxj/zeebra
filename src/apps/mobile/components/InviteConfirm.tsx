@@ -2,23 +2,32 @@ import React from 'react';
 import {
   FlatList,
   Text,
-  SafeAreaView,
   TouchableOpacity,
   StyleSheet,
   View,
   Alert,
   Image,
   Dimensions,
+  TextInput,
+  Keyboard,
+  KeyboardAvoidingView,
 } from 'react-native';
-import FontAwesome from 'react-native-vector-icons/FontAwesome';
-import AntDesign from 'react-native-vector-icons/AntDesign';
-import Ionicons from 'react-native-vector-icons/Ionicons';
+import { AxiosError } from 'axios';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { inviteUsers } from '../api/zeebra.api';
-import { useAuth } from '../auth/AuthProvider';
+import RNReactNativeHapticFeedback from 'react-native-haptic-feedback';
+import { TouchableWithoutFeedback } from 'react-native-gesture-handler';
 import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../util/Metrics';
 import Loading from './Loading';
-import { AxiosError } from 'axios';
+import { AddInverted, Back, Exit, Invite, Location } from './icons';
+import Notification from './Notification';
+import DatePicker from 'react-native-date-picker';
+import { useAppSelector } from '../redux/hooks';
+import { useCreateEventMutation } from '../redux/features/apiSlice';
+
+const hapticOptions: { enableVibrateFallback: boolean; ignoreAndroidSystemSettings: boolean } = {
+  enableVibrateFallback: true,
+  ignoreAndroidSystemSettings: false,
+};
 
 const { width } = Dimensions.get('window');
 
@@ -39,7 +48,7 @@ const styles = StyleSheet.create({
     paddingVertical: verticalScale(12),
     paddingHorizontal: horizontalScale(32),
     flexDirection: 'row',
-    gap: horizontalScale(8),
+    gap: horizontalScale(10),
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: moderateScale(8),
@@ -76,19 +85,49 @@ const styles = StyleSheet.create({
   locationName: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: horizontalScale(10),
+    gap: horizontalScale(4),
   },
   header: {
     alignItems: 'center',
     gap: verticalScale(16),
-    marginVertical: verticalScale(40),
+    marginBottom: verticalScale(24),
   },
   headerContainer: {
     backgroundColor: '#2E2C2f',
-    borderBottomStartRadius: width / 2,
-    borderBottomEndRadius: width / 2,
+    paddingTop: verticalScale(54),
+    borderBottomRightRadius: width / 2,
+    borderBottomLeftRadius: width / 2,
+  },
+  backButton: {
+    marginLeft: horizontalScale(17),
+  },
+  sectionContainer: {
+    marginHorizontal: horizontalScale(16),
+    marginTop: verticalScale(16),
+  },
+  menuSegment: {
+    flex: 1,
+    alignItems: 'center',
+    margin: verticalScale(3),
+    borderRadius: moderateScale(4),
+    paddingVertical: verticalScale(8),
+  },
+  menuText: {
+    fontSize: scaleFont(15),
+    fontFamily: 'SpaceGrotesk-Medium',
+    color: '#000000',
   },
 });
+
+function formatDate(date: Date): string {
+  const isToday = date.toDateString() === new Date().toDateString();
+  const [dateString, localeTime] = [
+    date.toDateString().split(' ').slice(0, 3).join(' '),
+    date.toLocaleTimeString(),
+  ];
+
+  return `${isToday ? 'Today' : dateString}, ${localeTime}`;
+}
 
 function keyExtractor(user: User): string {
   return `${user._id}`;
@@ -111,37 +150,46 @@ const RenderUser = React.memo(({ user, onRemove }: { user: User; onRemove: () =>
           </Text>
         </View>
       </View>
-      <AntDesign name="closecircle" size={scaleFont(20)} color="#AAAABB" onPress={onRemove} />
+      <TouchableOpacity onPress={onRemove}>
+        <Exit size={scaleFont(20)} color="#AAAABB" />
+      </TouchableOpacity>
     </View>
   );
 });
 
 type InviteConfirmProps = NativeStackScreenProps<
-  NavigationTypes.MapStackParamList,
+  NavigationTypes.InviteStackParamList,
   'InviteConfirm'
 >;
 
 function InviteConfirm(props: InviteConfirmProps): JSX.Element {
   const {
     route: {
-      params: { selectedUsers, location },
+      params: { inviteUsers, location, time, name, address },
     },
     navigation,
   } = props;
-  const { decodeJWT } = useAuth();
+  const jwt: Jwt = useAppSelector((state) => state.authentication.jwt) as Jwt;
+  const [createEvent] = useCreateEventMutation();
+  const { firstName } = jwt;
   const [users, setUsers] = React.useState<User[]>();
+  const [isPublic, setIsPublic] = React.useState<boolean>(true);
+  const [description, setDescription] = React.useState<string>(name);
+  const [dateOpen, setDateOpen] = React.useState<boolean>(false);
+  const [date, setDate] = React.useState<Date>(new Date());
+  const [customDate, setCustomDate] = React.useState<boolean>(false);
   const [confirmedUserIds, setConfirmedUserIds] = React.useState<string[]>(
-    selectedUsers.map((user: User) => user._id),
+    inviteUsers.map((user: User) => user._id),
   );
   const [loading, setLoading] = React.useState(false);
 
   React.useEffect(() => {
     if (!confirmedUserIds.length) {
       // if no users are selected, go back to the previous screen
-      navigation.goBack();
+      // navigation.goBack();
     }
 
-    setUsers(selectedUsers.filter((user: User) => confirmedUserIds.includes(user._id)));
+    setUsers(inviteUsers.filter((user: User) => confirmedUserIds.includes(user._id)));
   }, [confirmedUserIds]);
 
   if (loading) {
@@ -149,44 +197,124 @@ function InviteConfirm(props: InviteConfirmProps): JSX.Element {
   }
 
   return (
-    <SafeAreaView style={styles.container}>
+    <View style={styles.container}>
       <View style={styles.headerContainer}>
+        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+          <Back size={scaleFont(24)} color="#AAAABB" />
+        </TouchableOpacity>
         <View style={styles.header}>
           <Text
             style={{ fontSize: scaleFont(13), color: '#FFFFFF', fontFamily: 'SpaceGrotesk-Bold' }}
           >
             Inviting Friends To:
           </Text>
-          <View style={styles.locationName}>
-            <Ionicons name="location-sharp" size={scaleFont(20)} color="#7A7A7A" />
-            <Text
+          <KeyboardAvoidingView style={styles.locationName} behavior="height">
+            <Location size={scaleFont(24)} color="#7A7A7A" />
+            <TextInput
               style={{
                 fontSize: scaleFont(17),
                 color: '#FFFFFF',
                 fontFamily: 'SpaceGrotesk-Regular',
               }}
-            >
-              {location.properties.name}
-            </Text>
-          </View>
+              onFocus={() => RNReactNativeHapticFeedback.trigger('impactHeavy', hapticOptions)}
+              onChangeText={setDescription}
+              value={description}
+              returnKeyType="done"
+            />
+          </KeyboardAvoidingView>
         </View>
       </View>
       <View
         style={{
-          marginHorizontal: horizontalScale(16),
-          marginVertical: verticalScale(16),
+          ...styles.sectionContainer,
+          backgroundColor: '#E1E1EB',
+          flexDirection: 'row',
+          borderRadius: moderateScale(6),
         }}
       >
-        <Text
+        <TouchableOpacity
           style={{
-            fontSize: scaleFont(15),
-            fontFamily: 'SpaceGrotesk-Medium',
-            color: '#909090',
+            ...styles.menuSegment,
+            backgroundColor: isPublic ? '#F8F8FF' : undefined,
+          }}
+          onPress={() => {
+            RNReactNativeHapticFeedback.trigger('impactMedium', hapticOptions);
+            setIsPublic(true);
           }}
         >
-          You are inviting:
-        </Text>
+          <Text style={styles.menuText}>Public</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={{
+            ...styles.menuSegment,
+            backgroundColor: !isPublic ? '#F8F8FF' : undefined,
+          }}
+          onPress={() => {
+            RNReactNativeHapticFeedback.trigger('impactMedium', hapticOptions);
+            setIsPublic(false);
+          }}
+        >
+          <Text style={styles.menuText}>Anonymous</Text>
+        </TouchableOpacity>
       </View>
+      <View style={styles.sectionContainer}>
+        <View style={{ flexDirection: 'row', gap: moderateScale(8), alignItems: 'center' }}>
+          {!customDate && (
+            <TouchableOpacity onPress={() => setDateOpen(true)}>
+              <AddInverted size={scaleFont(17)} color="#AAAABB" />
+            </TouchableOpacity>
+          )}
+          <Text
+            style={{
+              fontSize: scaleFont(15),
+              fontFamily: 'SpaceGrotesk-Medium',
+              color: '#909090',
+            }}
+          >
+            {customDate ? `Time: ${formatDate(date)}` : 'Add Time'}
+          </Text>
+          {customDate && (
+            <TouchableOpacity
+              onPress={() => {
+                setCustomDate(false);
+              }}
+            >
+              <Exit size={scaleFont(17)} color="#AAAABB" />
+            </TouchableOpacity>
+          )}
+        </View>
+      </View>
+      <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+        <View style={styles.sectionContainer}>
+          <Text
+            style={{
+              fontSize: scaleFont(15),
+              fontFamily: 'SpaceGrotesk-Medium',
+              color: '#909090',
+            }}
+          >
+            Preview:
+          </Text>
+          <View style={{ marginTop: verticalScale(8) }}>
+            <Notification
+              message={`${isPublic ? firstName : 'Someone'} invited you to ${
+                description !== name ? `${description} at ${name}` : description
+              }${customDate ? ` on ${formatDate(date)}` : ''}${isPublic ? '!' : ' \uD83D\uDC40'}`}
+            />
+          </View>
+        </View>
+        <View style={styles.sectionContainer}>
+          <Text
+            style={{
+              fontSize: scaleFont(15),
+              fontFamily: 'SpaceGrotesk-Medium',
+              color: '#909090',
+            }}
+          >
+            You are inviting:
+          </Text>
+        </View>
+      </TouchableWithoutFeedback>
       <FlatList
         data={users}
         keyExtractor={keyExtractor}
@@ -212,22 +340,24 @@ function InviteConfirm(props: InviteConfirmProps): JSX.Element {
               return;
             }
 
-            setLoading(true);
-            inviteUsers(
-              decodeJWT().username,
-              confirmedUserIds,
-              location as GeoJSONPoint & { properties: { name: string } },
-            )
+            createEvent({
+              type: 'invite',
+              inviteUsers: confirmedUserIds,
+              location,
+              name,
+              time: customDate ? date : undefined,
+              address,
+              description,
+              public: isPublic,
+            })
+              .unwrap()
               .then(() => {
                 Alert.alert('Invites Sent!', 'Your friends are coming soon.', [
                   { text: 'OK', onPress: () => navigation.navigate('Map') },
                 ]);
               })
-              .catch((err: AxiosError) => {
-                Alert.alert('Oops, our bad!', err.message, [{ text: 'OK' }]);
-              })
-              .finally(() => {
-                setLoading(false);
+              .catch((err: unknown) => {
+                Alert.alert('Oops, our bad!', JSON.stringify(err));
               });
           }}
         >
@@ -241,10 +371,22 @@ function InviteConfirm(props: InviteConfirmProps): JSX.Element {
           >
             SEND EM
           </Text>
-          <FontAwesome name="send" size={scaleFont(18)} color="white" />
+
+          <Invite size={scaleFont(16)} color="#FFFFFF" />
         </TouchableOpacity>
       </View>
-    </SafeAreaView>
+      <DatePicker
+        modal
+        open={dateOpen}
+        date={date}
+        onConfirm={(newDate) => {
+          setDateOpen(false);
+          setDate(newDate);
+          setCustomDate(true);
+        }}
+        onCancel={() => setDateOpen(false)}
+      />
+    </View>
   );
 }
 

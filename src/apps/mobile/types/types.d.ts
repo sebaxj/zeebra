@@ -36,15 +36,24 @@ interface Feature {
   };
 }
 
+interface FeatureCollection {
+  type: 'FeatureCollection';
+  licence: string;
+  features: Feature[];
+}
+
 interface GeoJSONPoint {
   type: 'Point';
   coordinates: [number, number];
 }
 
-interface FeatureCollection {
-  type: 'FeatureCollection';
-  licence: string;
-  features: Feature[];
+interface Jwt {
+  id: string;
+  username: string;
+  firstName: string;
+  lastName: string;
+  iat: number;
+  exp: number;
 }
 
 interface User {
@@ -55,6 +64,11 @@ interface User {
   lastName: string;
   private: boolean;
   verified: boolean;
+}
+
+interface FullUser extends User {
+  phoneNumber: string;
+  phoneCountryCode: string;
 }
 
 interface Post {
@@ -97,29 +111,105 @@ interface ApiResponse {
   meta: any;
 }
 
+interface EventInvite {
+  type: 'invite' | 'event';
+  inviteUsers: string[];
+  inviteExtras?: string[] | undefined;
+  location: GeoJSONPoint;
+  time?: Date | undefined;
+  name: string;
+  address: string;
+  description: string;
+  public: boolean;
+}
+
+interface EventDomain {
+  _id: string;
+  type: 'invite' | 'event';
+  hostId: {
+    _id: string;
+    firstName: string;
+    lastName: string;
+    username: string;
+    private: boolean;
+    profilePicture: string;
+  };
+  inviteUsers: {
+    _id: string;
+    firstName: string;
+    lastName: string;
+    username: string;
+    private: boolean;
+    profilePicture: string;
+  }[];
+  responses: {
+    _id: string;
+    eventId: string;
+    userId: {
+      _id: string;
+      firstName: string;
+      lastName: string;
+      username: string;
+      private: boolean;
+      profilePicture: string;
+    };
+    userPhoneNumber: string;
+    response: 'yes' | 'no' | 'undecided';
+  }[];
+  inviteExtras: string[];
+  location: GeoJSONPoint;
+  time: string;
+  name: string;
+  address: string;
+  description: string;
+  public: boolean;
+  createdAt: string;
+}
+
 namespace NavigationTypes {
   // eslint-disable-next-line @typescript-eslint/consistent-type-definitions
-  type LoginStackParamList = {
+  type AuthenticationStackParamList = {
     Login: undefined;
-    SmsCodeScreen: { tempToken: string };
+    SmsCodeScreen: undefined;
     ForgotPassword: undefined;
     ResetPassword: undefined;
+    Registration: undefined;
   };
 
   // eslint-disable-next-line @typescript-eslint/consistent-type-definitions
   type MapStackParamList = {
-    Map: { user?: User; postsFromSearch?: PopulatedPost[] };
+    Map: { user?: User; posts?: PopulatedPost[]; eventId?: string };
     Search: { location?: [number, number] };
-    Profile: undefined;
-    Invite: undefined;
-    InviteConfirm: {
-      selectedUsers: User[];
-      location: GeoJSONPoint & { properties: { name: string } };
+    // TODO: refactor Profile props
+    Profile: {
+      user: User;
+      posts: PopulatedPost[];
+      setFocusedPost?: (config: MapboxGL.CameraStop | MapboxGL.CameraStops) => void;
+      disableCloseButton?: boolean;
+      onSwipeDown?: () => void;
+      flatlistRef?: React.RefObject<FlatList<PopulatedPost>>;
+      onRefresh: () => void;
     };
-    Activity: undefined;
-    PostCard: undefined;
+    Notifications: undefined;
+    PostsModal: {
+      populatedPosts: PopulatedPost[];
+      setFocusedPost?: (config: MapboxGL.CameraStop | MapboxGL.CameraStops) => void;
+      onSwipeDown: () => void;
+      onRefresh: () => void;
+    };
     Settings: { data: User };
     AddFriends: undefined;
+  };
+
+  // eslint-disable-next-line @typescript-eslint/consistent-type-definitions
+  type InviteStackParamList = {
+    Invite: undefined;
+    InviteConfirm: {
+      inviteUsers: User[];
+      location: GeoJSONPoint;
+      name: string;
+      address: string;
+    };
   };
 
   // eslint-disable-next-line @typescript-eslint/consistent-type-definitions

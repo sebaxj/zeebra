@@ -13,12 +13,10 @@ export interface IUser {
   profilePicture?: string;
   username?: string;
   password?: string;
-  email?: string;
   firstName?: string;
   lastName?: string;
   private?: boolean;
   verified?: boolean;
-  googleAuth?: boolean;
   phoneCountryCode?: string;
   phoneNumber?: string;
   onesignalId?: string;
@@ -39,13 +37,11 @@ const userSchema: Schema<IUser> = new Schema<IUser>(
       index: { unique: true },
     },
     password: { type: String, minlength: 8, required: true },
-    email: { type: String, lowercase: true, required: false, unique: false },
     firstName: { type: String, required: true },
     lastName: { type: String, required: true },
     private: { type: Boolean, default: false },
     verified: { type: Boolean, default: false },
-    googleAuth: { type: Boolean, default: false },
-    phoneCountryCode: { type: String, required: false },
+    phoneCountryCode: { type: String, required: true },
     phoneNumber: { type: String, required: false, unique: true },
     onesignalId: { type: String, default: '' },
   },
@@ -53,13 +49,32 @@ const userSchema: Schema<IUser> = new Schema<IUser>(
 );
 
 /*
- * email validators
- * must be a valid email
+ * username validators
+ * username must contain at least 3 characters and less than 20 characters
+ * where valid characters are letters, ., and _
  */
-userSchema.path('email').validate(async (email: string): Promise<boolean> => {
-  const emailRegex = /^\w+([\.-]?\w+)*@\w+([\.-]?\w+)*(\.\w{2,3})+$/;
-  return emailRegex.test(email);
-}, 'Email must be valid.');
+userSchema.path('username').validate(async (username: string): Promise<boolean> => {
+  const usernameRegex = /^[a-zA-Z._]{3,20}$/;
+  return usernameRegex.test(username);
+}, 'Username must contains atleast 3 characters which are letters, ., and _.');
+
+/*
+ * first name validators
+ * first name must contain all letters or spaces or . or -
+ */
+userSchema.path('firstName').validate(async (firstName: string): Promise<boolean> => {
+  const firstNameRegex = /^[a-zA-Z]{3,}$/;
+  return firstNameRegex.test(firstName);
+}, 'First name must contain all letters and atleast 3 characters.');
+
+/*
+ * last name validators
+ * last name must contain all letters
+ */
+userSchema.path('lastName').validate(async (lastName: string): Promise<boolean> => {
+  const lastNameRegex = /^[a-zA-Z]+$/;
+  return lastNameRegex.test(lastName);
+}, 'Last name must contain all letters and atleast 1 character.');
 
 /*
  * password validators
@@ -70,6 +85,27 @@ userSchema.path('password').validate(async (password: string): Promise<boolean> 
   const passwordRegex = /(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[!@#\$%\^&\*])(?=.{8,})/;
   return passwordRegex.test(password);
 }, 'Password must contain at least 8 characters, 1 lowercase letter, 1 uppercase letter, 1 special character, 1 number.');
+
+/*
+ * pre-save mongoose hook to salt and hash the user password
+ */
+userSchema.pre<IUser>('save', function (next) {
+  const user: any = this;
+
+  // only hash the password if it has been modified (or is new)
+  if (user.isModified('password') === true || user.isNew === true) {
+    bcrypt.hash(user.password, SALT_WORK_FACTOR, (err: CallbackError | undefined, hash: string) => {
+      if (err) {
+        return next(err);
+      }
+      // override the clear-text password with the hashed one
+      user.password = hash;
+      next();
+    });
+  } else {
+    return next();
+  }
+});
 
 // hash password before saving
 userSchema.pre<IUser>(/^findOneAndUpdate$/, function (next) {

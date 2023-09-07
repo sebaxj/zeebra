@@ -1,13 +1,17 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import FontAwesome5 from 'react-native-vector-icons/FontAwesome5';
 import CameraStack from './CameraStack';
 import MapStack from './MapStack';
 import ProfileStack from './ProfileStack';
 import { LocationProvider } from './LocationProvider';
+import { Home, Camera, Profile, Invite as InviteIcon } from './icons';
+import InviteStack from './InviteStack';
 
 const Tab = createBottomTabNavigator();
 
+/**
+ * AppStack component is the main navigation component for the app once authenticated
+ */
 function AppStack(): JSX.Element {
   return (
     <LocationProvider>
@@ -20,30 +24,30 @@ function AppStack(): JSX.Element {
           name="MapStack"
           component={MapStack}
           options={{
-            tabBarIcon: ({ color, size }) => (
-              <FontAwesome5 name="globe-americas" color={color} size={size} />
-            ),
+            tabBarIcon: ({ color, size }) => <Home color={color} size={size} />,
+          }}
+        />
+        <Tab.Screen
+          name="InviteStack"
+          component={InviteStack}
+          options={{
+            tabBarIcon: ({ color, size }) => <InviteIcon color={color} size={size} />,
           }}
         />
         <Tab.Screen
           name="CameraStack"
           component={CameraStack}
           options={{
-            tabBarIcon: ({ color, size }) => (
-              <FontAwesome5 name="camera" color={color} size={size} />
-            ),
+            tabBarIcon: ({ color, size }) => <Camera color={color} size={size} />,
           }}
         />
         <Tab.Screen
           name="ProfileStack"
+          component={ProfileStack}
           options={{
-            tabBarIcon: ({ color, size }) => (
-              <FontAwesome5 name="user-circle" color={color} size={size} />
-            ),
+            tabBarIcon: ({ color, size }) => <Profile color={color} size={size} />,
           }}
-        >
-          {() => <ProfileStack />}
-        </Tab.Screen>
+        />
       </Tab.Navigator>
     </LocationProvider>
   );

@@ -1,17 +1,9 @@
 import React from 'react';
-import {
-  Dimensions,
-  FlatList,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-  Modal as RNModal,
-} from 'react-native';
+import { FlatList, StyleSheet, Text, TouchableOpacity, View, Modal as RNModal } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Avatar } from 'react-native-ios-kit';
-import Ionicons from 'react-native-vector-icons/Ionicons';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
+import RNReactNativeHapticFeedback from 'react-native-haptic-feedback';
 import { AxiosError } from 'axios';
 import {
   followUser,
@@ -21,11 +13,19 @@ import {
   searchPosts,
   unfollowUser,
 } from '../api/zeebra.api';
-import { useAuth } from '../auth/AuthProvider';
 import { scaleFont, moderateScale, verticalScale, horizontalScale } from '../util/Metrics';
 import Post from './Post';
 import Modal from './Modal';
 import UserListItem from './UserListItem';
+import CustomHeader from './CustomHeader';
+import { Add } from './icons';
+import { useAppSelector } from '../redux/hooks';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
+
+const hapticOptions: { enableVibrateFallback: boolean; ignoreAndroidSystemSettings: boolean } = {
+  enableVibrateFallback: true,
+  ignoreAndroidSystemSettings: false,
+};
 
 const styles = StyleSheet.create({
   content: {
@@ -42,7 +42,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     marginVertical: verticalScale(15.5),
     gap: horizontalScale(12),
+    paddingRight: horizontalScale(8),
     alignItems: 'center',
+    flex: 1,
   },
   headerRight: {
     gap: verticalScale(16),
@@ -76,28 +78,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginVertical: verticalScale(20),
   },
-  listHeader: {
-    width: '100%',
-    alignItems: 'center',
-    marginBottom: verticalScale(16),
-  },
 });
-
-function ListHeaderComponent({ title }: { title: string }): JSX.Element {
-  return (
-    <View style={styles.listHeader}>
-      <Text
-        style={{
-          fontSize: scaleFont(15),
-          fontFamily: 'Righteous-Regular',
-          letterSpacing: 1.5,
-        }}
-      >
-        {title}
-      </Text>
-    </View>
-  );
-}
 
 interface ProfileProps {
   user: User;
@@ -106,11 +87,10 @@ interface ProfileProps {
   disableCloseButton?: boolean;
   onSwipeDown?: () => void;
   flatlistRef?: React.RefObject<FlatList<PopulatedPost>>;
-  onRefresh: () => void;
 }
 
 function Profile(props: ProfileProps): JSX.Element {
-  const { setFocusedPost, disableCloseButton, onSwipeDown, flatlistRef, onRefresh } = props;
+  const { setFocusedPost, disableCloseButton, onSwipeDown, flatlistRef } = props;
   const [user, setUser] = React.useState<User>(props.user);
   const [posts, setPosts] = React.useState<PopulatedPost[]>(props.posts);
   const [followers, setFollowers] = React.useState<(User & { isFollowing: boolean })[]>([]);
@@ -120,7 +100,7 @@ function Profile(props: ProfileProps): JSX.Element {
   const [refreshing, setRefreshing] = React.useState<boolean>(false);
   const [showFollowers, setShowFollowers] = React.useState<boolean>(false);
   const [showFollowing, setShowFollowing] = React.useState<boolean>(false);
-  const { decodeJWT } = useAuth();
+  const jwt: Jwt = useAppSelector((state) => state.authentication.jwt) as Jwt;
   const navigation = useNavigation();
 
   // track the current post being viewed
@@ -143,7 +123,7 @@ function Profile(props: ProfileProps): JSX.Element {
         .then((values) => {
           if (showFollowers) setShowFollowers(false);
           if (showFollowing) setShowFollowing(false);
-          navigation.navigate('Map', { user: values[0].data, postsFromSearch: values[1].data });
+          navigation.navigate('Map', { user: values[0].data, posts: values[1].data });
         })
         .catch((error: AxiosError) => {
           // TODO: handle error
@@ -160,7 +140,7 @@ function Profile(props: ProfileProps): JSX.Element {
       getFollowers(user._id as string),
       getFollowing(user._id as string),
       getUser(user._id as string),
-      getFollowing(decodeJWT().id),
+      getFollowing(jwt.id),
     ])
       .then(([postsRes, followersRes, followingRes, userRes, followingUsersRes]: ApiResponse[]) => {
         // set user and posts
@@ -171,7 +151,7 @@ function Profile(props: ProfileProps): JSX.Element {
         if (
           followersRes.data.some(
             (relationship: PopulatedFollowerUserRelationship) =>
-              relationship.primaryUserId._id === decodeJWT().id,
+              relationship.primaryUserId._id === jwt.id,
           )
         ) {
           setIsFollowing(true);
@@ -208,7 +188,7 @@ function Profile(props: ProfileProps): JSX.Element {
 
   React.useEffect(() => {
     // get number of followers for user with _id
-    Promise.all([getFollowers(user._id as string), getFollowing(decodeJWT().id)])
+    Promise.all([getFollowers(user._id as string), getFollowing(jwt.id)])
       .then(([followersRes, followingUsersRes]: ApiResponse[]) => {
         // set followers
         setFollowers(
@@ -233,7 +213,7 @@ function Profile(props: ProfileProps): JSX.Element {
   }, [props.posts]);
 
   const renderFollowButton = React.useMemo((): JSX.Element => {
-    const { id } = decodeJWT();
+    const { id } = jwt;
     if (user._id === id) {
       // if user is viewing their own profile
       return (
@@ -310,7 +290,7 @@ function Profile(props: ProfileProps): JSX.Element {
             });
         }}
       >
-        <Ionicons name="add-circle" size={horizontalScale(16)} color="#FFFFFF" />
+        <Add size={horizontalScale(16)} color="#FFFFFF" />
         <Text style={styles.followButtonText}>Add</Text>
       </TouchableOpacity>
     );
@@ -324,13 +304,23 @@ function Profile(props: ProfileProps): JSX.Element {
             size={horizontalScale(56)}
             url={`https://cdn.zeebra.app/profile-pictures/${user.profilePicture}-250`}
           />
-          <View>
-            <Text style={{ fontSize: scaleFont(17), fontFamily: 'SpaceGrotesk-Bold' }}>
-              {user.firstName}
-            </Text>
-            <Text style={{ fontSize: scaleFont(13), fontFamily: 'SpaceGrotesk-Light' }}>
-              @{user.username}
-            </Text>
+          <View style={{ flex: 1 }}>
+            <View>
+              <Text
+                numberOfLines={1}
+                style={{ fontSize: scaleFont(17), fontFamily: 'SpaceGrotesk-Bold' }}
+              >
+                {user.firstName}
+              </Text>
+            </View>
+            <View>
+              <Text
+                numberOfLines={1}
+                style={{ fontSize: scaleFont(13), fontFamily: 'SpaceGrotesk-Light' }}
+              >
+                @{user.username}
+              </Text>
+            </View>
           </View>
         </View>
         <View style={styles.headerRight}>
@@ -398,7 +388,7 @@ function Profile(props: ProfileProps): JSX.Element {
             getFollowers(user._id as string),
             getFollowing(user._id as string),
             getUser(user._id as string),
-            getFollowing(decodeJWT().id),
+            getFollowing(jwt.id),
           ])
             .then(
               ([refreshResponse, followersRes, followingRes, userRes, followingUsersRes]: [
@@ -415,7 +405,7 @@ function Profile(props: ProfileProps): JSX.Element {
                 if (
                   followersRes.data.some(
                     (relationship: PopulatedFollowerUserRelationship) =>
-                      relationship.primaryUserId._id === decodeJWT().id,
+                      relationship.primaryUserId._id === jwt.id,
                   )
                 ) {
                   setIsFollowing(true);
@@ -444,6 +434,7 @@ function Profile(props: ProfileProps): JSX.Element {
                     ),
                   })),
                 );
+                RNReactNativeHapticFeedback.trigger('impactLight', hapticOptions);
               },
             )
             .catch((err: unknown) => {
@@ -467,7 +458,7 @@ function Profile(props: ProfileProps): JSX.Element {
         onRequestClose={() => setShowFollowers(false)}
       >
         <View style={styles.content}>
-          <ListHeaderComponent title="FOLLOWERS" />
+          <CustomHeader title="FOLLOWERS" />
           <FlatList
             data={followers}
             keyExtractor={userKeyExtractor}
@@ -482,7 +473,7 @@ function Profile(props: ProfileProps): JSX.Element {
         onRequestClose={() => setShowFollowing(false)}
       >
         <View style={styles.content}>
-          <ListHeaderComponent title="FOLLOWING" />
+          <CustomHeader title="FOLLOWING" />
           <FlatList
             data={following}
             keyExtractor={userKeyExtractor}
@@ -497,6 +488,9 @@ function Profile(props: ProfileProps): JSX.Element {
 
 Profile.defaultProps = {
   disableCloseButton: false,
+  setFocusedPost: undefined,
+  onSwipeDown: undefined,
+  flatlistRef: undefined,
 };
 
 export default React.memo(Profile);

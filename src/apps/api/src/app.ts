@@ -12,12 +12,15 @@ import helment from 'helmet';
 import hpp from 'hpp';
 import tooBusy from 'toobusy-js';
 import { ErrorCode, HttpStatus, MONGO_CONN_TIMEOUT } from './utils/constants';
+import swaggerUi from 'swagger-ui-express';
+import swaggerJsdoc from 'swagger-jsdoc';
 import { response } from './types/responseDto.interface';
 import indexRoutes from './routes/index.routes';
 import userRoutes from './routes/user.routes';
 import postRoutes from './routes/posts.routes';
 import waitlistRoutes from './routes/waitlist.routes';
-// import commentRoutes from './routes/comment.routes';
+import eventRoutes from './routes/event.routes';
+import { basicAuth } from './middleware/user.auth';
 
 // Express instance: 'app'
 export const app = express();
@@ -61,15 +64,36 @@ app.use(function (req: Request, res: Response, next) {
       .status(HttpStatus.SERVER_UNAVAILABLE)
       .json(response(null, ErrorCode.SERVER_UNAVAILABLE, null));
   }
-  next();
+  return next();
 });
+
+// swagger configuration
+const swaggerOptions = {
+  definition: {
+    openapi: '3.0.0',
+    info: {
+      title: 'Zeebra.app API',
+      version: '0.1.0',
+      description: 'Backend servicing all the requests for the Zeebra.app website and mobile app.',
+      copyright: '© 2023 Zeebra.app',
+    },
+    servers: [
+      {
+        url: 'http://localhost:8080',
+      },
+    ],
+  },
+  apis: ['**/*.ts'],
+};
+const specs = swaggerJsdoc(swaggerOptions);
 
 // send fetch requests to the router
 app.use('/', indexRoutes);
 app.use('/user', userRoutes);
 app.use('/p', postRoutes);
 app.use('/waitlist', waitlistRoutes);
-// app.use('/comment', commentRoutes);
+app.use('/events', eventRoutes);
+app.use('/docs', basicAuth, swaggerUi.serve, swaggerUi.setup(specs));
 
 // create mongoose connection to MongoDB
 mongoose
@@ -84,6 +108,3 @@ mongoose
     Logger.info('Cannot connect to the database!', err);
     process.exit();
   });
-
-const MongoService = require('./services/mongo.service');
-MongoService.init();

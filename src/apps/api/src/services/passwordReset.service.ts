@@ -3,7 +3,7 @@ import { Token, IToken } from '../models/token.model';
 import { ErrorCode } from '../utils/constants';
 import { createLog, Logger } from '../utils/logger';
 
-export class PasswordResetService {
+export default class PasswordResetService {
   /**
    * Public static method to find a user by id and update
    * @param {string} userId - the identity of the user

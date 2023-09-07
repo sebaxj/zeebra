@@ -8,17 +8,35 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
+  TouchableWithoutFeedback,
+  Keyboard,
   View,
+  Alert,
 } from 'react-native';
-import { submitVerificationCode } from '../api/zeebra.api';
-import { useAuth } from '../auth/AuthProvider';
+import RNReactNativeHapticFeedback from 'react-native-haptic-feedback';
+import {
+  useSubmitPhoneCodeMutation,
+  useVerifyPhoneNumberMutation,
+} from '../redux/features/apiSlice';
 import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../util/Metrics';
 import Loading from './Loading';
+import { useAppSelector } from '../redux/hooks';
+import { RegistrationState } from '../redux/features/registrationSlice';
 
+const hapticOptions: { enableVibrateFallback: boolean; ignoreAndroidSystemSettings: boolean } = {
+  enableVibrateFallback: true,
+  ignoreAndroidSystemSettings: false,
+};
+
+// number of digits in the code
 const CODE_LENGTH = 6;
 
 const styles = StyleSheet.create({
   container: {
+    flex: 1,
+    backgroundColor: '#F8F8FF',
+  },
+  content: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
@@ -32,11 +50,11 @@ const styles = StyleSheet.create({
     borderColor: '#DEDEDE',
     borderWidth: horizontalScale(2),
     borderRadius: moderateScale(4),
-    paddingHorizontal: horizontalScale(12),
-    paddingVertical: verticalScale(12),
+    paddingHorizontal: horizontalScale(13),
+    paddingVertical: verticalScale(13),
   },
   inputContainerFocused: {
-    borderColor: '#EC555E',
+    borderColor: '#B6465F',
   },
   inputText: {
     fontSize: scaleFont(24),
@@ -50,56 +68,62 @@ const styles = StyleSheet.create({
     fontFamily: 'SpaceGrotesk-Regular',
   },
   header: {
-    fontSize: scaleFont(24),
-    marginBottom: verticalScale(20),
+    fontSize: scaleFont(17),
+    marginBottom: verticalScale(24),
     fontFamily: 'SpaceGrotesk-Bold',
+    textAlign: 'center',
   },
   footer: {
-    fontSize: scaleFont(16),
-    marginTop: verticalScale(12),
-    color: '#0000FF',
+    fontSize: scaleFont(13),
+    marginTop: verticalScale(13),
+    color: '#0040DD',
     fontFamily: 'SpaceGrotesk-Light',
   },
 });
 
 type SmsCodeScreenProps = NativeStackScreenProps<
-  NavigationTypes.LoginStackParamList,
+  NavigationTypes.AuthenticationStackParamList,
   'SmsCodeScreen'
 >;
 
-function SmsCodeScreen(props: SmsCodeScreenProps): JSX.Element {
+/**
+ * Component for entering a SMS phone verification code.
+ */
+export default function SmsCodeScreen(props: SmsCodeScreenProps): JSX.Element {
   const [code, setCode] = React.useState<string>('');
-  const [loading, setLoading] = React.useState<boolean>(false);
   const ref = React.useRef<TextInput>(null);
   const [containerIsFocused, setContainerIsFocused] = React.useState(false);
   const codeDigitsArray = new Array(CODE_LENGTH).fill(0);
-  const {
-    route: {
-      params: { tempToken },
-    },
-    navigation,
-  } = props;
-  const auth = useAuth();
+  const [submitPhoneCode, { isLoading }] = useSubmitPhoneCodeMutation();
+  const { navigation } = props;
+  const { phoneNumber, phoneCountryCode }: RegistrationState = useAppSelector(
+    (state) => state.registration,
+  );
+  const [verifyPhoneNumber] = useVerifyPhoneNumberMutation();
 
   // automatically submit the code when it's filled
   React.useEffect(() => {
     if (code.length === CODE_LENGTH) {
-      setLoading(true);
-      auth
-        .verify(code, tempToken)
-        .catch((error: unknown) => {
-          // TODO: enable logging
-          console.log(error);
-          navigation.navigate('Login');
+      submitPhoneCode({
+        phoneCountryCode: phoneCountryCode as string,
+        phoneNumber: phoneNumber as string,
+        code,
+      })
+        .unwrap()
+        .then(() => {
+          navigation.navigate('Registration');
         })
-        .finally(() => {
-          setLoading(false);
+        .catch((err: unknown) => {
+          Alert.alert('Oops, our bad...', JSON.stringify(err), [
+            { onPress: () => navigation.navigate('Login') },
+          ]);
         });
     }
-  }, [auth, code, tempToken]);
+  }, [code, phoneNumber, phoneCountryCode]);
 
   // Focus the hidden input when the pressable container is pressed
   const handleOnPress = () => {
+    RNReactNativeHapticFeedback.trigger('impactMedium', hapticOptions);
     setContainerIsFocused(true);
     ref?.current?.focus();
   };
@@ -132,37 +156,44 @@ function SmsCodeScreen(props: SmsCodeScreenProps): JSX.Element {
     );
   };
 
-  if (loading) {
+  if (isLoading) {
     <Loading />;
   }
 
   return (
-    <SafeAreaView style={{ flex: 1 }}>
-      <KeyboardAvoidingView style={styles.container} behavior="height">
-        <Text style={styles.header}>Enter your SMS code here:</Text>
-        <View>
-          <Pressable style={styles.inputsContainer} onPress={handleOnPress}>
-            {codeDigitsArray.map(toDigitInput)}
-          </Pressable>
-          <TextInput
-            ref={ref}
-            keyboardType="number-pad"
-            maxLength={CODE_LENGTH}
-            blurOnSubmit
-            onSubmitEditing={handleOnBlur}
-            textContentType="oneTimeCode"
-            returnKeyType="done"
-            onChangeText={(text) => setCode(text)}
-            value={code}
-            style={styles.hiddenCodeInput}
-          />
-        </View>
-        <TouchableOpacity>
-          <Text style={styles.footer}>Resend code?</Text>
-        </TouchableOpacity>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+    <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+      <SafeAreaView style={styles.container}>
+        <KeyboardAvoidingView style={styles.content} behavior="height">
+          <Text style={styles.header}>Enter your SMS verification code here:</Text>
+          <View>
+            <Pressable style={styles.inputsContainer} onPress={handleOnPress}>
+              {codeDigitsArray.map(toDigitInput)}
+            </Pressable>
+            <TextInput
+              ref={ref}
+              keyboardType="number-pad"
+              maxLength={CODE_LENGTH}
+              blurOnSubmit
+              onSubmitEditing={handleOnBlur}
+              textContentType="oneTimeCode"
+              returnKeyType="done"
+              onChangeText={(text) => setCode(text)}
+              value={code}
+              style={styles.hiddenCodeInput}
+            />
+          </View>
+          <TouchableOpacity
+            onPress={() =>
+              verifyPhoneNumber({
+                phoneCountryCode: phoneCountryCode as string,
+                phoneNumber: phoneNumber as string,
+              })
+            }
+          >
+            <Text style={styles.footer}>Resend code?</Text>
+          </TouchableOpacity>
+        </KeyboardAvoidingView>
+      </SafeAreaView>
+    </TouchableWithoutFeedback>
   );
 }
-
-export default SmsCodeScreen;

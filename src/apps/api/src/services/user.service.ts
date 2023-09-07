@@ -9,14 +9,14 @@ import * as bcrypt from 'bcrypt';
 import crypto from 'crypto';
 import AWS from 'aws-sdk';
 import * as OneSignal from '@onesignal/node-onesignal';
+import { ObjectId } from 'mongodb';
 import { AWS_REGION, AWS_S3_BUCKET, ErrorCode } from '../utils/constants';
 import { createLog, Logger } from '../utils/logger';
-import { UserMapper } from '../mappers/user.mapper';
-import { PasswordResetService } from './passwordReset.service';
+import UserMapper from '../mappers/user.mapper';
+import PasswordResetService from './passwordReset.service';
 import { IUserRelationship, UserRelationship } from '../models/userRelationship.model';
-import { CloudfrontService } from './cloudfront.service';
+import CloudfrontService from './cloudfront.service';
 import UserRepository from '../repository/user.repository';
-import { ObjectId } from 'mongodb';
 
 export default class UserService {
   userMapper: UserMapper;
@@ -50,7 +50,47 @@ export default class UserService {
   }
 
   /**
-   * Private method to check if any blocked relationship exists between two users
+   * Public method to check if a phone number is in-use by a registered user
+   * @param {UserTypes.PhoneVerificationRequestDomain} phoneVerificationRequestDomain
+   * @returns {Promise<boolean>} true if the number is in-use, false otherwise
+   */
+  public findPhoneNumber(
+    phoneVerificationRequestDomain: UserTypes.PhoneVerificationRequestDomain,
+  ): Promise<boolean> {
+    return new Promise((resolve, reject) => {
+      this.userRepository
+        .findPhoneNumber(phoneVerificationRequestDomain)
+        .then((phoneNumberUsed: boolean) => {
+          return resolve(phoneNumberUsed);
+        })
+        .catch((err: string) => {
+          return reject(err);
+        });
+    });
+  }
+
+  /**
+   * Public method to create a phone verification code
+   * @param {UserTypes.PhoneVerificationRequestDomain} phoneVerificationRequestDomain
+   * @returns {Promise<string>} verification code
+   */
+  public createVerificationCode(
+    phoneVerificationRequestDomain: UserTypes.PhoneVerificationRequestDomain,
+  ): Promise<string> {
+    return new Promise((resolve, reject) => {
+      this.userRepository
+        .createVerificationCode(phoneVerificationRequestDomain)
+        .then((code: string) => {
+          return resolve(code);
+        })
+        .catch((err: string) => {
+          return reject(err);
+        });
+    });
+  }
+
+  /**
+   * Public method to check if any blocked relationship exists between two users
    * or if the requested user is private and not followed
    * @param {string} requesterId - the id of the user making the request
    * @param {string} requestedId - the id of the user being requested
@@ -116,36 +156,43 @@ export default class UserService {
   ): Promise<UserTypes.UserResponseDomain> {
     return new Promise((resolve, reject) => {
       this.userRepository
-        .createUnconfirmedUser(createNewUserDomain)
-        .then((createdUser: UserTypes.UserResponseDomain) => {
-          return resolve(createdUser);
+        .findPhoneVerificationCode({
+          phoneNumber: createNewUserDomain.phoneNumber as string,
+          phoneCountryCode: createNewUserDomain.phoneCountryCode as string,
+          verified: true,
         })
-        .catch((err: string) => {
-          return reject(err);
+        .then((phoneValid: boolean) => {
+          if (!phoneValid) return reject(new Error('Phone number is not confirmed.'));
+
+          // create new user is phone number is valid
+          this.userRepository
+            .createNewUser(createNewUserDomain)
+            .then((createdUser: UserTypes.UserResponseDomain) => {
+              return resolve(createdUser);
+            })
+            .catch((err: string) => {
+              return reject(err);
+            });
+        })
+        .catch((err: MongooseError) => {
+          return reject(err.message);
         });
     });
   }
 
   /**
-   * Function to confirm a new user verification code and update their document
-   * @param {string} userId
-   * @param {string} code
-   * @returns {Promise<UserResponseDomain>} user object
+   * Function to verify a phone number and verification code
+   * @param {UserTypes.PhoneCodeVerificationRequestDomain} phoneCodeVerificationRequestDomain
+   * @returns {Promise<boolean>} true if phone number and code could be verified
    */
-  public confirmUser(userId: string, code: string): Promise<UserTypes.UserResponseDomain> {
+  public verifyPhoneCode(
+    phoneCodeVerificationRequestDomain: UserTypes.PhoneCodeVerificationRequestDomain,
+  ): Promise<boolean> {
     return new Promise((resolve, reject) => {
-      // check that the code belongs to the user
-      // if it does, update the user to be confirmed
       this.userRepository
-        .checkVerificationCode(userId, code)
-        .then((isMatch: boolean) => {
-          if (!isMatch) return reject(new Error('Verification code does not match'));
-
-          this.userRepository
-            .confirmUser(userId)
-            .then((updatedUser: UserTypes.UserResponseDomain) => {
-              return resolve(updatedUser);
-            });
+        .findPhoneVerificationCode(phoneCodeVerificationRequestDomain, { verified: true })
+        .then((confirmed: boolean) => {
+          return resolve(confirmed);
         })
         .catch((err: MongooseError) => {
           return reject(err);
@@ -236,12 +283,11 @@ export default class UserService {
           if (err === ErrorCode.USER_NOT_FOUND) {
             // else, create a new user and log them in
             this.userRepository
-              .createConfirmedUser({
+              .createNewUser({
                 username: googleUserDomain.id,
                 firstName: googleUserDomain.firstName,
                 lastName: googleUserDomain.lastName,
                 email: googleUserDomain.email,
-                googleAuth: true,
                 password: googleUserDomain.email + crypto.randomBytes(16).toString('hex') + 'A!',
               })
               .then((userResponseDomain: UserTypes.UserResponseDomain) => {
@@ -661,6 +707,7 @@ export default class UserService {
       this.userRepository
         .getUser({ username: userRequestDomain.username as string })
         .then((userResponseDomain: UserTypes.UserResponseDomain) => {
+          /* TODO:
           if (userResponseDomain.googleAuth === true) {
             // can't reset password if using google auth
             Logger.error(
@@ -668,6 +715,7 @@ export default class UserService {
             );
             return reject(ErrorCode.GOOGLE_AUTH_ERROR);
           }
+          */
 
           // create token
           const token: string = crypto.randomBytes(36).toString('hex');
@@ -1086,89 +1134,6 @@ export default class UserService {
             createLog(ErrorCode.INTERNAL_ERROR, reportUserRequestDomain.toString(), err),
           );
           return reject(err);
-        });
-    });
-  }
-
-  /**
-   * Function to invite users to a location
-   * @param {InviteUsersRequestDomain} inviteUsersRequestDomain
-   * @returns {Promise<boolean>} promise which resolves to true if successful
-   */
-  public inviteUsers(
-    inviteUsersRequestDomain: UserTypes.InviteUsersRequestDomain,
-  ): Promise<boolean> {
-    return new Promise((resolve, reject) => {
-      // translate requested usernames into user IDs
-      this.userRepository
-        .getManyUsers({
-          $or: inviteUsersRequestDomain.inviteUsers.map((_id: string) => ({
-            _id,
-          })),
-        })
-        .then((userDomains: UserTypes.UserResponseDomain[]) => {
-          // check that requested users are followers of the requesting user
-          this.userRepository
-            .getManyUserRelationships({
-              primaryUserId: inviteUsersRequestDomain.userId,
-              $or: userDomains.map((user: UserTypes.UserResponseDomain) => {
-                return { secondaryUserId: user._id };
-              }),
-            })
-            .then(async (userRelationshipDomains: UserTypes.UserRelationshipResponseDomain[]) => {
-              // extract OneSignal User Ids from user domains
-              const oneSignalUserIds: string[] = userDomains
-                .filter((userDomain: UserTypes.UserResponseDomain) => {
-                  const foundFollowing: UserTypes.UserRelationshipResponseDomain | undefined =
-                    userRelationshipDomains.find(
-                      (relationship: UserTypes.UserRelationshipResponseDomain) =>
-                        relationship.secondaryUserId === userDomain._id,
-                    );
-                  return userDomain._id === foundFollowing?.secondaryUserId;
-                })
-                .map(
-                  (userDomain: UserTypes.UserResponseDomain) => userDomain.onesignalId,
-                ) as string[];
-
-              if (oneSignalUserIds.length === 0) return resolve(true);
-
-              // build notification
-              const notification = new OneSignal.Notification();
-              notification.app_id = process.env.ONESIGNAL_APP_ID as string;
-              notification.contents = {
-                en: `${inviteUsersRequestDomain.inviterName} has invited you to ${inviteUsersRequestDomain.location.properties?.name}`,
-              };
-              notification.headings = {
-                en: 'Zeebra',
-              };
-
-              // send to OneSignal User Ids
-              notification.include_player_ids = oneSignalUserIds;
-              const response: OneSignal.CreateNotificationSuccessResponse =
-                await this.onesignalClient.createNotification(notification);
-              if (response.errors) return reject(response.errors);
-              return resolve(true);
-            });
-        })
-        .catch((err: MongooseError | string) => {
-          if (typeof err === 'string') {
-            Logger.error(
-              createLog(
-                ErrorCode.USER_NOT_FOUND,
-                `Invite usernames: ${inviteUsersRequestDomain.inviteUsers} requested by user ID: ${inviteUsersRequestDomain.userId}`,
-                err,
-              ),
-            );
-            return reject(err);
-          }
-          Logger.error(
-            createLog(
-              ErrorCode.INTERNAL_ERROR,
-              `Invite usernames: ${inviteUsersRequestDomain.inviteUsers} requested by user ID: ${inviteUsersRequestDomain.userId}`,
-              err.name,
-            ),
-          );
-          return reject(err.message);
         });
     });
   }

@@ -8,7 +8,7 @@ import { AWSError } from 'aws-sdk';
 // signed url expiration time in seconds
 const LINK_EXPIRATION_TIME = 60;
 
-export class S3Service {
+export default class S3Service {
   s3Client: S3Client;
 
   constructor() {

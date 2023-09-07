@@ -1,46 +1,42 @@
 import { HydratedDocument, MongooseError } from 'mongoose';
 import { MongoError } from 'mongodb';
-import { UserMapper } from '../mappers/user.mapper';
+import UserMapper from '../mappers/user.mapper';
 import { IReportedUser, ReportedUser } from '../models/reportedUser.model';
-import { UnverifiedUser } from '../models/unverfiedUser.model';
 import { IUser, User } from '../models/user.model';
 import { IUserRelationship, UserRelationship } from '../models/userRelationship.model';
-import { IVerificationCode, VerificationCode } from '../models/verificationCode.model';
+import { IVerificationCode, VerificationCodes } from '../models/verificationCode.model';
 import { ErrorCode } from '../utils/constants';
 import { createLog, Logger } from '../utils/logger';
 
 export default class UserRepository {
   userMapper: UserMapper;
 
-  constructor(userMapper: UserMapper) {
+  constructor(userMapper: UserMapper = new UserMapper()) {
     this.userMapper = userMapper;
   }
 
   /**
-   * Create a new unconfirmed user
-   * @param {CreateNewUserDomain} createNewUserDomain - the user to be created
-   * @returns {Promise<UserResponseDomain>} promise which resolves to the user object if successful
+   * Public method to check if a phone number is in-use by a registered user
+   * @param {UserTypes.PhoneVerificationRequestDomain} phoneVerificationRequestDomain
+   * @returns {Promise<boolean>} true if the number is in-use, false otherwise
    */
-  public createUnconfirmedUser(
-    createNewUserDomain: UserTypes.CreateNewUserDomain,
-  ): Promise<UserTypes.UserResponseDomain> {
+  public findPhoneNumber(
+    phoneVerificationRequestDomain: UserTypes.PhoneVerificationRequestDomain,
+  ): Promise<boolean> {
     return new Promise((resolve, reject) => {
-      // create new user object
-      const newUser: HydratedDocument<IUser> = new UnverifiedUser(createNewUserDomain);
-
-      // save new user document to User collection
-      newUser
-        .save()
-        .then((savedUser: IUser) => {
-          // map the saved user back to the domain
-          return resolve(this.userMapper.userEntityToDomain(savedUser));
+      User.findOne(phoneVerificationRequestDomain)
+        .lean()
+        .exec()
+        .then((user: IUser | null) => {
+          if (user) return resolve(true);
+          return resolve(false);
         })
         .catch((err: MongooseError) => {
-          // error saving the user
+          // error finding the user
           Logger.error(
             createLog(
-              ErrorCode.UNABLE_TO_CREATE_USER,
-              `Username: ${newUser.username}.`,
+              ErrorCode.MONGOOSE_ERROR,
+              `Phone Number: ${phoneVerificationRequestDomain.phoneNumber} Phone Country Code: ${phoneVerificationRequestDomain.phoneCountryCode}.`,
               err.message,
             ),
           );
@@ -50,11 +46,11 @@ export default class UserRepository {
   }
 
   /**
-   * Create a new confirmed user
+   * Create a new user
    * @param {CreateNewUserDomain} createNewUserDomain - the user to be created
    * @returns {Promise<UserResponseDomain>} promise which resolves to the user object if successful
    */
-  public createConfirmedUser(
+  public createNewUser(
     createNewUserDomain: UserTypes.CreateNewUserDomain,
   ): Promise<UserTypes.UserResponseDomain> {
     return new Promise((resolve, reject) => {
@@ -77,41 +73,6 @@ export default class UserRepository {
               err.message,
             ),
           );
-          return reject(err.message);
-        });
-    });
-  }
-
-  /**
-   * Delete unconfirmed user and create new confirmed user
-   * @param {string} userId
-   * @returns {Promise<UserResponseDomain>} confirtmed user object
-   */
-  public confirmUser(userId: string): Promise<UserTypes.UserResponseDomain> {
-    return new Promise((resolve, reject) => {
-      // get the user from the database
-      UnverifiedUser.findByIdAndDelete(userId)
-        .then((user: IUser | null) => {
-          if (user === null) {
-            Logger.error(
-              createLog(ErrorCode.USER_NOT_FOUND, `User ID: ${userId}.`, 'User not found'),
-            );
-            return reject(new Error('User not found'));
-          }
-
-          // create confirmed user
-          this.createConfirmedUser({
-            username: user?.username as string,
-            password: user?.password as string,
-            firstName: user?.firstName as string,
-            lastName: user?.lastName as string,
-            phoneCountryCode: user?.phoneCountryCode as string,
-            phoneNumber: user?.phoneNumber as string,
-          }).then((createdUser: UserTypes.UserResponseDomain) => {
-            return resolve(createdUser);
-          });
-        })
-        .catch((err: MongooseError) => {
           return reject(err.message);
         });
     });
@@ -175,8 +136,7 @@ export default class UserRepository {
       });
     }
     try {
-      const MongoService = require('../services/mongo.service');
-      const users: IUser[] = await MongoService.Users.aggregate(userQuery).toArray();
+      const users: IUser[] = await User.aggregate(userQuery);
       return users.map((user: IUser) => this.userMapper.userEntityToDomain(user));
     } catch (err: unknown) {
       Logger.error(
@@ -598,54 +558,76 @@ export default class UserRepository {
                 ),
               ),
             );
+          })
+          .catch((err: MongooseError) => {
+            Logger.error(
+              createLog(
+                ErrorCode.MONGOOSE_ERROR,
+                `Requesting User ID: ${requestingUserId}`,
+                err.message,
+              ),
+            );
+            return reject(err);
           });
-        return;
-      }
-      UserRelationship.find({
-        primaryUserId: requestingUserId,
-        secondaryUserId: { $in: userIds },
-        pending: false,
-        following: true,
-      })
-        .populate('secondaryUserId')
-        .lean()
-        .exec()
-        .then((userRelationships: IUserRelationship[]) => {
-          return resolve(
-            userRelationships.map((relationship: IUserRelationship) =>
-              this.userMapper.IUserRelationshipToFollowingRelationshipResponseDomain(relationship),
-            ),
-          );
+      } else {
+        UserRelationship.find({
+          primaryUserId: requestingUserId,
+          secondaryUserId: { $in: userIds },
+          pending: false,
+          following: true,
         })
-        .catch((err: MongooseError) => {
-          Logger.error(
-            createLog(
-              ErrorCode.MONGOOSE_ERROR,
-              `Requesting User ID: ${requestingUserId}`,
-              err.message,
-            ),
-          );
-          return reject(err);
-        });
+          .populate('secondaryUserId')
+          .lean()
+          .exec()
+          .then((userRelationships: IUserRelationship[]) => {
+            return resolve(
+              userRelationships.map((relationship: IUserRelationship) =>
+                this.userMapper.IUserRelationshipToFollowingRelationshipResponseDomain(
+                  relationship,
+                ),
+              ),
+            );
+          })
+          .catch((err: MongooseError) => {
+            Logger.error(
+              createLog(
+                ErrorCode.MONGOOSE_ERROR,
+                `Requesting User ID: ${requestingUserId}`,
+                err.message,
+              ),
+            );
+            return reject(err);
+          });
+      }
     });
   }
 
   /**
    * Create new Verification Token in database
-   * @param {string} code - the verification code
-   * @param {string} userId - the user ID
+   * @param {UserTypes.PhoneVerificationRequestDomain} phoneVerificationRequestDomain
+   * @returns {Promise<string>} code
    */
-  public createVerificationToken(userId: string, code: string): Promise<void> {
+  public createVerificationCode(
+    phoneVerificationRequestDomain: UserTypes.PhoneVerificationRequestDomain,
+  ): Promise<string> {
     return new Promise((resolve, reject) => {
-      VerificationCode.create({ userId, code })
+      const code: string = Math.floor(100000 + Math.random() * 900000).toString();
+      VerificationCodes.findOneAndUpdate(
+        phoneVerificationRequestDomain,
+        { ...phoneVerificationRequestDomain, code },
+        { upsert: true, runValidators: true },
+      )
         .then(() => {
-          return resolve();
+          return resolve(code);
         })
         .catch((err: MongooseError) => {
           Logger.error(
             createLog(
               ErrorCode.MONGOOSE_ERROR,
-              `Could not create verification code for user ID: ${userId}`,
+              `Could not create verification code for Phone: ${
+                phoneVerificationRequestDomain.phoneCountryCode +
+                phoneVerificationRequestDomain.phoneNumber
+              }`,
               err.message,
             ),
           );
@@ -656,13 +638,18 @@ export default class UserRepository {
 
   /**
    * Check verification token against userId
-   * @param {string} code
-   * @param {string} userId
-   * @returns {Promise<boolean>} returns true if the verification code is valid and owned by userId
+   * @param {UserTypes.PhoneCodeVerificationRequestDomain} phoneCodeVerificationRequestDomain
+   * @param {object} updates
+   * @returns {Promise<boolean>} true if phone number and code could be verified
    */
-  public checkVerificationCode(userId: string, code: string): Promise<boolean> {
+  public findPhoneVerificationCode(
+    phoneCodeVerificationRequestDomain: UserTypes.PhoneCodeVerificationRequestDomain,
+    updates: object = {},
+  ): Promise<boolean> {
     return new Promise((resolve, reject) => {
-      VerificationCode.findOne({ userId, code })
+      VerificationCodes.findOneAndUpdate(phoneCodeVerificationRequestDomain, updates, {
+        upsert: false,
+      })
         .lean()
         .exec()
         .then((verificationToken: IVerificationCode | null) => {
@@ -673,7 +660,10 @@ export default class UserRepository {
           Logger.error(
             createLog(
               ErrorCode.MONGOOSE_ERROR,
-              `Could not find verification code for user ID: ${userId}`,
+              `Could not find verification code for phone number: ${
+                phoneCodeVerificationRequestDomain.phoneCountryCode +
+                phoneCodeVerificationRequestDomain.phoneNumber
+              }`,
               err.message,
             ),
           );

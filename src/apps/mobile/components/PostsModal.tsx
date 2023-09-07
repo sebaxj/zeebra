@@ -1,29 +1,35 @@
 import { AxiosError } from 'axios';
 import React from 'react';
-import { Animated, Dimensions, FlatList, StyleSheet } from 'react-native';
+import { FlatList, StyleSheet } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import MapboxGL from '@rnmapbox/maps';
+import RNReactNativeHapticFeedback from 'react-native-haptic-feedback';
 import { getUser, searchPosts } from '../api/zeebra.api';
-import { moderateScale, verticalScale, horizontalScale } from '../util/Metrics';
+import { verticalScale, horizontalScale } from '../util/Metrics';
 import Modal from './Modal';
 import Post from './Post';
-import MapboxGL from '@rnmapbox/maps';
+
+const hapticOptions: { enableVibrateFallback: boolean; ignoreAndroidSystemSettings: boolean } = {
+  enableVibrateFallback: true,
+  ignoreAndroidSystemSettings: false,
+};
 
 const styles = StyleSheet.create({
   container: {
+    flex: 1,
     marginTop: verticalScale(24),
     marginHorizontal: horizontalScale(16),
   },
 });
 
-interface PostCardProps {
+interface PostsModalProps {
   populatedPosts: PopulatedPost[];
   setFocusedPost?: (config: MapboxGL.CameraStop | MapboxGL.CameraStops) => void;
-  onSwipeDown: () => void;
   onRefresh: () => void;
 }
 
-function PostCard(props: PostCardProps): JSX.Element {
-  const { populatedPosts, setFocusedPost, onSwipeDown, onRefresh } = props;
+function PostsModal(props: PostsModalProps): JSX.Element {
+  const { populatedPosts, setFocusedPost, onRefresh } = props;
   const [refreshing, setRefreshing] = React.useState<boolean>(false);
   const [feed, setFeed] = React.useState<PopulatedPost[]>(populatedPosts);
   const flatlist = React.useRef<FlatList<PopulatedPost>>(null);
@@ -32,7 +38,7 @@ function PostCard(props: PostCardProps): JSX.Element {
   const onUsernameClick = React.useCallback((id: string) => {
     Promise.all([getUser(id), searchPosts(`user=${id}`)])
       .then((values) => {
-        navigation.navigate('Map', { user: values[0].data, postsFromSearch: values[1].data });
+        navigation.navigate('Map', { user: values[0].data, posts: values[1].data });
       })
       .catch((error: AxiosError) => {
         // TODO: handle error
@@ -62,7 +68,7 @@ function PostCard(props: PostCardProps): JSX.Element {
   const keyExtractor = React.useCallback((item: PopulatedPost): string => item._id, []);
 
   return (
-    <Modal onClose={onSwipeDown}>
+    <Modal>
       <FlatList
         ref={flatlist}
         style={styles.container}
@@ -78,6 +84,7 @@ function PostCard(props: PostCardProps): JSX.Element {
         onRefresh={() => {
           setRefreshing(true);
           onRefresh();
+          RNReactNativeHapticFeedback.trigger('impactLight', hapticOptions);
           setRefreshing(false);
         }}
       />
@@ -85,4 +92,4 @@ function PostCard(props: PostCardProps): JSX.Element {
   );
 }
 
-export default React.memo(PostCard);
+export default React.memo(PostsModal);

@@ -4,22 +4,102 @@ import * as userController from '../controllers/user.controller';
 import { userAuthenticator, userSelfAuthenticator } from '../middleware/user.auth';
 import { uploadMedia, sharpifyAndUpload } from '../middleware/multerS3.middleware';
 
-// routes
 const router = Router();
 
-//--------
-// POST '/register'
-//--------
+/**
+ *
+ * @swagger
+ * /user/phone-verify:
+ *  post:
+ *     summary: Verify phone number.
+ *     description: Check if a phone number is already registered.
+ *     requestBody:
+ *      required: true
+ *      content:
+ *        application/json:
+ *          schema:
+ *            $ref: '#/components/schemas/PhoneVerificationRequestDto'
+ *     responses:
+ *      200:
+ *        description: Phone number isn't already in-use.
+ *      400:
+ *        description: Phone number already in-use.
+ *      500:
+ *        description: Internal server error.
+ */
+router.post('/phone-verify', userController.verifyPhoneNumber);
+
+/**
+ *
+ * @swagger
+ * /user/phone-code:
+ *  post:
+ *     summary: Verify a phone number and code.
+ *     description: Verify a phone number and confirmation code.
+ *     requestBody:
+ *      required: true
+ *      content:
+ *        application/json:
+ *          schema:
+ *            $ref: '#/components/schemas/PhoneCodeVerificationRequestDto'
+ *     responses:
+ *      200:
+ *        description: Phone verified successfully.
+ *      400:
+ *        description: Phone number and code couldn't be verified.
+ *      500:
+ *        description: Internal server error.
+ */
+router.post('/phone-code', userController.verifyPhoneCode);
+
+/**
+ *
+ * @swagger
+ * /user/register:
+ *  post:
+ *     summary: Create a new user.
+ *     description: Register a new user
+ *     requestBody:
+ *      required: true
+ *      content:
+ *        application/json:
+ *          schema:
+ *            $ref: '#/components/schemas/CreateNewUserDto'
+ *     responses:
+ *      201:
+ *        description: New user created.
+ *        content:
+ *          application/json:
+ *            schema:
+ *              $ref: '#/components/schemas/UserResponseFullDto'
+ *      500:
+ *        description: Internal server error.
+ */
 router.post('/register', userController.createUser);
 
-//--------
-// POST '/verify?code=<code>'
-//--------
-router.post('/verify?', [userAuthenticator], userController.verifyUser);
-
-//--------
-// GET '/login'
-//--------
+/**
+ *
+ * @swagger
+ * /user/login:
+ *  post:
+ *     summary: Login a user.
+ *     description: Login with username and password authorization.
+ *     requestBody:
+ *      required: true
+ *      content:
+ *        application/json:
+ *          schema:
+ *            $ref: '#/components/schemas/LoginUserRequestDto'
+ *     responses:
+ *      200:
+ *        description: User logged in successfully.
+ *        content:
+ *          application/json:
+ *            schema:
+ *              $ref: '#/components/schemas/UserResponseFullDto'
+ *      500:
+ *        description: Internal server error.
+ */
 router.post('/login', userController.loginUser);
 
 //--------
@@ -49,7 +129,7 @@ router.put(
 //--------
 // PUT '/:username'
 //--------
-router.put('/:id', [userAuthenticator], userController.updateUser);
+router.put('/update', [userAuthenticator], userController.updateUser);
 
 //--------
 // PUT '/:id/password'
@@ -98,7 +178,7 @@ router.post('/follow/reject/:rejectUser', [userSelfAuthenticator], userControlle
 //--------
 // POST '/:username/unfollow/:unfollowUser'
 //--------
-router.post('/unfollow/:unfollowUser', [userAuthenticator], userController.unfollowUser);
+router.delete('/unfollow/:unfollowUser', [userAuthenticator], userController.unfollowUser);
 
 //--------
 // POST '/block/:username/:blockUser'
@@ -129,11 +209,6 @@ router.get('/:id', [userAuthenticator], userController.getUser);
 // POST '/:username/report/:reportUser'
 //--------
 router.post('/:username/report/:reportUser', [userSelfAuthenticator], userController.reportUser);
-
-//--------
-// POST '/:username/invite'
-//--------
-router.post('/:username/invite', [userSelfAuthenticator], userController.inviteUsers);
 
 //--------
 // DELETE '/:username'

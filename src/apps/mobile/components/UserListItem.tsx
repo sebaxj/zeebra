@@ -1,10 +1,10 @@
 import React from 'react';
 import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
-import Ionicons from 'react-native-vector-icons/Ionicons';
 import { followUser, unfollowUser } from '../api/zeebra.api';
 import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../util/Metrics';
-import { useAuth } from '../auth/AuthProvider';
+import { Add } from './icons';
+import { useAppSelector } from '../redux/hooks';
 
 const styles = StyleSheet.create({
   container: {
@@ -22,6 +22,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: horizontalScale(12),
     alignItems: 'center',
+    marginRight: horizontalScale(8),
+    flex: 1,
   },
   followButton: {
     width: horizontalScale(134),
@@ -49,7 +51,7 @@ function UserListItem({
   const [isFollowing, setIsFollowing] = React.useState(user.isFollowing);
   const [isPending, setIsPending] = React.useState(false);
   const [backgroundColor, setBackgroundColor] = React.useState('#B6465F');
-  const { decodeJWT } = useAuth();
+  const jwt: Jwt = useAppSelector((state) => state.authentication.jwt) as Jwt;
 
   React.useEffect(() => {
     if (isPending) {
@@ -64,21 +66,31 @@ function UserListItem({
   return (
     <View style={styles.container}>
       {onClick ? (
-        <TouchableOpacity onPress={() => onClick(user._id)}>
+        <TouchableOpacity onPress={() => onClick(user._id)} style={{ flex: 1 }}>
           <View style={styles.contentLeft}>
             <Image
-              source={{ uri: `https://cdn.zeebra.app/profile-pictures/${user.profilePicture}-250` }}
+              source={{
+                uri: `https://cdn.zeebra.app/profile-pictures/${user.profilePicture}-250`,
+              }}
               style={styles.userAvatar}
             />
-            <View>
-              <Text style={{ fontSize: scaleFont(17), fontFamily: 'SpaceGrotesk-Bold' }}>
-                {user.firstName.length + user.lastName.length > 13
-                  ? `${`${user.firstName} ${user.lastName}`.slice(0, 13)}...`
-                  : `${user.firstName} ${user.lastName}`}
-              </Text>
-              <Text style={{ fontSize: scaleFont(13), fontFamily: 'SpaceGrotesk-Light' }}>
-                @{user.username}
-              </Text>
+            <View style={{ flex: 1 }}>
+              <View>
+                <Text
+                  numberOfLines={1}
+                  style={{ fontSize: scaleFont(17), fontFamily: 'SpaceGrotesk-Bold' }}
+                >
+                  {user.firstName} {user.lastName}
+                </Text>
+              </View>
+              <View>
+                <Text
+                  numberOfLines={1}
+                  style={{ fontSize: scaleFont(13), fontFamily: 'SpaceGrotesk-Light' }}
+                >
+                  @{user.username}
+                </Text>
+              </View>
             </View>
           </View>
         </TouchableOpacity>
@@ -88,19 +100,25 @@ function UserListItem({
             source={{ uri: `https://cdn.zeebra.app/profile-pictures/${user.profilePicture}-250` }}
             style={styles.userAvatar}
           />
-          <View>
-            <Text style={{ fontSize: scaleFont(17), fontFamily: 'SpaceGrotesk-Bold' }}>
-              {user.firstName.length + user.lastName.length > 13
-                ? `${`${user.firstName} ${user.lastName}`.slice(0, 13)}...`
-                : `${user.firstName} ${user.lastName}`}
-            </Text>
-            <Text style={{ fontSize: scaleFont(13), fontFamily: 'SpaceGrotesk-Light' }}>
-              @{user.username}
-            </Text>
+          <View style={{ flex: 1 }}>
+            <View>
+              <Text
+                numberOfLines={1}
+                style={{ fontSize: scaleFont(17), fontFamily: 'SpaceGrotesk-Bold' }}
+              >
+                {user.firstName} {user.lastName}
+              </Text>
+              <Text
+                numberOfLines={1}
+                style={{ fontSize: scaleFont(13), fontFamily: 'SpaceGrotesk-Light' }}
+              >
+                @{user.username}
+              </Text>
+            </View>
           </View>
         </View>
       )}
-      {decodeJWT().id !== user._id && (
+      {jwt.id !== user._id && (
         <TouchableOpacity
           style={{ ...styles.followButton, backgroundColor }}
           onPress={() => {
@@ -138,9 +156,7 @@ function UserListItem({
             />
           ) : null}
           {isPending ? <Text style={styles.followButtonText}>Pending</Text> : null}
-          {!isFollowing && !isPending ? (
-            <Ionicons name="add-circle" size={horizontalScale(16)} color="#FFFFFF" />
-          ) : null}
+          {!isFollowing && !isPending ? <Add size={horizontalScale(16)} color="#FFFFFF" /> : null}
           {isFollowing ? (
             <Text style={styles.followButtonText}>Following</Text>
           ) : (

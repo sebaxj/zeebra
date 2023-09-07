@@ -3,6 +3,67 @@
  */
 namespace UserTypes {
   /**
+   * @swagger
+   * components:
+   *   schemas:
+   *     PhoneVerificationRequestDto:
+   *       type: object
+   *       required:
+   *         - phoneCountryCode
+   *         - phoneNumber
+   *       properties:
+   *         phoneCountryCode:
+   *           type: string
+   *           description: Phone country code
+   *         phoneNumber:
+   *           type: string
+   *           description: Phone number
+   *       example:
+   *         phoneCountryCode: "+1"
+   *         phoneNumber: "1234567890"
+   */
+  interface PhoneVerificationRequestDto {
+    phoneCountryCode: string;
+    phoneNumber: string;
+  }
+
+  /**
+   * @swagger
+   * components:
+   *   schemas:
+   *     PhoneCodeVerificationRequestDto:
+   *       type: object
+   *       required:
+   *         - phoneCountryCode
+   *         - phoneNumber
+   *       properties:
+   *         phoneCountryCode:
+   *           type: string
+   *           description: Phone country code
+   *         phoneNumber:
+   *           type: string
+   *           description: Phone number
+   *         code:
+   *           type: string
+   *           description: Verification code
+   *         verified:
+   *           type: boolean
+   *           description: Whether phone number has been verified
+   *       example:
+   *         phoneCountryCode: "+1"
+   *         phoneNumber: "1234567890"
+   *         code: "123456"
+   */
+  interface PhoneCodeVerificationRequestDto extends PhoneVerificationRequestDto {
+    code?: string;
+    verified?: boolean;
+  }
+
+  interface PhoneVerificationRequestDomain extends PhoneVerificationRequestDto {}
+
+  interface PhoneCodeVerificationRequestDomain extends PhoneCodeVerificationRequestDto {}
+
+  /**
    * GoogleUserDomain
    */
   interface GoogleUserDomain {
@@ -49,22 +110,44 @@ namespace UserTypes {
   }
 
   /**
-   * interface InviteUsersRequestDto
-   */
-  interface InviteUsersRequestDto {
-    userId: string;
-    inviterName: string;
-    inviteUsers: string[];
-    location: GeoJSONPoint;
-  }
-
-  /**
-   * interface InviteUsersRequestDomain
-   */
-  interface InviteUsersRequestDomain extends InviteUsersRequestDto {}
-
-  /**
-   * CreateNewUserDto interface
+   * @swagger
+   * components:
+   *   schemas:
+   *     CreateNewUserDto:
+   *       type: object
+   *       required:
+   *         - username
+   *         - password
+   *         - firstName
+   *         - lastName
+   *         - phoneCountryCode
+   *         - phoneNumber
+   *       properties:
+   *         username:
+   *           type: string
+   *           description: Username of the user
+   *         password:
+   *           type: string
+   *           description: User password
+   *         firstName:
+   *           type: string
+   *           description: First name of the user
+   *         lastName:
+   *           type: string
+   *           description: Last name of the user
+   *         phoneCountryCode:
+   *           type: string
+   *           description: The phone country code of the user
+   *         phoneNumber:
+   *           type: string
+   *           description: The phone number of the user
+   *       example:
+   *         username: johndoe
+   *         password: 1234abcD!
+   *         firstName: John
+   *         lastName: Doe
+   *         phoneCountryCode: "+1"
+   *         phoneNumber: "1234567890"
    */
   interface CreateNewUserDto {
     username: string;
@@ -74,7 +157,6 @@ namespace UserTypes {
     email?: string | undefined;
     phoneCountryCode?: string | undefined;
     phoneNumber?: string | undefined;
-    googleAuth?: boolean | undefined;
   }
 
   /**
@@ -83,7 +165,24 @@ namespace UserTypes {
   interface CreateNewUserDomain extends CreateNewUserDto {}
 
   /**
-   * UserRequestDto interface
+   * @swagger
+   * components:
+   *   schemas:
+   *     LoginUserRequestDto:
+   *       type: object
+   *       required:
+   *         - username
+   *         - password
+   *       properties:
+   *         username:
+   *           type: string
+   *           description: Username of the user
+   *         password:
+   *           type: string
+   *           description: User password
+   *       example:
+   *         username: johndoe
+   *         password: 1234abcD!
    */
   interface UserRequestDto {
     _id?: nullOrString;
@@ -283,11 +382,66 @@ namespace UserTypes {
   }
 
   /**
-   * UserResponseFullDto interface
+   * @swagger
+   * components:
+   *   schemas:
+   *     UserResponseFullDto:
+   *       type: object
+   *       required:
+   *         - username
+   *         - password
+   *         - firstName
+   *         - lastName
+   *         - phoneCountryCode
+   *         - phoneNumber
+   *       properties:
+   *         _id:
+   *           type: string
+   *           description: The MongoDB ID of the user
+   *         username:
+   *           type: string
+   *           description: Username of the user
+   *         firstName:
+   *           type: string
+   *           description: First name of the user
+   *         lastName:
+   *           type: string
+   *           description: Last name of the user
+   *         profilePicture:
+   *           type: string
+   *           description: The S3 key of the profile picture
+   *         onesignalId:
+   *           type: string
+   *           description: The OneSignal Player ID of the user
+   *         phoneCountryCode:
+   *           type: string
+   *           description: The phone country code of the user
+   *         phoneNumber:
+   *           type: string
+   *           description: The phone number of the user
+   *         email:
+   *           type: string
+   *           description: The email of the user
+   *         private:
+   *           type: boolean
+   *           description: Whether the user is private
+   *         verified:
+   *           type: boolean
+   *           description: Whether the user is verified
+   *       example:
+   *         _id: 63e053919952420d0bfb7571
+   *         username: johndoe
+   *         firstName: John
+   *         lastName: Doe
+   *         profilePicture: default
+   *         onesignalId: 63e053919952420d0bfb7571
+   *         phoneCountryCode: "+1"
+   *         phoneNumber: "1234567890"
+   *         email: undefined
+   *         private: false
+   *         verified: false
    */
   interface UserResponseFullDto extends UserResponseRestrictedDto {
-    email: nullOrString;
-    googleAuth: nullOrBoolean;
     phoneCountryCode: nullOrString;
     phoneNumber: nullOrString;
   }

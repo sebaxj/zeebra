@@ -4,9 +4,9 @@
  * to each CRUD request.
  */
 import { Request, Response } from 'express';
-import { UserMapper } from '../mappers/user.mapper';
-import { EmailService } from '../services/email.service';
-import { WaitlistService } from '../services/waitlist.service';
+import UserMapper from '../mappers/user.mapper';
+import EmailService from '../services/email.service';
+import WaitlistService from '../services/waitlist.service';
 import { response } from '../types/responseDto.interface';
 import { HttpStatus } from '../utils/constants';
 

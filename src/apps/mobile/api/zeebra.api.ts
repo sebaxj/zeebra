@@ -430,16 +430,14 @@ export async function resetPassword(code: string, password: string): Promise<Api
 }
 
 /**
- * Function to invite users to current location
- * @param {string} username
- * @param {string[]} inviteUserIds
- * @param {GeoJSONPoint & {properties: {name: string}}} location
+ * Function to update a response to an event
+ * @param {string} eventId
+ * @param {string} newResponse
  * @returns {ApiResponse}
  */
-export async function inviteUsers(
-  username: string,
-  inviteUserIds: string[],
-  location: GeoJSONPoint & { properties: { name: string } },
+export async function updateEventResponse(
+  eventId: string,
+  newResponse: string,
 ): Promise<ApiResponse> {
   CookieManager.clearAll();
 
@@ -449,14 +447,36 @@ export async function inviteUsers(
 
   // submit POST request
   const response: AxiosResponse = await axios.post(
-    `${Config.API_BASE_URL}/user/${username}/invite`,
-    { inviteUsers: inviteUserIds, location },
+    `${Config.API_BASE_URL}/event/${eventId}/response`,
+    { response: newResponse },
     {
       headers: {
         Cookie: jwt,
       },
     },
   );
+
+  return response.data;
+}
+
+/**
+ * Function to get an event
+ * @param {string} eventId
+ * @returns {ApiResponse}
+ */
+export async function getEvent(eventId: string): Promise<ApiResponse> {
+  CookieManager.clearAll();
+
+  // get JWT
+  const jwt: string | null = await AsyncStorage.getItem('jwt');
+  if (jwt === null) throw new Error('No JWT found');
+
+  // submit GET request
+  const response: AxiosResponse = await axios.get(`${Config.API_BASE_URL}/event/${eventId}`, {
+    headers: {
+      Cookie: jwt,
+    },
+  });
 
   return response.data;
 }
@@ -484,7 +504,6 @@ export async function deletePost(postId: string): Promise<ApiResponse> {
 /**
  * Function to get all users
  * @returns {ApiResponse}
- */
 export async function getAllUsers(): Promise<ApiResponse> {
   CookieManager.clearAll();
 
@@ -499,3 +518,4 @@ export async function getAllUsers(): Promise<ApiResponse> {
 
   return response.data;
 }
+ */

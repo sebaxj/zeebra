@@ -13,7 +13,11 @@ function ProfileStack(): JSX.Element {
         component={MyProfile}
         options={{ headerShown: false }}
       />
-      <ProfileStackNav.Screen name="Settings" component={Settings} />
+      <ProfileStackNav.Screen
+        name="Settings"
+        component={Settings}
+        options={{ headerShown: false }}
+      />
     </ProfileStackNav.Navigator>
   );
 }

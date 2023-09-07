@@ -5,7 +5,11 @@
  */
 
 // import user model
+import AWS from 'aws-sdk';
+import { PromiseResult } from 'aws-sdk/lib/request';
 import { Request, Response } from 'express';
+import { OAuth2Client } from 'google-auth-library';
+import axios from 'axios';
 import { response } from '../types/responseDto.interface';
 import 'dotenv/config';
 import {
@@ -16,18 +20,13 @@ import {
   AWS_S3_BUCKET,
 } from '../utils/constants';
 import { Logger, createLog } from '../utils/logger';
-import AWS from 'aws-sdk';
 import UserService from '../services/user.service';
-import { UserMapper } from '../mappers/user.mapper';
-import { JwtService } from '../services/jwt.service';
-import { SmsService } from '../services/sms.service';
-import { PostService } from '../services/post.service';
-import { PostMapper } from '../mappers/post.mapper';
-import { PromiseResult } from 'aws-sdk/lib/request';
-import { CommentService } from '../services/comment.service';
-import { CloudfrontService } from '../services/cloudfront.service';
-import { OAuth2Client } from 'google-auth-library';
-import axios from 'axios';
+import UserMapper from '../mappers/user.mapper';
+import JwtService from '../services/jwt.service';
+import SmsService from '../services/sms.service';
+import PostService from '../services/post.service';
+import PostMapper from '../mappers/post.mapper';
+import CloudfrontService from '../services/cloudfront.service';
 
 const userService = new UserService();
 const userMapper = new UserMapper();
@@ -35,27 +34,54 @@ const jwtService = new JwtService();
 const smsService = new SmsService();
 const postMapper = new PostMapper();
 const postService = new PostService(postMapper);
-const commentService = new CommentService();
 const cloudFrontService = new CloudfrontService();
+
+//--------
+// POST '/phone-verify'
+//--------
+export const verifyPhoneNumber = async (req: Request, res: Response) => {
+  try {
+    const phoneVerificationRequestDomain: UserTypes.PhoneVerificationRequestDomain =
+      UserMapper.phoneVerificationRequestDtoToDomain(req.body);
+
+    // check if phone number belongs to a registered user
+    const phoneNumberUsed: boolean = await userService.findPhoneNumber(
+      phoneVerificationRequestDomain,
+    );
+
+    if (phoneNumberUsed) {
+      // phone number used by registered user
+      return res
+        .status(HttpStatus.BAD_REQUEST)
+        .json(response(null, 'Phone number already in-use.', null));
+    }
+
+    // generate a verification code entity
+    const verificationCode: string = await userService.createVerificationCode(
+      phoneVerificationRequestDomain,
+    );
+
+    // send SMS to user
+    await smsService.sendSmsToNewUser(
+      phoneVerificationRequestDomain.phoneCountryCode + phoneVerificationRequestDomain.phoneNumber,
+      verificationCode,
+    );
+
+    // return OK response
+    return res.status(HttpStatus.OK).json(response('OK', null, null));
+  } catch (err: unknown) {
+    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, `${err}`, null));
+  }
+};
 
 //--------
 // POST '/register'
 //--------
 export const createUser = async (req: Request, res: Response) => {
   try {
-    // map the request body to the CreateNewUserDomain interface
-    const newUserDomain: UserTypes.CreateNewUserDomain = userMapper.createNewUserDtoToDomain({
-      username: req.body.username,
-      password: req.body.password,
-      firstName: req.body.firstName,
-      lastName: req.body.lastName,
-      phoneCountryCode: req.body.phoneCountryCode,
-      phoneNumber: req.body.phoneNumber,
-    });
-
     // create the user
     const savedUserDomain: UserTypes.UserResponseDomain = await userService.createNewUser(
-      newUserDomain,
+      UserMapper.createNewUserDtoToDomain(req.body),
     );
 
     // create the JWT
@@ -67,12 +93,6 @@ export const createUser = async (req: Request, res: Response) => {
       maxAge: MAX_COOKIE_AGE,
     });
 
-    // send sms to user
-    await smsService.sendSmsToNewUser(
-      ((savedUserDomain.phoneCountryCode as string) + savedUserDomain.phoneNumber) as string,
-      savedUserDomain._id,
-    );
-
     // return OK response
     return res
       .status(HttpStatus.CREATED)
@@ -83,31 +103,24 @@ export const createUser = async (req: Request, res: Response) => {
 };
 
 //--------
-// POST '/verify?code=<code>'
+// POST '/phone-code'
 //--------
-export const verifyUser = async (req: Request, res: Response) => {
+export const verifyPhoneCode = async (req: Request, res: Response) => {
   try {
-    // get the code from the query
-    // check if the code is valid for user from JWT
-    // if valid, update the user's verified status
-    const userResponseDomain: UserTypes.UserResponseDomain = await userService.confirmUser(
-      req.body.jwt.id,
-      req.query.code as string,
+    // check if phone number and verification code match
+    const phoneVerified: boolean = await userService.verifyPhoneCode(
+      UserMapper.phoneCodeVerificationRequestDtoToDomain(req.body),
     );
 
-    // create the JWT
-    const jwtToken: string = jwtService.signJWT(userResponseDomain);
-    res.cookie('jwt', jwtToken, {
-      httpOnly: true,
-      secure: true,
-      sameSite: 'strict',
-      maxAge: MAX_COOKIE_AGE,
-    });
+    if (!phoneVerified) {
+      // phone number couldn't be verified
+      return res
+        .status(HttpStatus.BAD_REQUEST)
+        .json(response(null, "Phone number and code couldn't be verified.", null));
+    }
 
     // return OK response
-    return res
-      .status(HttpStatus.OK)
-      .json(response(userMapper.UserResponseDomainToFullDto(userResponseDomain), null, null));
+    return res.status(HttpStatus.OK).json(response('OK', null, null));
   } catch (err: unknown) {
     return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, `${err}`, null));
   }
@@ -718,38 +731,6 @@ export const reportUser = async (req: Request, res: Response) => {
 };
 
 //--------
-// POST '/:username/invite'
-//--------
-export const inviteUsers = async (req: Request, res: Response) => {
-  try {
-    // invite users
-    const userInviteResponse: boolean = await userService.inviteUsers(
-      userMapper.inviteUsersRequestDtoToDomain({
-        userId: req.body.jwt.id,
-        inviterName: req.body.jwt.firstName,
-        inviteUsers: req.body.inviteUsers,
-        location: req.body.location,
-      }),
-    );
-
-    // return OK response
-    return res.status(HttpStatus.OK).json(
-      response(
-        {
-          response: userInviteResponse,
-          invited: req.body.inviteUsers,
-          location: req.body.location,
-        },
-        null,
-        null,
-      ),
-    );
-  } catch (err: unknown) {
-    return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, `${err}`, null));
-  }
-};
-
-//--------
 // DELETE '/:username/delete'
 //--------
 export const deleteUser = async (req: Request, res: Response) => {
@@ -770,9 +751,6 @@ export const deleteUser = async (req: Request, res: Response) => {
 
     // asynchronously delete the user's posts, comments, comment replies, likes, saved posts, user relationships, s3 posts, and s3 profile pictures
     const deleteAllPosts: object = postService.deleteAllPostsByOwner(userResponseDomain._id);
-    const deleteAllComments: object = commentService.deleteAllCommentsByOwner(
-      userResponseDomain._id,
-    );
 
     // delete the posts and profile picture from AWS
     AWS.config.update({
@@ -842,18 +820,15 @@ export const deleteUser = async (req: Request, res: Response) => {
         });
 
     // wait for all promises to resolve
-    Promise.all([
-      deleteAllPosts,
-      deleteAllComments,
-      deletedPostsAndProfilePictureResponse,
-      cloudFrontResponse,
-    ]).then((deleteResults) => {
-      // return OK response
-      return res
-        .status(HttpStatus.OK)
-        .clearCookie('jwt')
-        .json(response(userMapper.UserResponseDomainToFullDto(userResponseDomain), null, null));
-    });
+    Promise.all([deleteAllPosts, deletedPostsAndProfilePictureResponse, cloudFrontResponse]).then(
+      (deleteResults) => {
+        // return OK response
+        return res
+          .status(HttpStatus.OK)
+          .clearCookie('jwt')
+          .json(response(userMapper.UserResponseDomainToFullDto(userResponseDomain), null, null));
+      },
+    );
   } catch (err: unknown) {
     return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, `${err}`, null));
   }

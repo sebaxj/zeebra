@@ -5,7 +5,7 @@ import { ErrorCode, SENDGRID_FROM_ADDRESS } from '../utils/constants';
 import sgMail from '@sendgrid/mail';
 import { createLog, Logger } from '../utils/logger';
 
-export class EmailService {
+export default class EmailService {
   constructor() {
     sgMail.setApiKey(process.env.SENDGRID_API_KEY as string);
   }

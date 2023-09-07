@@ -1,10 +1,10 @@
 import twilio from 'twilio';
-import { UserMapper } from '../mappers/user.mapper';
+import UserMapper from '../mappers/user.mapper';
 import UserRepository from '../repository/user.repository';
 import { ErrorCode } from '../utils/constants';
 import { createLog, Logger } from '../utils/logger';
 
-export class SmsService {
+export default class SmsService {
   smsClient: twilio.Twilio;
 
   userRepository: UserRepository;
@@ -20,12 +20,11 @@ export class SmsService {
   /**
    * Send an SMS to a user
    * @param {string} phoneNumber - User phone number
-   * @param {string} userId - user ID
+   * @param {string} code - verification code
    * @returns {Promise<void>} promise that resolves when SMS is sent
    */
-  public sendSmsToNewUser(phoneNumber: string, userId: string): Promise<void> {
+  public sendSmsToNewUser(phoneNumber: string, code: string): Promise<void> {
     return new Promise((resolve, reject) => {
-      const code: string = Math.floor(100000 + Math.random() * 900000).toString();
       this.smsClient.messages
         .create({
           body: `Welcome to Zeebra! Your verification code is ${code}`,
@@ -33,9 +32,7 @@ export class SmsService {
           to: phoneNumber,
         })
         .then(() => {
-          this.userRepository.createVerificationToken(userId, code).then(() => {
-            return resolve();
-          });
+          return resolve();
         })
         .catch((err: unknown) => {
           Logger.error(createLog(ErrorCode.TWILIO_ERROR, `Phone Number: ${phoneNumber}`, err));

@@ -4,7 +4,7 @@ import { IReportedPost } from '../models/reportedPost.model';
 import { ISavedPost } from '../models/savedPost.model';
 import { IUser } from '../models/user.model';
 
-export class PostMapper {
+export default class PostMapper {
   /**
    * Private helper method to delete null or undefined values in an object
    * @param {object} obj - the object to delete null or undefined values from

@@ -8,9 +8,6 @@ declare namespace PostTypes {
   interface GeoJSONPoint {
     type: 'Point';
     coordinates: [number, number];
-    properties?: {
-      name?: string;
-    };
   }
 
   /**
@@ -38,7 +35,49 @@ declare namespace PostTypes {
   }
 
   /**
-   * CreatePostRequestDto interface
+   * @swagger
+   * components:
+   *   schemas:
+   *     CreatePostRequestDto:
+   *       type: object
+   *       required:
+   *         - owner
+   *         - location
+   *         - properties
+   *       properties:
+   *         mediaKey:
+   *           type: string
+   *           description: S3 key for the media. Provided by middleware.
+   *         owner:
+   *           type: string
+   *           description: Owner MongoDB ID
+   *         location:
+   *           type: object
+   *           description: GeoJSON Point
+   *         properties:
+   *           type: object
+   *           description: Post location metadata
+   *         caption:
+   *           type: string
+   *           description: Post caption
+   *         tags:
+   *           type: string[]
+   *           description: Post tags
+   *         taggedUsers:
+   *           type: string[]
+   *           description: Tagged user MongoDB IDs
+   *       example:
+   *         owner: 63e053919952420d0bfb7571
+   *         location: {
+   *             type: 'Point',
+   *             coordinates: [0, 0]
+   *         }
+   *         properties: {
+   *             name: 'Alpine Inn'
+   *         }
+   *         caption: 'This is a test post.'
+   *         tags: ['cafe', 'music']
+   *         taggedUsers: ['63e053919952420d0bfb7572']
    */
   interface CreatePostRequestDto {
     mediaKey: string;
@@ -171,7 +210,59 @@ declare namespace PostTypes {
   interface UpdatePostRequestDomain extends UpdatePostRequestDto {}
 
   /**
-   * Post Response DTO interface
+   * @swagger
+   * components:
+   *   schemas:
+   *     PostResponseDto:
+   *       type: object
+   *       required:
+   *         - _id
+   *         - mediaKey
+   *         - owner
+   *         - caption
+   *         - location
+   *         - properties
+   *         - tags
+   *         - taggedUsers
+   *       properties:
+   *         _id:
+   *           type: string
+   *           description: MongoDB document id
+   *         mediaKey:
+   *           type: string
+   *           description: S3 key for the media
+   *         owner:
+   *           type: string
+   *           description: Owner MongoDB ID
+   *         location:
+   *           type: object
+   *           description: GeoJSON Point
+   *         properties:
+   *           type: object
+   *           description: Post location metadata
+   *         caption:
+   *           type: string
+   *           description: Post caption
+   *         tags:
+   *           type: string[]
+   *           description: Post tags
+   *         taggedUsers:
+   *           type: string[]
+   *           description: Tagged user MongoDB IDs
+   *       example:
+   *         _id: 63e053919952420d0bfb7572
+   *         mediaKey: 123456-1234-1234-1234-12345
+   *         owner: 63e053919952420d0bfb7571
+   *         location: {
+   *             type: 'Point',
+   *             coordinates: [0, 0]
+   *         }
+   *         properties: {
+   *             name: 'Alpine Inn'
+   *         }
+   *         caption: 'This is a test post.'
+   *         tags: ['cafe', 'music']
+   *         taggedUsers: ['63e053919952420d0bfb7573']
    */
   interface PostResponseDto {
     _id: string;

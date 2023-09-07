@@ -10,6 +10,7 @@ import Octicons from 'react-native-vector-icons/Octicons';
 import Entypo from 'react-native-vector-icons/Entypo';
 import { Avatar } from 'react-native-ios-kit';
 import { AxiosError } from 'axios';
+import RNReactNativeHapticFeedback from 'react-native-haptic-feedback';
 import {
   deletePost,
   getLikedPosts,
@@ -21,7 +22,12 @@ import {
 } from '../api/zeebra.api';
 import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../util/Metrics';
 import Loading from './Loading';
-import { useAuth } from '../auth/AuthProvider';
+import { useAppSelector } from '../redux/hooks';
+
+const hapticOptions: { enableVibrateFallback: boolean; ignoreAndroidSystemSettings: boolean } = {
+  enableVibrateFallback: true,
+  ignoreAndroidSystemSettings: false,
+};
 
 const styles = StyleSheet.create({
   container: {
@@ -125,9 +131,9 @@ function PostModal({
   setLoading: (value: boolean) => void;
   setModalVisible: (value: boolean) => void;
 }): JSX.Element {
-  const { decodeJWT } = useAuth();
+  const jwt: Jwt = useAppSelector((state) => state.authentication.jwt) as Jwt;
 
-  if (decodeJWT().id === userId) {
+  if (jwt.id === userId) {
     return (
       <TouchableOpacity
         style={styles.modalContent}
@@ -190,7 +196,6 @@ function Post({
   const [numberOfLikes, setNumberOfLikes] = React.useState<number>(post.numberOfLikes);
   const [modalVisible, setModalVisible] = React.useState<boolean>(false);
   const [loading, setLoading] = React.useState<boolean>(false);
-  const { decodeJWT } = useAuth();
 
   // like/unlike on double tap
   const doubleTapRef = React.createRef<TapGestureHandler>();
@@ -271,11 +276,18 @@ function Post({
         )}
       </Modal>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => onClick && onClick(user._id)}>
+        <TouchableOpacity
+          onPress={() => {
+            if (onClick) {
+              RNReactNativeHapticFeedback.trigger('impactLight', hapticOptions);
+              onClick(user._id);
+            }
+          }}
+        >
           <View style={styles.headerLeft}>
             <Avatar
               size={horizontalScale(48)}
-              url={`https://cdn.zeebra.app/profile-pictures/${user.profilePicture}-50`}
+              url={`https://cdn.zeebra.app/profile-pictures/${user.profilePicture}-250`}
             />
             <View>
               <Text style={{ fontFamily: 'SpaceGrotesk-Bold', fontSize: scaleFont(15) }}>
@@ -312,6 +324,7 @@ function Post({
                 <FontAwesome
                   name="heart"
                   onPress={() => {
+                    RNReactNativeHapticFeedback.trigger('impactLight', hapticOptions);
                     unlikePost(post._id)
                       .then(() => setLiked(false))
                       .catch((err: unknown) => {
@@ -326,6 +339,7 @@ function Post({
                 <FontAwesome
                   name="heart-o"
                   onPress={() => {
+                    RNReactNativeHapticFeedback.trigger('impactLight', hapticOptions);
                     likePost(post._id)
                       .then(() => setLiked(true))
                       .catch((err: unknown) => {
@@ -341,6 +355,7 @@ function Post({
                 <FontAwesome
                   name="bookmark"
                   onPress={() => {
+                    RNReactNativeHapticFeedback.trigger('impactLight', hapticOptions);
                     unsavePost(post._id)
                       .then(() => setSaved(false))
                       .catch((err: unknown) => {
@@ -355,6 +370,7 @@ function Post({
                 <FontAwesome
                   name="bookmark-o"
                   onPress={() => {
+                    RNReactNativeHapticFeedback.trigger('impactLight', hapticOptions);
                     savePost(post._id)
                       .then(() => setSaved(true))
                       .catch((err: unknown) => {

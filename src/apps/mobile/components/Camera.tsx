@@ -1,9 +1,9 @@
 import React, { PureComponent } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
-import { RNCamera, TakePictureResponse } from 'react-native-camera';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { RecordResponse, RNCamera, TakePictureResponse } from 'react-native-camera';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import AntDesign from 'react-native-vector-icons/AntDesign';
-import { launchImageLibrary } from 'react-native-image-picker';
+import { ImagePickerResponse, launchImageLibrary } from 'react-native-image-picker';
 import { horizontalScale, moderateScale, verticalScale } from '../util/Metrics';
 
 const styles = StyleSheet.create({
@@ -38,16 +38,11 @@ const styles = StyleSheet.create({
   },
 });
 
-interface VideoReturnObject {
-  uri: string;
-  videoOrientation: number;
-  deviceOrientation: number;
-  codec: string;
-  isRecordingInterrupted: boolean;
-}
-
 type CameraProps = NativeStackScreenProps<NavigationTypes.CameraStackParamList, 'Camera'>;
 
+/**
+ * Camera component to take pictures/videos, or select pictures/videos from the user's library
+ */
 export default class Camera extends PureComponent<
   CameraProps,
   {
@@ -70,16 +65,15 @@ export default class Camera extends PureComponent<
     if (this.camera) {
       const { navigation } = this.props;
       try {
-        const options = {
+        const data: TakePictureResponse = await this.camera.takePictureAsync({
           quality: 1,
           base64: true,
           orientation: RNCamera.Constants.Orientation.portrait,
           forceUpOrientation: true,
-        };
-        const data: TakePictureResponse = await this.camera.takePictureAsync(options);
+        });
         navigation.navigate('CreatePost', { data });
       } catch (error: unknown) {
-        console.log(error);
+        Alert.alert('Oops, our bad!', JSON.stringify(error));
       }
     }
   };
@@ -90,14 +84,13 @@ export default class Camera extends PureComponent<
   private recordVideo = async (): Promise<void> => {
     if (this.camera) {
       try {
-        const options = {
+        const data: RecordResponse = await this.camera.recordAsync({
           quality: RNCamera.Constants.VideoQuality['1080p'],
           maxDuration: 10,
           orientation: RNCamera.Constants.Orientation.portrait,
-        };
-        const data: VideoReturnObject = await this.camera.recordAsync(options);
+        });
       } catch (error: unknown) {
-        console.log(error);
+        Alert.alert('Oops, our bad!', JSON.stringify(error));
       }
     }
   };
@@ -116,13 +109,13 @@ export default class Camera extends PureComponent<
           flashMode={RNCamera.Constants.FlashMode.auto}
           androidCameraPermissionOptions={{
             title: 'Permission to use camera',
-            message: 'We need your permission to use your camera',
+            message: 'Enable permission to use your camera',
             buttonPositive: 'Ok',
             buttonNegative: 'Cancel',
           }}
           androidRecordAudioPermissionOptions={{
             title: 'Permission to use audio recording',
-            message: 'We need your permission to use your audio',
+            message: 'Enable permission to use your audio',
             buttonPositive: 'Ok',
             buttonNegative: 'Cancel',
           }}
@@ -130,11 +123,11 @@ export default class Camera extends PureComponent<
           keepAudioSession
           videoStabilizationMode={RNCamera.Constants.VideoStabilization.auto}
           defaultVideoQuality={RNCamera.Constants.VideoQuality['1080p']}
-          onDoubleTap={() => {
+          onDoubleTap={
             type === RNCamera.Constants.Type.back
-              ? this.setState({ type: RNCamera.Constants.Type.front })
-              : this.setState({ type: RNCamera.Constants.Type.back });
-          }}
+              ? () => this.setState({ type: RNCamera.Constants.Type.front })
+              : () => this.setState({ type: RNCamera.Constants.Type.back })
+          }
         />
         <View style={styles.buttonContainer}>
           <View style={styles.buttonContainerSection} />
@@ -153,26 +146,18 @@ export default class Camera extends PureComponent<
               onPress={() => {
                 launchImageLibrary(
                   { mediaType: 'photo', quality: 0.8, maxWidth: 1000, maxHeight: 1000 },
-                  (response: {
-                    didCancel: boolean;
-                    errorCode: unknown;
-                    errorMessage: string;
-                    assets: {
-                      base64?: number[];
-                      uri: string;
-                      width: number;
-                      height: number;
-                      fileSize: number;
-                      timestamp: unknown;
-                      id: string;
-                    }[];
-                  }) => {
-                    if (!response.didCancel) {
+                  (response: ImagePickerResponse) => {
+                    if (
+                      !response.didCancel &&
+                      response.assets?.[0].width &&
+                      response.assets[0].height &&
+                      response.assets[0].uri
+                    ) {
                       const { navigation } = this.props;
                       navigation.navigate('CreatePost', {
                         data: {
-                          height: response.assets[0].height,
                           width: response.assets[0].width,
+                          height: response.assets[0].height,
                           uri: response.assets[0].uri,
                         },
                       });

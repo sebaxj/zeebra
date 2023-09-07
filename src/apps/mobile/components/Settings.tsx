@@ -1,14 +1,16 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React from 'react';
-import { Image, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, Image, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { TextInput } from 'react-native-gesture-handler';
 import { Avatar } from 'react-native-ios-kit';
-import { launchImageLibrary } from 'react-native-image-picker';
+import { ImagePickerResponse, launchImageLibrary } from 'react-native-image-picker';
 import { updateProfilePicture, updateUser, updateUserPassword } from '../api/zeebra.api';
-import { useAuth } from '../auth/AuthProvider';
 import { horizontalScale, moderateScale, verticalScale } from '../util/Metrics';
 import Loading from './Loading';
+import CustomHeader from './CustomHeader';
+import { useAppDispatch, useAppSelector } from '../redux/hooks';
+import { logout } from '../redux/features/authenticationSlice';
 
 const styles = StyleSheet.create({
   container: {
@@ -140,8 +142,10 @@ function Settings(props: SettingsProps): JSX.Element {
     route: {
       params: { data },
     },
+    navigation,
   } = props;
-  const auth = useAuth();
+  const jwt: Jwt = useAppSelector((state) => state.authentication.jwt) as Jwt;
+  const dispatch = useAppDispatch();
   const [user, setUser] = React.useState<User>(data);
   const [profilePicture, setProfilePicture] = React.useState<string>(user.profilePicture);
   const [firstName, setFirstName] = React.useState<string>(user.firstName);
@@ -160,6 +164,11 @@ function Settings(props: SettingsProps): JSX.Element {
 
   return (
     <SafeAreaView style={styles.container}>
+      <CustomHeader
+        title="SETTINGS"
+        onBack={() => navigation.goBack()}
+        marginTop={verticalScale(12)}
+      />
       <View style={styles.contentContainer}>
         <View style={styles.header}>
           <Avatar
@@ -171,23 +180,10 @@ function Settings(props: SettingsProps): JSX.Element {
             onPress={() => {
               launchImageLibrary(
                 { mediaType: 'photo', quality: 0.8, maxWidth: 1000, maxHeight: 1000 },
-                (response: {
-                  didCancel: boolean;
-                  errorCode: unknown;
-                  errorMessage: string;
-                  assets: {
-                    base64?: number[];
-                    uri: string;
-                    width: number;
-                    height: number;
-                    fileSize: number;
-                    timestamp: unknown;
-                    id: string;
-                  }[];
-                }) => {
+                (response: ImagePickerResponse) => {
                   if (!response.didCancel) {
                     setLoading(true);
-                    updateProfilePicture(response.assets[0].uri, user.username)
+                    updateProfilePicture(response.assets[0].uri as string, user.username)
                       .then((res: ApiResponse) => {
                         setProfilePicture(res.data.profilePicture);
                         setSuccess('Profile Picture updated successfully');
@@ -305,8 +301,8 @@ function Settings(props: SettingsProps): JSX.Element {
                 } else {
                   // update password
                   setLoading(true);
-                  updateUserPassword(auth.decodeJWT().id, { password: oldPassword, newPassword })
-                    .then((response: ApiResponse) => {
+                  updateUserPassword(jwt.id, { password: oldPassword, newPassword })
+                    .then(() => {
                       setError('');
                       setOldPassword('');
                       setNewPassword('');
@@ -333,7 +329,14 @@ function Settings(props: SettingsProps): JSX.Element {
             </TouchableOpacity>
           </View>
           <View style={styles.actionButtonView}>
-            <TouchableOpacity style={styles.actionButton} onPress={auth.signOut}>
+            <TouchableOpacity
+              style={styles.actionButton}
+              onPress={() => {
+                AsyncStorage.removeItem('jwt')
+                  .catch((err: unknown) => Alert.alert('Error', err as string))
+                  .finally(() => dispatch(logout()));
+              }}
+            >
               <Text
                 style={{
                   color: '#EC555E',
@@ -351,7 +354,7 @@ function Settings(props: SettingsProps): JSX.Element {
         style={styles.updateButton}
         onPress={() => {
           setLoading(true);
-          updateUser(auth.decodeJWT().id, { username, firstName, lastName, private: isPrivate })
+          updateUser(jwt.id, { username, firstName, lastName, private: isPrivate })
             .then((response: ApiResponse) => {
               setUser(response.data);
               setFirstName(response.data.firstName);

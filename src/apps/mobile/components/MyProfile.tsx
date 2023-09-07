@@ -4,11 +4,11 @@ import { FlatList, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Avatar } from 'react-native-ios-kit';
 import MapboxGL from '@rnmapbox/maps';
 import Config from 'react-native-config';
-import { useAuth } from '../auth/AuthProvider';
 import { getUser, searchPosts } from '../api/zeebra.api';
 import Profile from './Profile';
 import { horizontalScale, moderateScale, verticalScale } from '../util/Metrics';
 import { useLocation } from './LocationProvider';
+import { useAppSelector } from '../redux/hooks';
 
 MapboxGL.setAccessToken(Config.MAPBOX_SECRET_KEY as string);
 
@@ -61,7 +61,7 @@ function MapPin({ post, onClick }: { post: PopulatedPost; onClick: () => void })
 type MyProfileProps = NativeStackScreenProps<NavigationTypes.ProfileStackParamList, 'MyProfile'>;
 
 function MyProfile(props: MyProfileProps) {
-  const { decodeJWT } = useAuth();
+  const jwt: Jwt = useAppSelector((state) => state.authentication.jwt) as Jwt;
   const { userLocation, setUserLocation } = useLocation();
   const [user, setUser] = React.useState<User | null>(null);
   const [posts, setPosts] = React.useState<PopulatedPost[]>([]);
@@ -76,7 +76,7 @@ function MyProfile(props: MyProfileProps) {
 
   React.useEffect(() => {
     // get user from api
-    getUser(decodeJWT().id)
+    getUser(jwt.id)
       .then((response: ApiResponse) => {
         setUser(response.data);
       })
@@ -85,7 +85,7 @@ function MyProfile(props: MyProfileProps) {
         console.log(error);
       });
 
-    searchPosts(`user=${decodeJWT().id}`)
+    searchPosts(`user=${jwt.id}`)
       .then((response: ApiResponse) => {
         setPosts(response.data);
       })
@@ -93,7 +93,7 @@ function MyProfile(props: MyProfileProps) {
         // TODO: handle logging
         console.log(error);
       });
-  }, [decodeJWT]);
+  }, []);
 
   // when posts change, update pins
   React.useEffect(() => {
@@ -140,7 +140,7 @@ function MyProfile(props: MyProfileProps) {
               setFocusedPost={camera.current?.setCamera}
               disableCloseButton
               onRefresh={() => {
-                searchPosts(`user=${decodeJWT().id}`)
+                searchPosts(`user=${jwt.id}`)
                   .then((response: ApiResponse) => {
                     setPosts(response.data);
                   })
