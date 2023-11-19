@@ -1,0 +1,19 @@
+#!/usr/bin/env sh
+
+# check for Jira ticket number
+if ! grep -qE "^(\bbuild\b|\bchore\b|\bci\b|\bdocs\b|\bfeat\b|\bfix\b|\bperf\b|\brefactor\b|\brevert\b|\bstyle\b|\btest\b)(\([a-z ]+\))?[\!]?[:]\s[a-zA-Z]{2,}-[1-9]{1,}" "$1"; then
+    cat $1
+    echo "
+Your commit message doesn't conform to Convential Commit Rules (https://www.conventionalcommits.org/) 
+and must contain a jira ticket number.
+
+Your commit must start with one of the below keywords:
+build: chore: ci: docs: feat: fix: perf: refactor: revert: style: test:
+
+Followed by a Jira ticket number. 
+
+Example commit message to add a feature: 'feat: ABC-123 Changed something to add a lovely new feature'
+Example commit message to fix an issue: 'fix: AV-455 Removed infinite loop causing that annoying bug'
+"
+    exit 1
+fi
