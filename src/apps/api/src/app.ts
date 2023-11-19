@@ -1,4 +1,4 @@
-// import packages
+import 'reflect-metadata';
 import dotenv from 'dotenv';
 dotenv.config();
 import express, { Request, Response } from 'express';
@@ -12,99 +12,100 @@ import helment from 'helmet';
 import hpp from 'hpp';
 import tooBusy from 'toobusy-js';
 import { ErrorCode, HttpStatus, MONGO_CONN_TIMEOUT } from './utils/constants';
-import swaggerUi from 'swagger-ui-express';
-import swaggerJsdoc from 'swagger-jsdoc';
-import { response } from './types/responseDto.interface';
+import response from './utils/response';
 import indexRoutes from './routes/index.routes';
-import userRoutes from './routes/user.routes';
-import postRoutes from './routes/posts.routes';
-import waitlistRoutes from './routes/waitlist.routes';
-import eventRoutes from './routes/event.routes';
-import { basicAuth } from './middleware/user.auth';
+import Container from 'typedi';
+import { graphqlHTTP } from 'express-graphql';
+import { buildSchema } from 'type-graphql';
+import UserController from './controllers/user.controller';
+import AuthService from './services/auth.service';
 
-// Express instance: 'app'
-export const app = express();
+async function bootstrap(app: ReturnType<typeof express>): Promise<void> {
+  // body parser to parse requests and responses
+  // parse requests of content-type - application/x-www-form-urlencoded
+  app.use(bodyParser.urlencoded({ extended: true, limit: '18mb' }));
+  // parse requests of content-type - application/json
+  app.use(express.json({ limit: '1kb' }));
 
-// body parser to parse requests and responses
-// parse requests of content-type - application/x-www-form-urlencoded
-app.use(bodyParser.urlencoded({ extended: true, limit: '18mb' }));
-// parse requests of content-type - application/json
-app.use(express.json({ limit: '1kb' }));
+  // use cookie-parser to parse cookies
+  app.use(cookieParser());
 
-// use cookie-parser to parse cookies
-app.use(cookieParser());
+  // secure HTTP headers
+  app.use(
+    process.env.NODE_ENV === 'development'
+      ? helment({
+          contentSecurityPolicy: {
+            directives: {
+              ...helment.contentSecurityPolicy.getDefaultDirectives(),
+              'default-src': ["'self'", "'unsafe-inline'"],
+              'script-src': ["'self'", "'unsafe-inline'", "'unsafe-eval'"],
+            },
+          },
+        })
+      : helment(),
+  );
 
-// secure HTTP headers
-app.use(helment());
+  // prevent HTTP parameter pollution
+  app.use(hpp());
 
-// prevent HTTP parameter pollution
-app.use(hpp());
+  // use morgan to log requests
+  app.use(morganMiddleware);
 
-// use morgan to log requests
-app.use(morganMiddleware);
+  // cors options and initialization
+  // origin: true allows all origins
+  // credentials: true allows cookies to be sent
+  const corsOptions = {
+    origin: true,
+    credentials: true,
+    optionSuccessStatus: 200,
+  };
+  app.use(cors(corsOptions));
 
-// reduce fingerprinting
-app.disable('x-powered-by');
-
-// cors options and initialization
-// origin: true allows all origins
-// credentials: true allows cookies to be sent
-const corsOptions = {
-  origin: true,
-  credentials: true,
-  optionSuccessStatus: 200,
-};
-app.use(cors(corsOptions));
-
-// middleware which blocks requests when we're too busy
-app.use(function (req: Request, res: Response, next) {
-  if (tooBusy()) {
-    Logger.error(createLog(ErrorCode.SERVER_UNAVAILABLE, req.body, null));
-    return res
-      .status(HttpStatus.SERVER_UNAVAILABLE)
-      .json(response(null, ErrorCode.SERVER_UNAVAILABLE, null));
-  }
-  return next();
-});
-
-// swagger configuration
-const swaggerOptions = {
-  definition: {
-    openapi: '3.0.0',
-    info: {
-      title: 'Zeebra.app API',
-      version: '0.1.0',
-      description: 'Backend servicing all the requests for the Zeebra.app website and mobile app.',
-      copyright: '© 2023 Zeebra.app',
-    },
-    servers: [
-      {
-        url: 'http://localhost:8080',
-      },
-    ],
-  },
-  apis: ['**/*.ts'],
-};
-const specs = swaggerJsdoc(swaggerOptions);
-
-// send fetch requests to the router
-app.use('/', indexRoutes);
-app.use('/user', userRoutes);
-app.use('/p', postRoutes);
-app.use('/waitlist', waitlistRoutes);
-app.use('/events', eventRoutes);
-app.use('/docs', basicAuth, swaggerUi.serve, swaggerUi.setup(specs));
-
-// create mongoose connection to MongoDB
-mongoose
-  .connect(process.env.MONGO_CONN_URL as string, {
-    connectTimeoutMS: MONGO_CONN_TIMEOUT, // timeout after 3 seconds
-  })
-  .then(() => {
-    // check for successful connection to db
-    Logger.info('Database connected.');
-  })
-  .catch((err: MongooseError) => {
-    Logger.info('Cannot connect to the database!', err);
-    process.exit();
+  // middleware which blocks requests when we're too busy
+  app.use((req: Request, res: Response, next) => {
+    if (tooBusy()) {
+      Logger.error(createLog(ErrorCode.SERVER_UNAVAILABLE, req.body, null));
+      return res
+        .status(HttpStatus.SERVER_UNAVAILABLE)
+        .json(response(null, ErrorCode.SERVER_UNAVAILABLE, null));
+    }
+    return next();
   });
+
+  // build GraphQL Schema
+  const schema = await buildSchema({
+    resolvers: [UserController],
+    validate: false,
+    authMode: process.env.NODE_ENV === 'development' ? 'error' : 'null',
+    authChecker: AuthService.graphqlAuthChecker,
+    container: Container,
+  });
+
+  // send fetch requests to the router
+  app.use('/', indexRoutes);
+  app.use('/users');
+  app.use(
+    '/graphql',
+    graphqlHTTP({
+      schema,
+      graphiql: process.env.NODE_ENV === 'development',
+    }),
+  );
+
+  // create mongoose connection to MongoDB
+  mongoose
+    .connect(process.env.MONGO_CONN_URL as string, {
+      connectTimeoutMS: MONGO_CONN_TIMEOUT, // timeout after 3 seconds
+    })
+    .then(() => {
+      // check for successful connection to db
+      Logger.info('Database connected.');
+    })
+    .catch((err: MongooseError) => {
+      Logger.info('Cannot connect to the database!', err);
+      process.exit();
+    });
+}
+
+export const app: ReturnType<typeof express> = express();
+bootstrap(app).catch(console.error);

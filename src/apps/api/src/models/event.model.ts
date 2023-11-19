@@ -1,34 +1,11 @@
-/*
- * Mongoose Invite Model
- */
-
 import { Schema, model, Model } from 'mongoose';
-import { User } from './user.model';
+import { EventEntity, UserEntity } from 'zeebra-types';
+import Users from './user.model';
 
-// Invite interface
-export interface IEvent {
-  _id: Schema.Types.ObjectId;
-  type: 'invite' | 'event';
-  hostId: Schema.Types.ObjectId;
-  inviteUsers: Schema.Types.ObjectId[];
-  inviteExtras: string[];
-  location: PostTypes.GeoJSONPoint;
-  time: Date;
-  name: string;
-  address: string;
-  description: string;
-  public: boolean;
-  createdAt: Date;
-  updatedAt: Date;
-  __v: number;
-}
-
-export const eventSchema: Schema<IEvent> = new Schema<IEvent>(
+const eventSchema: Schema<EventEntity> = new Schema<EventEntity>(
   {
-    type: { type: String, enum: ['invite', 'event'], required: true },
     hostId: { type: Schema.Types.ObjectId, ref: 'users', required: true },
     inviteUsers: { type: [Schema.Types.ObjectId], ref: 'users' },
-    inviteExtras: { type: [String], default: [] },
     location: {
       type: { type: String, enum: ['Point'], required: true },
       coordinates: { type: [Number, Number], required: true },
@@ -47,15 +24,15 @@ eventSchema.index({ location: '2dsphere' });
 
 // validate that the host exists
 eventSchema.path('hostId').validate(async (hostId: Schema.Types.ObjectId) => {
-  const user = await User.findById(hostId);
+  const user: typeof Users | null = await Users.findById(hostId);
   return user !== null;
-}, 'User does not exist');
+}, 'hostId does not exist.');
 
 // validate that the inviteUsers exist
 eventSchema.path('inviteUsers').validate(async (inviteUsers: Schema.Types.ObjectId[]) => {
-  const users = await User.find({ _id: { $in: inviteUsers } });
+  const users: (typeof Users)[] = await Users.find({ _id: { $in: inviteUsers } });
   return users.length === inviteUsers.length;
-}, 'One or more inviteUsers do not exist');
+}, 'One or more inviteUsers do not exist.');
 
-// export so can be imported by other files
-export const Event: Model<IEvent> = model<IEvent>('events', eventSchema);
+const Events: Model<EventEntity> = model<EventEntity>('events', eventSchema);
+export default Events;

@@ -17,12 +17,10 @@ const eventService: EventService = new EventService();
 export const createEvent = async (req: Request, res: Response) => {
   try {
     // invite users
-    const eventDomain: EventTypes.EventDomain = await eventService.inviteUsers(
+    const eventDomain: EventTypes.EventDomain = await eventService.createEvent(
       EventMapper.createEventDtoToDomain({
-        type: req.body.type,
         hostId: req.body.jwt.id,
         inviteUsers: req.body.inviteUsers,
-        inviteExtras: req.body.inviteExtras,
         location: req.body.location,
         time: req.body.time,
         name: req.body.name,

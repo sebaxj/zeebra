@@ -1,6 +1,3 @@
-/**
- * Logging utility powered by Winston
- */
 import winston from 'winston';
 
 // Define your severity levels.
@@ -18,11 +15,11 @@ const levels = {
 // the current NODE_ENV: show all the log levels
 // if the server was run in development mode; otherwise,
 // if it was run in production, show only warn and error messages.
-const level = () => {
-  const env = (process.env.NODE_ENV as string) || 'development';
+function level(): string {
+  const env = process.env.NODE_ENV ?? 'development';
   const isDevelopment = env === 'development';
-  return isDevelopment ? 'debug' : 'warn';
-};
+  return isDevelopment ? 'debug' : 'http';
+}
 
 // Define different colors for each level.
 // Colors make the log message more visible,
@@ -64,15 +61,29 @@ const transports = [
   new winston.transports.File({ filename: 'logs/all.log' }),
 ];
 
-export function createLog(logType: string, userInformation: string, error: unknown): string {
-  return logType + ' ' + userInformation + ' ' + error;
+function createLog(logType: string, userInformation: string, error: unknown): string {
+  if (typeof error === 'string') {
+    return `${logType} ${userInformation} ${error}`;
+  }
+  if (typeof error === 'number') {
+    return `${logType} ${userInformation} ${error}`;
+  }
+  if (typeof error === 'boolean') {
+    return `${logType} ${userInformation} ${error}`;
+  }
+  if (error && typeof error === 'object' && 'message' in error) {
+    return `${logType} ${userInformation} ${error.message}`;
+  }
+  return `${logType} ${userInformation} ${JSON.stringify(error)}`;
 }
 
 // Create the logger instance that has to be exported
 // and used to log messages.
-export const Logger = winston.createLogger({
+const Logger = winston.createLogger({
   level: level(),
   levels,
   format,
   transports,
 });
+
+export { createLog, Logger };

@@ -1,4 +1,5 @@
 import React from 'react';
+import { Alert } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import jwt_decode from 'jwt-decode';
@@ -48,7 +49,7 @@ function Router(): JSX.Element {
           }
         }
       })
-      .catch((err: unknown) => console.log(err))
+      .catch((err: unknown) => Alert.alert('Oops, our bad...', JSON.stringify(err)))
       .finally(() => setLoading(false));
   }, []);
 

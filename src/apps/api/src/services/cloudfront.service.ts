@@ -2,13 +2,13 @@ import CloudFront from 'aws-sdk/clients/cloudfront';
 import AWS from 'aws-sdk';
 import { Signer } from 'aws-sdk/lib/cloudfront/signer';
 import * as fs from 'fs';
+import { Service } from 'typedi';
 
+@Service()
 export default class CloudfrontService {
-  cloudFront: CloudFront;
-
-  keyPairId: string;
-
-  privateKey: string;
+  private readonly cloudFront: CloudFront;
+  private readonly keyPairId: string;
+  private readonly privateKey: string;
 
   constructor() {
     this.keyPairId = process.env.AWS_CLOUDFRONT_ACCESSKEY_ID || '';

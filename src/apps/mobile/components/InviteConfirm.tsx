@@ -12,17 +12,18 @@ import {
   Keyboard,
   KeyboardAvoidingView,
 } from 'react-native';
-import { AxiosError } from 'axios';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import RNReactNativeHapticFeedback from 'react-native-haptic-feedback';
 import { TouchableWithoutFeedback } from 'react-native-gesture-handler';
+import DatePicker from 'react-native-date-picker';
 import { horizontalScale, moderateScale, scaleFont, verticalScale } from '../util/Metrics';
 import Loading from './Loading';
 import { AddInverted, Back, Exit, Invite, Location } from './icons';
 import Notification from './Notification';
-import DatePicker from 'react-native-date-picker';
 import { useAppSelector } from '../redux/hooks';
 import { useCreateEventMutation } from '../redux/features/apiSlice';
+import Button from './Button';
+import keyExtractor from '../util/keyExtractors';
 
 const hapticOptions: { enableVibrateFallback: boolean; ignoreAndroidSystemSettings: boolean } = {
   enableVibrateFallback: true,
@@ -35,23 +36,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#F8F8FF',
-  },
-  inviteButton: {
-    backgroundColor: '#B6465F',
-    shadowColor: '#000000',
-    shadowOpacity: 0.8,
-    shadowRadius: 2,
-    shadowOffset: {
-      height: 1,
-      width: 1,
-    },
-    paddingVertical: verticalScale(12),
-    paddingHorizontal: horizontalScale(32),
-    flexDirection: 'row',
-    gap: horizontalScale(10),
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: moderateScale(8),
   },
   inviteButtonContainer: {
     position: 'absolute',
@@ -69,8 +53,16 @@ const styles = StyleSheet.create({
     marginHorizontal: horizontalScale(16),
     marginVertical: verticalScale(8),
   },
-  userItemText: {
+  userItemTextContainer: {
     gap: horizontalScale(2),
+  },
+  userItemTextHeader: {
+    fontSize: scaleFont(17),
+    fontFamily: 'SpaceGrotesk-Bold',
+  },
+  userItemTextSubHeader: {
+    fontSize: scaleFont(11),
+    fontFamily: 'SpaceGrotesk-Light',
   },
   userItemContent: {
     flexDirection: 'row',
@@ -82,15 +74,15 @@ const styles = StyleSheet.create({
     height: horizontalScale(56),
     borderRadius: horizontalScale(28),
   },
-  locationName: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: horizontalScale(4),
-  },
   header: {
     alignItems: 'center',
     gap: verticalScale(16),
     marginBottom: verticalScale(24),
+  },
+  headerText: {
+    fontSize: scaleFont(13),
+    color: '#FFFFFF',
+    fontFamily: 'SpaceGrotesk-Bold',
   },
   headerContainer: {
     backgroundColor: '#2E2C2f',
@@ -101,21 +93,49 @@ const styles = StyleSheet.create({
   backButton: {
     marginLeft: horizontalScale(17),
   },
+  locationName: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: horizontalScale(4),
+  },
+  locationNameInput: {
+    fontSize: scaleFont(17),
+    color: '#FFFFFF',
+    fontFamily: 'SpaceGrotesk-Regular',
+  },
   sectionContainer: {
     marginHorizontal: horizontalScale(16),
     marginTop: verticalScale(16),
   },
-  menuSegment: {
+  selectorMenuSegment: {
     flex: 1,
     alignItems: 'center',
     margin: verticalScale(3),
     borderRadius: moderateScale(4),
     paddingVertical: verticalScale(8),
   },
-  menuText: {
+  selectorMenuText: {
     fontSize: scaleFont(15),
     fontFamily: 'SpaceGrotesk-Medium',
     color: '#000000',
+  },
+  dateContainer: {
+    flexDirection: 'row',
+    gap: moderateScale(8),
+    alignItems: 'center',
+  },
+  sectionHeaderText: {
+    fontSize: scaleFont(15),
+    fontFamily: 'SpaceGrotesk-Medium',
+    color: '#909090',
+  },
+  emptyUserListText: {
+    paddingTop: verticalScale(32),
+    paddingHorizontal: horizontalScale(16),
+    textAlign: 'center',
+    fontSize: scaleFont(15),
+    fontFamily: 'SpaceGrotesk-Medium',
+    color: '#909090',
   },
 });
 
@@ -129,11 +149,25 @@ function formatDate(date: Date): string {
   return `${isToday ? 'Today' : dateString}, ${localeTime}`;
 }
 
-function keyExtractor(user: User): string {
-  return `${user._id}`;
+interface RenderUserProps {
+  user: User;
+  onRemove: () => void;
 }
 
-const RenderUser = React.memo(({ user, onRemove }: { user: User; onRemove: () => void }) => {
+/**
+ * Memoization equality function for the memeoized components
+ * @param prevProps - previous props
+ * @param nextProps - next props
+ * @returns {boolean} - true if the props are equal, false otherwise
+ */
+function componentPropsIsEqual(prevProps: RenderUserProps, nextProps: RenderUserProps): boolean {
+  return prevProps.user._id === nextProps.user._id;
+}
+
+/**
+ * User component in list of users to invite
+ */
+const RenderUser = React.memo(({ user, onRemove }: RenderUserProps) => {
   return (
     <View style={styles.userContainer}>
       <View style={styles.userItemContent}>
@@ -141,13 +175,9 @@ const RenderUser = React.memo(({ user, onRemove }: { user: User; onRemove: () =>
           source={{ uri: `https://cdn.zeebra.app/profile-pictures/${user.profilePicture}-250` }}
           style={styles.userAvatar}
         />
-        <View style={styles.userItemText}>
-          <Text style={{ fontSize: scaleFont(17), fontFamily: 'SpaceGrotesk-Bold' }}>
-            {user.firstName}
-          </Text>
-          <Text style={{ fontSize: scaleFont(11), fontFamily: 'SpaceGrotesk-Light' }}>
-            @{user.username}
-          </Text>
+        <View style={styles.userItemTextContainer}>
+          <Text style={styles.userItemTextHeader}>{user.firstName}</Text>
+          <Text style={styles.userItemTextSubHeader}>@{user.username}</Text>
         </View>
       </View>
       <TouchableOpacity onPress={onRemove}>
@@ -155,44 +185,37 @@ const RenderUser = React.memo(({ user, onRemove }: { user: User; onRemove: () =>
       </TouchableOpacity>
     </View>
   );
-});
+}, componentPropsIsEqual);
 
 type InviteConfirmProps = NativeStackScreenProps<
   NavigationTypes.InviteStackParamList,
   'InviteConfirm'
 >;
 
-function InviteConfirm(props: InviteConfirmProps): JSX.Element {
+export default function InviteConfirm(props: InviteConfirmProps): JSX.Element {
   const {
     route: {
-      params: { inviteUsers, location, time, name, address },
+      params: { inviteUsers, location, name, address },
     },
     navigation,
   } = props;
   const jwt: Jwt = useAppSelector((state) => state.authentication.jwt) as Jwt;
-  const [createEvent] = useCreateEventMutation();
-  const { firstName } = jwt;
+  const [createEvent, { isLoading }] = useCreateEventMutation();
   const [users, setUsers] = React.useState<User[]>();
   const [isPublic, setIsPublic] = React.useState<boolean>(true);
   const [description, setDescription] = React.useState<string>(name);
   const [dateOpen, setDateOpen] = React.useState<boolean>(false);
-  const [date, setDate] = React.useState<Date>(new Date());
-  const [customDate, setCustomDate] = React.useState<boolean>(false);
+  const [date, setDate] = React.useState<Date | undefined>();
   const [confirmedUserIds, setConfirmedUserIds] = React.useState<string[]>(
     inviteUsers.map((user: User) => user._id),
   );
-  const [loading, setLoading] = React.useState(false);
 
+  // update list of confirmed user Ids to send in API call whenever user updates list on UI
   React.useEffect(() => {
-    if (!confirmedUserIds.length) {
-      // if no users are selected, go back to the previous screen
-      // navigation.goBack();
-    }
-
     setUsers(inviteUsers.filter((user: User) => confirmedUserIds.includes(user._id)));
   }, [confirmedUserIds]);
 
-  if (loading) {
+  if (isLoading) {
     return <Loading />;
   }
 
@@ -203,19 +226,11 @@ function InviteConfirm(props: InviteConfirmProps): JSX.Element {
           <Back size={scaleFont(24)} color="#AAAABB" />
         </TouchableOpacity>
         <View style={styles.header}>
-          <Text
-            style={{ fontSize: scaleFont(13), color: '#FFFFFF', fontFamily: 'SpaceGrotesk-Bold' }}
-          >
-            Inviting Friends To:
-          </Text>
+          <Text style={styles.headerText}>Inviting Friends To:</Text>
           <KeyboardAvoidingView style={styles.locationName} behavior="height">
             <Location size={scaleFont(24)} color="#7A7A7A" />
             <TextInput
-              style={{
-                fontSize: scaleFont(17),
-                color: '#FFFFFF',
-                fontFamily: 'SpaceGrotesk-Regular',
-              }}
+              style={styles.locationNameInput}
               onFocus={() => RNReactNativeHapticFeedback.trigger('impactHeavy', hapticOptions)}
               onChangeText={setDescription}
               value={description}
@@ -234,7 +249,7 @@ function InviteConfirm(props: InviteConfirmProps): JSX.Element {
       >
         <TouchableOpacity
           style={{
-            ...styles.menuSegment,
+            ...styles.selectorMenuSegment,
             backgroundColor: isPublic ? '#F8F8FF' : undefined,
           }}
           onPress={() => {
@@ -242,11 +257,11 @@ function InviteConfirm(props: InviteConfirmProps): JSX.Element {
             setIsPublic(true);
           }}
         >
-          <Text style={styles.menuText}>Public</Text>
+          <Text style={styles.selectorMenuText}>Public</Text>
         </TouchableOpacity>
         <TouchableOpacity
           style={{
-            ...styles.menuSegment,
+            ...styles.selectorMenuSegment,
             backgroundColor: !isPublic ? '#F8F8FF' : undefined,
           }}
           onPress={() => {
@@ -254,29 +269,23 @@ function InviteConfirm(props: InviteConfirmProps): JSX.Element {
             setIsPublic(false);
           }}
         >
-          <Text style={styles.menuText}>Anonymous</Text>
+          <Text style={styles.selectorMenuText}>Anonymous</Text>
         </TouchableOpacity>
       </View>
       <View style={styles.sectionContainer}>
-        <View style={{ flexDirection: 'row', gap: moderateScale(8), alignItems: 'center' }}>
-          {!customDate && (
+        <View style={styles.dateContainer}>
+          {!date && (
             <TouchableOpacity onPress={() => setDateOpen(true)}>
               <AddInverted size={scaleFont(17)} color="#AAAABB" />
             </TouchableOpacity>
           )}
-          <Text
-            style={{
-              fontSize: scaleFont(15),
-              fontFamily: 'SpaceGrotesk-Medium',
-              color: '#909090',
-            }}
-          >
-            {customDate ? `Time: ${formatDate(date)}` : 'Add Time'}
+          <Text style={styles.sectionHeaderText}>
+            {date ? `Time: ${formatDate(date)}` : 'Add Time'}
           </Text>
-          {customDate && (
+          {date && (
             <TouchableOpacity
               onPress={() => {
-                setCustomDate(false);
+                setDate(undefined);
               }}
             >
               <Exit size={scaleFont(17)} color="#AAAABB" />
@@ -285,109 +294,72 @@ function InviteConfirm(props: InviteConfirmProps): JSX.Element {
         </View>
       </View>
       <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-        <View style={styles.sectionContainer}>
-          <Text
-            style={{
-              fontSize: scaleFont(15),
-              fontFamily: 'SpaceGrotesk-Medium',
-              color: '#909090',
-            }}
-          >
-            Preview:
-          </Text>
-          <View style={{ marginTop: verticalScale(8) }}>
-            <Notification
-              message={`${isPublic ? firstName : 'Someone'} invited you to ${
-                description !== name ? `${description} at ${name}` : description
-              }${customDate ? ` on ${formatDate(date)}` : ''}${isPublic ? '!' : ' \uD83D\uDC40'}`}
-            />
-          </View>
+        <View style={{ ...styles.sectionContainer, gap: verticalScale(8) }}>
+          <Text style={styles.sectionHeaderText}>Preview:</Text>
+          <Notification
+            message={`${isPublic ? jwt.firstName : 'Someone'} invited you to ${
+              description !== name ? `${description} at ${name}` : description
+            }${date ? ` on ${formatDate(date)}` : ''}${isPublic ? '!' : ' \uD83D\uDC40'}`}
+          />
         </View>
         <View style={styles.sectionContainer}>
-          <Text
-            style={{
-              fontSize: scaleFont(15),
-              fontFamily: 'SpaceGrotesk-Medium',
-              color: '#909090',
-            }}
-          >
-            You are inviting:
-          </Text>
+          <Text style={styles.sectionHeaderText}>You are inviting:</Text>
         </View>
       </TouchableWithoutFeedback>
-      <FlatList
-        data={users}
-        keyExtractor={keyExtractor}
-        renderItem={({ item }) => (
-          <RenderUser
-            user={item}
-            onRemove={() =>
-              setConfirmedUserIds(confirmedUserIds.filter((id: string) => id !== item._id))
-            }
-          />
-        )}
-      />
+      {users?.length ? (
+        <FlatList
+          data={users}
+          keyExtractor={keyExtractor}
+          renderItem={({ item }) => (
+            <RenderUser
+              user={item}
+              onRemove={() =>
+                setConfirmedUserIds(confirmedUserIds.filter((id: string) => id !== item._id))
+              }
+            />
+          )}
+        />
+      ) : (
+        <Text style={styles.emptyUserListText}>
+          No one yet! After creating the event, you&apos;ll recieve an event invite link you can
+          share
+        </Text>
+      )}
       <View style={styles.inviteButtonContainer}>
-        <TouchableOpacity
-          style={styles.inviteButton}
+        <Button
           onPress={() => {
-            if (!confirmedUserIds.length) {
-              Alert.alert(
-                'Oops!',
-                'It looks like you forgot to select friends to invite. Select friends by clicking on their avatar, or go to the main search page on the Explore page to add friends.',
-                [{ text: 'OK', onPress: () => navigation.goBack() }],
-              );
-              return;
-            }
-
             createEvent({
-              type: 'invite',
               inviteUsers: confirmedUserIds,
               location,
               name,
-              time: customDate ? date : undefined,
+              time: date,
               address,
               description,
               public: isPublic,
             })
               .unwrap()
-              .then(() => {
+              .then((event: EventDomain) => {
                 Alert.alert('Invites Sent!', 'Your friends are coming soon.', [
-                  { text: 'OK', onPress: () => navigation.navigate('Map') },
+                  { text: 'OK', onPress: () => navigation.navigate('Map', { eventId: event._id }) },
                 ]);
               })
               .catch((err: unknown) => {
                 Alert.alert('Oops, our bad!', JSON.stringify(err));
               });
           }}
-        >
-          <Text
-            style={{
-              fontSize: scaleFont(17),
-              fontFamily: 'SpaceGrotesk-Bold',
-              letterSpacing: 1.5,
-              color: '#FFFFFF',
-            }}
-          >
-            SEND EM
-          </Text>
-
-          <Invite size={scaleFont(16)} color="#FFFFFF" />
-        </TouchableOpacity>
+          text="SEND 'EM"
+        />
       </View>
       <DatePicker
         modal
         open={dateOpen}
-        date={date}
+        date={date || new Date()}
         onConfirm={(newDate) => {
           setDateOpen(false);
           setDate(newDate);
-          setCustomDate(true);
         }}
         onCancel={() => setDateOpen(false)}
       />
     </View>
   );
 }
-
-export default InviteConfirm;

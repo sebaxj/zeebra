@@ -268,7 +268,7 @@ export default function CreatePost(props: CreatePostProps): JSX.Element {
               .unwrap()
               .then(() => {
                 Alert.alert('Congratulations!', 'Your post has been created.', [
-                  { text: 'OK', onPress: () => navigation.navigate('Camera') },
+                  { text: 'OK', onPress: () => navigation.navigate('Map', {}) },
                 ]);
               })
               .catch((err: unknown) => {

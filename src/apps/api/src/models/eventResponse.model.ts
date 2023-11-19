@@ -1,24 +1,9 @@
-/*
- * Mongoose EventResponse Model
- */
-
 import { Schema, model, Model } from 'mongoose';
-import { User } from './user.model';
-import { Event } from './event.model';
+import { EventResponseEntity } from 'zeebra-types';
+import Users from './user.model';
+import Events from './event.model';
 
-// Invite interface
-export interface IEventResponse {
-  _id: Schema.Types.ObjectId;
-  eventId: Schema.Types.ObjectId;
-  userId: Schema.Types.ObjectId;
-  userPhoneNumber: string;
-  response: 'yes' | 'no' | 'undecided';
-  createdAt: Date;
-  updatedAt: Date;
-  __v: number;
-}
-
-export const eventResponseSchema: Schema<IEventResponse> = new Schema<IEventResponse>(
+const eventResponseSchema: Schema<EventResponseEntity> = new Schema<EventResponseEntity>(
   {
     eventId: { type: Schema.Types.ObjectId, ref: 'events', required: true },
     userId: {
@@ -26,36 +11,34 @@ export const eventResponseSchema: Schema<IEventResponse> = new Schema<IEventResp
       ref: 'users',
       default: null,
     },
-    userPhoneNumber: {
-      type: String,
-      default: '',
-    },
     response: { type: String, enum: ['yes', 'no', 'undecided'], required: true },
   },
   { timestamps: true },
 );
 
-// validate that atleast one of userId or userPhoneNumber is set
-eventResponseSchema.pre('validate', async function (next) {
-  if (!this.userId && !this.userPhoneNumber) {
-    next(new Error('userId or userPhoneNumber must be set'));
-  } else if (this.userId) {
-    const user = await User.findById(this.userId);
-    if (!user) {
-      next(new Error('User does not exist'));
-    }
-  }
-  next();
+// validate that userId is a registered user and eventId is a valid event
+eventResponseSchema.pre('validate', async (next) => {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const eventResponse: any = this;
+
+  Promise.allSettled([Users.findById(eventResponse.userId), Events.findById(eventResponse.eventId)])
+    .then((response) => {
+      if (response[0].status === 'rejected') {
+        next(new Error('User does not exist.'));
+      }
+      if (response[1].status === 'rejected') {
+        next(new Error('Event does not exist.'));
+      }
+
+      next();
+    })
+    .catch((err) => {
+      next(err);
+    });
 });
 
-// validate that the event exists
-eventResponseSchema.path('eventId').validate(async (eventId: Schema.Types.ObjectId) => {
-  const event = await Event.findById(eventId);
-  return event !== null;
-}, 'One or more inviteUsers do not exist');
-
-// export so can be imported by other files
-export const EventResponse: Model<IEventResponse> = model<IEventResponse>(
+const EventResponses: Model<EventResponseEntity> = model<EventResponseEntity>(
   'event-response',
   eventResponseSchema,
 );
+export default EventResponses;

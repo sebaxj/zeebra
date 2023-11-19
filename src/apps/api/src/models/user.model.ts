@@ -1,32 +1,42 @@
-/*
- * Mongoose User Model
- */
-
-// import packages
 import { Schema, model, Model, CallbackError } from 'mongoose';
 import * as bcrypt from 'bcrypt';
 import { SALT_WORK_FACTOR, DEFAULT_PROFILE_PICTURE_URL } from '../utils/constants';
+import { Field, ID, ObjectType } from 'type-graphql';
 
-// User interface
-export interface IUser {
-  _id: string;
-  profilePicture?: string;
-  username?: string;
-  password?: string;
-  firstName?: string;
-  lastName?: string;
-  private?: boolean;
-  verified?: boolean;
-  phoneCountryCode?: string;
-  phoneNumber?: string;
-  onesignalId?: string;
-  createdAt?: Date;
-  expiresAt?: Date;
-  updatedAt?: Date;
-  __v?: number;
+@ObjectType()
+export class UserEntity {
+  @Field((type) => ID)
+  public readonly id: string;
+
+  @Field()
+  public username: string;
+
+  @Field()
+  public password: string;
+
+  @Field()
+  public profilePicture: string;
+
+  @Field()
+  public firstName: string;
+
+  @Field()
+  public lastName: string;
+
+  @Field()
+  public private: boolean;
+
+  @Field()
+  public phoneCountryCode: string;
+
+  @Field()
+  public phoneNumber: string;
+
+  @Field()
+  public onesignalId: string;
 }
 
-const userSchema: Schema<IUser> = new Schema<IUser>(
+const userSchema: Schema<UserEntity> = new Schema<UserEntity>(
   {
     profilePicture: { type: String, default: DEFAULT_PROFILE_PICTURE_URL },
     username: {
@@ -40,7 +50,6 @@ const userSchema: Schema<IUser> = new Schema<IUser>(
     firstName: { type: String, required: true },
     lastName: { type: String, required: true },
     private: { type: Boolean, default: false },
-    verified: { type: Boolean, default: false },
     phoneCountryCode: { type: String, required: true },
     phoneNumber: { type: String, required: false, unique: true },
     onesignalId: { type: String, default: '' },
@@ -82,14 +91,16 @@ userSchema.path('lastName').validate(async (lastName: string): Promise<boolean> 
  * 1 uppercase letter, 1 special character, and 1 number
  */
 userSchema.path('password').validate(async (password: string): Promise<boolean> => {
-  const passwordRegex = /(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[!@#\$%\^&\*])(?=.{8,})/;
+  // eslint-disable-next-line no-useless-escape
+  const passwordRegex = /(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[!@#\$%\^&\*\s])(?=.{8,})/;
   return passwordRegex.test(password);
 }, 'Password must contain at least 8 characters, 1 lowercase letter, 1 uppercase letter, 1 special character, 1 number.');
 
 /*
  * pre-save mongoose hook to salt and hash the user password
  */
-userSchema.pre<IUser>('save', function (next) {
+userSchema.pre<UserEntity>('save', function preSave(next) {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const user: any = this;
 
   // only hash the password if it has been modified (or is new)
@@ -103,13 +114,14 @@ userSchema.pre<IUser>('save', function (next) {
       next();
     });
   } else {
-    return next();
+    next();
   }
 });
 
 // hash password before saving
-userSchema.pre<IUser>(/^findOneAndUpdate$/, function (next) {
-  const user: IUser | any = this;
+userSchema.pre<UserEntity>(/^findOneAndUpdate$/, function preUpdate(next) {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const user: any = this;
 
   if (user._update.$set.password != null) {
     bcrypt.hash(
@@ -126,9 +138,9 @@ userSchema.pre<IUser>(/^findOneAndUpdate$/, function (next) {
       },
     );
   } else {
-    return next();
+    next();
   }
 });
 
-// export so can be imported by other files
-export const User: Model<IUser> = model<IUser>('users', userSchema);
+const Users: Model<UserEntity> = model<UserEntity>('users', userSchema);
+export default Users;

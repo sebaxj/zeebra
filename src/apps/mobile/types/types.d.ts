@@ -112,9 +112,7 @@ interface ApiResponse {
 }
 
 interface EventInvite {
-  type: 'invite' | 'event';
   inviteUsers: string[];
-  inviteExtras?: string[] | undefined;
   location: GeoJSONPoint;
   time?: Date | undefined;
   name: string;
@@ -156,7 +154,6 @@ interface EventDomain {
     userPhoneNumber: string;
     response: 'yes' | 'no' | 'undecided';
   }[];
-  inviteExtras: string[];
   location: GeoJSONPoint;
   time: string;
   name: string;

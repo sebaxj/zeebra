@@ -1,20 +1,15 @@
-/**
- * Model for the SMS Verification Codes for new users
- */
 import { Schema, Model, model } from 'mongoose';
 
-export interface IVerificationCode {
-  _id: string;
-  phoneNumber: string;
-  phoneCountryCode: string;
-  code: string;
-  verified: boolean;
-  createdAt: Date;
-  updatedAt?: Date;
-  __v?: number;
+export class VerificationCodeEntity {
+  public _id: string;
+  public phoneNumber: string;
+  public phoneCountryCode: string;
+  public code: string;
+  public verified: boolean;
+  public createdAt: Date;
 }
 
-const verificationCodeSchema: Schema<IVerificationCode> = new Schema<IVerificationCode>(
+const verificationCodeSchema: Schema<VerificationCodeEntity> = new Schema<VerificationCodeEntity>(
   {
     phoneNumber: { type: String, required: true },
     phoneCountryCode: { type: String, required: true },
@@ -40,26 +35,23 @@ verificationCodeSchema.index({ phoneNumber: 1, phoneCountryCode: 1 }, { unique: 
  * phone country code validators
  * phone country code must contain a + sign and then all numbers
  */
-verificationCodeSchema
-  .path('phoneCountryCode')
-  .validate(async (phoneCountryCode: string): Promise<boolean> => {
-    const phoneCountryCodeRegex = /^\+[0-9]+$/;
-    return phoneCountryCodeRegex.test(phoneCountryCode);
-  }, 'Phone country code must contain one + sign and all numbers.');
+verificationCodeSchema.path('phoneCountryCode').validate((phoneCountryCode: string): boolean => {
+  const phoneCountryCodeRegex = /^\+[0-9]+$/;
+  return phoneCountryCodeRegex.test(phoneCountryCode);
+}, 'Phone country code must contain one + sign and all numbers.');
 
 /*
  * phone number validators
  * phone number must contain all numbers
  */
-verificationCodeSchema
-  .path('phoneNumber')
-  .validate(async (phoneNumber: string): Promise<boolean> => {
-    const phoneNumberRegex = /^[0-9]+$/;
-    return phoneNumberRegex.test(phoneNumber);
-  }, 'Phone number must contain all numbers.');
+verificationCodeSchema.path('phoneNumber').validate((phoneNumber: string): boolean => {
+  const phoneNumberRegex = /^[0-9]+$/;
+  return phoneNumberRegex.test(phoneNumber);
+}, 'Phone number must contain all numbers.');
 
 // export the model
-export const VerificationCodes: Model<IVerificationCode> = model<IVerificationCode>(
+const VerificationCodes: Model<VerificationCodeEntity> = model<VerificationCodeEntity>(
   'verification-codes',
   verificationCodeSchema,
 );
+export default VerificationCodes;

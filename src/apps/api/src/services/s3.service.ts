@@ -1,13 +1,23 @@
-import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
+import {
+  S3Client,
+  PutObjectCommand,
+  DeleteObjectCommand,
+  DeleteObjectCommandInput,
+  DeleteObjectsCommand,
+  DeleteObjectsCommandInput,
+  DeleteObjectsCommandOutput,
+} from '@aws-sdk/client-s3';
 import { AWS_REGION } from '../utils/constants';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { createLog, Logger } from '../utils/logger';
 import axios, { AxiosError, AxiosResponse } from 'axios';
 import { AWSError } from 'aws-sdk';
+import { Service } from 'typedi';
 
 // signed url expiration time in seconds
 const LINK_EXPIRATION_TIME = 60;
 
+@Service()
 export default class S3Service {
   s3Client: S3Client;
 
@@ -59,6 +69,36 @@ export default class S3Service {
         .catch((signedUrlErr: AWSError) => {
           Logger.error(createLog('Error getting signed URL.', signedUrlErr.message, null));
           return reject(signedUrlErr);
+        });
+    });
+  }
+
+  public deleteFromS3(input: DeleteObjectsCommandInput): Promise<Array<string | undefined>> {
+    return new Promise((resolve, reject) => {
+      const command: DeleteObjectsCommand = new DeleteObjectsCommand(input);
+      this.s3Client
+        .send<DeleteObjectsCommandInput, DeleteObjectsCommandOutput>(command)
+        .then((response: DeleteObjectsCommandOutput) => {
+          if (response.Errors) {
+            const error = new Error(response.Errors.join('.'));
+            Logger.error(createLog('Error deleting from S3.', error.message, error));
+            return reject(error);
+          }
+          if (!response.Deleted) {
+            Logger.error(
+              createLog(
+                'Error deleting from S3.',
+                'Cannot extract deleted keys from S3 Client response',
+                null,
+              ),
+            );
+            return resolve([]);
+          }
+          return resolve(response.Deleted?.map((deleted) => deleted.Key));
+        })
+        .catch((err: AWSError) => {
+          Logger.error(createLog('Error deleting from S3.', err.message, err));
+          return reject(err);
         });
     });
   }

@@ -1,3 +1,4 @@
+import Clipboard from '@react-native-clipboard/clipboard';
 import { BlurView } from '@react-native-community/blur';
 import { NavigationProp, useNavigation } from '@react-navigation/native';
 import MapboxGL from '@rnmapbox/maps';
@@ -44,7 +45,7 @@ const styles = StyleSheet.create({
     marginHorizontal: horizontalScale(16),
   },
   guestListContainer: {
-    marginTop: verticalScale(32),
+    marginTop: verticalScale(8),
   },
   titleTop: {
     fontSize: scaleFont(15),
@@ -104,13 +105,8 @@ const styles = StyleSheet.create({
     marginVertical: verticalScale(3),
     paddingHorizontal: horizontalScale(16),
   },
-  blurredListContainer: {
+  guestListContent: {
     paddingVertical: verticalScale(8),
-  },
-  blurredListSubTitleContainer: {
-    marginTop: verticalScale(16),
-    marginBottom: verticalScale(8),
-    marginHorizontal: horizontalScale(16),
   },
   listEmptyText: {
     fontSize: scaleFont(15),
@@ -124,6 +120,20 @@ const styles = StyleSheet.create({
     color: '#909090',
   },
   blurredView: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
+  guestListHeadersContainer: {
+    marginTop: verticalScale(16),
+    marginBottom: verticalScale(8),
+    marginHorizontal: horizontalScale(16),
+  },
+  inviteLinkButton: {
+    alignSelf: 'center',
+    marginTop: verticalScale(16),
+  },
+  copiedInviteLinkText: {
+    color: '#5FC999',
+    fontSize: scaleFont(15),
+    fontFamily: 'SpaceGrotesk-Medium',
+  },
 });
 
 /**
@@ -362,13 +372,13 @@ function GuestList({
   // blur component if user hasn't RSVP'd
   if (hidden) {
     return (
-      <View style={styles.blurredListContainer}>
+      <View style={styles.guestListContent}>
         {yesGuests.length > 0 ? YesGuests : <Text style={styles.listEmptyText}>No one yet!</Text>}
-        <View style={styles.blurredListSubTitleContainer}>
+        <View style={styles.guestListHeadersContainer}>
           <Text style={styles.subTitle}>Not Going:</Text>
         </View>
         {noGuests.length > 0 ? NoGuests : <Text style={styles.listEmptyText}>No one yet!</Text>}
-        <View style={styles.blurredListSubTitleContainer}>
+        <View style={styles.guestListHeadersContainer}>
           {undecidedGuests.length > 0 && (
             <Text style={styles.subTitle}>
               +{undecidedGuests.length} others who haven&apos;t responded yet...
@@ -395,15 +405,12 @@ function GuestList({
   }
 
   return (
-    <View style={{ paddingVertical: verticalScale(8) }}>
+    <View>
+      <View style={styles.guestListHeadersContainer}>
+        <Text style={styles.subTitle}>Going:</Text>
+      </View>
       {yesGuests.length > 0 ? YesGuests : <Text style={styles.listEmptyText}>No one yet!</Text>}
-      <View
-        style={{
-          marginTop: verticalScale(16),
-          marginBottom: verticalScale(8),
-          marginHorizontal: horizontalScale(16),
-        }}
-      >
+      <View style={styles.guestListHeadersContainer}>
         <Text style={styles.subTitle}>Not Going:</Text>
       </View>
       {noGuests.length > 0 ? NoGuests : <Text style={styles.listEmptyText}>No one yet!</Text>}
@@ -411,7 +418,7 @@ function GuestList({
       {/* If the host of the event, show who is undecided */}
       {undecidedGuests.length > 0 && isHost && (
         <View>
-          <View style={styles.blurredListSubTitleContainer}>
+          <View style={styles.guestListHeadersContainer}>
             <Text style={styles.subTitle}>Maybe:</Text>
           </View>
           {undecidedGuests.length > 0 ? (
@@ -424,7 +431,7 @@ function GuestList({
 
       {/* If not the host of the event, show number of undecideds */}
       {undecidedGuests.length > 0 && !isHost && (
-        <View style={styles.blurredListSubTitleContainer}>
+        <View style={styles.guestListHeadersContainer}>
           <Text style={styles.subTitle}>
             +{undecidedGuests.length} others who haven&apos;t responded yet...
           </Text>
@@ -464,6 +471,9 @@ export default function Event(props: EventProps): JSX.Element {
     },
   ] = useUpdateEventResponseMutation();
   const myId: string = (useAppSelector((state) => state.authentication.jwt) as Jwt).id;
+
+  // boolean to track whether invite link has been clicked in the last 10 seconds or not
+  const [inviteLinkClicked, setInviteLinkClicked] = React.useState<boolean>(false);
 
   /**
    * Memoized function to refresh the event modal
@@ -584,10 +594,26 @@ export default function Event(props: EventProps): JSX.Element {
           <Text style={styles.titleMiddle}>{data?.name}</Text>
           <Text style={styles.titleTop}>{data && formatDate(data.time)}</Text>
         </View>
-        <View style={styles.guestListContainer}>
-          <View style={styles.headerContainer}>
-            <Text style={styles.subTitle}>Going:</Text>
+        {response === 'none' && inviteLinkClicked && (
+          <View style={styles.inviteLinkButton}>
+            <Text style={styles.copiedInviteLinkText}>Copied!</Text>
           </View>
+        )}
+        {response === 'none' && !inviteLinkClicked && (
+          <TouchableOpacity
+            style={styles.inviteLinkButton}
+            onPress={() => {
+              if (data) {
+                Clipboard.setString(`https://zeebra.app/event/${data._id}`);
+                setInviteLinkClicked(true);
+                setTimeout(() => setInviteLinkClicked(false), 10000);
+              }
+            }}
+          >
+            <Text style={styles.subTitle}>Click to Copy the Invite Link</Text>
+          </TouchableOpacity>
+        )}
+        <View style={styles.guestListContainer}>
           <GuestList
             yesGuests={
               data?.responses.filter(

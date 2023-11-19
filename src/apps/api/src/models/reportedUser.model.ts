@@ -1,43 +1,31 @@
-/*
- * Mongoose Reported User Model
- */
-
-// import packages
 import { Schema, model, Model } from 'mongoose';
-import { User } from './user.model';
+import { Field, ObjectType } from 'type-graphql';
+import { ObjectIdScalar } from '../types/typegraphql.types';
+import Users from './user.model';
 
-// Liked Post interface
-export interface IReportedUser {
-  _id: Schema.Types.ObjectId;
-  userId: Schema.Types.ObjectId;
-  reportedById: Schema.Types.ObjectId;
-  createdAt?: Date;
-  updatedAt?: Date;
-  __v?: number;
+@ObjectType()
+export class ReportedUserEntity {
+  @Field((type) => ID)
+  public readonly id: string;
+
+  @Field((type) => ObjectIdScalar)
+  public userId: Schema.Types.ObjectId | string;
+
+  @Field((type) => ObjectIdScalar)
+  public reportedByUserId: Schema.Types.ObjectId | string;
 }
 
-export const reportedUserSchema: Schema<IReportedUser> = new Schema<IReportedUser>(
+const reportedUserSchema: Schema<ReportedUserEntity> = new Schema<ReportedUserEntity>(
   {
     userId: { type: Schema.Types.ObjectId, ref: 'users', index: { unique: false } },
-    reportedById: { type: Schema.Types.ObjectId, ref: 'users', index: true },
+    reportedByUserId: { type: Schema.Types.ObjectId, ref: 'users', index: true },
   },
   { timestamps: true },
 );
 
-// validate that the reported user exists
-reportedUserSchema.path('userId').validate(async (userId: Schema.Types.ObjectId) => {
-  const user = await User.findById(userId);
-  return user !== null;
-});
-
-// validate that the reporting user exists
-reportedUserSchema.path('reportedById').validate(async (reportedById: Schema.Types.ObjectId) => {
-  const user = await User.findById(reportedById);
-  return user !== null;
-});
-
 // export so can be imported by other files
-export const ReportedUser: Model<IReportedUser> = model<IReportedUser>(
+const ReportedUsers: Model<ReportedUserEntity> = model<ReportedUserEntity>(
   'reported-users',
   reportedUserSchema,
 );
+export default ReportedUsers;

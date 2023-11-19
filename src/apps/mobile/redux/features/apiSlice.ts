@@ -289,7 +289,7 @@ export const zeebraApi = createApi({
     }),
 
     // event methods
-    createEvent: builder.mutation<ApiResponse, EventInvite>({
+    createEvent: builder.mutation<EventDomain, EventInvite>({
       query: (event) => ({
         url: '/events/create',
         method: 'POST',

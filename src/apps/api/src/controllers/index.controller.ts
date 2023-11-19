@@ -4,7 +4,7 @@
  * to each CRUD request.
  */
 import { Request, Response } from 'express';
-import { response } from '../types/responseDto.interface';
+import response from '../utils/response';
 import { HttpStatus } from '../utils/constants';
 
 //--------

@@ -10,6 +10,7 @@ import OneSignal from 'react-native-onesignal';
 import Config from 'react-native-config';
 import store from './redux/store';
 import { Provider } from 'react-redux';
+import { zeebraApi } from './redux/features/apiSlice';
 
 // Text.defaultProps = Text.defaultProps || {};
 // Text.defaultProps.maxFontSizeMultiplier = 1;
@@ -30,8 +31,8 @@ OneSignal.promptForPushNotificationsWithUserResponse();
 // Method for handling notifications opened
 OneSignal.setNotificationOpenedHandler((notificationEvent) => {
   const { action, notification } = notificationEvent;
-  // notification.additionalData.event = {type: 'event' | 'invite', eventId: string }
-  const { type, eventId } = notification.additionalData?.event || {};
+  // notification.additionalData.event = { eventId: string }
+  const { eventId } = notification.additionalData?.event || {};
 
   if (action?.type) {
     // send RSVP
@@ -39,19 +40,25 @@ OneSignal.setNotificationOpenedHandler((notificationEvent) => {
       action.actionID === 'decline' ||
       notification.additionalData?.actionSelected === 'decline'
     ) {
-      console.log('DECLINE');
+      // dispatch updateEventRepsonse query
+      store.dispatch(
+        zeebraApi.endpoints.updateEventResponse.initiate({ id: eventId, response: 'declined' }),
+      );
     } else if (
       action.actionID === 'accept' ||
       notification.additionalData?.actionSelected === 'accept'
     ) {
-      console.log('ACCEPT');
+      // dispatch updateEventRepsonse query
+      store.dispatch(
+        zeebraApi.endpoints.updateEventResponse.initiate({ id: eventId, response: 'accept' }),
+      );
     }
 
     // go to map
-    Linking.openURL(`zeebra://event/${type}/${eventId}`);
+    Linking.openURL(`zeebra://event/${eventId}`);
   } else {
     // go to map
-    Linking.openURL(`zeebra://event/${type}/${eventId}`);
+    Linking.openURL(`zeebra://event/${eventId}`);
   }
 });
 

@@ -2,7 +2,11 @@
   "name": "turborepo-basic-shared",
   "version": "0.0.0",
   "private": true,
-  "workspaces": ["apps/api", "apps/landing-page", "packages/*"],
+  "workspaces": [
+    "apps/api",
+    "apps/landing-page",
+    "packages/*"
+  ],
   "scripts": {
     "build": "turbo run build",
     "dev": "clear; turbo run dev --parallel",

@@ -30,13 +30,12 @@ export default class EventService {
    * @param {string} hostName
    * @returns {Promise<EventTypes.EventDomain>} promise which resolves to event domain object
    */
-  public inviteUsers(
+  public createEvent(
     inviteUsersRequestDomain: EventTypes.CreateEventDomain,
     hostName: string,
   ): Promise<EventTypes.EventDomain> {
     return new Promise((resolve, reject) => {
-      // TODO: convert user lookup and follower relationship lookup into agggregation pipieline
-      // translate requested usernames into user IDs
+      // get all non-blocked users and followed users from invite list
       this.userRepository
         .getManyUsers([
           [
@@ -98,7 +97,7 @@ export default class EventService {
             if (user.onesignalId) oneSignalUserIds.push(user.onesignalId);
           });
 
-          // FIX: if (oneSignalUserIds.length === 0) return resolve(true);
+          // FIX: if (oneSignalUserIds.length === 0) return resolve(false);
           oneSignalUserIds.push('f8175ca0-1f91-4277-b3aa-e7c12267ff9f');
 
           // build notification
@@ -127,13 +126,13 @@ export default class EventService {
             },
           ];
 
+          // create event domain in the database
           const eventDomain: EventTypes.EventDomain = await this.eventRepository.createEvent(
             inviteUsersRequestDomain,
           );
 
           notification.data = {
             event: {
-              type: 'invite',
               eventId: eventDomain._id,
             },
           };

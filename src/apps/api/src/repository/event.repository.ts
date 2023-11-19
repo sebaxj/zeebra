@@ -42,13 +42,6 @@ export default class EventRepository {
                 response: 'undecided',
               };
             });
-            event.inviteExtras.forEach((userPhoneNumber: string) => {
-              eventResponseDocuments.push({
-                eventId: event._id,
-                userPhoneNumber,
-                response: 'undecided',
-              });
-            });
 
             // insert event response documents into database and populate event
             Promise.all([
@@ -106,11 +99,7 @@ export default class EventRepository {
     return new Promise((resolve, reject) => {
       Event.findOne({
         _id: eventId,
-        $or: [
-          { hostId: userId },
-          { inviteUsers: { $in: [userId] } },
-          { inviteExtras: { $in: [userId] } },
-        ],
+        $or: [{ hostId: userId }, { inviteUsers: { $in: [userId] } }],
       })
         .populate('hostId', 'firstName lastName username private profilePicture')
         .populate('inviteUsers', 'firstName lastName username private profilePicture')

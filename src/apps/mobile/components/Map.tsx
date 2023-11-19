@@ -229,9 +229,6 @@ export default function Map(props: MapProps): JSX.Element {
       .catch((err: unknown) => {
         Alert.alert('Oops, our bad...', JSON.stringify(err));
       });
-
-    // FIX: remove
-    navigation.setParams({ eventId: '64ec2e4ab48e48db4ea319a2' });
   }, []);
 
   // hook to manage result from searchUsers query and detect data from navigation params
