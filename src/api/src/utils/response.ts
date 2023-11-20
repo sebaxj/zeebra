@@ -1,4 +1,8 @@
-import { ApiResponse } from 'zeebra-types';
+class ApiResponse {
+  public data: unknown;
+  public error: unknown;
+  public meta: unknown;
+}
 
 /**
  * Function to generate a ResponseDto Object

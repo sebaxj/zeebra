@@ -1,4 +1,3 @@
-// import packages
 import supertest from 'supertest';
 import mongoose from 'mongoose';
 
@@ -11,9 +10,12 @@ jest.setTimeout(10000);
 
 // Connect to Mongoose
 beforeEach(async () => {
-  await mongoose.connect(process.env.MONGO_CONN_URL as string, {
-    connectTimeoutMS: 3000, // connection timeout of 3 seconds
-  });
+  await mongoose.connect(
+    `mongodb://${process.env.MONGO_INITDB_ROOT_USERNAME}:${process.env.MONGO_INITDB_ROOT_USERNAME}@mongodb:${process.env.MONGODB_DOCKER_PORT}/${process.env.MONGODB_DATABASE}?authSource=admin`,
+    {
+      connectTimeoutMS: 3000, // timeout after 3 seconds
+    },
+  );
 });
 
 // Base Case

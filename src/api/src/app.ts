@@ -95,16 +95,22 @@ async function bootstrap(app: ReturnType<typeof express>): Promise<void> {
   );
 
   // create mongoose connection to MongoDB
+  Logger.info(
+    `Connecting to MongoDB at: mongodb://${process.env.MONGO_INITDB_ROOT_USERNAME}:${process.env.MONGO_INITDB_ROOT_PASSWORD}@mongodb:${process.env.MONGODB_DOCKER_PORT}/${process.env.MONGODB_DATABASE}?authSource=admin`,
+  );
   mongoose
-    .connect(process.env.MONGO_CONN_URL!, {
-      connectTimeoutMS: MONGO_CONN_TIMEOUT, // timeout after 3 seconds
-    })
+    .connect(
+      `mongodb://${process.env.MONGO_INITDB_ROOT_USERNAME}:${process.env.MONGO_INITDB_ROOT_USERNAME}@mongodb:${process.env.MONGODB_DOCKER_PORT}/${process.env.MONGODB_DATABASE}?authSource=admin`,
+      {
+        connectTimeoutMS: MONGO_CONN_TIMEOUT, // timeout after 3 seconds
+      },
+    )
     .then(() => {
       // check for successful connection to db
       Logger.info('Database connected.');
     })
     .catch((err: MongooseError) => {
-      Logger.info('Cannot connect to the database!', err);
+      Logger.error('Cannot connect to the database!', err);
       process.exit();
     });
 }
