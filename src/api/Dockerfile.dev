@@ -1,16 +1,8 @@
-FROM node:alpine
+FROM node:18-alpine
 
 WORKDIR /usr/app
 COPY package.json .
-COPY .node-version .
 RUN npm install && npm cache clean --force
-
-COPY ./nodemon.json .
-COPY ./tsconfig.json .
-COPY ./jest.config.js .
-COPY ./src .
-COPY ./keys .
-COPY ./.env .
 
 EXPOSE ${NODE_DOCKER_PORT}
 CMD ["npm", "run", "dev"]

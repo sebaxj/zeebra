@@ -1,11 +1,12 @@
 import { VerificationCodeEntity } from '../models/verificationCode.model';
-import { VerificationCodeResponseDto } from '../types/verificationCode.types';
+import { VerificationResponseDto } from '../types/verificationCode.types';
 
-export default class VerificationCodeMapper {
-  static verificationCodeEntityToDto(
+export default class VerificationMapper {
+  public static verificationCodeEntityToDto(
     verificationCodeEntity: VerificationCodeEntity,
-  ): VerificationCodeResponseDto {
+  ): VerificationResponseDto {
     return {
+      id: verificationCodeEntity._id,
       phoneNumber: verificationCodeEntity.phoneNumber,
       phoneCountryCode: verificationCodeEntity.phoneCountryCode,
     };

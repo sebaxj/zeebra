@@ -54,7 +54,7 @@ module.exports = {
     'guard-for-in': 'warn',
     'no-alert': 'warn',
     'no-console': 'warn',
-    'no-empty-function': 'error',
+    'no-empty-function': ['error', { allow: ['constructors'] }],
     'no-eq-null': 'error',
     'no-extra-bind': 'error',
     'no-extra-label': 'error',
@@ -108,7 +108,7 @@ module.exports = {
     'import/no-anonymous-default-export': 'error',
     'import/no-unassigned-import': 'warn',
     'import/no-unresolved': 'error',
-    'import/consistent-type-specifier-style': ['error', 'prefer-inline'],
+    'import/consistent-type-specifier-style': ['error', 'prefer-top-level'],
 
     // typescript-eslint rules
     '@typescript-eslint/unbound-method': 'off',

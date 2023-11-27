@@ -24,4 +24,17 @@ services:
     tty: true
     volumes:
       - ./:/usr/app
-      - /usr/app/node_modules/
+      - /usr/app/node_modules
+
+  tests:
+    depends_on:
+      - mongodb
+    build:
+      context: .
+      dockerfile: Dockerfile.test
+    env_file: ./.env
+    stdin_open: true
+    tty: true
+    volumes:
+      - ./:/usr/app
+      - /usr/app/node_modules

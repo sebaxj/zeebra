@@ -1,11 +1,17 @@
-import { DeleteResult } from 'mongodb';
-import { FilterQuery, HydratedDocument, MongooseError, UpdateQuery } from 'mongoose';
+import {
+  FilterQuery,
+  HydratedDocument,
+  LeanDocument,
+  MongooseError,
+  PipelineStage,
+  UpdateQuery,
+} from 'mongoose';
 import { Service } from 'typedi';
 import ReportedUsers, { ReportedUserEntity } from '../models/reportedUser.model';
 import Users, { UserEntity } from '../models/user.model';
 import UserRelationships, { UserRelationshipEntity } from '../models/userRelationship.model';
 import VerificationCodes, { VerificationCodeEntity } from '../models/verificationCode.model';
-import { CreateNewUserDto, UserQuery } from '../types/user.types';
+import { CreateNewUserDto, IUserRelationship, UserQuery } from '../types/user.types';
 import { CreateVerificationCodeDto } from '../types/verificationCode.types';
 
 @Service()
@@ -25,10 +31,9 @@ export default class UserRepository {
     });
   }
 
-  public async getUserAggregation(aggregate: FilterQuery<UserEntity>): Promise<UserEntity[]> {
+  public async getUserAggregation(aggregate: PipelineStage[]): Promise<UserEntity[]> {
     return new Promise((resolve, reject) => {
-      Users.find(aggregate)
-        .lean()
+      Users.aggregate(aggregate)
         .exec()
         .then((users: UserEntity[]) => {
           return resolve(users);
@@ -43,6 +48,7 @@ export default class UserRepository {
     createVerificationCodeDto: CreateVerificationCodeDto,
   ): Promise<VerificationCodeEntity> {
     return new Promise((resolve, reject) => {
+      // eslint-disable-next-line @typescript-eslint/no-magic-numbers
       const code: string = Math.floor(100000 + Math.random() * 900000).toString();
       VerificationCodes.findOneAndUpdate(
         createVerificationCodeDto,
@@ -69,7 +75,7 @@ export default class UserRepository {
           if (verificationCodeEntity === null)
             return reject(
               new Error(
-                `Verification code not found for +${verificationCodeQuery.phoneCountryCode} ${verificationCodeQuery.phoneNumber}`,
+                `Verification code not found for ${verificationCodeQuery.phoneCountryCode} ${verificationCodeQuery.phoneNumber}`,
               ),
             );
           return resolve(verificationCodeEntity);
@@ -153,18 +159,21 @@ export default class UserRepository {
 
   public async updateUserRelationship(
     query: FilterQuery<UserRelationshipEntity>,
-    updates: Partial<Omit<UserRelationshipEntity, 'id'>>,
-  ): Promise<UserRelationshipEntity> {
+    updates: UpdateQuery<UserRelationshipEntity>,
+    populateFields: string[] = [],
+  ): Promise<IUserRelationship> {
     return new Promise((resolve, reject) => {
       UserRelationships.findOneAndUpdate(query, updates, {
         new: true,
         upsert: true,
         runValidators: true,
       })
+        .populate('primaryUserId', populateFields.join(' '))
+        .populate('secondaryUserId', populateFields.join(' '))
         .lean()
         .exec()
-        .then((userRelationship: UserRelationshipEntity) => {
-          return resolve(userRelationship);
+        .then((userRelationship: LeanDocument<UserRelationshipEntity>) => {
+          return resolve(userRelationship as IUserRelationship);
         })
         .catch((err: MongooseError) => {
           return reject(err);
@@ -179,7 +188,7 @@ export default class UserRepository {
       UserRelationships.deleteMany(query)
         .lean()
         .exec()
-        .then((userRelationship: DeleteResult) => {
+        .then((userRelationship) => {
           if (!userRelationship.acknowledged)
             return reject(new Error('Error deleting user relationship'));
           resolve(userRelationship.deletedCount);

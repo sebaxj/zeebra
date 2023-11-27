@@ -4,6 +4,13 @@
   "execMap": {
     "ts": "node --inspect=0.0.0.0:9229 --require ts-node/register src/start.ts"
   },
-  "ignore": ["node_modules", "logs", "Dockerfile", "Dockerfile.dev", "docker-compose.yml"],
+  "ignore": [
+    "node_modules",
+    "logs",
+    "Dockerfile",
+    "Dockerfile.dev",
+    "Dockerfile.test",
+    "docker-compose.yml"
+  ],
   "watch": ["**/*"]
 }

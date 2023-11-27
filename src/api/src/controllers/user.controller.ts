@@ -1,112 +1,66 @@
+import 'dotenv/config';
 import { Request, Response } from 'express';
 import response from '../utils/response';
-import 'dotenv/config';
 import { AWS_S3_BUCKET, HttpStatus } from '../utils/constants';
 import UserService from '../services/user.service';
-import SmsService from '../services/sms.service';
-import { UserEntity } from '../models/user.model';
-import { Arg, Authorized, Ctx, Mutation, Query, Resolver } from 'type-graphql';
+import { Arg, Authorized, Ctx, Info, Mutation, Query, Resolver } from 'type-graphql';
 import { Service } from 'typedi';
 import {
   CreateNewUserDto,
   UpdateUserRequestDto,
-  UserResponseDto,
-  UserResponseFullDto,
-  UserResponseRestrictedDto,
+  UserRelationshipDto,
+  UserDto,
+  UserFullDto,
+  UserRestrictedDto,
+  ReportedUserDto,
 } from '../types/user.types';
-import {
-  CheckVerificationCodeDto,
-  CreateVerificationCodeDto,
-  VerificationCodeResponseDto,
-} from '../types/verificationCode.types';
 import { Context } from '../services/auth.service';
 import JwtService from '../services/jwt.service';
-import { UserRelationshipEntity } from '../models/userRelationship.model';
-import { ReportedUserEntity } from '../models/reportedUser.model';
 import AWS from 'aws-sdk';
 import S3Service from '../services/s3.service';
 import CloudfrontService from '../services/cloudfront.service';
 import { createLog, Logger } from '../utils/logger';
-import { VerificationCodeEntity } from '../models/verificationCode.model';
-import VerificationCodeMapper from '../mappers/verificationCode.mapper';
+import { GraphQLResolveInfo } from 'graphql';
 
 @Service()
-@Resolver((of) => UserEntity)
+@Resolver()
 export default class UserController {
   constructor(
     private readonly jwtService: JwtService,
-    private readonly smsService: SmsService,
     private readonly userService: UserService,
     private readonly s3Service: S3Service,
     private readonly cloudfrontService: CloudfrontService,
   ) {}
 
-  @Authorized()
-  @Query((returns) => UserResponseDto)
-  public async getUser(
-    @Arg('id') id: string,
-    @Ctx() ctx: Context,
-  ): Promise<typeof UserResponseDto> {
-    const userResponseDto: typeof UserResponseDto = await this.userService.getUserById(
-      ctx.jwt.id,
-      id,
+  private isTokenRequested(info: GraphQLResolveInfo): boolean {
+    return (
+      info.fieldNodes[0]?.selectionSet?.selections.some((selection) => {
+        return selection.kind === 'Field' && selection.name.value === 'token';
+      }) ?? false
     );
+  }
+
+  @Authorized()
+  @Query((returns) => UserDto)
+  public async getUser(@Arg('id') id: string, @Ctx() ctx: Context): Promise<typeof UserDto> {
+    const userResponseDto: typeof UserDto = await this.userService.getUserById(ctx.jwt.id, id);
     return userResponseDto;
   }
 
-  @Authorized()
-  @Mutation((returns) => VerificationCodeResponseDto, { nullable: true })
-  public async requestVerificationCode(
-    @Arg('data') createVerificationCodeDto: CreateVerificationCodeDto,
-  ): Promise<VerificationCodeResponseDto> {
-    if (createVerificationCodeDto.newUser) {
-      // check if phone number belongs to a registered user
-      await this.userService.findPhoneNumber(createVerificationCodeDto);
-    }
-
-    const verificationCodeEntity: VerificationCodeEntity =
-      await this.userService.createVerificationCode(createVerificationCodeDto);
-
-    // send SMS to user
-    await this.smsService.sendVerificationCode(
-      createVerificationCodeDto.phoneCountryCode + createVerificationCodeDto.phoneNumber,
-      verificationCodeEntity.code,
-    );
-
-    return VerificationCodeMapper.verificationCodeEntityToDto(verificationCodeEntity);
-  }
-
-  @Authorized()
-  @Mutation((returns) => VerificationCodeEntity, { nullable: true })
-  public async verifyCode(
-    @Arg('data') checkVerificationCodeDto: CheckVerificationCodeDto,
-  ): Promise<VerificationCodeEntity> {
-    // check if phone number and verification code match
-    const verificationCodeEntity: VerificationCodeEntity =
-      await this.userService.verifyCode(checkVerificationCodeDto);
-    return verificationCodeEntity;
-  }
-
-  @Mutation((returns) => UserResponseFullDto)
-  public async createUser(
-    @Arg('data') createNewUserDto: CreateNewUserDto,
-  ): Promise<UserResponseFullDto> {
-    const userResponseFullDto: UserResponseFullDto =
-      await this.userService.creatUser(createNewUserDto);
+  @Mutation((returns) => UserFullDto)
+  public async createUser(@Arg('data') createNewUserDto: CreateNewUserDto): Promise<UserFullDto> {
+    const userResponseFullDto: UserFullDto = await this.userService.creatUser(createNewUserDto);
 
     userResponseFullDto.token = this.jwtService.signJWT(userResponseFullDto);
     return userResponseFullDto;
   }
 
-  @Mutation((returns) => UserResponseFullDto)
+  @Mutation((returns) => UserFullDto)
   public async loginUser(
     @Arg('username') username: string,
     @Arg('password') password: string,
-  ): Promise<UserResponseFullDto> {
-    const userResponseFullDto: UserResponseFullDto = await this.userService.loginUser(
-      username,
-      password,
-    );
+  ): Promise<UserFullDto> {
+    const userResponseFullDto: UserFullDto = await this.userService.loginUser(username, password);
 
     userResponseFullDto.token = this.jwtService.signJWT(userResponseFullDto);
     return userResponseFullDto;
@@ -125,7 +79,7 @@ export default class UserController {
       }
 
       // update user profile picture
-      const userResponseFullDto: UserResponseFullDto = await this.userService.updateProfilePicture(
+      const userResponseFullDto: UserFullDto = await this.userService.updateProfilePicture(
         req.body.jwt.id as string,
         (req.file as Express.Multer.File & { location: string }).location,
       );
@@ -134,92 +88,124 @@ export default class UserController {
       return res.status(HttpStatus.OK).json(response(userResponseFullDto, null, null));
     } catch (err: unknown) {
       // error updating profile picture
-      return res.status(HttpStatus.INTERNAL_SERVER_ERROR).json(response(null, `${err}`, null));
+      return res
+        .status(HttpStatus.INTERNAL_SERVER_ERROR)
+        .json(response(null, `${JSON.stringify(err)}`, null));
     }
   }
 
   @Authorized()
-  @Mutation((returns) => UserResponseFullDto)
+  @Mutation((returns) => UserFullDto)
   public async updateUser(
     @Arg('data') updateUserRequestDto: UpdateUserRequestDto,
+    @Info() info: GraphQLResolveInfo,
     @Ctx() ctx: Context,
-  ): Promise<UserResponseFullDto> {
-    const userResponseDto: UserResponseFullDto = await this.userService.updateUser(
+  ): Promise<UserFullDto> {
+    const userResponseDto: UserFullDto = await this.userService.updateUser(
       ctx.jwt.id,
       updateUserRequestDto,
     );
 
     // create new JWT
-    userResponseDto.token = this.jwtService.signJWT(userResponseDto);
+    if (this.isTokenRequested(info))
+      userResponseDto.token = this.jwtService.signJWT(userResponseDto);
     return userResponseDto;
   }
 
   @Authorized()
-  @Mutation((returns) => [UserResponseRestrictedDto])
+  @Mutation((returns) => [UserRestrictedDto])
   public async searchUser(
     @Arg('queryString') queryString: string,
     @Ctx() ctx: Context,
-  ): Promise<UserResponseRestrictedDto[]> {
-    const users: UserResponseRestrictedDto[] = await this.userService.searchUsers(
-      ctx.jwt.id,
-      queryString,
-    );
+  ): Promise<UserRestrictedDto[]> {
+    const users: UserRestrictedDto[] = await this.userService.searchUsers(ctx.jwt.id, queryString);
     return users;
   }
 
   @Authorized()
-  @Query((returns) => [UserResponseRestrictedDto])
-  public async getAllUsers(@Ctx() ctx: Context): Promise<UserResponseRestrictedDto[]> {
+  @Query((returns) => [UserRestrictedDto])
+  public async getAllUsers(@Ctx() ctx: Context): Promise<UserRestrictedDto[]> {
     // get all users
-    const users: UserResponseRestrictedDto[] = await this.userService.getAllUsers(ctx.jwt.id);
+    const users: UserRestrictedDto[] = await this.userService.getAllUsers(ctx.jwt.id);
     return users;
   }
 
   @Authorized()
-  @Mutation((returns) => UserRelationshipEntity, { nullable: true })
+  @Mutation((returns) => UserRelationshipDto, { nullable: true })
   public async followUser(
     @Arg('id') id: string,
+    @Info() info: GraphQLResolveInfo,
     @Ctx() ctx: Context,
-  ): Promise<UserRelationshipEntity | null> {
-    const userRelationshipEntity: UserRelationshipEntity | null = await this.userService.followUser(
+  ): Promise<UserRelationshipDto | null> {
+    const populateFields: string[] = [];
+    if (info.fieldNodes[0]?.selectionSet?.selections) {
+      for (const selection of info.fieldNodes[0].selectionSet.selections) {
+        if (selection.kind === 'Field') {
+          if (selection.selectionSet) {
+            selection.selectionSet.selections.forEach((s) => {
+              if (s.kind === 'Field') {
+                populateFields.push(s.name.value);
+              }
+            });
+          }
+        }
+      }
+    }
+
+    const userRelationshipEntity: UserRelationshipDto | null = await this.userService.followUser(
       ctx.jwt.id,
       id,
+      populateFields,
     );
     return userRelationshipEntity;
   }
 
   @Authorized()
-  @Mutation((returns) => UserRelationshipEntity, { nullable: true })
+  @Mutation((returns) => UserRelationshipDto, { nullable: true })
   public async blockUser(
     @Arg('id') id: string,
+    @Info() info: GraphQLResolveInfo,
     @Ctx() ctx: Context,
-  ): Promise<UserRelationshipEntity | null> {
-    const userRelationshipEntity: UserRelationshipEntity | null = await this.userService.followUser(
+  ): Promise<UserRelationshipDto | null> {
+    const populateFields: string[] = [];
+    if (info.fieldNodes[0]?.selectionSet?.selections) {
+      for (const selection of info.fieldNodes[0].selectionSet.selections) {
+        if (selection.kind === 'Field') {
+          if (selection.selectionSet) {
+            selection.selectionSet.selections.forEach((s) => {
+              if (s.kind === 'Field') {
+                populateFields.push(s.name.value);
+              }
+            });
+          }
+        }
+      }
+    }
+
+    const userRelationshipEntity: UserRelationshipDto | null = await this.userService.blockUser(
       ctx.jwt.id,
       id,
+      populateFields,
     );
     return userRelationshipEntity;
   }
 
   @Authorized()
-  @Mutation((returns) => UserRelationshipEntity)
-  public async reportUser(@Arg('id') id: string, @Ctx() ctx: Context): Promise<ReportedUserEntity> {
-    const userRelationshipEntity: ReportedUserEntity = await this.userService.reportUser(
-      ctx.jwt.id,
-      id,
-    );
+  @Mutation((returns) => ReportedUserDto)
+  public async reportUser(@Arg('id') id: string, @Ctx() ctx: Context): Promise<ReportedUserDto> {
+    const reportedUserDto: ReportedUserDto = await this.userService.reportUser(ctx.jwt.id, id);
 
-    return userRelationshipEntity;
+    return reportedUserDto;
   }
 
   @Authorized()
-  @Mutation((returns) => UserResponseFullDto, { nullable: true })
+  @Mutation((returns) => UserFullDto, { nullable: true })
   public async deleteUser(
     @Ctx() ctx: Context,
     @Arg('password') password: string,
-  ): Promise<UserResponseFullDto> {
+  ): Promise<UserFullDto | null> {
     // delete the user
-    const userResponseFullDto: UserResponseFullDto = await this.userService.deleteUser(
+    const userResponseFullDto: UserFullDto = await this.userService.deleteUser(
       ctx.jwt.id,
       password,
     );
@@ -257,7 +243,7 @@ export default class UserController {
           Logger.error(
             createLog(
               'Error deleting profile picture from S3',
-              results[0].reason,
+              `Profile picture key ${userResponseFullDto.profilePicture}`,
               results[0].reason,
             ),
           );
@@ -265,8 +251,8 @@ export default class UserController {
         if (results[1].status === 'rejected') {
           Logger.error(
             createLog(
-              'Error deleting profile picture from S3',
-              results[1].reason,
+              'Error invalidating profile picture on CloudFront',
+              `Profile picture key ${userResponseFullDto.profilePicture}`,
               results[1].reason,
             ),
           );

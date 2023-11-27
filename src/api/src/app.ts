@@ -4,7 +4,6 @@ import express, { Request, Response } from 'express';
 import mongoose, { MongooseError } from 'mongoose';
 import bodyParser from 'body-parser';
 import cors from 'cors';
-import cookieParser from 'cookie-parser';
 import morganMiddleware from './middleware/morgan.middleware';
 import { createLog, Logger } from './utils/logger';
 import helment from 'helmet';
@@ -18,6 +17,7 @@ import Container from 'typedi';
 import { graphqlHTTP } from 'express-graphql';
 import { buildSchema } from 'type-graphql';
 import UserController from './controllers/user.controller';
+import EventController from './controllers/event.controller';
 import AuthService from './services/auth.service';
 
 dotenv.config();
@@ -28,9 +28,6 @@ async function bootstrap(app: ReturnType<typeof express>): Promise<void> {
   app.use(bodyParser.urlencoded({ extended: true, limit: '18mb' }));
   // parse requests of content-type - application/json
   app.use(express.json({ limit: '2kb' }));
-
-  // use cookie-parser to parse cookies
-  app.use(cookieParser());
 
   // secure HTTP headers
   app.use(
@@ -64,19 +61,21 @@ async function bootstrap(app: ReturnType<typeof express>): Promise<void> {
   app.use(cors(corsOptions));
 
   // middleware which blocks requests when we're too busy
-  app.use((req: Request, res: Response, next) => {
-    if (tooBusy()) {
-      Logger.error(createLog(ErrorCode.SERVER_UNAVAILABLE, req.body, null));
-      return res
-        .status(HttpStatus.SERVER_UNAVAILABLE)
-        .json(response(null, ErrorCode.SERVER_UNAVAILABLE, null));
-    }
-    return next();
-  });
+  if (process.env.NODE_ENV !== 'development') {
+    app.use((req: Request, res: Response, next) => {
+      if (tooBusy()) {
+        Logger.error(createLog(ErrorCode.SERVER_UNAVAILABLE, JSON.stringify(req), null));
+        return res
+          .status(HttpStatus.SERVER_UNAVAILABLE)
+          .json(response(null, ErrorCode.SERVER_UNAVAILABLE, null));
+      }
+      return next();
+    });
+  }
 
   // build GraphQL Schema
   const schema = await buildSchema({
-    resolvers: [UserController],
+    resolvers: [UserController, EventController],
     validate: false,
     authMode: process.env.NODE_ENV === 'development' ? 'error' : 'null',
     authChecker: AuthService.graphqlAuthChecker,
@@ -96,11 +95,11 @@ async function bootstrap(app: ReturnType<typeof express>): Promise<void> {
 
   // create mongoose connection to MongoDB
   Logger.info(
-    `Connecting to MongoDB at: mongodb://${process.env.MONGO_INITDB_ROOT_USERNAME}:${process.env.MONGO_INITDB_ROOT_PASSWORD}@mongodb:${process.env.MONGODB_DOCKER_PORT}/${process.env.MONGODB_DATABASE}?authSource=admin`,
+    `Connecting to MongoDB at: mongodb://${process.env.MONGODB_USERNAME}:${process.env.MONGODB_PASSWORD}@${process.env.MONGODB_HOST}:${process.env.MONGODB_DOCKER_PORT}/${process.env.MONGODB_DATABASE}?authSource=admin`,
   );
   mongoose
     .connect(
-      `mongodb://${process.env.MONGO_INITDB_ROOT_USERNAME}:${process.env.MONGO_INITDB_ROOT_USERNAME}@mongodb:${process.env.MONGODB_DOCKER_PORT}/${process.env.MONGODB_DATABASE}?authSource=admin`,
+      `mongodb://${process.env.MONGODB_USERNAME}:${process.env.MONGODB_PASSWORD}@${process.env.MONGODB_HOST}:${process.env.MONGODB_DOCKER_PORT}/${process.env.MONGODB_DATABASE}?authSource=admin`,
       {
         connectTimeoutMS: MONGO_CONN_TIMEOUT, // timeout after 3 seconds
       },

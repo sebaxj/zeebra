@@ -1,244 +1,172 @@
-import { HydratedDocument, Document, LeanDocument, MongooseError, Schema } from 'mongoose';
-import EventMapper from '../mappers/event.mapper';
-import { Event, IEvent } from '../models/event.model';
-import { EventResponse, IEventResponse } from '../models/eventResponse.model';
+import { HydratedDocument, LeanDocument, MongooseError, UpdateQuery } from 'mongoose';
+import { Service } from 'typedi';
+import Events, { EventEntity } from '../models/event.model';
+import EventRSVPs, { EventRSVPEntity } from '../models/eventRsvp.model';
+import { CreateEventDomain, IEvent, IEventRSVP } from '../types/event.types';
 import { ErrorCode } from '../utils/constants';
 import { createLog, Logger } from '../utils/logger';
 
+@Service()
 export default class EventRepository {
-  /**
-   * Method to create a new event
-   * @param {CreateEventDomain} createEventDomain - new event domain object
-   * @returns {Promise<EventResponseDomain>} resolves to the created event domain object
-   */
-  public async createEvent(
-    createEventDomain: EventTypes.CreateEventDomain,
-  ): Promise<EventTypes.EventDomain> {
+  public async createEvent(createEventDomain: CreateEventDomain): Promise<EventEntity> {
     return new Promise((resolve, reject) => {
-      const newEventDocument: HydratedDocument<IEvent> = new Event(createEventDomain);
+      const newEventDocument: HydratedDocument<EventEntity> = new Events(createEventDomain);
       newEventDocument
         .save()
-        .then(
-          async (
-            event: Document<unknown, any, IEvent> &
-              Omit<
-                IEvent &
-                  Required<{
-                    _id: Schema.Types.ObjectId;
-                  }>,
-                never
-              >,
-          ) => {
-            // create array of event response objects to be created
-            const eventResponseDocuments: {
-              eventId: Schema.Types.ObjectId;
-              userId?: Schema.Types.ObjectId;
-              userPhoneNumber?: string;
-              response: 'yes' | 'no' | 'undecided';
-            }[] = event.inviteUsers.map((userId: Schema.Types.ObjectId) => {
-              return {
-                eventId: event._id,
-                userId,
-                response: 'undecided',
-              };
-            });
-
-            // insert event response documents into database and populate event
-            Promise.all([
-              // populate hostId
-              event.populate([
-                { path: 'hostId', select: 'firstName lastName username private profilePicture' },
-                {
-                  path: 'inviteUsers',
-                  select: 'firstName lastName username private profilePicture',
-                },
-              ]),
-              // create event response documents for each invited user
-              EventResponse.insertMany(eventResponseDocuments, { ordered: false }),
-            ]).then(() => {
-              return resolve(
-                EventMapper.IEventToDomain(
-                  event as unknown as IEvent & {
-                    hostId: {
-                      _id: Schema.Types.ObjectId;
-                      firstName: string;
-                      lastName: string;
-                      username: string;
-                      private: boolean;
-                      profilePicture: string;
-                    };
-                    inviteUsers: {
-                      _id: Schema.Types.ObjectId;
-                      firstName: string;
-                      lastName: string;
-                      username: string;
-                      private: boolean;
-                      profilePicture: string;
-                    }[];
-                  },
-                ),
-              );
-            });
-          },
-        )
+        .then((event: EventEntity) => {
+          return resolve(event);
+        })
         .catch((err: MongooseError) => {
-          // error saving the event
-          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, err.name, err.message));
-          return reject(err.message);
+          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, err.name, err));
+          return reject(err);
         });
     });
   }
 
-  /**
-   * Method to get an event
-   * @param {string} eventId
-   * @param {string} userId
-   * @returns {Promise<EventTypes.EventDomain>} promise which resolves to the event domain object
-   */
-  public async getEvent(eventId: string, userId: string): Promise<EventTypes.EventDomain> {
+  public async getEventUnauthenticated(
+    eventId: string,
+    populateFields: string[] = [],
+  ): Promise<IEvent> {
     return new Promise((resolve, reject) => {
-      Event.findOne({
+      Events.findOne({
         _id: eventId,
-        $or: [{ hostId: userId }, { inviteUsers: { $in: [userId] } }],
+        public: true,
       })
-        .populate('hostId', 'firstName lastName username private profilePicture')
-        .populate('inviteUsers', 'firstName lastName username private profilePicture')
+        .populate('hostId', populateFields.join(' '))
         .lean()
         .exec()
-        .then(
-          (
-            event: LeanDocument<
-              IEvent &
-                Required<{
-                  _id: Schema.Types.ObjectId;
-                }>
-            > | null,
-          ) => {
-            if (!event) {
-              // event not found
-              Logger.error(
-                createLog(
-                  ErrorCode.EVENT_NOT_FOUND,
-                  `Event ID: ${eventId}, User ID: ${userId}`,
-                  'Event not found',
-                ),
-              );
-              return reject(`Event with ${eventId} not found`);
-            }
-            return resolve(
-              EventMapper.IEventToDomain(
-                event as IEvent & {
-                  hostId: {
-                    _id: Schema.Types.ObjectId;
-                    firstName: string;
-                    lastName: string;
-                    username: string;
-                    private: boolean;
-                    profilePicture: string;
-                  };
-                  inviteUsers: {
-                    _id: Schema.Types.ObjectId;
-                    firstName: string;
-                    lastName: string;
-                    username: string;
-                    private: boolean;
-                    profilePicture: string;
-                  }[];
-                },
+        .then((event: LeanDocument<EventEntity> | null) => {
+          if (!event) {
+            // event not found
+            Logger.error(
+              createLog(
+                ErrorCode.EVENT_NOT_FOUND,
+                `Event ID: ${eventId}, User is not authenticated`,
+                'Event not found',
               ),
             );
-          },
-        )
+            return reject(new Error(ErrorCode.EVENT_NOT_FOUND));
+          }
+          return resolve(event as IEvent);
+        })
         .catch((err: MongooseError) => {
-          // error saving the event
           Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, err.name, err.message));
           return reject(err.message);
         });
     });
   }
 
-  /**
-   * Method to get all event responses for an event
-   * @param {string} eventId
-   * @returns {Promise<EventTypes.EventResponseDomain[]>} array of event response objects
-   */
-  public async getEventResponses(eventId: string): Promise<EventTypes.EventResponseDomain[]> {
+  public async getEventAuthenticated(
+    eventId: string,
+    requestingUserId: string,
+    populateFields: string[] = [],
+  ): Promise<IEvent> {
     return new Promise((resolve, reject) => {
-      EventResponse.find({ eventId })
-        .populate('userId', 'firstName lastName username profilePicture private')
+      Events.findOne({
+        _id: eventId,
+        $or: [
+          { hostId: requestingUserId },
+          { inviteUsers: { $in: [requestingUserId] } },
+          { public: true },
+        ],
+      })
+        .populate('hostId', populateFields.join(' '))
+        .populate('inviteUsers', populateFields.join(' '))
         .lean()
         .exec()
-        .then(
-          (
-            eventResponses: LeanDocument<
-              IEventResponse &
-                Required<{
-                  _id: Schema.Types.ObjectId;
-                }>
-            >[],
-          ) => {
-            return resolve(
-              eventResponses.map((eventResponse: IEventResponse) =>
-                EventMapper.IEventResponseToDomain(
-                  eventResponse as IEventResponse & {
-                    userId: {
-                      _id: Schema.Types.ObjectId;
-                      firstName: string;
-                      lastName: string;
-                      username: string;
-                      private: boolean;
-                      profilePicture: string;
-                    };
-                  },
-                ),
+        .then((event: LeanDocument<EventEntity> | null) => {
+          if (!event) {
+            // event not found
+            Logger.error(
+              createLog(
+                ErrorCode.EVENT_NOT_FOUND,
+                `Event ID: ${eventId}, User ID: ${requestingUserId}`,
+                'Event not found',
               ),
             );
-          },
-        )
+            return reject(new Error(ErrorCode.EVENT_NOT_FOUND));
+          }
+          return resolve(event as IEvent);
+        })
         .catch((err: MongooseError) => {
-          // error getting the event responses
           Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, err.name, err.message));
           return reject(err.message);
         });
     });
   }
 
-  /**
-   * Method to update an event response
-   * @param {string} eventId
-   * @param {string} userId
-   * @param {string} response
-   * @returns {Promise<void>} promise which resolves is updated correctly
-   */
+  public async getEventRSVPs(
+    eventId: string,
+    populateFields: string[] = [],
+  ): Promise<IEventRSVP[]> {
+    return new Promise((resolve, reject) => {
+      EventRSVPs.find({ eventId })
+        .populate('userId', populateFields.join(' '))
+        .lean()
+        .exec()
+        .then((eventRSVPs: LeanDocument<EventRSVPEntity[]>) => {
+          return resolve(eventRSVPs as IEventRSVP[]);
+        })
+        .catch((err: MongooseError) => {
+          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, err.name, err));
+          return reject(err);
+        });
+    });
+  }
+
   public async updateEventResponse(
     eventId: string,
-    userId: string,
     response: string,
-  ): Promise<void> {
+    userId: string,
+  ): Promise<EventRSVPEntity> {
     return new Promise((resolve, reject) => {
-      EventResponse.findOneAndUpdate(
+      EventRSVPs.findOneAndUpdate(
         { eventId, userId },
         { response },
         { new: true, runValidators: true, upsert: true },
       )
-        .then((eventResponse: IEventResponse | null) => {
-          if (!eventResponse) {
-            // event response not found
+        .then((eventResponse: EventRSVPEntity) => {
+          return resolve(eventResponse);
+        })
+        .catch((err: MongooseError) => {
+          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, err.name, err));
+          return reject(err);
+        });
+    });
+  }
+
+  public async updateEvent(
+    eventId: string,
+    updates: UpdateQuery<EventEntity>,
+    populateFields: string[] = [],
+  ): Promise<IEvent> {
+    return new Promise((resolve, reject) => {
+      Events.findOneAndUpdate({ _id: eventId }, updates, {
+        new: true,
+        runValidators: true,
+        upsert: false,
+      })
+        .populate('hostId', populateFields.join(' '))
+        .populate('inviteUsers', populateFields.join(' '))
+        .lean()
+        .exec()
+        .then((event: EventEntity | null) => {
+          if (!event) {
+            // event not found
             Logger.error(
               createLog(
                 ErrorCode.EVENT_NOT_FOUND,
-                `Event Response for Event ID: ${eventId}, User ID: ${userId}`,
-                'Event Response not found',
+                `Event ID: ${eventId}, Updates: ${JSON.stringify(updates)}`,
+                'Event not found',
               ),
             );
-            return reject(`Event Response for Event with ${eventId} not found`);
+            return reject(new Error(ErrorCode.EVENT_NOT_FOUND));
           }
-          return resolve();
+          return resolve(event as IEvent);
         })
         .catch((err: MongooseError) => {
-          // error updating the event response
-          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, err.name, err.message));
-          return reject(err.message);
+          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, err.name, err));
+          return reject(err);
         });
     });
   }

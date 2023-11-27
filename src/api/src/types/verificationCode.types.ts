@@ -1,8 +1,16 @@
 import { Field, InputType, ObjectType } from 'type-graphql';
-import { VerificationCodeEntity } from '../models/verificationCode.model';
+
+interface IVerificationCode {
+  _id: string;
+  id: string;
+  phoneNumber: string;
+  phoneCountryCode: string;
+  code: string;
+  newUser: boolean;
+}
 
 @InputType()
-class CreateVerificationCodeDto implements Partial<VerificationCodeEntity> {
+class CreateVerificationCodeDto implements Partial<IVerificationCode> {
   @Field()
   public phoneNumber: string;
 
@@ -14,18 +22,28 @@ class CreateVerificationCodeDto implements Partial<VerificationCodeEntity> {
 }
 
 @InputType()
-class CheckVerificationCodeDto extends CreateVerificationCodeDto {
-  @Field()
-  public code: string;
-}
-
-@ObjectType()
-class VerificationCodeResponseDto implements Partial<VerificationCodeEntity> {
+class CheckVerificationCodeDto implements Partial<IVerificationCode> {
   @Field()
   public phoneNumber: string;
 
   @Field()
   public phoneCountryCode: string;
+
+  @Field()
+  public code: string;
 }
 
-export { CreateVerificationCodeDto, CheckVerificationCodeDto, VerificationCodeResponseDto };
+@ObjectType()
+class VerificationResponseDto implements Partial<IVerificationCode> {
+  @Field()
+  public id: string;
+
+  @Field({ nullable: true })
+  public phoneNumber?: string;
+
+  @Field({ nullable: true })
+  public phoneCountryCode?: string;
+}
+
+export { CreateVerificationCodeDto, CheckVerificationCodeDto, VerificationResponseDto };
+export type { IVerificationCode };

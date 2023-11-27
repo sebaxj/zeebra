@@ -1,18 +1,23 @@
-import { ObjectId } from 'mongodb';
 import * as OneSignal from '@onesignal/node-onesignal';
+import { Service } from 'typedi';
+import { EventEntity } from '../models/event.model';
+import { MongooseError, Types } from 'mongoose';
 import EventRepository from '../repository/event.repository';
 import UserRepository from '../repository/user.repository';
+import { CreateEventDto, EventDto, EventRSVPDto, IEvent, IEventRSVP } from '../types/event.types';
+import Jwt from '../types/jwt.types';
+import { UserEntity } from '../models/user.model';
+import { createLog, Logger } from '../utils/logger';
+import EventMapper from '../mappers/event.mapper';
 
+@Service()
 export default class EventService {
-  userRepository: UserRepository;
+  private readonly onesignalClient: OneSignal.DefaultApi;
 
-  eventRepository: EventRepository;
-
-  onesignalClient: OneSignal.DefaultApi;
-
-  constructor() {
-    this.userRepository = new UserRepository();
-    this.eventRepository = new EventRepository();
+  constructor(
+    private readonly userRepository: UserRepository,
+    private readonly eventRepository: EventRepository,
+  ) {
     this.onesignalClient = new OneSignal.DefaultApi(
       OneSignal.createConfiguration({
         authMethods: {
@@ -24,198 +29,243 @@ export default class EventService {
     );
   }
 
-  /**
-   * Function to invite users to a location
-   * @param {InviteUsersRequestDomain} inviteUsersRequestDomain
-   * @param {string} hostName
-   * @returns {Promise<EventTypes.EventDomain>} promise which resolves to event domain object
-   */
-  public async createEvent(
-    inviteUsersRequestDomain: EventTypes.CreateEventDomain,
-    hostName: string,
-  ): Promise<EventTypes.EventDomain> {
+  public async createEvent(createEventDto: CreateEventDto, jwt: Jwt): Promise<EventDto> {
     return new Promise((resolve, reject) => {
       // get all non-blocked users and followed users from invite list
       this.userRepository
-        .getManyUsers([
-          [
-            {
-              $match: {
-                _id: {
-                  $in: inviteUsersRequestDomain.inviteUsers.map((id: string) => new ObjectId(id)),
-                },
+        .getUserAggregation([
+          {
+            $match: {
+              _id: {
+                $in: createEventDto.inviteUsers
+                  ? createEventDto.inviteUsers.map((inviteUser) => new Types.ObjectId(inviteUser))
+                  : [],
               },
             },
-            {
-              $lookup: {
-                from: 'user-relationships',
-                let: {
-                  id: '$_id',
-                },
-                pipeline: [
-                  {
-                    $match: {
-                      $expr: {
-                        $and: [
-                          {
-                            $or: [
-                              {
-                                $eq: ['$$id', '$primaryUserId'],
-                              },
-                              {
-                                $eq: ['$$id', '$secondaryUserId'],
-                              },
-                            ],
-                          },
-                          {
-                            $eq: ['$blocked', true],
-                          },
-                          {
-                            $ne: ['$$id', new ObjectId(inviteUsersRequestDomain.hostId)],
-                          },
-                        ],
-                      },
+          },
+          {
+            $lookup: {
+              from: 'user-relationships',
+              let: {
+                id: '$_id',
+              },
+              pipeline: [
+                {
+                  $match: {
+                    $expr: {
+                      $and: [
+                        {
+                          $or: [
+                            {
+                              $eq: ['$$id', '$primaryUserId'],
+                            },
+                            {
+                              $eq: ['$$id', '$secondaryUserId'],
+                            },
+                          ],
+                        },
+                        {
+                          $eq: ['$blocked', true],
+                        },
+                        {
+                          $ne: ['$$id', new Types.ObjectId(jwt.id)],
+                        },
+                      ],
                     },
                   },
-                ],
-                as: 'blocked_user',
-              },
-            },
-            {
-              $match: {
-                blocked_user: {
-                  $eq: [],
                 },
+              ],
+              as: 'blocked_user',
+            },
+          },
+          {
+            $match: {
+              blocked_user: {
+                $eq: [],
               },
             },
-          ],
+          },
         ])
-        .then(async (userDomains: UserTypes.UserResponseDomain[]) => {
+        .then(async (invitedUsers: UserEntity[]) => {
           // extract OneSignal IDs
           const oneSignalUserIds: string[] = [];
-          userDomains.forEach((user: UserTypes.UserResponseDomain) => {
+          invitedUsers.forEach((user: UserEntity) => {
             if (user.onesignalId) oneSignalUserIds.push(user.onesignalId);
           });
 
-          // FIX: if (oneSignalUserIds.length === 0) return resolve(false);
-          oneSignalUserIds.push('f8175ca0-1f91-4277-b3aa-e7c12267ff9f');
+          if (oneSignalUserIds.length !== 0) {
+            // build notification
+            const notification = new OneSignal.Notification();
+            notification.app_id = process.env.ONESIGNAL_APP_ID!;
+            notification.contents = {
+              en: `${
+                createEventDto.public ? jwt.firstName : 'Someone'
+              } invited you to ${`${createEventDto.description} at ${createEventDto.address}`}${
+                createEventDto.public ? '!' : ' \uD83D\uDC40'
+              }`,
+            };
+            notification.headings = {
+              en: 'Zeebra',
+            };
+            notification.buttons = [
+              {
+                id: 'accept',
+                text: `Tell ${createEventDto.public ? jwt.firstName : 'them'} yes`,
+                icon: 'hand.thumbsup',
+              },
+              {
+                id: 'decline',
+                text: `Tell ${createEventDto.public ? jwt.firstName : 'them'} you can't make it`,
+                icon: 'hand.thumbdown',
+              },
+            ];
 
-          // build notification
-          const notification = new OneSignal.Notification();
-          notification.app_id = process.env.ONESIGNAL_APP_ID!;
-          notification.contents = {
-            en: `${inviteUsersRequestDomain.public ? hostName : 'Someone'} invited you to ${
-              inviteUsersRequestDomain.name === inviteUsersRequestDomain.description
-                ? inviteUsersRequestDomain.name
-                : `${inviteUsersRequestDomain.description} at ${inviteUsersRequestDomain.name}`
-            }${inviteUsersRequestDomain.public ? '!' : ' \uD83D\uDC40'}`,
-          };
-          notification.headings = {
-            en: 'Zeebra',
-          };
-          notification.buttons = [
-            {
-              id: 'accept',
-              text: `Tell ${inviteUsersRequestDomain.public ? hostName : 'them'} yes`,
-              icon: 'hand.thumbsup',
-            },
-            {
-              id: 'decline',
-              text: `Tell ${inviteUsersRequestDomain.public ? hostName : 'them'} you can't make it`,
-              icon: 'hand.thumbdown',
-            },
-          ];
+            // create event domain in the database
+            const eventEntity: EventEntity = await this.eventRepository.createEvent({
+              ...createEventDto,
+              hostId: jwt.id,
+            });
+
+            notification.data = {
+              event: {
+                eventId: eventEntity._id,
+              },
+            };
+
+            // send to OneSignal User Ids
+            notification.include_player_ids = oneSignalUserIds;
+            const response: OneSignal.CreateNotificationSuccessResponse =
+              await this.onesignalClient.createNotification(notification);
+            if (response.errors)
+              Logger.error(
+                createLog(
+                  'EventService.createEvent: Error sneding notification',
+                  `Host User ID: ${jwt.id}`,
+                  response.errors,
+                ),
+              );
+            return resolve(EventMapper.eventEntityToDto(eventEntity as IEvent));
+          }
 
           // create event domain in the database
-          const eventDomain: EventTypes.EventDomain =
-            await this.eventRepository.createEvent(inviteUsersRequestDomain);
-
-          notification.data = {
-            event: {
-              eventId: eventDomain._id,
-            },
-          };
-
-          // send to OneSignal User Ids
-          notification.include_player_ids = oneSignalUserIds;
-          const response: OneSignal.CreateNotificationSuccessResponse =
-            await this.onesignalClient.createNotification(notification);
-          if (response.errors) return reject(JSON.stringify(response.errors));
-          return resolve(eventDomain);
+          const eventEntity: EventEntity = await this.eventRepository.createEvent({
+            ...createEventDto,
+            hostId: jwt.id,
+          });
+          return resolve(EventMapper.eventEntityToDto(eventEntity as IEvent));
         })
-        .catch((err: Error) => {
-          return reject(err.message);
+        .catch((err: MongooseError) => {
+          Logger.error(
+            createLog(
+              'EventService.createEvent: Error creating event',
+              `Host User ID: ${jwt.id}`,
+              err,
+            ),
+          );
+          return reject(err);
         });
     });
   }
 
-  /**
-   * Function to get an event by ID
-   * @param {string} eventId
-   * @param {string} userId
-   * @returns {Promise<[EventTypes.EventDomain, EventTypes.EventResponseDomain[]]>} promise which resolves to event domain object
-   */
   public async getEvent(
     eventId: string,
-    userId: string,
-  ): Promise<[EventTypes.EventDomain, EventTypes.EventResponseDomain[]]> {
+    populateFields: string[],
+    requestingUserId?: string,
+  ): Promise<EventDto> {
     return new Promise((resolve, reject) => {
-      // get event and event repsonses asynchonously
-      Promise.allSettled([
-        // get event
-        this.eventRepository.getEvent(eventId, userId),
-        // get event responses
-        this.eventRepository.getEventResponses(eventId),
-      ]).then(
-        (
-          it: [
-            PromiseSettledResult<EventTypes.EventDomain>,
-            PromiseSettledResult<EventTypes.EventResponseDomain[]>,
-          ],
-        ) => {
-          if (it[0].status === 'rejected')
-            return reject(new Error(`Could not get event ${eventId}`));
-          if (it[1].status === 'rejected')
-            return reject(new Error(`Could not get event responses for event ${eventId}`));
-
-          // both promises resolved successfully
-          return resolve([it[0].value, it[1].value]);
-        },
-      );
+      if (!requestingUserId) {
+        this.eventRepository
+          .getEventUnauthenticated(eventId, populateFields)
+          .then((event: IEvent) => {
+            return resolve(EventMapper.eventEntityToDto(event));
+          })
+          .catch((err: MongooseError) => {
+            Logger.error(
+              createLog('EventService.getEvent: Error getting event', `Event ID: ${eventId}`, err),
+            );
+            return reject(err);
+          });
+      } else {
+        this.eventRepository
+          .getEventAuthenticated(eventId, requestingUserId, populateFields)
+          .then((event: IEvent) => {
+            return resolve(EventMapper.eventEntityToDto(event));
+          })
+          .catch((err: MongooseError) => {
+            Logger.error(
+              createLog('EventService.getEvent: Error getting event', `Event ID: ${eventId}`, err),
+            );
+            return reject(err);
+          });
+      }
     });
   }
 
-  /**
-   * Function to update an event response
-   * @param {string} eventId
-   * @param {string} userId
-   * @param {string} response
-   * @returns {Promise<[EventTypes.EventDomain, EventTypes.EventResponseDomain[]]>} promise which resolves to event domain object
-   */
-  public async updateEventResponse(
+  public async getEventRSVPs(eventId: string, populateFields: string[]): Promise<EventRSVPDto[]> {
+    return new Promise((resolve, reject) => {
+      this.eventRepository
+        .getEventRSVPs(eventId, populateFields)
+        .then((eventRsvps: IEventRSVP[]) => {
+          return resolve(eventRsvps.map((e: IEventRSVP) => EventMapper.eventRSVPEntityToDto(e)));
+        })
+        .catch((err: MongooseError) => {
+          Logger.error(
+            createLog(
+              'EventService.getEventRSVPs: Error getting event responses',
+              `Event ID: ${eventId}`,
+              err,
+            ),
+          );
+          return reject(err);
+        });
+    });
+  }
+
+  public async updateEventRSVP(
     eventId: string,
-    userId: string,
     response: string,
-  ): Promise<[EventTypes.EventDomain, EventTypes.EventResponseDomain[]]> {
+    userId: string,
+    populateFields: string[] = [],
+  ): Promise<EventDto> {
     return new Promise((resolve, reject) => {
       // update event response
       this.eventRepository
-        .updateEventResponse(eventId, userId, response)
+        .updateEventResponse(eventId, response, userId)
         .then(() => {
-          this.getEvent(eventId, userId)
-            .then(
-              ([eventDomain, eventResponsesDomain]: [
-                EventTypes.EventDomain,
-                EventTypes.EventResponseDomain[],
-              ]) => {
-                return resolve([eventDomain, eventResponsesDomain]);
-              },
-            )
-            .catch((err: string) => {
-              return reject(err);
-            });
+          if (response === 'yes') {
+            this.eventRepository
+              .updateEvent(eventId, { $addToSet: { inviteUsers: userId } }, populateFields)
+              .then((event: IEvent) => {
+                return resolve(EventMapper.eventEntityToDto(event));
+              })
+              .catch((err: Error) => {
+                Logger.error(
+                  createLog(
+                    'EventService.updateEventRSVP: Error updating event',
+                    `Event ID: ${eventId}`,
+                    err,
+                  ),
+                );
+                return reject(err);
+              });
+          } else {
+            this.getEvent(eventId, populateFields, userId)
+              .then((event: EventDto) => {
+                return resolve(event);
+              })
+              .catch((err: Error) => {
+                return reject(err);
+              });
+          }
         })
-        .catch((err: string) => {
+        .catch((err: MongooseError) => {
+          Logger.error(
+            createLog(
+              'EventService.updateEventRSVP: Error updating event RSVP',
+              `Event ID: ${eventId}`,
+              err,
+            ),
+          );
           return reject(err);
         });
     });

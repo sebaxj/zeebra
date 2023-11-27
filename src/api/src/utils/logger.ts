@@ -61,20 +61,25 @@ const transports = [
   new winston.transports.File({ filename: 'logs/all.log' }),
 ];
 
-function createLog(logType: string, userInformation: string, error: unknown): string {
+function createLog(logType: string, info: string, error: unknown): string {
   if (typeof error === 'string') {
-    return `${logType} ${userInformation} ${error}`;
+    return `${logType} ${info} ${error}`;
   }
   if (typeof error === 'number') {
-    return `${logType} ${userInformation} ${error}`;
+    return `${logType} ${info} ${error}`;
   }
   if (typeof error === 'boolean') {
-    return `${logType} ${userInformation} ${error}`;
+    return `${logType} ${info} ${error}`;
   }
-  if (error && typeof error === 'object' && 'message' in error) {
-    return `${logType} ${userInformation} ${error.message}`;
+  if (
+    error &&
+    typeof error === 'object' &&
+    'message' in error &&
+    typeof error.message === 'string'
+  ) {
+    return `${logType} ${info} ${error.message}`;
   }
-  return `${logType} ${userInformation} ${JSON.stringify(error)}`;
+  return `${logType} ${info} ${JSON.stringify(error)}`;
 }
 
 // Create the logger instance that has to be exported

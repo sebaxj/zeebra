@@ -1,7 +1,6 @@
-import { MongooseError } from 'mongoose';
+import { MongooseError, Types } from 'mongoose';
 import * as bcrypt from 'bcrypt';
 import AWS from 'aws-sdk';
-// import * as OneSignal from '@onesignal/node-onesignal';
 import { AWS_S3_BUCKET, ErrorCode } from '../utils/constants';
 import { createLog, Logger } from '../utils/logger';
 import CloudfrontService from './cloudfront.service';
@@ -10,52 +9,42 @@ import UserMapper from '../mappers/user.mapper';
 import { Service } from 'typedi';
 import {
   CreateNewUserDto,
+  IUserRelationship,
   UpdateUserRequestDto,
-  UserResponseFullDto,
-  UserResponseRestrictedDto,
+  UserRelationshipDto,
+  UserFullDto,
+  UserRestrictedDto,
+  UserDto,
+  ReportedUserDto,
 } from '../types/user.types';
 import { UserEntity } from '../models/user.model';
-import { ObjectId } from 'mongodb';
 import {
   CheckVerificationCodeDto,
   CreateVerificationCodeDto,
+  VerificationResponseDto,
 } from '../types/verificationCode.types';
 import { UserRelationshipEntity } from '../models/userRelationship.model';
 import { ReportedUserEntity } from '../models/reportedUser.model';
 import S3Service from './s3.service';
 import { VerificationCodeEntity } from '../models/verificationCode.model';
+import VerificationMapper from '../mappers/verification.mapper';
 
 @Service()
 export default class UserService {
-  // private readonly onesignalClient: OneSignal.DefaultApi;
-
   constructor(
     private readonly cloudfrontService: CloudfrontService,
     private readonly userRepository: UserRepository,
     private readonly s3Service: S3Service,
-  ) {
-    // this.onesignalClient = new OneSignal.DefaultApi(
-    //   OneSignal.createConfiguration({
-    //     authMethods: {
-    //       app_key: {
-    //         tokenProvider: { getToken: () => process.env.ONESIGNAL_API_KEY as string },
-    //       },
-    //     },
-    //   }),
-    // );
-  }
+  ) {}
 
-  public async getUserById(
-    requestingUserId: string,
-    _id: string,
-  ): Promise<UserResponseRestrictedDto | UserResponseFullDto> {
+  public async getUserById(requestingUserId: string, _id: string): Promise<typeof UserDto> {
     return new Promise((resolve, reject) => {
       this.userRepository
         .getUserAggregation([
           {
             $match: {
               _id: {
-                $eq: new ObjectId(_id),
+                $eq: new Types.ObjectId(_id),
               },
             },
           },
@@ -101,8 +90,8 @@ export default class UserService {
           }
           return resolve(
             requestingUserId === _id
-              ? UserMapper.userEntityToFullResponseDto(userEntity.pop()!)
-              : UserMapper.userEntityToRestrictedResponseDto(userEntity.pop()!),
+              ? UserMapper.userEntityToFullDto(userEntity.pop()!)
+              : UserMapper.userEntityToRestrictedDto(userEntity.pop()!),
           );
         })
         .catch((err: MongooseError) => {
@@ -157,12 +146,12 @@ export default class UserService {
 
   public async verifyCode(
     createVerificationCodeDto: CheckVerificationCodeDto,
-  ): Promise<VerificationCodeEntity> {
+  ): Promise<VerificationResponseDto> {
     return new Promise((resolve, reject) => {
       this.userRepository
         .findAndUpdateVerificationCode(createVerificationCodeDto, { verified: true })
         .then((verificationCodeEntity: VerificationCodeEntity) => {
-          return resolve(verificationCodeEntity);
+          return resolve(VerificationMapper.verificationCodeEntityToDto(verificationCodeEntity));
         })
         .catch((err: MongooseError) => {
           Logger.error(
@@ -177,7 +166,7 @@ export default class UserService {
     });
   }
 
-  public async creatUser(createNewUserDto: CreateNewUserDto): Promise<UserResponseFullDto> {
+  public async creatUser(createNewUserDto: CreateNewUserDto): Promise<UserFullDto> {
     return new Promise((resolve, reject) => {
       this.userRepository
         .findVerificationCode({
@@ -190,7 +179,7 @@ export default class UserService {
           this.userRepository
             .createUser(createNewUserDto)
             .then((createdUser: UserEntity) => {
-              return resolve(UserMapper.userEntityToFullResponseDto(createdUser));
+              return resolve(UserMapper.userEntityToFullDto(createdUser));
             })
             .catch((err: MongooseError) => {
               return reject(err);
@@ -202,19 +191,25 @@ export default class UserService {
     });
   }
 
-  public async loginUser(username: string, password: string): Promise<UserResponseFullDto> {
+  public async loginUser(username: string, password: string): Promise<UserFullDto> {
     return new Promise((resolve, reject) => {
       this.userRepository
         .getUser({ username })
         .then((user: UserEntity) => {
           // compare the password
-          bcrypt.compare(password, user.password).then((passwordValidated: boolean) => {
-            if (!passwordValidated) {
-              Logger.warn(createLog(ErrorCode.INVALID_PASSWORD, String(user.id), null));
-              return reject(new Error(ErrorCode.INVALID_PASSWORD));
-            }
-            return resolve(user);
-          });
+          bcrypt
+            .compare(password, user.password)
+            .then((passwordValidated: boolean) => {
+              if (!passwordValidated) {
+                Logger.warn(createLog(ErrorCode.INVALID_PASSWORD, String(user._id), null));
+                return reject(new Error(ErrorCode.INVALID_PASSWORD));
+              }
+              return resolve(UserMapper.userEntityToFullDto(user));
+            })
+            .catch((err: Error) => {
+              Logger.error(createLog(ErrorCode.BCRYPT_ERROR, String(user._id), err));
+              return reject(err);
+            });
         })
         .catch((err: MongooseError) => {
           // error finding user or validating password
@@ -230,17 +225,17 @@ export default class UserService {
     });
   }
 
-  public async updateProfilePicture(userId: string, fileKey: string): Promise<UserResponseFullDto> {
+  public async updateProfilePicture(userId: string, fileKey: string): Promise<UserFullDto> {
     return new Promise((resolve, reject) => {
       // update user profile picture
       this.userRepository
         .updateUser({ _id: userId }, { profilePicture: fileKey }, false)
-        .then((oldUserEntity: UserEntity) => {
+        .then(async (oldUserEntity: UserEntity) => {
           // if profile picture is default, don't delete it
           if (oldUserEntity.profilePicture === 'default') {
             const newUserEntity = oldUserEntity;
             newUserEntity.profilePicture = fileKey;
-            return resolve(newUserEntity);
+            return resolve(UserMapper.userEntityToFullDto(newUserEntity));
           }
 
           const profilePictureKeys: string[] = [
@@ -265,7 +260,7 @@ export default class UserService {
               profilePictureKeys.map((key: string) => `/${key}`),
             );
 
-          Promise.allSettled([s3Response, cloudFrontResponse]).then(
+          await Promise.allSettled([s3Response, cloudFrontResponse]).then(
             (
               results: [
                 PromiseSettledResult<(string | undefined)[]>,
@@ -293,7 +288,7 @@ export default class UserService {
               // old profile picture deleted successfully
               const newUserEntity = oldUserEntity;
               newUserEntity.profilePicture = fileKey;
-              return resolve(newUserEntity);
+              return resolve(UserMapper.userEntityToFullDto(newUserEntity));
             },
           );
         })
@@ -305,15 +300,12 @@ export default class UserService {
     });
   }
 
-  public async updateUser(
-    userId: string,
-    updates: UpdateUserRequestDto,
-  ): Promise<UserResponseFullDto> {
+  public async updateUser(userId: string, updates: UpdateUserRequestDto): Promise<UserFullDto> {
     return new Promise((resolve, reject) => {
       this.userRepository
         .updateUser({ _id: userId }, updates, true)
         .then((userEntity: UserEntity) => {
-          return resolve(UserMapper.userEntityToFullResponseDto(userEntity));
+          return resolve(UserMapper.userEntityToFullDto(userEntity));
         })
         .catch((err: MongooseError) => {
           Logger.error(createLog(ErrorCode.UNABLE_TO_UPDATE_USER, `UserID ${userId}.`, err));
@@ -325,7 +317,7 @@ export default class UserService {
   public async searchUsers(
     requestingUserId: string,
     queryString: string,
-  ): Promise<UserResponseRestrictedDto[]> {
+  ): Promise<UserRestrictedDto[]> {
     return new Promise((resolve, reject) => {
       // aggregation pipeline to search for users using the autocomplete search index
       // for username or firstName or lastName, and then excluding the results which have
@@ -398,7 +390,7 @@ export default class UserService {
         ])
         .then((users: UserEntity[]) => {
           return resolve(
-            users.map((user: UserEntity) => UserMapper.userEntityToRestrictedResponseDto(user)),
+            users.map((user: UserEntity) => UserMapper.userEntityToRestrictedDto(user)),
           );
         })
         .catch((err: MongooseError) => {
@@ -407,7 +399,7 @@ export default class UserService {
     });
   }
 
-  public async getAllUsers(requestingUserId: string): Promise<UserResponseRestrictedDto[]> {
+  public async getAllUsers(requestingUserId: string): Promise<UserRestrictedDto[]> {
     return new Promise((resolve, reject) => {
       // aggregation pipeline to search for users using the autocomplete search index
       // for username or firstName or lastName, and then excluding the results which have
@@ -417,7 +409,7 @@ export default class UserService {
           {
             $match: {
               _id: {
-                $ne: new ObjectId(requestingUserId),
+                $ne: new Types.ObjectId(requestingUserId),
               },
             },
           },
@@ -459,7 +451,7 @@ export default class UserService {
         ])
         .then((users: UserEntity[]) => {
           return resolve(
-            users.map((user: UserEntity) => UserMapper.userEntityToRestrictedResponseDto(user)),
+            users.map((user: UserEntity) => UserMapper.userEntityToRestrictedDto(user)),
           );
         })
         .catch((err: MongooseError) => {
@@ -471,7 +463,8 @@ export default class UserService {
   public async followUser(
     requestingUserId: string,
     userId: string,
-  ): Promise<UserRelationshipEntity | null> {
+    populateFields: string[],
+  ): Promise<UserRelationshipDto | null> {
     return new Promise((resolve, reject) => {
       this.userRepository
         .getUserRelationship({
@@ -486,52 +479,60 @@ export default class UserService {
             },
           ],
         })
-        .then((user: UserRelationshipEntity[]) => {
+        .then((userRelationships: UserRelationshipEntity[]) => {
           // check that no user is blocked
-          user.forEach((userRelationship: UserRelationshipEntity) => {
-            if (userRelationship.blocked) return reject(new Error('Blocked relationship exists'));
+          for (const userRelationship of userRelationships) {
+            if (userRelationship.blocked) throw new Error('Blocked relationship exists');
+          }
 
-            if (userRelationship.primaryUserId && userRelationship.following) {
-              this.userRepository
-                .deleteUserRelationships({
-                  primaryUserId: requestingUserId,
-                  secondaryUserId: userId,
-                })
-                .then(() => {
-                  return resolve(null);
-                })
-                .catch((err: MongooseError) => {
-                  Logger.error(
-                    createLog(
-                      ErrorCode.MONGOOSE_ERROR,
-                      `Failed to delete user relationship with requestingUserId: ${requestingUserId} and userId: ${userId}`,
-                      err,
-                    ),
-                  );
-                  return reject(err);
-                });
-            }
-          });
-
-          // follow user
-          this.userRepository
-            .updateUserRelationship(
-              { primaryUserId: requestingUserId, secondaryUserId: userId },
-              { following: true },
+          if (
+            userRelationships.find(
+              (userRelationship: UserRelationshipEntity) =>
+                userRelationship.primaryUserId.toString() === requestingUserId &&
+                userRelationship.following,
             )
-            .then((userRelationship: UserRelationshipEntity) => {
-              return resolve(userRelationship);
-            })
-            .catch((err: MongooseError) => {
-              Logger.error(
-                createLog(
-                  ErrorCode.MONGOOSE_ERROR,
-                  `User ${requestingUserId} failed to follow user ${userId}`,
-                  err,
-                ),
-              );
-              return reject(err);
-            });
+          ) {
+            // following relationship already exists, delete it
+            this.userRepository
+              .deleteUserRelationships({
+                primaryUserId: requestingUserId,
+                secondaryUserId: userId,
+              })
+              .then(() => {
+                return resolve(null);
+              })
+              .catch((err: MongooseError) => {
+                Logger.error(
+                  createLog(
+                    ErrorCode.MONGOOSE_ERROR,
+                    `Failed to delete user relationship with requestingUserId: ${requestingUserId} and userId: ${userId}`,
+                    err,
+                  ),
+                );
+                return reject(err);
+              });
+          } else {
+            // follow user
+            this.userRepository
+              .updateUserRelationship(
+                { primaryUserId: requestingUserId, secondaryUserId: userId },
+                { following: true },
+                populateFields,
+              )
+              .then((userRelationship: IUserRelationship) => {
+                return resolve(UserMapper.userRelationshipEntityToDto(userRelationship));
+              })
+              .catch((err: MongooseError) => {
+                Logger.error(
+                  createLog(
+                    ErrorCode.MONGOOSE_ERROR,
+                    `User ${requestingUserId} failed to follow user ${userId}`,
+                    err,
+                  ),
+                );
+                return reject(err);
+              });
+          }
         })
         .catch((err: MongooseError) => {
           Logger.error(
@@ -549,20 +550,26 @@ export default class UserService {
   public async blockUser(
     requestingUserId: string,
     userId: string,
-  ): Promise<UserRelationshipEntity | null> {
+    populateFields: string[],
+  ): Promise<UserRelationshipDto | null> {
     return new Promise((resolve, reject) => {
       this.userRepository
-        .getUserRelationship({ primaryUserId: requestingUserId, secondaryUserId: userId })
-        .then((userRelationship: UserRelationshipEntity[]) => {
+        .getUserRelationship({
+          primaryUserId: requestingUserId,
+          secondaryUserId: userId,
+          blocked: true,
+        })
+        .then(async (userRelationship: UserRelationshipEntity[]) => {
           if (userRelationship.length === 0) {
-            // requesting user wasn't previously following the user
-            Promise.allSettled([
+            // need to create a new blocked relationship
+            await Promise.allSettled([
               this.userRepository.updateUserRelationship(
                 { primaryUserId: requestingUserId, secondaryUserId: userId },
                 {
                   following: false,
                   blocked: true,
                 },
+                populateFields,
               ),
               this.userRepository.deleteUserRelationships({
                 primaryUserId: userId,
@@ -570,10 +577,7 @@ export default class UserService {
               }),
             ]).then(
               (
-                results: [
-                  PromiseSettledResult<UserRelationshipEntity>,
-                  PromiseSettledResult<number>,
-                ],
+                results: [PromiseSettledResult<IUserRelationship>, PromiseSettledResult<number>],
               ) => {
                 if (results[0].status === 'rejected') {
                   return reject(new Error('Failed to block user'));
@@ -587,38 +591,31 @@ export default class UserService {
                     ),
                   );
                 }
-                return resolve(results[0].value);
+                return resolve(UserMapper.userRelationshipEntityToDto(results[0].value));
               },
             );
+          } else {
+            // requesting user previously blocked the user, delete the relationship
+            this.userRepository
+              .deleteUserRelationships({
+                primaryUserId: requestingUserId,
+                secondaryUserId: userId,
+                blocked: true,
+              })
+              .then(() => {
+                return resolve(null);
+              })
+              .catch((err: MongooseError) => {
+                Logger.error(
+                  createLog(
+                    ErrorCode.MONGOOSE_ERROR,
+                    `Failed to delete user both relationship while unblocking ${userId}`,
+                    err,
+                  ),
+                );
+                return reject(err);
+              });
           }
-
-          // requesting user was previously following the user, delete the relationship
-          this.userRepository
-            .deleteUserRelationships({
-              $or: [
-                {
-                  primaryUserId: requestingUserId,
-                  secondaryUserId: userId,
-                },
-                {
-                  primaryUserId: userId,
-                  secondaryUserId: requestingUserId,
-                },
-              ],
-            })
-            .then(() => {
-              return resolve(null);
-            })
-            .catch((err: MongooseError) => {
-              Logger.error(
-                createLog(
-                  ErrorCode.MONGOOSE_ERROR,
-                  `Failed to delete user both relationship while unblocking ${userId}`,
-                  err,
-                ),
-              );
-              return reject(err);
-            });
         })
         .catch((err: MongooseError) => {
           Logger.error(
@@ -633,12 +630,12 @@ export default class UserService {
     });
   }
 
-  public async reportUser(requestingUserId: string, userId: string): Promise<ReportedUserEntity> {
+  public async reportUser(requestingUserId: string, userId: string): Promise<ReportedUserDto> {
     return new Promise((resolve, reject) => {
       this.userRepository
         .reportUser(requestingUserId, userId)
         .then((reportedUserEntity: ReportedUserEntity) => {
-          return resolve(reportedUserEntity);
+          return resolve(UserMapper.reportedUserEntityToDto(reportedUserEntity));
         })
         .catch((err: MongooseError) => {
           Logger.error(
@@ -653,28 +650,40 @@ export default class UserService {
     });
   }
 
-  public async deleteUser(userId: string, password: string): Promise<UserResponseFullDto> {
+  public async deleteUser(userId: string, password: string): Promise<UserFullDto> {
     return new Promise((resolve, reject) => {
       this.userRepository
         .getUser({ _id: userId })
         .then((user: UserEntity) => {
-          bcrypt.compare(password, user.password).then((passwordValidated: boolean) => {
-            if (!passwordValidated) {
-              Logger.warn(createLog(ErrorCode.INVALID_PASSWORD, String(user.id), null));
-              return reject(new Error(ErrorCode.INVALID_PASSWORD));
-            }
-            this.userRepository
-              .deleteUser(userId)
-              .then((deletedUser: UserEntity) => {
-                return resolve(UserMapper.userEntityToFullResponseDto(deletedUser));
-              })
-              .catch((err: MongooseError) => {
-                Logger.error(
-                  createLog(ErrorCode.MONGOOSE_ERROR, `Failed to delete user ${userId}`, err),
-                );
-                return reject(err);
-              });
-          });
+          bcrypt
+            .compare(password, user.password)
+            .then((passwordValidated: boolean) => {
+              if (!passwordValidated) {
+                Logger.warn(createLog(ErrorCode.INVALID_PASSWORD, user._id, null));
+                return reject(new Error(ErrorCode.INVALID_PASSWORD));
+              }
+              this.userRepository
+                .deleteUser(userId)
+                .then((deletedUser: UserEntity) => {
+                  return resolve(UserMapper.userEntityToFullDto(deletedUser));
+                })
+                .catch((err: MongooseError) => {
+                  Logger.error(
+                    createLog(ErrorCode.MONGOOSE_ERROR, `Failed to delete user ${userId}`, err),
+                  );
+                  return reject(err);
+                });
+            })
+            .catch((err: Error) => {
+              Logger.error(
+                createLog(
+                  ErrorCode.BCRYPT_ERROR,
+                  `Failed to compare password for user ${userId}`,
+                  err,
+                ),
+              );
+              return reject(err);
+            });
         })
         .catch((err: MongooseError) => {
           Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Failed to get user ${userId}`, err));

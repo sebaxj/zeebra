@@ -2,11 +2,12 @@ import { Schema, model, Model, CallbackError } from 'mongoose';
 import * as bcrypt from 'bcrypt';
 import { SALT_WORK_FACTOR, DEFAULT_PROFILE_PICTURE_URL } from '../utils/constants';
 import { Field, ID, ObjectType } from 'type-graphql';
+import { IUser } from '../types/user.types';
 
 @ObjectType()
-export class UserEntity {
+export class UserEntity implements Partial<IUser> {
   @Field((type) => ID)
-  public readonly id: string;
+  public readonly _id: string;
 
   @Field()
   public username: string;
@@ -100,7 +101,7 @@ userSchema.path('password').validate(async (password: string): Promise<boolean> 
  * pre-save mongoose hook to salt and hash the user password
  */
 userSchema.pre<UserEntity>('save', function preSave(next) {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  /* eslint-disable */
   const user: any = this;
 
   // only hash the password if it has been modified (or is new)
@@ -116,11 +117,12 @@ userSchema.pre<UserEntity>('save', function preSave(next) {
   } else {
     next();
   }
+  /* eslint-enable */
 });
 
 // hash password before saving
 userSchema.pre<UserEntity>(/^findOneAndUpdate$/, function preUpdate(next) {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  /* eslint-disable */
   const user: any = this;
 
   if (user._update.$set.password != null) {
@@ -140,6 +142,7 @@ userSchema.pre<UserEntity>(/^findOneAndUpdate$/, function preUpdate(next) {
   } else {
     next();
   }
+  /* eslint-enable */
 });
 
 const Users: Model<UserEntity> = model<UserEntity>('users', userSchema);

@@ -1,17 +1,17 @@
 import * as jwt from 'jsonwebtoken';
 import { Service } from 'typedi';
 import Jwt from '../types/jwt.types';
-import { UserResponseFullDto } from '../types/user.types';
+import { UserFullDto } from '../types/user.types';
 import { MAX_TOKEN_AGE } from '../utils/constants';
 
 @Service()
 export default class JwtService {
   /**
    * Sign a JWT token from a User domain object
-   * @param {UserResponseFullDto} user - user to sign token for
+   * @param {UserFullDto} user - user to sign token for
    * @returns {string} - signed
    */
-  public signJWT(user: UserResponseFullDto): string {
+  public signJWT(user: UserFullDto): string {
     if (!process.env.JWT_SECRET) {
       throw new Error('Error: JWT secret environment variable not set.');
     }

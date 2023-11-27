@@ -1,10 +1,11 @@
 import { Schema, Model, model } from 'mongoose';
-import { Field, ID, ObjectType } from 'type-graphql';
+import { Field, GraphQLISODateTime, ID, ObjectType } from 'type-graphql';
+import { IVerificationCode } from '../types/verificationCode.types';
 
 @ObjectType()
-export class VerificationCodeEntity {
+export class VerificationCodeEntity implements Partial<IVerificationCode> {
   @Field((type) => ID)
-  public readonly id: string;
+  public readonly _id: string;
 
   @Field()
   public phoneNumber: string;
@@ -18,7 +19,7 @@ export class VerificationCodeEntity {
   @Field()
   public verified: boolean;
 
-  @Field()
+  @Field((type) => GraphQLISODateTime)
   public createdAt: Date;
 }
 

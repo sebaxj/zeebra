@@ -12,6 +12,14 @@ export class Context {
 }
 
 export default class AuthService {
+  public static extractTokenFromHeader(authHeader?: string): string | undefined {
+    if (!authHeader) return undefined;
+
+    const token: string[] = authHeader.split(' ');
+    if (token.length !== 2 || token[0] !== 'Bearer' || !token[1]) return undefined;
+    return token[1];
+  }
+
   public static middlewareAuthChecker(req: Request, res: Response, next: NextFunction) {
     // get authorization header from "Authorization" or "authorization"
     const authorizationHeader: string | string[] | undefined =
@@ -27,11 +35,17 @@ export default class AuthService {
     const jwtService: JwtService = Container.get(JwtService);
 
     // confirm authorization header is a bearer token which exists
-    const token: string[] = authorizationHeader.split(' ');
-    if (token.length !== 2 || token[0] !== 'Bearer' || !token[1]) return false;
+    const token: string | undefined = AuthService.extractTokenFromHeader(authorizationHeader);
+
+    if (!token) {
+      Logger.info(createLog('Authorization error', 'No authorization token found.', null));
+      return res
+        .status(HttpStatus.UNAUTHORIZED)
+        .json(response(null, ErrorCode.UNAUTHORIZED_ERROR, null));
+    }
 
     try {
-      const jwt: Jwt = jwtService.decodeJWT(token[1]);
+      const jwt: Jwt = jwtService.decodeJWT(token);
       req.body.jwt = jwt;
       return next();
     } catch (error: unknown) {
@@ -51,13 +65,13 @@ export default class AuthService {
     if (!authorizationHeader) return false;
 
     // confirm authorization header is a bearer token which exists
-    const token: string[] = authorizationHeader.split(' ');
-    if (token.length !== 2 || token[0] !== 'Bearer' || !token[1]) return false;
+    const token: string | undefined = AuthService.extractTokenFromHeader(authorizationHeader);
+    if (!token) return false;
 
     const jwtService: JwtService = Container.get(JwtService);
 
     try {
-      const jwt: Jwt = jwtService.decodeJWT(token[1]);
+      const jwt: Jwt = jwtService.decodeJWT(token);
       context.jwt = jwt;
       return true;
     } catch (error: unknown) {
