@@ -18,6 +18,7 @@ import { graphqlHTTP } from 'express-graphql';
 import { buildSchema } from 'type-graphql';
 import UserController from './controllers/user.controller';
 import EventController from './controllers/event.controller';
+import VerificationController from './controllers/verification.controller';
 import AuthService from './services/auth.service';
 
 dotenv.config();
@@ -75,7 +76,7 @@ async function bootstrap(app: ReturnType<typeof express>): Promise<void> {
 
   // build GraphQL Schema
   const schema = await buildSchema({
-    resolvers: [UserController, EventController],
+    resolvers: [UserController, EventController, VerificationController],
     validate: false,
     authMode: process.env.NODE_ENV === 'development' ? 'error' : 'null',
     authChecker: AuthService.graphqlAuthChecker,
