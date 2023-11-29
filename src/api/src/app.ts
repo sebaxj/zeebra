@@ -102,7 +102,7 @@ async function bootstrap(app: ReturnType<typeof express>): Promise<void> {
   // create mongoose connection to MongoDB
   Logger.info(`Connecting to MongoDB at: ${MONGO_URL}`);
   mongoose
-    .connect(MONGO_URL)
+    .connect(MONGO_URL, { connectTimeoutMS: MONGO_CONN_TIMEOUT })
     .then(() => {
       // check for successful connection to db
       Logger.info('Database connected.');
