@@ -2,7 +2,7 @@ import supertest from 'supertest';
 import mongoose from 'mongoose';
 
 // instance of expresss app
-import { app } from '../app';
+import { app } from '../src/app';
 const request: any = supertest(app);
 
 // set timeout

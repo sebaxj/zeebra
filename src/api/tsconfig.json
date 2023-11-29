@@ -103,6 +103,6 @@
   "ts-node": {
     "files": true
   },
-  "exclude": ["src/__tests__/", "node_modules", "build"],
-  "include": ["./**/*.ts"]
+  "exclude": ["__tests__", "node_modules", "build"],
+  "include": ["./src/**/*.ts"]
 }
