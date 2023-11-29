@@ -21,7 +21,7 @@ WORKDIR /usr/app
 COPY ./keys ./keys
 COPY ./package.json .
 COPY --from=builder /usr/app/package-lock.json .
-RUN npm cache clean --force && npm ci --only=production
+RUN npm cache clean --force && npm ci --omit=dev
 
 # Copy build directory from builder stage
 COPY --from=builder /usr/app/build ./build
