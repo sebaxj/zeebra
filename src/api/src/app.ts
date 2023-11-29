@@ -94,23 +94,15 @@ async function bootstrap(app: ReturnType<typeof express>): Promise<void> {
     }),
   );
 
+  const MONGO_URL: string =
+    process.env.NODE_ENV === 'development'
+      ? `mongodb://${process.env.MONGODB_USERNAME}:${process.env.MONGODB_PASSWORD}@${process.env.MONGODB_HOST}:${process.env.MONGODB_DOCKER_PORT}/${process.env.MONGODB_DATABASE}?authSource=admin`
+      : `mongodb://${process.env.MONGODB_USERNAME}:${process.env.MONGODB_PASSWORD}@${process.env.MONGODB_HOST}/${process.env.MONGODB_DATABASE}?retryWrites=true&w=majority`;
+
   // create mongoose connection to MongoDB
-  Logger.info(
-    `Connecting to MongoDB at: mongodb://${process.env.MONGODB_USERNAME}:${
-      process.env.MONGODB_PASSWORD
-    }@${process.env.MONGODB_HOST}:${process.env.MONGODB_DOCKER_PORT ?? ''}/${
-      process.env.MONGODB_DATABASE
-    }?authSource=admin`,
-  );
+  Logger.info(`Connecting to MongoDB at: ${MONGO_URL}`);
   mongoose
-    .connect(
-      `mongodb://${process.env.MONGODB_USERNAME}:${process.env.MONGODB_PASSWORD}@${
-        process.env.MONGODB_HOST
-      }:${process.env.MONGODB_DOCKER_PORT ?? ''}/${process.env.MONGODB_DATABASE}?authSource=admin`,
-      {
-        connectTimeoutMS: MONGO_CONN_TIMEOUT, // timeout after 3 seconds
-      },
-    )
+    .connect(MONGO_URL)
     .then(() => {
       // check for successful connection to db
       Logger.info('Database connected.');
