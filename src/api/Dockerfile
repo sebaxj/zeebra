@@ -6,7 +6,7 @@ WORKDIR /usr/app
 
 # Copy dependencies for build
 COPY package.json .
-COPY ./src .
+COPY ./src ./src
 COPY ./tsconfig.json .
 RUN npm cache clean --force && npm install
 
@@ -18,8 +18,7 @@ FROM node:18-alpine
 
 # Set working directory
 WORKDIR /usr/app
-COPY ./.env .
-COPY ./keys .
+COPY ./keys ./keys
 COPY ./package.json .
 COPY --from=builder /usr/app/package-lock.json .
 RUN npm cache clean --force && npm ci --only=production
