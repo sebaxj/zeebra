@@ -1,5 +1,5 @@
 import { doubleCsrf } from 'csrf-csrf';
-import { MAX_COOKIE_AGE } from './constants';
+import { MAX_CSURF_AGE } from './constants';
 
 export const {
   generateToken, // Use this in your routes to provide a CSRF hash cookie and token.
@@ -10,6 +10,6 @@ export const {
   cookieOptions: {
     sameSite: 'lax',
     secure: true,
-    maxAge: MAX_COOKIE_AGE,
+    maxAge: MAX_CSURF_AGE,
   },
 });
