@@ -15,9 +15,7 @@ export default function App(): JSX.Element {
         <Links />
       </head>
       <body>
-        <h1>Zeebra</h1>
         <Outlet />
-
         <Scripts />
       </body>
     </html>
