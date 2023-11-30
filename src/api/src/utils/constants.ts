@@ -9,6 +9,12 @@
 const MAX_TOKEN_AGE: string = '60 days';
 
 /**
+ * Maximum age for CSRF tokens in seconds
+ * Age is 1 hour
+ */
+const MAX_CSURF_AGE: number = 60 * 60;
+
+/**
  * HTTP status codes
  */
 enum HttpStatus {
@@ -83,4 +89,5 @@ export {
   AWS_S3_BUCKET,
   DEFAULT_PROFILE_PICTURE_URL,
   MONGO_CONN_TIMEOUT,
+  MAX_CSURF_AGE,
 };
