@@ -3,7 +3,7 @@ import { Request, Response } from 'express';
 import response from '../utils/response';
 import { AWS_S3_BUCKET, HttpStatus } from '../utils/constants';
 import UserService from '../services/user.service';
-import { Arg, Authorized, Ctx, Info, Mutation, Query, Resolver } from 'type-graphql';
+import { Arg, Authorized, Ctx, ID, Info, Mutation, Query, Resolver } from 'type-graphql';
 import { Service } from 'typedi';
 import {
   CreateNewUserDto,
@@ -43,7 +43,10 @@ export default class UserController {
 
   @Authorized()
   @Query((returns) => UserDto)
-  public async getUser(@Arg('id') id: string, @Ctx() ctx: Context): Promise<typeof UserDto> {
+  public async getUser(
+    @Arg('id', (type) => ID) id: string,
+    @Ctx() ctx: Context,
+  ): Promise<typeof UserDto> {
     const userResponseDto: typeof UserDto = await this.userService.getUserById(ctx.jwt.id, id);
     return userResponseDto;
   }
@@ -136,7 +139,7 @@ export default class UserController {
   @Authorized()
   @Mutation((returns) => UserRelationshipDto, { nullable: true })
   public async followUser(
-    @Arg('id') id: string,
+    @Arg('id', (type) => ID) id: string,
     @Info() info: GraphQLResolveInfo,
     @Ctx() ctx: Context,
   ): Promise<UserRelationshipDto | null> {
@@ -166,7 +169,7 @@ export default class UserController {
   @Authorized()
   @Mutation((returns) => UserRelationshipDto, { nullable: true })
   public async blockUser(
-    @Arg('id') id: string,
+    @Arg('id', (type) => ID) id: string,
     @Info() info: GraphQLResolveInfo,
     @Ctx() ctx: Context,
   ): Promise<UserRelationshipDto | null> {
@@ -195,7 +198,10 @@ export default class UserController {
 
   @Authorized()
   @Mutation((returns) => ReportedUserDto)
-  public async reportUser(@Arg('id') id: string, @Ctx() ctx: Context): Promise<ReportedUserDto> {
+  public async reportUser(
+    @Arg('id', (type) => ID) id: string,
+    @Ctx() ctx: Context,
+  ): Promise<ReportedUserDto> {
     const reportedUserDto: ReportedUserDto = await this.userService.reportUser(ctx.jwt.id, id);
 
     return reportedUserDto;
