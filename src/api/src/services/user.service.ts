@@ -1,5 +1,4 @@
 import { MongooseError, Types } from 'mongoose';
-import * as bcrypt from 'bcrypt';
 import AWS from 'aws-sdk';
 import { AWS_S3_BUCKET, ErrorCode } from '../utils/constants';
 import { createLog, Logger } from '../utils/logger';
@@ -191,32 +190,21 @@ export default class UserService {
     });
   }
 
-  public async loginUser(username: string, password: string): Promise<UserFullDto> {
+  public async loginUser(verificationResponseDto: VerificationResponseDto): Promise<UserFullDto> {
     return new Promise((resolve, reject) => {
       this.userRepository
-        .getUser({ username })
+        .getUser({
+          phoneCountryCode: verificationResponseDto.phoneCountryCode,
+          phoneNumber: verificationResponseDto.phoneNumber,
+        })
         .then((user: UserEntity) => {
-          // compare the password
-          bcrypt
-            .compare(password, user.password)
-            .then((passwordValidated: boolean) => {
-              if (!passwordValidated) {
-                Logger.warn(createLog(ErrorCode.INVALID_PASSWORD, String(user._id), null));
-                return reject(new Error(ErrorCode.INVALID_PASSWORD));
-              }
-              return resolve(UserMapper.userEntityToFullDto(user));
-            })
-            .catch((err: Error) => {
-              Logger.error(createLog(ErrorCode.BCRYPT_ERROR, String(user._id), err));
-              return reject(err);
-            });
+          return resolve(UserMapper.userEntityToFullDto(user));
         })
         .catch((err: MongooseError) => {
-          // error finding user or validating password
           Logger.error(
             createLog(
-              `${ErrorCode.MONGOOSE_ERROR} or ${ErrorCode.BCRYPT_ERROR}`,
-              `Username: ${username}`,
+              `${ErrorCode.MONGOOSE_ERROR}`,
+              `VerificationResponseDto: ${JSON.stringify(verificationResponseDto)}`,
               err,
             ),
           );
@@ -650,43 +638,22 @@ export default class UserService {
     });
   }
 
-  public async deleteUser(userId: string, password: string): Promise<UserFullDto> {
+  public async deleteUser(
+    verificationResponseDto: VerificationResponseDto,
+    userId: string,
+  ): Promise<UserFullDto> {
     return new Promise((resolve, reject) => {
       this.userRepository
-        .getUser({ _id: userId })
-        .then((user: UserEntity) => {
-          bcrypt
-            .compare(password, user.password)
-            .then((passwordValidated: boolean) => {
-              if (!passwordValidated) {
-                Logger.warn(createLog(ErrorCode.INVALID_PASSWORD, user._id, null));
-                return reject(new Error(ErrorCode.INVALID_PASSWORD));
-              }
-              this.userRepository
-                .deleteUser(userId)
-                .then((deletedUser: UserEntity) => {
-                  return resolve(UserMapper.userEntityToFullDto(deletedUser));
-                })
-                .catch((err: MongooseError) => {
-                  Logger.error(
-                    createLog(ErrorCode.MONGOOSE_ERROR, `Failed to delete user ${userId}`, err),
-                  );
-                  return reject(err);
-                });
-            })
-            .catch((err: Error) => {
-              Logger.error(
-                createLog(
-                  ErrorCode.BCRYPT_ERROR,
-                  `Failed to compare password for user ${userId}`,
-                  err,
-                ),
-              );
-              return reject(err);
-            });
+        .deleteUser({
+          _id: userId,
+          phoneNumber: verificationResponseDto.phoneNumber,
+          phoneCountryCode: verificationResponseDto.phoneCountryCode,
+        })
+        .then((deletedUser: UserEntity) => {
+          return resolve(UserMapper.userEntityToFullDto(deletedUser));
         })
         .catch((err: MongooseError) => {
-          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Failed to get user ${userId}`, err));
+          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, `Failed to delete user ${userId}`, err));
           return reject(err);
         });
     });

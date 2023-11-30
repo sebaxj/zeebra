@@ -17,7 +17,6 @@
   "private": true,
   "license": "ISC",
   "devDependencies": {
-    "@types/bcrypt": "^5.0.0",
     "@types/body-parser": "^1.19.2",
     "@types/cors": "^2.8.13",
     "@types/escape-html": "^1.0.2",
@@ -53,7 +52,6 @@
     "@onesignal/node-onesignal": "1.0.0-beta9",
     "aws-sdk": "^2.1202.0",
     "axios": "^1.1.3",
-    "bcrypt": "^5.0.1",
     "body-parser": "^1.19.2",
     "cors": "^2.8.5",
     "csrf-csrf": "^2.2.3",

@@ -5,7 +5,6 @@ interface IUser {
   _id: string;
   id: string;
   username: string;
-  password: string;
   firstName: string;
   lastName: string;
   private: boolean;
@@ -36,9 +35,6 @@ interface IUserRelationship {
 class CreateNewUserDto implements Partial<IUser> {
   @Field()
   public username: string;
-
-  @Field()
-  public password: string;
 
   @Field()
   public firstName: string;

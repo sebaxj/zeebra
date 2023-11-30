@@ -1,6 +1,5 @@
-import { Schema, model, Model, CallbackError } from 'mongoose';
-import * as bcrypt from 'bcrypt';
-import { SALT_WORK_FACTOR, DEFAULT_PROFILE_PICTURE_URL } from '../utils/constants';
+import { Schema, model, Model } from 'mongoose';
+import { DEFAULT_PROFILE_PICTURE_URL } from '../utils/constants';
 import { Field, ID, ObjectType } from 'type-graphql';
 import { IUser } from '../types/user.types';
 
@@ -11,9 +10,6 @@ export class UserEntity implements Partial<IUser> {
 
   @Field()
   public username: string;
-
-  @Field()
-  public password: string;
 
   @Field()
   public profilePicture: string;
@@ -47,7 +43,6 @@ const userSchema: Schema<UserEntity> = new Schema<UserEntity>(
       required: true,
       index: { unique: true },
     },
-    password: { type: String, minlength: 8, required: true },
     firstName: { type: String, required: true },
     lastName: { type: String, required: true },
     private: { type: Boolean, default: false },
@@ -85,65 +80,6 @@ userSchema.path('lastName').validate(async (lastName: string): Promise<boolean> 
   const lastNameRegex = /^[a-zA-Z]+$/;
   return lastNameRegex.test(lastName);
 }, 'Last name must contain all letters and atleast 1 character.');
-
-/*
- * password validators
- * password must contains at least 8 characters, at least 1 lowercase letter,
- * 1 uppercase letter, 1 special character, and 1 number
- */
-userSchema.path('password').validate(async (password: string): Promise<boolean> => {
-  // eslint-disable-next-line no-useless-escape
-  const passwordRegex = /(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[!@#\$%\^&\*\s])(?=.{8,})/;
-  return passwordRegex.test(password);
-}, 'Password must contain at least 8 characters, 1 lowercase letter, 1 uppercase letter, 1 special character, 1 number.');
-
-/*
- * pre-save mongoose hook to salt and hash the user password
- */
-userSchema.pre<UserEntity>('save', function preSave(next) {
-  /* eslint-disable */
-  const user: any = this;
-
-  // only hash the password if it has been modified (or is new)
-  if (user.isModified('password') === true || user.isNew === true) {
-    bcrypt.hash(user.password, SALT_WORK_FACTOR, (err: CallbackError | undefined, hash: string) => {
-      if (err) {
-        return next(err);
-      }
-      // override the clear-text password with the hashed one
-      user.password = hash;
-      next();
-    });
-  } else {
-    next();
-  }
-  /* eslint-enable */
-});
-
-// hash password before saving
-userSchema.pre<UserEntity>(/^findOneAndUpdate$/, function preUpdate(next) {
-  /* eslint-disable */
-  const user: any = this;
-
-  if (user._update.$set.password != null) {
-    bcrypt.hash(
-      user._update.$set.password,
-      SALT_WORK_FACTOR,
-      (err: CallbackError | undefined, hash: string) => {
-        if (err) {
-          // error hashing the token
-          return next(err);
-        }
-        // overwrite the plain text token with the hashed token
-        user._update.$set.password = hash;
-        next();
-      },
-    );
-  } else {
-    next();
-  }
-  /* eslint-enable */
-});
 
 const Users: Model<UserEntity> = model<UserEntity>('users', userSchema);
 export default Users;

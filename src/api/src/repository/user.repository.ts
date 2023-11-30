@@ -217,13 +217,13 @@ export default class UserRepository {
     });
   }
 
-  public async deleteUser(id: string): Promise<UserEntity> {
+  public async deleteUser(query: FilterQuery<UserEntity>): Promise<UserEntity> {
     return new Promise((resolve, reject) => {
-      Users.findOneAndDelete({ id })
+      Users.findOneAndDelete(query)
         .lean()
         .exec()
         .then((user: UserEntity | null) => {
-          if (user === null) return reject(new Error('User not found'));
+          if (user === null) return reject(new Error(`User: ${JSON.stringify(query)} not found`));
           return resolve(user);
         })
         .catch((err: MongooseError) => {

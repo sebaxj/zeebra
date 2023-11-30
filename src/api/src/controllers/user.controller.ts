@@ -21,6 +21,7 @@ import S3Service from '../services/s3.service';
 import CloudfrontService from '../services/cloudfront.service';
 import { createLog, Logger } from '../utils/logger';
 import { GraphQLResolveInfo } from 'graphql';
+import { CheckVerificationCodeDto, VerificationResponseDto } from '../types/verificationCode.types';
 
 @Service()
 @Resolver()
@@ -57,13 +58,15 @@ export default class UserController {
 
   @Mutation((returns) => UserFullDto)
   public async loginUser(
-    @Arg('username') username: string,
-    @Arg('password') password: string,
+    @Arg('data') checkVerificationCodeDto: CheckVerificationCodeDto,
   ): Promise<UserFullDto> {
-    const userResponseFullDto: UserFullDto = await this.userService.loginUser(username, password);
+    const verificationResponseDto: VerificationResponseDto =
+      await this.userService.verifyCode(checkVerificationCodeDto);
+    const userFullDto: UserFullDto = await this.userService.loginUser(verificationResponseDto);
 
-    userResponseFullDto.token = this.jwtService.signJWT(userResponseFullDto);
-    return userResponseFullDto;
+    userFullDto.token = this.jwtService.signJWT(userFullDto);
+
+    return userFullDto;
   }
 
   public async updateProfilePicture(
@@ -72,7 +75,7 @@ export default class UserController {
   ): Promise<Response<any, Record<string, any>>> {
     try {
       // upload new image to s3
-      if (req.file === null || req.file === undefined) {
+      if (!req.file) {
         return res
           .status(HttpStatus.BAD_REQUEST)
           .json(response(null, 'Error uploading the profile picture to S3.', null));
@@ -201,13 +204,16 @@ export default class UserController {
   @Authorized()
   @Mutation((returns) => UserFullDto, { nullable: true })
   public async deleteUser(
+    @Arg('data') checkVerificationCodeDto: CheckVerificationCodeDto,
     @Ctx() ctx: Context,
-    @Arg('password') password: string,
   ): Promise<UserFullDto | null> {
+    const verificationResponseDto: VerificationResponseDto =
+      await this.userService.verifyCode(checkVerificationCodeDto);
+
     // delete the user
     const userResponseFullDto: UserFullDto = await this.userService.deleteUser(
+      verificationResponseDto,
       ctx.jwt.id,
-      password,
     );
 
     const profilePictureKeys: string[] = [
