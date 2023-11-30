@@ -4,7 +4,7 @@ export default class ObjectMapper {
    * @param {object} obj - the object to delete null or undefined values from
    * @returns {object} - the object with null or undefined values deleted
    */
-  static deleteNullUndefinedValues(obj: object): typeof obj {
+  public static deleteNullUndefinedValues(obj: object): typeof obj {
     Object.keys(obj).forEach((key: string) => {
       // eslint-disable-next-line
       obj[key as keyof typeof obj] != null ? {} : delete obj[key as keyof typeof obj];
@@ -19,7 +19,7 @@ export default class ObjectMapper {
    * @returns {T extends Record<string, any>} - the sanitized object
    */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  static sanitizeObject<T extends Record<string, any>>(
+  public static sanitizeObject<T extends Record<string, any>>(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     instance: Record<string, any>,
     data: Record<string, unknown>,

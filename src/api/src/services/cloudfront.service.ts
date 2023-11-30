@@ -9,8 +9,6 @@ export default class CloudfrontService {
   private readonly cloudFront: CloudFront;
   private readonly keyPairId: string;
   private readonly privateKey: string;
-  private readonly SIGNED_URL_EXPIRATION = Math.floor(Date.now() / 1000); // 1 minute
-  private readonly SIGNED_COOKIE_EXPIRATION = Math.floor(Date.now() / 1000); // 1 minute
 
   constructor() {
     this.keyPairId = process.env.AWS_CLOUDFRONT_ACCESSKEY_ID!;
@@ -21,7 +19,7 @@ export default class CloudfrontService {
   // Get specific signed url
   public async getSignedUrl(url: string): Promise<string> {
     return new Promise((resolve, reject) => {
-      const expiry = this.SIGNED_URL_EXPIRATION;
+      const expiry = Math.floor(Date.now() / 1000); // 1 minute
       const signer = new AWS.CloudFront.Signer(this.keyPairId, this.privateKey);
       const options = { url, expires: expiry };
       signer.getSignedUrl(options, (err: Error, data: string) => {
@@ -37,7 +35,7 @@ export default class CloudfrontService {
   // Get specific signed cookies
   public async getSignedCookie(domain: string): Promise<Signer.CustomPolicy> {
     return new Promise((resolve, reject) => {
-      const expiry = this.SIGNED_COOKIE_EXPIRATION;
+      const expiry = Math.floor(Date.now() / 1000); // 1 minute
       const policy = {
         Statement: [
           {

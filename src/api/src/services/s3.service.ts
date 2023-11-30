@@ -17,7 +17,7 @@ const LINK_EXPIRATION_TIME = 60;
 
 @Service()
 export default class S3Service {
-  s3Client: S3Client;
+  public readonly s3Client: S3Client;
 
   constructor() {
     this.s3Client = new S3Client({
@@ -46,16 +46,16 @@ export default class S3Service {
       const command: PutObjectCommand = new PutObjectCommand(bucketParams);
 
       // set signed URL
-      getSignedUrl(this.s3Client as any, command as any, {
+      getSignedUrl(this.s3Client, command, {
         expiresIn: LINK_EXPIRATION_TIME,
       })
-        .then(async (signedUrl: string) => {
+        .then((signedUrl: string) => {
           axios
             .put(signedUrl, bucketParams.Body, {
               headers: { 'Content-Type': bucketParams.ContentType },
             })
             .then((axiosResponse: AxiosResponse) => {
-              return resolve(axiosResponse.data);
+              return resolve(axiosResponse);
             })
             .catch((axiosError: AxiosError) => {
               Logger.error(

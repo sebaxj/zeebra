@@ -14,7 +14,8 @@ dotenv.config();
 
 @Service()
 export default class MulterService {
-  private static readonly imageSizes: number[] = [50, 250, 500, 1000];
+  // eslint-disable-next-line @typescript-eslint/no-magic-numbers
+  private static readonly imageSizes: readonly [50, 250, 500, 1000] = [50, 250, 500, 1000] as const;
   private readonly s3Service: S3Service = new S3Service();
 
   /* Multer middleware to verfiy that the file is an image
@@ -90,10 +91,12 @@ export default class MulterService {
    * Resize and convert the image to Webp using Sharp, and upload the result to AWS S3
    * @param bucket - AWS bucket name
    */
-  public sharpifyAndUpload(bucket: string) {
+  public sharpifyAndUpload(
+    bucket: string,
+  ): (req: any, res: Response, next: (error?: unknown) => void) => void | Response {
     return (req: any, res: Response, next: (error?: unknown) => void): void | Response => {
-      if (req.file === undefined) {
-        Logger.error(createLog('No file provided from Multer.', req, null));
+      if (!req.file) {
+        Logger.error(createLog('No file provided from Multer.', JSON.stringify(req), null));
         return res
           .status(HttpStatus.BAD_REQUEST)
           .json(response(null, 'No file provided from Multer.', null));
