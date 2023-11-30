@@ -4,6 +4,7 @@ import {
   Authorized,
   Ctx,
   FieldResolver,
+  ID,
   Info,
   Mutation,
   Query,
@@ -44,7 +45,7 @@ export default class EventController implements ResolverInterface<EventDto> {
 
   @Query((returns) => EventDto)
   public async getEvent(
-    @Arg('id') id: string,
+    @Arg('id', (type) => ID) id: string,
     @Info() info: GraphQLResolveInfo,
     @Ctx() ctx: Context,
   ): Promise<EventDto> {
@@ -76,7 +77,7 @@ export default class EventController implements ResolverInterface<EventDto> {
   @Authorized()
   @Mutation((returns) => EventDto)
   public async updateEventRSVP(
-    @Arg('id') id: string,
+    @Arg('id', (type) => ID) id: string,
     @Arg('rsvp') rsvp: string,
     @Info() info: GraphQLResolveInfo,
     @Ctx() ctx: Context,
