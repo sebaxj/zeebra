@@ -50,7 +50,7 @@ export async function loader({ params }: LoaderFunctionArgs) {
   return data.getEvent;
 }
 
-export default function Event(): JSX.Element {
+export default function EventRoute(): JSX.Element {
   const data = useLoaderData<typeof loader>();
 
   return (

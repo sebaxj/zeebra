@@ -1,0 +1,10 @@
+.outlet {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 40%;
+  background-color: #f8f8ff;
+  display: flex;
+  flex-direction: column;
+}
