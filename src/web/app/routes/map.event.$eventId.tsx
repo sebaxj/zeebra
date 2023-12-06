@@ -1,6 +1,7 @@
 import { LoaderFunctionArgs } from '@remix-run/node';
 import { useLoaderData } from '@remix-run/react';
-import { GraphQLClient, gql } from 'graphql-request';
+import { request as gRequest, gql } from 'graphql-request';
+import { getToken } from '~/utils/session.server';
 
 interface User {
   id: string;
@@ -25,14 +26,9 @@ interface Event {
   };
 }
 
-const endpoint: string = `http://localhost:8080/graphql`;
-const graphQLClient = new GraphQLClient(endpoint, {
-  headers: {
-    authorization: `Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY1NjgwMjQxZTA0YzcwMzdhYjJhMTIxNiIsInVzZXJuYW1lIjoic2ViYXN0aWFuIiwiZmlyc3ROYW1lIjoiU2ViYXN0aWFuIiwibGFzdE5hbWUiOiJKYW1lcyIsImlhdCI6MTcwMTMyMzk5MCwiZXhwIjoxNzA2NTA3OTkwfQ.hvJavCbBidpz3jNwrp_1Xigp2LQmULe3U0qCXBlZN0A`,
-  },
-});
+export async function loader({ params, request }: LoaderFunctionArgs): Promise<Event['getEvent']> {
+  const token: string | undefined = await getToken(request);
 
-export async function loader({ params }: LoaderFunctionArgs) {
   const query: string = gql`
     query GetEvent($id: ID!) {
       getEvent(id: $id) {
@@ -46,7 +42,12 @@ export async function loader({ params }: LoaderFunctionArgs) {
     }
   `;
 
-  const data: Event = await graphQLClient.request<Event>(query, { id: params.eventId });
+  const data: Event = await gRequest<Event>(
+    'http://localhost:8080/graphql',
+    query,
+    { id: params.eventId },
+    { authorization: `Bearer ${token}` },
+  );
   return data.getEvent;
 }
 

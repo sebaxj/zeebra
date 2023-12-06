@@ -1,0 +1,54 @@
+body,
+h1,
+h2,
+h3,
+p,
+ul,
+input,
+li {
+  margin: 0;
+  padding: 0;
+  font-family: 'SpaceGroteskRegular';
+}
+
+@font-face {
+  font-family: 'SpaceGroteskLight';
+  src: url('../../fonts/SpaceGrotesk-Light.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: 'SpaceGroteskRegular';
+  src: url('../../fonts/SpaceGrotesk-Regular.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: 'SpaceGroteskMedium';
+  src: url('../../fonts/SpaceGrotesk-Medium.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: 'SpaceGroteskBold';
+  src: url('../../fonts/SpaceGrotesk-Bold.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: 'SpaceGroteskSemiBold';
+  src: url('../../fonts/SpaceGrotesk-SemiBold.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: 'RighteousRegular';
+  src: url('../../fonts/Righteous-Regular.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+}
