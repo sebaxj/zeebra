@@ -1,15 +1,12 @@
-import twilio from 'twilio';
 import { Service } from 'typedi';
-import { ErrorCode } from '../utils/constants';
-import { createLog, Logger } from '../utils/logger';
 
 @Service()
 export default class SmsService {
-  private readonly smsClient: twilio.Twilio;
+  // private readonly smsClient: twilio.Twilio;
 
-  constructor() {
-    this.smsClient = twilio(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN);
-  }
+  // constructor() {
+  //   this.smsClient = twilio(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN);
+  // }
 
   /**
    * Send an SMS to a user
@@ -19,19 +16,21 @@ export default class SmsService {
    */
   public async sendVerificationCode(phoneNumber: string, code: string): Promise<void> {
     return new Promise((resolve, reject) => {
-      this.smsClient.messages
-        .create({
-          body: `From Zeebra: Your verification code is ${code}`,
-          from: process.env.TWILIO_PHONE_NUMBER!,
-          to: phoneNumber,
-        })
-        .then(() => {
-          return resolve();
-        })
-        .catch((err: unknown) => {
-          Logger.error(createLog(ErrorCode.TWILIO_ERROR, `Phone Number: ${phoneNumber}`, err));
-          return reject(err);
-        });
+      // TODO: enable Twilio account
+      // this.smsClient.messages
+      //   .create({
+      //     body: `From Zeebra: Your verification code is ${code}`,
+      //     from: process.env.TWILIO_PHONE_NUMBER!,
+      //     to: phoneNumber,
+      //   })
+      //   .then(() => {
+      //     return resolve();
+      //   })
+      //   .catch((err: unknown) => {
+      //     Logger.error(createLog(ErrorCode.TWILIO_ERROR, `Phone Number: ${phoneNumber}`, err));
+      //     return reject(err);
+      //   });
+      resolve();
     });
   }
 }

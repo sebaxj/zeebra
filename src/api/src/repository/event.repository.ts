@@ -65,9 +65,9 @@ export default class EventRepository {
       Events.findOne({
         _id: eventId,
         $or: [
-          { hostId: requestingUserId },
           { inviteUsers: { $in: [requestingUserId] } },
           { public: true },
+          { hostId: requestingUserId },
         ],
       })
         .populate('hostId', populateFields.join(' '))

@@ -3,6 +3,7 @@ import {
   SessionStorage,
   TypedResponse,
   createCookieSessionStorage,
+  json,
   redirect,
 } from '@remix-run/node';
 
@@ -45,7 +46,7 @@ async function createUserSession({
 }): Promise<TypedResponse<never>> {
   const session: Session<SessionData, SessionFlashData> = await getSession(request);
   session.set(TOKEN_SESSION_KEY, token);
-  return redirect('/', {
+  return redirect('/map', {
     headers: {
       'Set-Cookie': await sessionStorage.commitSession(session, {
         maxAge: 60 * 60 * 24, // 1 day,
@@ -69,6 +70,37 @@ async function logout(request: Request): Promise<TypedResponse<never>> {
   });
 }
 
-export { getSession, logout, getToken, createUserSession };
+async function flashError(
+  request: Request,
+  error: string,
+  redirectUrl: string,
+): Promise<TypedResponse<never>> {
+  const session = await getSession(request);
+  session.flash('error', error);
+  return redirect(redirectUrl, {
+    headers: {
+      'Set-Cookie': await sessionStorage.commitSession(session),
+    },
+  });
+}
+
+async function getFlashError(request: Request): Promise<
+  TypedResponse<{
+    error: string | undefined;
+  }>
+> {
+  const session = await getSession(request);
+  const error = session.get('error');
+  return json(
+    { error },
+    {
+      headers: {
+        'Set-Cookie': await sessionStorage.commitSession(session),
+      },
+    },
+  );
+}
+
+export { getSession, logout, getToken, createUserSession, flashError, getFlashError };
 
 export type { SessionData, SessionFlashData };

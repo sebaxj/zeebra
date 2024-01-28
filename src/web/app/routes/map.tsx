@@ -23,12 +23,15 @@ export default function MapRoute(): JSX.Element {
           latitude: 37.8,
           zoom: 14,
         }}
-        style={{ width: '100vw', height: '100vh' }}
+        style={{ width: '100vw', height: '100vh', position: 'relative' }}
         mapStyle="mapbox://styles/mapbox/light-v11"
         attributionControl={false}
         logoPosition="bottom-right"
       />
-      <div className={styles.outlet}>
+      <div id="map-outlet-wrapper" className={styles.outletContainer}>
+        <div className={styles.pullBarContainer}>
+          <div className={styles.pullBar} />
+        </div>
         <Outlet />
       </div>
     </>

@@ -29,7 +29,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     height: verticalScale(5),
     width: moderateScale(40),
-    backgroundColor: '#E0E0E0',
+    backgroundColor: '#ACACAC',
     borderRadius: moderateScale(5),
     alignSelf: 'center',
     marginTop: verticalScale(10),

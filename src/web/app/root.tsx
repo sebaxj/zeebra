@@ -1,13 +1,7 @@
-import { Links, Meta, Outlet, Scripts } from '@remix-run/react';
+import { Links, LiveReload, Meta, Outlet, Scripts } from '@remix-run/react';
 import { cssBundleHref } from '@remix-run/css-bundle';
 import type { LinksFunction } from '@remix-run/node';
 import '~/styles/root.css';
-import '../fonts/SpaceGrotesk-Light.ttf';
-import '../fonts/SpaceGrotesk-Medium.ttf';
-import '../fonts/SpaceGrotesk-Regular.ttf';
-import '../fonts/SpaceGrotesk-SemiBold.ttf';
-import '../fonts/SpaceGrotesk-Bold.ttf';
-import '../fonts/Righteous-Regular.ttf';
 
 export const links: LinksFunction = () => [
   ...(cssBundleHref ? [{ rel: 'stylesheet', href: cssBundleHref }] : []),
@@ -28,6 +22,7 @@ export default function App(): JSX.Element {
         <Links />
       </head>
       <body>
+        <LiveReload />
         <Outlet />
         <Scripts />
       </body>
