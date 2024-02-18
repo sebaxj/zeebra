@@ -1,5 +1,5 @@
 # Building...
-FROM node:18-alpine as builder
+FROM node:18-alpine3.18 as builder
 
 # Set working directory
 WORKDIR /usr/app
@@ -14,7 +14,7 @@ RUN npm cache clean --force && npm install
 RUN npm run build
 
 # Running...
-FROM node:18-alpine
+FROM node:18-alpine3.18
 
 # Set working directory
 WORKDIR /usr/app

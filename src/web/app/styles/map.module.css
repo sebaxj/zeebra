@@ -3,11 +3,13 @@
   bottom: 0;
   left: 0;
   width: 100%;
-  /* max-height: 45%; */
   background-color: #f8f8ff;
   border-radius: 1em 1em 0 0;
-  background: rgba(248, 248, 255, 0.8);
+  background: rgba(248, 248, 255, 0.4);
   backdrop-filter: blur(0.1em);
+  transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+  transition: height 0.5s cubic-bezier(0.32, 0.72, 0, 1);
+  height: 45vh;
   overflow-y: auto;
 }
 

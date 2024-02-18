@@ -3,7 +3,7 @@ import { Map } from 'react-map-gl';
 import styles from '../styles/map.module.css';
 import { LoaderFunctionArgs, TypedResponse, redirect } from '@remix-run/node';
 import { getToken } from '~/utils/session.server';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
 export async function loader({
   request,
@@ -27,33 +27,45 @@ export default function MapRoute(): JSX.Element {
   const [latitude, setLatitude] = useState<number>(Number(searchParams.get('lat')) || 37.8);
   const [longitude, setLongitude] = useState<number>(Number(searchParams.get('lon')) || -122.4);
   const [zoom, setZoom] = useState<number>(14);
-  const [modalHeight, setModalHeight] = useState<number>(0);
   const [isDragging, setIsDragging] = useState<boolean>(false);
-  const [dragStartY, setDragStartY] = useState<number>(0);
+  const modalRef = useRef<HTMLDivElement>(null);
 
   const handlePullBarMove = useCallback((event: React.MouseEvent | React.TouchEvent) => {
-    // Calculate the new position of the pull bar
-    // const newPosition = event.clientY;
-    let newPosition: number = 0;
+    if (!modalRef.current) return;
+
+    // get the cursor posititon
+    let deltaY: number;
     if (isMouseEvent(event)) {
-      newPosition = event.clientY;
+      deltaY = event.clientY;
     } else if (isTouchEvent(event)) {
-      newPosition = event.touches[0].clientY;
+      deltaY = event.touches[0].clientY;
+    } else {
+      return;
     }
-    setModalHeight(newPosition);
+
+    // calculate the new modal height
+    const newHeight: number = window.innerHeight - deltaY;
+
+    // if the new modal height is greater than 65% of the window height, maximize the modal window.
+    // if the new modal height is less than 30% of the window height, close the modal.
+    // else, set the modal height
+    if (newHeight > window.innerHeight * 0.5) {
+      modalRef.current.style.setProperty('height', '95vh');
+    } else if (newHeight < window.innerHeight * 0.4) {
+      modalRef.current.style.setProperty('height', '0vh');
+    } else {
+      modalRef.current.style.setProperty('height', `${newHeight}px`);
+    }
   }, []);
 
   const handleMouseDown = useCallback((event: React.MouseEvent | React.TouchEvent) => {
-    if (isMouseEvent(event)) {
-      setDragStartY(event.clientY);
-    } else if (isTouchEvent(event)) {
-      setDragStartY(event.touches[0].clientY);
-    }
     setIsDragging(true);
+    modalRef.current?.style.setProperty('overflow-y', 'hidden');
   }, []);
 
   const handleMouseUp = useCallback((event: React.MouseEvent | React.TouchEvent) => {
     setIsDragging(false);
+    modalRef.current?.style.setProperty('overflow-y', 'auto');
   }, []);
 
   return (
@@ -83,11 +95,7 @@ export default function MapRoute(): JSX.Element {
         attributionControl={false}
         logoPosition="bottom-right"
       />
-      <div
-        id="map-outlet-wrapper"
-        className={styles.outletContainer}
-        style={{ maxHeight: `calc(45% - ${modalHeight}px)`, transition: 'max-height 0.3s ease' }}
-      >
+      <div id="map-outlet-wrapper" className={styles.outletContainer} ref={modalRef}>
         <div
           onTouchStart={handleMouseDown}
           onTouchEnd={handleMouseUp}
@@ -98,7 +106,7 @@ export default function MapRoute(): JSX.Element {
           onMouseUp={handleMouseUp}
           className={styles.pullBarContainer}
         >
-          <div className={styles.pullBar} />
+          <div className={styles.pullBar} style={{ opacity: isDragging ? '.6' : '1' }} />
         </div>
         <Outlet />
       </div>
