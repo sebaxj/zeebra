@@ -22,13 +22,19 @@ function isTouchEvent(event: React.MouseEvent | React.TouchEvent): event is Reac
   return 'touches' in event;
 }
 
+function set(element: HTMLElement | null, property: string, value: string): void {
+  if (element) {
+    element.style.setProperty(property, value);
+  }
+}
+
 export default function MapRoute(): JSX.Element {
   const [searchParams] = useSearchParams();
   const [latitude, setLatitude] = useState<number>(Number(searchParams.get('lat')) || 37.8);
   const [longitude, setLongitude] = useState<number>(Number(searchParams.get('lon')) || -122.4);
   const [zoom, setZoom] = useState<number>(14);
-  const [isDragging, setIsDragging] = useState<boolean>(false);
   const modalRef = useRef<HTMLDivElement>(null);
+  const pullBarRef = useRef<HTMLDivElement>(null);
 
   const handlePullBarMove = useCallback((event: React.MouseEvent | React.TouchEvent) => {
     if (!modalRef.current) return;
@@ -50,22 +56,22 @@ export default function MapRoute(): JSX.Element {
     // if the new modal height is less than 30% of the window height, close the modal.
     // else, set the modal height
     if (newHeight > window.innerHeight * 0.5) {
-      modalRef.current.style.setProperty('height', '95vh');
+      set(modalRef.current, 'height', '95vh');
     } else if (newHeight < window.innerHeight * 0.4) {
-      modalRef.current.style.setProperty('height', '0vh');
+      set(modalRef.current, 'height', '0vh');
     } else {
-      modalRef.current.style.setProperty('height', `${newHeight}px`);
+      set(modalRef.current, 'height', `${newHeight}px`);
     }
   }, []);
 
   const handleMouseDown = useCallback((event: React.MouseEvent | React.TouchEvent) => {
-    setIsDragging(true);
-    modalRef.current?.style.setProperty('overflow-y', 'hidden');
+    set(pullBarRef.current, 'opacity', '0.6');
+    set(modalRef.current, 'overflow-y', 'hidden');
   }, []);
 
   const handleMouseUp = useCallback((event: React.MouseEvent | React.TouchEvent) => {
-    setIsDragging(false);
-    modalRef.current?.style.setProperty('overflow-y', 'auto');
+    set(pullBarRef.current, 'opacity', '1');
+    set(modalRef.current, 'overflow-y', 'auto');
   }, []);
 
   return (
@@ -105,8 +111,9 @@ export default function MapRoute(): JSX.Element {
           onMouseDown={handleMouseDown}
           onMouseUp={handleMouseUp}
           className={styles.pullBarContainer}
+          ref={pullBarRef}
         >
-          <div className={styles.pullBar} style={{ opacity: isDragging ? '.6' : '1' }} />
+          <div className={styles.pullBar} />
         </div>
         <Outlet />
       </div>
