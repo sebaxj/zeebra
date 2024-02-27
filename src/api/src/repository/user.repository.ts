@@ -19,6 +19,8 @@ export default class UserRepository {
   public async getUser(query: UserQuery): Promise<UserEntity> {
     return new Promise((resolve, reject) => {
       Users.findOne(query)
+        .lean()
+        .exec()
         .then((user: UserEntity | null) => {
           if (user === null) {
             return reject(new Error('User not found'));

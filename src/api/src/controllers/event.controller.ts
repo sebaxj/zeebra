@@ -56,21 +56,30 @@ export default class EventController implements ResolverInterface<EventDto> {
 
     if (token) token = this.jwtService.decodeJWT(token).id;
 
-    const populateFields: string[] = [];
-    const event: EventDto = await this.eventService.getEvent(id, populateFields, token);
+    const event: EventDto = await this.eventService.getEvent(id, token);
     return event;
   }
 
-  @FieldResolver()
-  public async responses(
-    @Root() root: EventDto,
+  @Query((returns) => [EventDto])
+  public async searchEvents(
+    @Arg('query') query: string,
     @Info() info: GraphQLResolveInfo,
-  ): Promise<EventRSVPDto[]> {
-    const populateFields: string[] = [];
-    const eventResponses: EventRSVPDto[] = await this.eventService.getEventRSVPs(
-      root.id,
-      populateFields,
+    @Ctx() ctx: Context,
+  ): Promise<EventDto[]> {
+    let token: string | undefined = AuthService.extractTokenFromHeader(
+      (ctx as unknown as UnautheticatedContext).headers.authorization ??
+        (ctx as unknown as UnautheticatedContext).headers.Authorization,
     );
+
+    if (token) token = this.jwtService.decodeJWT(token).id;
+
+    const events: EventDto[] = await this.eventService.searchEvents(query, token);
+    return events;
+  }
+
+  @FieldResolver()
+  public async responses(@Root() root: EventDto): Promise<EventRSVPDto[]> {
+    const eventResponses: EventRSVPDto[] = await this.eventService.getEventRSVPs(root.id);
     return eventResponses;
   }
 
@@ -79,17 +88,9 @@ export default class EventController implements ResolverInterface<EventDto> {
   public async updateEventRSVP(
     @Arg('id', (type) => ID) id: string,
     @Arg('rsvp') rsvp: string,
-    @Info() info: GraphQLResolveInfo,
     @Ctx() ctx: Context,
   ): Promise<EventDto> {
-    const populateFields: string[] = [];
-
-    const event: EventDto = await this.eventService.updateEventRSVP(
-      id,
-      rsvp,
-      ctx.jwt.id,
-      populateFields,
-    );
+    const event: EventDto = await this.eventService.updateEventRSVP(id, rsvp, ctx.jwt.id);
 
     return event;
   }

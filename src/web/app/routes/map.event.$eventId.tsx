@@ -5,7 +5,7 @@ import {
   json,
   redirect,
 } from '@remix-run/node';
-import { useLoaderData, useSearchParams } from '@remix-run/react';
+import { useLoaderData } from '@remix-run/react';
 import { request as gRequest, gql } from 'graphql-request';
 import { jwtDecode } from 'jwt-decode';
 import { getToken } from '~/utils/session.server';
@@ -14,6 +14,7 @@ import { useEffect, useMemo } from 'react';
 import UserList from '~/components/UserList';
 import type { Event, Jwt, User } from '~/types';
 import ResponseButtons from '~/components/ResponseButtons';
+import { useMap } from 'react-map-gl';
 
 /**
  * Helper function to format the date and time of the event.
@@ -48,9 +49,6 @@ async function loader({
         address
         time
         public
-        inviteUsers {
-          id
-        }
         location {
           coordinates
         }
@@ -88,24 +86,16 @@ async function loader({
 }
 
 export default function EventRoute(): JSX.Element {
-  const [searchParams, setSearchParams] = useSearchParams();
   const { event, token } = useLoaderData<typeof loader>();
+  const { map } = useMap();
 
-  // store the event coordinates in the URL search params which are used
-  // in the map component to update the map view
+  // Fly to the event location when the component mounts.
   useEffect(() => {
-    const latitude: string | null = searchParams.get('lat');
-    const longitude: string | null = searchParams.get('lon');
-    const params = new URLSearchParams();
-    params.set('lat', encodeURIComponent(event.location.coordinates[1]));
-    params.set('lon', encodeURIComponent(event.location.coordinates[0]));
-
-    if (latitude !== params.get('lat') || longitude !== params.get('lon')) {
-      // prevent the URL params from being set in an infinite loop
-      // only set the params if they are different from the current params
-      setSearchParams(params, { preventScrollReset: true });
-    }
-  }, [event.location.coordinates, searchParams, setSearchParams]);
+    map?.flyTo({
+      center: [event.location.coordinates[0], event.location.coordinates[1]],
+      zoom: 14,
+    });
+  }, [event.location.coordinates, map]);
 
   const userId: string = useMemo(() => jwtDecode<Jwt>(token).id, [token]);
   const header: string = useMemo(() => {
@@ -129,12 +119,7 @@ export default function EventRoute(): JSX.Element {
         <p className={styles.headerSm}>{formatDate(event.time)}</p>
       </div>
       <div className={styles.content}>
-        <UserList
-          responses={event.responses}
-          inviteUsers={event.inviteUsers}
-          isHost={userId === event.hostId.id}
-          userId={userId}
-        />
+        <UserList responses={event.responses} isHost={userId === event.hostId.id} userId={userId} />
       </div>
       {event.hostId.id !== userId && (
         <ResponseButtons responses={event.responses} userId={userId} eventId={event.id} />
@@ -159,9 +144,6 @@ async function action({
         address
         time
         public
-        inviteUsers {
-          id
-        }
         location {
           coordinates
         }

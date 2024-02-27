@@ -5,13 +5,12 @@ import type { Event, User } from '~/types';
 
 interface UserListProps {
   responses: Event['getEvent']['responses'];
-  inviteUsers: Event['getEvent']['inviteUsers'];
   isHost: boolean;
   userId: string;
 }
 
 export default function UserList(props: UserListProps): JSX.Element {
-  const { responses, inviteUsers, isHost, userId } = props;
+  const { responses, isHost, userId } = props;
 
   // whether or not the user has responded and is able to see the list of guests
   const hasResponded: boolean = useMemo(() => {
@@ -33,11 +32,11 @@ export default function UserList(props: UserListProps): JSX.Element {
   }, [responses]);
 
   // guests who were invited but have not responded yet
-  const undecidedGuests: Partial<User>[] = useMemo(() => {
-    return inviteUsers.filter(
-      (user: Partial<User>) => !responses.some((response) => response.userId.id === user.id),
-    );
-  }, [inviteUsers, responses]);
+  const undecidedGuests: User[] = useMemo(() => {
+    return responses
+      .filter((response) => response.response === 'undecided')
+      .map((response) => response.userId);
+  }, [responses]);
 
   // host view displays all guests and their RSVP status
   if (isHost) {

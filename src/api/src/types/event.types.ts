@@ -26,6 +26,14 @@ class GeoJSONInput implements IGeoJSON {
   public coordinates: [number, number];
 }
 
+interface IEventRSVP {
+  _id: string;
+  id: string;
+  eventId: Types.ObjectId | string;
+  userId: Types.ObjectId | string | Partial<IUser>;
+  response: string;
+}
+
 interface IEvent {
   _id: string;
   id: string;
@@ -36,14 +44,7 @@ interface IEvent {
   description: string;
   address: string;
   public: boolean;
-}
-
-interface IEventRSVP {
-  _id: string;
-  id: string;
-  eventId: Types.ObjectId | string;
-  userId: Types.ObjectId | string | Partial<IUser>;
-  response: string;
+  responses: Partial<IEventRSVP>[];
 }
 
 @InputType()

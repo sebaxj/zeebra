@@ -24,18 +24,12 @@ export default class EventMapper {
       );
     }
 
-    if (eventEntity.inviteUsers.length > 0) {
-      eventResponseDto.inviteUsers = eventEntity.inviteUsers.map((user: unknown) => {
-        if (typeof user === 'string') {
-          return { id: user };
-        }
-        if (user instanceof Types.ObjectId) {
-          return { id: user.toString() };
-        }
-        return UserMapper.userEntityToRestrictedDto(user as UserEntity);
+    if (eventEntity.responses.length > 0) {
+      eventResponseDto.responses = eventEntity.responses.map((rsvp: Partial<IEventRSVP>) => {
+        return this.eventRSVPEntityToDto(rsvp as IEventRSVP);
       });
     } else {
-      eventResponseDto.inviteUsers = [];
+      eventResponseDto.responses = [];
     }
 
     return eventResponseDto;
