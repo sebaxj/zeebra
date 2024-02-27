@@ -24,7 +24,7 @@ export default class EventMapper {
       );
     }
 
-    if (eventEntity.responses.length > 0) {
+    if (Array.isArray(eventEntity.responses) && eventEntity.responses.length > 0) {
       eventResponseDto.responses = eventEntity.responses.map((rsvp: Partial<IEventRSVP>) => {
         return this.eventRSVPEntityToDto(rsvp as IEventRSVP);
       });

@@ -1,20 +1,52 @@
-import { Outlet } from '@remix-run/react';
+import { Outlet, useLoaderData } from '@remix-run/react';
 import { GeolocateControl, Map, MapProvider, MapRef, Marker } from 'react-map-gl';
 import styles from '~/styles/map.module.css';
 import userListItemStyles from '~/styles/userListItem.module.css';
-import { LoaderFunctionArgs, TypedResponse, redirect } from '@remix-run/node';
+import { LoaderFunctionArgs, TypedResponse, json, redirect } from '@remix-run/node';
 import { getToken } from '~/utils/session.server';
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useRef } from 'react';
+import { request as gRequest, gql } from 'graphql-request';
+import type { Event } from '~/types';
+
+interface ISearchEvents {
+  searchEvents: Event[];
+}
 
 export async function loader({
   request,
-}: LoaderFunctionArgs): Promise<TypedResponse<never> | null> {
+}: LoaderFunctionArgs): Promise<TypedResponse<{ events: Event[] }>> {
   const token: string | undefined = await getToken(request);
   if (!token) return redirect('/login');
 
-  // get events
+  const query: string = gql`
+    query searchEvents($query: String) {
+      searchEvents(query: $query) {
+        id
+        address
+        location {
+          coordinates
+        }
+        hostId {
+          id
+          firstName
+          profilePicture
+        }
+      }
+    }
+  `;
 
-  return null;
+  try {
+    const data: ISearchEvents = await gRequest<ISearchEvents>(
+      'http://localhost:8080/graphql',
+      query,
+      {},
+      { authorization: `Bearer ${token}` },
+    );
+
+    return json({ events: data.searchEvents });
+  } catch (err: unknown) {
+    return json({ events: [] });
+  }
 }
 
 function isMouseEvent(event: React.MouseEvent | React.TouchEvent): event is React.MouseEvent {
@@ -32,6 +64,7 @@ function set(element: HTMLElement | null, property: string, value: string): void
 }
 
 export default function MapRoute(): JSX.Element {
+  const { events } = useLoaderData<typeof loader>();
   const modalRef = useRef<HTMLDivElement>(null);
   const pullBarRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapRef>(null);
@@ -100,13 +133,22 @@ export default function MapRoute(): JSX.Element {
         ref={mapRef}
       >
         <GeolocateControl />
-        <Marker longitude={-122.4} latitude={37.8} anchor="bottom">
-          <img
-            className={userListItemStyles.avatar}
-            src={`https://cdn.zeebra.app/profile-pictures/${'02ec60cc-a617-4ca6-840f-4ad3d419dc4d'}-250`}
-            alt="avatar"
-          />
-        </Marker>
+        {events.map((event) => {
+          return (
+            <Marker
+              key={event.id}
+              longitude={event.location.coordinates[0]}
+              latitude={event.location.coordinates[1]}
+              anchor="bottom"
+            >
+              <img
+                className={userListItemStyles.avatar}
+                src={`https://cdn.zeebra.app/profile-pictures/${'02ec60cc-a617-4ca6-840f-4ad3d419dc4d'}-50`}
+                alt="avatar"
+              />
+            </Marker>
+          );
+        })}
       </Map>
       <div id="map-outlet-wrapper" className={styles.outletContainer} ref={modalRef}>
         <div

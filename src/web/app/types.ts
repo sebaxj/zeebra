@@ -14,20 +14,18 @@ interface GeoJSON {
 }
 
 interface Event {
-  getEvent: {
+  id: string;
+  hostId: Partial<User>;
+  inviteUsers: Partial<User>[];
+  location: GeoJSON;
+  time: Date;
+  description: string;
+  address: string;
+  public: boolean;
+  responses: {
     id: string;
-    hostId: Partial<User>;
-    inviteUsers: Partial<User>[];
-    location: GeoJSON;
-    time: Date;
-    description: string;
-    address: string;
-    public: boolean;
-    responses: {
-      id: string;
-      userId: User;
-      response: string;
-    }[];
+    userId: User;
+    response: string;
   };
 }
 

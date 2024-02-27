@@ -228,10 +228,7 @@ export default class EventService {
     });
   }
 
-  public async searchEvents(
-    query: string,
-    requestingUserId: string | null = null,
-  ): Promise<EventDto[]> {
+  public async searchEvents(query: string, requestingUserId?: string): Promise<EventDto[]> {
     return new Promise((resolve, reject) => {
       // create an event aggergation pipeline where if a reequestingUserId is provided, the pipeline will search for
       // events that the user is invited to, public events, and events that the user is hosting. If the user is not
@@ -245,18 +242,18 @@ export default class EventService {
       if (requestingUserId) {
         lookupPipeline.push({
           $match: {
-            userId: { $toObjectId: requestingUserId },
+            userId: new Types.ObjectId(requestingUserId),
           },
         });
         matchOrPipeline.push(
           {
-            hostId: { $toObjectId: requestingUserId },
+            hostId: new Types.ObjectId(requestingUserId),
           },
           {
             public: true,
           },
           {
-            'rsvps.userId': { $toObjectId: requestingUserId },
+            'rsvps.userId': new Types.ObjectId(requestingUserId),
           },
         );
       }

@@ -1,11 +1,9 @@
-import { GraphQLResolveInfo } from 'graphql';
 import {
   Arg,
   Authorized,
   Ctx,
   FieldResolver,
   ID,
-  Info,
   Mutation,
   Query,
   Resolver,
@@ -46,7 +44,6 @@ export default class EventController implements ResolverInterface<EventDto> {
   @Query((returns) => EventDto)
   public async getEvent(
     @Arg('id', (type) => ID) id: string,
-    @Info() info: GraphQLResolveInfo,
     @Ctx() ctx: Context,
   ): Promise<EventDto> {
     let token: string | undefined = AuthService.extractTokenFromHeader(
@@ -62,9 +59,8 @@ export default class EventController implements ResolverInterface<EventDto> {
 
   @Query((returns) => [EventDto])
   public async searchEvents(
-    @Arg('query') query: string,
-    @Info() info: GraphQLResolveInfo,
     @Ctx() ctx: Context,
+    @Arg('query', { nullable: true }) query?: string,
   ): Promise<EventDto[]> {
     let token: string | undefined = AuthService.extractTokenFromHeader(
       (ctx as unknown as UnautheticatedContext).headers.authorization ??
@@ -73,7 +69,7 @@ export default class EventController implements ResolverInterface<EventDto> {
 
     if (token) token = this.jwtService.decodeJWT(token).id;
 
-    const events: EventDto[] = await this.eventService.searchEvents(query, token);
+    const events: EventDto[] = await this.eventService.searchEvents(query ?? '', token);
     return events;
   }
 

@@ -33,10 +33,14 @@ function formatDate(time: string): string {
   return `${isToday ? 'Today' : dateString}, ${localeTime}`;
 }
 
+interface IGetEvent {
+  getEvent: Event;
+}
+
 async function loader({
   params,
   request,
-}: LoaderFunctionArgs): Promise<TypedResponse<{ event: Event['getEvent']; token: string }>> {
+}: LoaderFunctionArgs): Promise<TypedResponse<{ event: Event; token: string }>> {
   const token: string | undefined = await getToken(request);
 
   if (!token) return redirect('/login');
@@ -72,7 +76,7 @@ async function loader({
   `;
 
   try {
-    const data: Event = await gRequest<Event>(
+    const data: IGetEvent = await gRequest<IGetEvent>(
       'http://localhost:8080/graphql',
       query,
       { id: params.eventId },
@@ -130,7 +134,7 @@ export default function EventRoute(): JSX.Element {
 
 async function action({
   request,
-}: ActionFunctionArgs): Promise<TypedResponse<{ event: Event['getEvent'] }> | null> {
+}: ActionFunctionArgs): Promise<TypedResponse<{ event: Event }> | null> {
   const formData = await request.formData();
   const rsvp: FormDataEntryValue | null = formData.get('yes') ?? formData.get('no');
   const id: FormDataEntryValue | null = formData.get('eventId');
@@ -167,7 +171,7 @@ async function action({
   `;
 
   try {
-    const data: Event = await gRequest<Event>(
+    const data: IGetEvent = await gRequest<IGetEvent>(
       'http://localhost:8080/graphql',
       mutation,
       {
