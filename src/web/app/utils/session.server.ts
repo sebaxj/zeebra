@@ -49,7 +49,7 @@ async function createUserSession({
   return redirect('/map', {
     headers: {
       'Set-Cookie': await sessionStorage.commitSession(session, {
-        maxAge: 60 * 60 * 24, // 1 day,
+        maxAge: 60 * 60 * 24 * 30, // 1 day,
       }),
     },
   });
