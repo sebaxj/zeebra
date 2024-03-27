@@ -13,7 +13,9 @@ class MongoService {
   Posts: Collection<IPost>;
 
   constructor() {
-    this.mongoClient = new MongoClient((process.env.MONGO_CONN_URL as string).replace('prod', ''));
+    this.mongoClient = new MongoClient(
+      `mongodb+srv://${process.env.MONGODB_USERNAME}:${process.env.MONGODB_PASSWORD}@${process.env.MONGODB_HOST}/${process.env.MONGODB_DATABASE}?retryWrites=true&w=majority`,
+    );
   }
 
   async init(): Promise<void> {

@@ -73,9 +73,12 @@ app.use('/waitlist', waitlistRoutes);
 
 // create mongoose connection to MongoDB
 mongoose
-  .connect(process.env.MONGO_CONN_URL as string, {
-    connectTimeoutMS: MONGO_CONN_TIMEOUT, // timeout after 3 seconds
-  })
+  .connect(
+    `mongodb+srv://${process.env.MONGODB_USERNAME}:${process.env.MONGODB_PASSWORD}@${process.env.MONGODB_HOST}/${process.env.MONGODB_DATABASE}?retryWrites=true&w=majority`,
+    {
+      connectTimeoutMS: MONGO_CONN_TIMEOUT, // timeout after 3 seconds
+    },
+  )
   .then(() => {
     // check for successful connection to db
     Logger.info('Database connected.');
