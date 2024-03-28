@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { request as gRequest, gql } from 'graphql-request';
 import type { Event } from '~/types';
 import { Invite } from '~/icons';
+import { set } from '~/utils/dom';
 
 interface ISearchEvents {
   searchEvents: Event[];
@@ -66,12 +67,6 @@ function isTouchEvent(
   return 'touches' in event;
 }
 
-function set(element: HTMLElement | null, property: string, value: string): void {
-  if (element) {
-    element.style.setProperty(property, value);
-  }
-}
-
 export default function MapRoute(): JSX.Element {
   const { events, mapboxAccessToken } = useLoaderData<typeof loader>();
   const modalRef = useRef<HTMLDivElement>(null);
@@ -105,7 +100,7 @@ export default function MapRoute(): JSX.Element {
 
       // calculate the new modal height from the cursor position
       const newHeight: number = window.innerHeight - deltaY;
-      set(modalRef.current, 'height', `${newHeight}px`);
+      set(modalRef.current, { height: `${newHeight}px` });
     },
     [],
   );
@@ -118,9 +113,8 @@ export default function MapRoute(): JSX.Element {
    */
   const handleMouseDown = useCallback((event: React.MouseEvent | React.TouchEvent) => {
     mouseRef.current = true;
-    set(pullBarRef.current, 'opacity', '0.6');
-    set(modalRef.current, 'overflow-y', 'hidden');
-    set(modalRef.current, 'user-select', 'none');
+    set(pullBarRef.current, { opacity: '0.6' });
+    set(modalRef.current, { 'overflow-y': 'hidden', 'user-select': 'none' });
   }, []);
 
   /**
@@ -135,7 +129,7 @@ export default function MapRoute(): JSX.Element {
     if (!mouseRef.current) return;
     mouseRef.current = false;
 
-    set(pullBarRef.current, 'opacity', '1');
+    set(pullBarRef.current, { opacity: '1' });
 
     if (!modalRef.current) return;
     const newHeight: number = Number(
@@ -145,19 +139,21 @@ export default function MapRoute(): JSX.Element {
     // if the new modal height is greater than 65% of the window height, maximize the modal window.
     // if the new modal height is less than 35% of the window height, close the modal.
     // else, set the modal height to 45% of the window height.
+    const newProperties: Record<string, string> = {
+      height: '45vh',
+      'user-select': 'auto',
+      'overflow-y': 'auto',
+    };
     if (newHeight > window.innerHeight * 0.65) {
-      set(modalRef.current, 'height', '95vh');
+      newProperties.height = '95vh';
     } else if (
       Math.abs(newHeight - window.innerHeight * 0.3) <
       Math.abs(newHeight - window.innerHeight * 0.4)
     ) {
-      set(modalRef.current, 'height', '0vh');
+      newProperties.height = '0vh';
       navigate('/map');
-    } else {
-      set(modalRef.current, 'height', '45vh');
     }
-    set(modalRef.current, 'user-select', 'auto');
-    set(modalRef.current, 'overflow-y', 'auto');
+    set(modalRef.current, newProperties);
   }, []);
 
   useEffect(() => {
@@ -174,7 +170,7 @@ export default function MapRoute(): JSX.Element {
   useEffect(() => {
     // initialize the modal height to 45% of the window height
     if (!location.pathname.includes('/event/')) return;
-    set(modalRef.current, 'height', `45vh`);
+    set(modalRef.current, { height: `45vh` });
   }, [location.pathname]);
 
   return (
