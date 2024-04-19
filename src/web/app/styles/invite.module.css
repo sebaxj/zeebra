@@ -49,3 +49,48 @@
   display: none;
   padding: 0.25em 0 0 0;
 }
+
+.subHeaderText {
+  font-family: 'SpaceGroteskMedium';
+  color: #909090;
+  margin: 1em 0 0.5em;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5em;
+}
+
+.eventLocation {
+  margin: 1em 0;
+  font-family: 'SpaceGroteskMedium';
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5em;
+}
+
+.visibilityContainer {
+  width: 100%;
+  display: flex;
+  flex-direction: row;
+  background-color: #e1e1eb;
+  border-radius: 0.375em;
+  margin: 1em 0;
+}
+
+.visibilitySegment {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  margin: 0.1875em;
+  border-radius: 0.25em;
+  padding: 0.5em;
+}
+
+.dialog {
+  border: none;
+  border-radius: 0.5em;
+  box-shadow: 0px 0px 10px rgba(0, 0, 0, 0.1);
+}

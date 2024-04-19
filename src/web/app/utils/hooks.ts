@@ -1,0 +1,94 @@
+import axios, { AxiosError, AxiosResponse, CancelToken } from 'axios';
+import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
+import { Feature, FeatureCollection } from '~/types';
+
+interface UseMediaQueryOptions {
+  defaultValue?: boolean;
+  initializeWithValue?: boolean;
+}
+
+const IS_SERVER = typeof window === 'undefined';
+
+function useGetFeaturesFromAddress(): [
+  getFeaturesFromAddress: (
+    arg: string,
+    cancelToken: CancelToken,
+    boundingBox?: [[number, number], [number, number]],
+  ) => void,
+  {
+    features: Feature[];
+    error: string | null;
+  },
+] {
+  const [features, setFeatures] = useState<Feature[]>([]);
+  const [error, setError] = useState<string | null>(null);
+
+  const getFeaturesFromAddress = useCallback(
+    (arg: string, cancelToken: CancelToken, boundingBox?: [[number, number], [number, number]]) => {
+      let query = `https://nominatim.openstreetmap.org/search?q=${arg}&format=geojson&limit=8&namedetails=1&addressdetails=1`;
+      if (boundingBox) {
+        query += `&viewbox=${encodeURIComponent(boundingBox[0][0])},${encodeURIComponent(
+          boundingBox[0][1],
+        )},${encodeURIComponent(boundingBox[1][0])},${encodeURIComponent(
+          boundingBox[1][1],
+        )}&bounded=0`;
+      }
+      axios
+        .get<FeatureCollection>(query)
+        .then((response: AxiosResponse<FeatureCollection, any>) => {
+          setFeatures(response.data.features);
+        })
+        .catch((err: AxiosError) => {
+          setError(err.message);
+        });
+    },
+    [],
+  );
+
+  return [getFeaturesFromAddress, { features, error }];
+}
+
+const useIsomorphicLayoutEffect: (
+  effect: React.EffectCallback,
+  deps?: React.DependencyList | undefined,
+) => void = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+
+function useMediaQuery(
+  query: string,
+  { defaultValue = false, initializeWithValue = true }: UseMediaQueryOptions = {},
+): boolean {
+  const getMatches = (q: string): boolean => {
+    if (IS_SERVER) {
+      return defaultValue;
+    }
+    return window.matchMedia(q).matches;
+  };
+
+  const [matches, setMatches] = useState<boolean>(() => {
+    if (initializeWithValue) {
+      return getMatches(query);
+    }
+    return defaultValue;
+  });
+
+  // Handles the change event of the media query.
+  function handleChange(): void {
+    setMatches(getMatches(query));
+  }
+
+  useIsomorphicLayoutEffect(() => {
+    const matchMedia = window.matchMedia(query);
+
+    // Triggered at the first client-side load and if query changes
+    handleChange();
+    matchMedia.addEventListener('change', handleChange);
+
+    return () => {
+      matchMedia.removeEventListener('change', handleChange);
+    };
+  }, [query]);
+
+  return matches;
+}
+
+export { useGetFeaturesFromAddress, useMediaQuery, useIsomorphicLayoutEffect };

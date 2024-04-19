@@ -11,6 +11,11 @@ li {
   font-family: 'SpaceGroteskRegular';
 }
 
+dialog:focus,
+input:focus {
+  outline: none;
+}
+
 @font-face {
   font-family: 'SpaceGroteskLight';
   src: url('../../fonts/SpaceGrotesk-Light.ttf') format('truetype');

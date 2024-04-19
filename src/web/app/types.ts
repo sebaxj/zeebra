@@ -31,6 +31,51 @@ interface Event {
 
 interface Jwt extends JwtHeader {
   id: string;
+  firstName: string;
 }
 
-export type { User, Event, Jwt };
+interface Feature {
+  type: string;
+  properties: {
+    place_id: number;
+    osm_id: number;
+    osm_type: string;
+    display_name: string;
+    place_rank: number;
+    category: string;
+    type: string;
+    importance: number;
+    icon: string;
+    address: {
+      amenity: string;
+      house_number: string;
+      road: string;
+      village: string;
+      county: string;
+      state: string;
+      'ISO3166-2-lvl4': string;
+      postcode: string;
+      country: string;
+      country_code: string;
+    };
+    namedetails: {
+      name: string;
+      'name:en': string;
+      alt_name: string;
+      old_name: string;
+    };
+  };
+  bbox: number[];
+  geometry: {
+    type: string;
+    coordinates: number[];
+  };
+}
+
+interface FeatureCollection {
+  type: 'FeatureCollection';
+  licence: string;
+  features: Feature[];
+}
+
+export type { User, Event, Jwt, Feature, FeatureCollection };
