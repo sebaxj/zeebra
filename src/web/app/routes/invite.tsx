@@ -1,77 +1,97 @@
-import { LoaderFunctionArgs, TypedResponse, json, redirect } from '@remix-run/node';
-import { getToken } from '~/utils/session.server';
+import {
+  ActionFunctionArgs,
+  LoaderFunctionArgs,
+  TypedResponse,
+  json,
+  redirect,
+} from '@remix-run/node';
+import { flashError, getToken } from '~/utils/session.server';
 import styles from '~/styles/invite.module.css';
 import { AddInverted, Back, Exit, Location, Search } from '~/icons';
-import { useLoaderData, useNavigate } from '@remix-run/react';
-import { MemoExoticComponent, memo, useCallback, useEffect, useRef, useState } from 'react';
-import { set } from '~/utils/dom';
+import { Form, useLoaderData, useNavigate } from '@remix-run/react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { preventSubmit, set } from '~/utils/dom';
 import LocationList from '~/components/LocationList';
-import { debounce } from '~/utils/util';
+import { debounce, deleteNullUndefinedValues, getErrorMessage } from '~/utils/util';
 import { Event, Jwt } from '~/types';
 import Notification from '~/components/Notification';
 import { jwtDecode } from 'jwt-decode';
-import { useMediaQuery } from '~/utils/hooks';
 import Dialog from '~/components/Dialog';
 import Picker, { PickerValue } from 'react-mobile-picker';
+import Button from '~/components/Button';
+import { gql, request as gRequest } from 'graphql-request';
 
-export async function loader({
-  request,
-}: LoaderFunctionArgs): Promise<TypedResponse<{ token: Jwt }>> {
+async function loader({ request }: LoaderFunctionArgs): Promise<TypedResponse<{ token: Jwt }>> {
   const token: string | undefined = await getToken(request);
   if (!token) return redirect('/login');
 
   return json({ token: jwtDecode<Jwt>(token) });
 }
 
+/**
+ * Format the event date for the Notification component.
+ */
 function formatDate(date: Date): string {
   const isToday = date.toDateString() === new Date().toDateString();
-  const [dateString, localeTime] = [
-    date.toDateString().split(' ').slice(0, 3).join(' '),
-    date.toLocaleTimeString(),
-  ];
+  const dateString: string = date.toDateString().split(' ').slice(0, 3).join(' ');
+  let localeTime = date.toLocaleTimeString();
+
+  // remove seconds from the time string
+  localeTime = localeTime.slice(0, localeTime.lastIndexOf(':')) + localeTime.slice(-3);
 
   return `${isToday ? 'Today' : dateString}, ${localeTime}`;
 }
 
+/**
+ * Picker.Item component.
+ */
 function pickerItem(value: string, key: number): JSX.Element {
   return (
-    <Picker.Item key={key} value={value}>
+    <Picker.Item key={value + key} value={value}>
       <div>{value}</div>
     </Picker.Item>
   );
 }
 
-function getPickerDates(): JSX.Element[] {
-  const dates: JSX.Element[] = [pickerItem('Today', 0), pickerItem('Tomorrow', 1)];
+/**
+ * Generate Picker dates array from "Today" through 3 weeks.
+ */
+function getPickerDates(): string[] {
+  const dates: ReturnType<typeof getPickerDates> = ['Today', 'Tomorrow'];
   const date = new Date();
   const now = date.getDate();
 
   for (let i = 2; i < 19; i++) {
     date.setDate(now + i);
-    dates.push(pickerItem(date.toDateString().split(' ').slice(0, 3).join(' '), i));
+    dates.push(date.toDateString().split(' ').slice(0, 3).join(' '));
   }
 
   return dates;
 }
 
-function getPickerTimes(): [JSX.Element[], JSX.Element[], JSX.Element[]] {
-  const currentTime = new Date();
-  const currentHour = currentTime.getHours();
-  const currentMinute = currentTime.getMinutes();
+/**
+ * Generate Picker times from a starting date.
+ * The generated hours and minutes will start at the hour and minute of the current date
+ * and extend through 12 and 59, respectively.
+ *
+ * The first index of the returned array contains the array of hours.
+ * The second index of the returned array contains the array of minutes.
+ * The last index of the returned array contains "AM" and "PM" if the starting hour is before 12, otherwise only "PM"
+ */
+function getPickerTimes(date: Date): [string[], string[], string[]] {
+  const currentHour: number = date.getHours();
+  const currentMinute: number = date.getMinutes();
   const pickerTimes: ReturnType<typeof getPickerTimes> = [[], [], []];
 
-  for (let i = currentHour; i < 11; i++) {
-    pickerTimes[0].push(pickerItem(String((i % 12) + 1), i));
+  for (let i = currentHour; i < 24; i++) {
+    pickerTimes[0].push(String(i % 12 || 12));
   }
 
-  for (let i = currentMinute; i < 59; i++) {
-    pickerTimes[1].push(pickerItem(String(i), i));
+  for (let i = currentMinute; i < 60; i++) {
+    pickerTimes[1].push(i < 10 ? `0${i}` : String(i));
   }
 
-  pickerTimes[2] = [pickerItem('AM', 0), pickerItem('PM', 1)];
-  if (currentHour >= 12) {
-    pickerTimes[2].reverse();
-  }
+  pickerTimes[2] = currentHour < 12 ? ['AM', 'PM'] : ['PM'];
 
   return pickerTimes;
 }
@@ -79,23 +99,111 @@ function getPickerTimes(): [JSX.Element[], JSX.Element[], JSX.Element[]] {
 export default function Invite(): JSX.Element {
   const { token } = useLoaderData<typeof loader>();
   const navigate = useNavigate();
-  const [input, setInput] = useState<string>('');
+  const [locationInput, setLocationInput] = useState<string>('');
   const [location, setLocation] = useState<string>('');
   const [event, setEvent] = useState<Partial<Event>>({ public: true });
   const [timeOpen, setTimeOpen] = useState<boolean>(false);
+  const [date, setDate] = useState<Date>(new Date());
+  const [descriptionFocused, setDescriptionFocused] = useState<boolean>(false);
   const cancelRef = useRef<HTMLDivElement>(null);
   const exitRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const locationInputRef = useRef<HTMLInputElement>(null);
   const publicVisibilityRef = useRef<HTMLDivElement>(null);
   const anonymousVisibilityRef = useRef<HTMLDivElement>(null);
-  const pickerTimes = memo(() => {getPickerTimes()}, []);
-  const [pickerValue, setPickerValue] = useState<PickerValue>({ date: 'Today', time0: pickerTimes[0][0].key, time1: pickerTimes[1][1].key, time2: pickerTimes[2][0].key });
+  const descriptionRef = useRef<HTMLInputElement>(null);
+  const pickerTimes: ReturnType<typeof getPickerTimes> = useMemo(
+    () => getPickerTimes(date),
+    [date],
+  );
+  const pickerDates: ReturnType<typeof getPickerDates> = useMemo(getPickerDates, []);
+  const [pickerValue, setPickerValue] = useState<PickerValue>({
+    date: pickerDates[0],
+    time0: pickerTimes[0][0],
+    time1: pickerTimes[1][0],
+    time2: pickerTimes[2][0],
+  });
 
+  /**
+   * When the picker value is changed, save the new value. If the date has changed, recalculate
+   * the allowed times for that date.
+   */
   const handlePickerChange = useCallback((newValue: PickerValue, key: string) => {
-    setPickerValue(newValue);
-    setEvent((prev) => ({ ...prev, time: new Date(newValue.date) }));
+    if (key !== 'date') {
+      setPickerValue(newValue);
+      return;
+    }
+
+    if (newValue.date === 'Today') {
+      setDate(new Date());
+      setPickerValue({
+        date: newValue.date,
+        time0: pickerTimes[0][0],
+        time1: pickerTimes[1][0],
+        time2: pickerTimes[2][0],
+      });
+      return;
+    }
+    if (newValue.date === 'Tomorrow') {
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      tomorrow.setHours(0, 0, 0, 0);
+      setDate(tomorrow);
+    } else {
+      setDate(new Date(newValue.date));
+    }
+
+    setPickerValue({
+      date: newValue.date,
+      time0: '12',
+      time1: '00',
+      time2: 'AM',
+    });
   }, []);
 
+  /**
+   * When a new event time is selected, parse the picker columns into a date object
+   * to save as the event time and close the dialog.
+   */
+  const handleSavePickerTime = useCallback(() => {
+    let dateStr: string;
+    const initialDate: Date = new Date();
+
+    // create the date string based on the selected date
+    if (pickerValue.date === 'Today') {
+      dateStr = initialDate.toDateString().split(' ').slice(0, 4).join(' ');
+    } else if (pickerValue.date === 'Tomorrow') {
+      initialDate.setDate(initialDate.getDate() + 1);
+      dateStr = initialDate.toDateString().split(' ').slice(0, 4).join(' ');
+    } else {
+      // initialize the date assuming the year is the current year
+      const givenDate = new Date(`${pickerValue.date} ${initialDate.getFullYear()}`);
+
+      // calculate the difference in days between the current date and the given date
+      const diffDays = Math.round(
+        (givenDate.getDate() - initialDate.getDate()) / (1000 * 60 * 60 * 24),
+      );
+
+      // if the difference is negative, it means the given date is in the next year
+      if (diffDays < 0) {
+        givenDate.setFullYear(givenDate.getFullYear() + 1);
+      }
+
+      dateStr = givenDate.toDateString().split(' ').slice(0, 4).join(' ');
+    }
+
+    // update the event time
+    setEvent((prev) => ({
+      ...prev,
+      time: new Date(`${dateStr} ${pickerValue.time0}:${pickerValue.time1} ${pickerValue.time2}`),
+    }));
+
+    // close the dialog
+    setTimeOpen(false);
+  }, [pickerValue.date, pickerValue.time0, pickerValue.time1, pickerValue.time2]);
+
+  /**
+   * Create a "pressed" effect on the "Cancel" text when clicked.
+   */
   const handleClickDown = useCallback((e: React.MouseEvent | React.TouchEvent) => {
     if (!cancelRef.current) return;
     set(cancelRef.current, {
@@ -104,12 +212,25 @@ export default function Invite(): JSX.Element {
     });
   }, []);
 
+  /**
+   * Create a "pressed" effect on the "Cancel" text when released.
+   */
   const handleClickUp = useCallback((e: React.MouseEvent | React.TouchEvent) => {
     set(cancelRef.current, {
       opacity: '1',
       'user-select': 'auto',
     });
   }, []);
+
+  /**
+   * When the Description input looses focus or is submitted, hide the input if it is empty.
+   */
+  const handleDescriptionEnter = useCallback(() => {
+    setDescriptionFocused(false);
+    if (!event.description) {
+      set(descriptionRef.current, { display: 'none' });
+    }
+  }, [event.description]);
 
   // debounce location autocomplete handler
   const handleAutocomplete = useCallback(
@@ -121,12 +242,12 @@ export default function Invite(): JSX.Element {
 
   // focus on input when component mounts
   useEffect(() => {
-    if (inputRef.current) inputRef.current.focus();
+    if (locationInputRef.current) locationInputRef.current.focus();
   }, []);
 
   // show exit button if input is not empty
   useEffect(() => {
-    if (input.length > 0 && exitRef.current) {
+    if (locationInput.length > 0 && exitRef.current) {
       set(exitRef.current, {
         display: 'block',
       });
@@ -135,17 +256,17 @@ export default function Invite(): JSX.Element {
         display: 'none',
       });
     }
-  }, [input]);
+  }, [locationInput]);
 
   // set input value to event address once a location is selected
   useEffect(() => {
     if (event.address) {
-      setInput(event.address);
+      setLocationInput(event.address);
       setLocation('');
     }
   }, [event.address]);
 
-  // manage visibility segment styles
+  // manage Public/Anonymous visibility segment styles
   useEffect(() => {
     switch (event.public) {
       case true:
@@ -161,7 +282,7 @@ export default function Invite(): JSX.Element {
   }, [event.public]);
 
   return (
-    <div className={styles.container}>
+    <Form className={styles.container} method="post">
       <div className={styles.header}>
         <Back
           size={24}
@@ -175,16 +296,17 @@ export default function Invite(): JSX.Element {
         <div className={styles.searchBar}>
           <Search size={20} color="#7C7C83" />
           <input
+            name="address"
             id="location-search"
             placeholder="Search for a location..."
-            value={input}
+            value={locationInput}
             onChange={(e) => {
-              setInput(e.target.value);
+              setLocationInput(e.target.value);
               handleAutocomplete(e.target.value);
             }}
-            ref={inputRef}
+            ref={locationInputRef}
           />
-          <div ref={exitRef} className={styles.exitBtn} onClick={() => setInput('')}>
+          <div ref={exitRef} className={styles.exitBtn} onClick={() => setLocationInput('')}>
             <Exit size={16} color="#7C7C83" />
           </div>
         </div>
@@ -203,6 +325,8 @@ export default function Invite(): JSX.Element {
       <LocationList location={location} onSelect={setEvent} />
       {event.address && (
         <>
+          <input type="hidden" name="public" value={Number(event.public)} />
+          <input type="hidden" name="location" value={JSON.stringify(event.location)} />
           <div className={styles.eventLocation}>
             <Location size={24} color="#7A7A7A" />
             {event.address}
@@ -228,10 +352,6 @@ export default function Invite(): JSX.Element {
               Anonymous
             </div>
           </div>
-          <div className={styles.subHeaderText} onClick={() => setTimeOpen(true)}>
-            <AddInverted size={16} color="#909090" />
-            Add Time
-          </div>
           <div className={styles.subHeaderText}>Preview:</div>
           <Notification
             message={`${event.public ? token.firstName : 'Someone'} invited you to ${
@@ -240,19 +360,122 @@ export default function Invite(): JSX.Element {
               event.public ? '!' : ' \uD83D\uDC40'
             }`}
           />
+          {event.time ? (
+            <div className={styles.subHeaderText}>
+              Time: {formatDate(event.time)}
+              <Exit
+                size={16}
+                color="#909090"
+                onClick={() => setEvent((prev) => ({ ...prev, time: undefined }))}
+              />
+              <input type="hidden" name="time" value={event.time.toDateString()} />
+            </div>
+          ) : (
+            <div className={styles.subHeaderText} onClick={() => setTimeOpen(true)}>
+              <AddInverted size={16} color="#909090" />
+              Add Time
+            </div>
+          )}
+          {event.description || descriptionFocused ? (
+            <div
+              className={styles.subHeaderText}
+              style={{ flexDirection: 'column', alignItems: 'flex-start' }}
+            >
+              Description:
+            </div>
+          ) : (
+            <div
+              className={styles.subHeaderText}
+              onClick={() => {
+                setDescriptionFocused(true);
+                set(descriptionRef.current, { display: 'block' });
+                descriptionRef.current?.focus();
+              }}
+            >
+              <AddInverted size={16} color="#909090" />
+              Add Description
+            </div>
+          )}
+          <input
+            name="description"
+            ref={descriptionRef}
+            type="text"
+            maxLength={40}
+            placeholder="Add Description"
+            value={event.description ?? ''}
+            onChange={(e) => setEvent((prev) => ({ ...prev, description: e.target.value }))}
+            style={{ display: 'none' }}
+            onBlur={handleDescriptionEnter}
+            onSubmit={handleDescriptionEnter}
+            onKeyDown={preventSubmit}
+          />
         </>
       )}
       <Dialog className={styles.dialog} open={timeOpen} onClose={() => setTimeOpen(false)}>
-        <h3>Set Date and Time</h3>
+        <h3 style={{ textAlign: 'center' }}>Set Date and Time</h3>
         <Picker value={pickerValue} onChange={handlePickerChange} wheelMode="natural">
-          <Picker.Column name="date">{getPickerDates()}</Picker.Column>
-          {getPickerTimes().map((times: JSX.Element[], index: number) => (
-            <Picker.Column key={index} name={`time${index}`}>
-              {times}
+          <Picker.Column name="date">
+            {pickerDates.map((d: string, index: number) => pickerItem(d, index))}
+          </Picker.Column>
+          {pickerTimes.map((times: string[], matrixIndex: number) => (
+            <Picker.Column key={times[matrixIndex] + matrixIndex} name={`time${matrixIndex}`}>
+              {times.map((time: string, index: number) => pickerItem(time, index))}
             </Picker.Column>
           ))}
         </Picker>
+        <Button type="button" onClick={handleSavePickerTime}>
+          Select
+        </Button>
       </Dialog>
-    </div>
+      {event.address && (
+        <div className={styles.submitBtn}>
+          <div>
+            <Button type="submit">SEND &apos;EM</Button>
+          </div>
+        </div>
+      )}
+    </Form>
   );
 }
+
+type EventKeys = 'location' | 'time' | 'description' | 'address' | 'pub';
+interface CreateEvent {
+  createEvent: {
+    id: string;
+  };
+}
+
+async function action({ request }: ActionFunctionArgs): Promise<TypedResponse<never>> {
+  const formData = await request.formData();
+  let event: Record<EventKeys, FormDataEntryValue | null> = {
+    location: formData.get('location'),
+    time: formData.get('time'),
+    description: formData.get('description'),
+    address: formData.get('address'),
+    pub: formData.get('public'),
+  };
+  event = deleteNullUndefinedValues<typeof event>(event);
+
+  // send graphql mutation
+  try {
+    const mutation: string = gql`
+mutation CreateEvent($location: { $type: String!, $coordinates: Float! }, $time: DateTime, $description: String, $address: String!, $public: Boolean!) {
+createEvent(
+data: {location: $location, time: $time, description: $description, address: $address, public: $public}
+) {
+id
+}
+}
+`;
+    const response: CreateEvent = await gRequest<CreateEvent>(
+      'http://localhost:8080/graphql',
+      mutation,
+      event,
+    );
+    return redirect(`/map/event/${response.createEvent.id}`);
+  } catch (err: unknown) {
+    return await flashError(request, getErrorMessage(err) ?? 'An unknown error occured', '/invite');
+  }
+}
+
+export { loader, action };

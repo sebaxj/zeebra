@@ -16,7 +16,6 @@ interface GeoJSON {
 interface Event {
   id: string;
   hostId: Partial<User>;
-  inviteUsers: Partial<User>[];
   location: GeoJSON;
   time: Date;
   description: string;

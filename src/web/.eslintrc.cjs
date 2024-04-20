@@ -64,9 +64,9 @@ module.exports = {
     'no-extra-label': 'error',
     'no-invalid-this': 'error',
     'no-magic-numbers': [
-      'warn',
+      'off',
       {
-        ignore: [0, 1, 2],
+        ignoreArrayIndexes: true,
         ignoreDefaultValues: true,
         ignoreClassFieldInitialValues: true,
         detectObjects: false,
@@ -168,9 +168,9 @@ module.exports = {
     '@typescript-eslint/class-methods-use-this': 'off',
     '@typescript-eslint/no-invalid-this': 'error',
     '@typescript-eslint/no-magic-numbers': [
-      'warn',
+      'off',
       {
-        ignore: [0, 1, 2],
+        ignoreArrayIndexes: true,
         ignoreDefaultValues: true,
         ignoreClassFieldInitialValues: true,
         ignoreEnums: true,

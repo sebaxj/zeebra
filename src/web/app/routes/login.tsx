@@ -7,38 +7,13 @@ import Loading from '~/components/Loading';
 import loginStyles from '~/styles/login.module.css';
 import indexStyles from '~/styles/index.module.css';
 import { createUserSession, flashError, getFlashError, getToken } from '~/utils/session.server';
+import { getErrorMessage } from '~/utils/util';
 
 async function loader({ request }: LoaderFunctionArgs): ReturnType<typeof getFlashError> {
   const token: string | undefined = await getToken(request);
   if (token) return redirect('/map');
 
   return getFlashError(request);
-}
-
-function getErrorMessage(err: unknown): string | null {
-  if (
-    typeof err === 'object' &&
-    err !== null &&
-    'response' in err &&
-    typeof err.response === 'object' &&
-    err.response !== null &&
-    'errors' in err.response &&
-    Array.isArray(err.response.errors) &&
-    err.response.errors[0] !== null
-  ) {
-    const errObj: unknown = err.response.errors.pop();
-
-    if (
-      typeof errObj === 'object' &&
-      errObj !== null &&
-      'message' in errObj &&
-      typeof errObj.message === 'string'
-    ) {
-      return errObj.message;
-    }
-  }
-
-  return null;
 }
 
 export default function LoginRoute(): JSX.Element {

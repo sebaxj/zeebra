@@ -6,4 +6,10 @@ function set(element: HTMLElement | null, properties: Record<string, string>): v
   }
 }
 
-export { set };
+function preventSubmit(e: React.KeyboardEvent<HTMLInputElement>): void {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+  }
+}
+
+export { set, preventSubmit };
