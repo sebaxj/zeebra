@@ -37,9 +37,7 @@ export default class EventService {
           {
             $match: {
               _id: {
-                $in: createEventDto.inviteUsers
-                  ? createEventDto.inviteUsers.map((inviteUser) => new Types.ObjectId(inviteUser))
-                  : [],
+                $in: [],
               },
             },
           },
@@ -314,38 +312,19 @@ export default class EventService {
     eventId: string,
     response: string,
     userId: string,
-    populateFields: string[] = [],
   ): Promise<EventDto> {
     return new Promise((resolve, reject) => {
       // update event response
       this.eventRepository
         .updateEventResponse(eventId, response, userId)
         .then(() => {
-          if (response === 'yes') {
-            this.eventRepository
-              .updateEvent(eventId, { $addToSet: { inviteUsers: userId } }, populateFields)
-              .then((event: IEvent) => {
-                return resolve(EventMapper.eventEntityToDto(event));
-              })
-              .catch((err: Error) => {
-                Logger.error(
-                  createLog(
-                    'EventService.updateEventRSVP: Error updating event',
-                    `Event ID: ${eventId}`,
-                    err,
-                  ),
-                );
-                return reject(err);
-              });
-          } else {
-            this.getEvent(eventId, userId)
-              .then((event: EventDto) => {
-                return resolve(event);
-              })
-              .catch((err: Error) => {
-                return reject(err);
-              });
-          }
+          this.getEvent(eventId, userId)
+            .then((event: EventDto) => {
+              return resolve(event);
+            })
+            .catch((err: Error) => {
+              return reject(err);
+            });
         })
         .catch((err: MongooseError) => {
           Logger.error(

@@ -2,7 +2,7 @@ import { ForwardedRef, forwardRef, useImperativeHandle, useRef } from 'react';
 import styles from '~/styles/button.module.css';
 
 interface ButtonProps {
-  onClick?: () => Promise<void>;
+  onClick?: () => Promise<void> | void;
   children: React.ReactNode;
   type?: 'button' | 'submit' | 'reset';
 }

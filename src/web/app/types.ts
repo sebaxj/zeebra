@@ -77,4 +77,4 @@ interface FeatureCollection {
   features: Feature[];
 }
 
-export type { User, Event, Jwt, Feature, FeatureCollection };
+export type { User, Event, Jwt, Feature, FeatureCollection, GeoJSON };

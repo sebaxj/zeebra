@@ -451,7 +451,6 @@ export default class UserService {
   public async followUser(
     requestingUserId: string,
     userId: string,
-    populateFields: string[],
   ): Promise<UserRelationshipDto | null> {
     return new Promise((resolve, reject) => {
       this.userRepository
@@ -505,7 +504,6 @@ export default class UserService {
               .updateUserRelationship(
                 { primaryUserId: requestingUserId, secondaryUserId: userId },
                 { following: true },
-                populateFields,
               )
               .then((userRelationship: IUserRelationship) => {
                 return resolve(UserMapper.userRelationshipEntityToDto(userRelationship));
@@ -538,7 +536,6 @@ export default class UserService {
   public async blockUser(
     requestingUserId: string,
     userId: string,
-    populateFields: string[],
   ): Promise<UserRelationshipDto | null> {
     return new Promise((resolve, reject) => {
       this.userRepository
@@ -557,7 +554,6 @@ export default class UserService {
                   following: false,
                   blocked: true,
                 },
-                populateFields,
               ),
               this.userRepository.deleteUserRelationships({
                 primaryUserId: userId,

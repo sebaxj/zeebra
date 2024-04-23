@@ -162,7 +162,6 @@ export default class UserRepository {
   public async updateUserRelationship(
     query: FilterQuery<UserRelationshipEntity>,
     updates: UpdateQuery<UserRelationshipEntity>,
-    populateFields: string[] = [],
   ): Promise<IUserRelationship> {
     return new Promise((resolve, reject) => {
       UserRelationships.findOneAndUpdate(query, updates, {
@@ -170,8 +169,8 @@ export default class UserRepository {
         upsert: true,
         runValidators: true,
       })
-        .populate('primaryUserId', populateFields.join(' '))
-        .populate('secondaryUserId', populateFields.join(' '))
+        .populate('primaryUserId')
+        .populate('secondaryUserId')
         .lean()
         .exec()
         .then((userRelationship: LeanDocument<UserRelationshipEntity>) => {

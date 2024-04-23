@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { set, unset } from '~/utils/dom';
 
 function isClickInsideRectangle(
   e: React.MouseEvent<HTMLDialogElement, MouseEvent>,
@@ -22,10 +23,10 @@ export default function Dialog({ open, children, onClose, className }: DialogPro
   useEffect(() => {
     if (open) {
       ref.current?.showModal();
-      document.body.style.setProperty('overflow', 'hidden');
+      set(document.body, { overflow: 'hidden' });
     } else {
       ref.current?.close();
-      document.body.style.removeProperty('overflow');
+      unset(document.body, 'overflow');
     }
   }, [open]);
 

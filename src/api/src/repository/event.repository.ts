@@ -42,13 +42,10 @@ export default class EventRepository {
     });
   }
 
-  public async getEventRSVPs(
-    eventId: string,
-    populateFields: string[] = [],
-  ): Promise<IEventRSVP[]> {
+  public async getEventRSVPs(eventId: string): Promise<IEventRSVP[]> {
     return new Promise((resolve, reject) => {
       EventRSVPs.find({ eventId })
-        .populate('userId', populateFields.join(' '))
+        .populate('userId')
         .lean()
         .exec()
         .then((eventRSVPs: LeanDocument<EventRSVPEntity[]>) => {
@@ -82,19 +79,14 @@ export default class EventRepository {
     });
   }
 
-  public async updateEvent(
-    eventId: string,
-    updates: UpdateQuery<EventEntity>,
-    populateFields: string[] = [],
-  ): Promise<IEvent> {
+  public async updateEvent(eventId: string, updates: UpdateQuery<EventEntity>): Promise<IEvent> {
     return new Promise((resolve, reject) => {
       Events.findOneAndUpdate({ _id: eventId }, updates, {
         new: true,
         runValidators: true,
         upsert: false,
       })
-        .populate('hostId', populateFields.join(' '))
-        .populate('inviteUsers', populateFields.join(' '))
+        .populate('hostId')
         .lean()
         .exec()
         .then((event: EventEntity | null) => {

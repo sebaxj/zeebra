@@ -13,7 +13,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { preventSubmit, set } from '~/utils/dom';
 import LocationList from '~/components/LocationList';
 import { debounce, deleteNullUndefinedValues, getErrorMessage } from '~/utils/util';
-import { Event, Jwt } from '~/types';
+import { Event, Jwt, GeoJSON } from '~/types';
 import Notification from '~/components/Notification';
 import { jwtDecode } from 'jwt-decode';
 import Dialog from '~/components/Dialog';
@@ -438,7 +438,13 @@ export default function Invite(): JSX.Element {
   );
 }
 
-type EventKeys = 'location' | 'time' | 'description' | 'address' | 'pub';
+interface EventForm extends Record<string, unknown> {
+  location?: GeoJSON;
+  time?: FormDataEntryValue | null;
+  description?: FormDataEntryValue | null;
+  address?: FormDataEntryValue | null;
+  public?: boolean;
+}
 interface CreateEvent {
   createEvent: {
     id: string;
@@ -446,31 +452,59 @@ interface CreateEvent {
 }
 
 async function action({ request }: ActionFunctionArgs): Promise<TypedResponse<never>> {
+  const token: string | undefined = await getToken(request);
+  if (!token) return redirect('/login');
+
   const formData = await request.formData();
-  let event: Record<EventKeys, FormDataEntryValue | null> = {
-    location: formData.get('location'),
+  let event: EventForm = {
     time: formData.get('time'),
     description: formData.get('description'),
     address: formData.get('address'),
-    pub: formData.get('public'),
+    // eslint-disable-next-line no-unneeded-ternary
+    public: formData.get('public') === '1' ? true : false,
   };
+
+  // format location
+  const location: string | undefined = formData.get('location')?.toString();
+  if (location) {
+    event.location = JSON.parse(location) as GeoJSON;
+  }
+
+  // if description is empty, remove it
+  if (event.description?.toString().length === 0) {
+    delete event.description;
+  }
+
   event = deleteNullUndefinedValues<typeof event>(event);
 
   // send graphql mutation
   try {
     const mutation: string = gql`
-mutation CreateEvent($location: { $type: String!, $coordinates: Float! }, $time: DateTime, $description: String, $address: String!, $public: Boolean!) {
-createEvent(
-data: {location: $location, time: $time, description: $description, address: $address, public: $public}
-) {
-id
-}
-}
-`;
+      mutation CreateEvent(
+        $location: GeoJSONInput!
+        $time: DateTime
+        $description: String
+        $address: String!
+        $public: Boolean!
+      ) {
+        createEvent(
+          data: {
+            location: $location
+            time: $time
+            description: $description
+            address: $address
+            public: $public
+          }
+        ) {
+          id
+        }
+      }
+    `;
     const response: CreateEvent = await gRequest<CreateEvent>(
       'http://localhost:8080/graphql',
       mutation,
       event,
+      { Authorization: `Bearer ${token}` },
     );
     return redirect(`/map/event/${response.createEvent.id}`);
   } catch (err: unknown) {

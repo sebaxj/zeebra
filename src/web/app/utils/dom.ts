@@ -6,10 +6,16 @@ function set(element: HTMLElement | null, properties: Record<string, string>): v
   }
 }
 
+function unset(element: HTMLElement | null, property: string): void {
+  if (element) {
+    element.style.removeProperty(property);
+  }
+}
+
 function preventSubmit(e: React.KeyboardEvent<HTMLInputElement>): void {
   if (e.key === 'Enter') {
     e.preventDefault();
   }
 }
 
-export { set, preventSubmit };
+export { set, unset, preventSubmit };

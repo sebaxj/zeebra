@@ -8,7 +8,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { request as gRequest, gql } from 'graphql-request';
 import type { Event } from '~/types';
 import { Invite } from '~/icons';
-import { set } from '~/utils/dom';
+import { set, unset } from '~/utils/dom';
 
 interface ISearchEvents {
   searchEvents: Event[];
@@ -43,7 +43,7 @@ export async function loader({
       'http://localhost:8080/graphql',
       query,
       {},
-      { authorization: `Bearer ${token}` },
+      { Authorization: `Bearer ${token}` },
     );
 
     return json({
@@ -107,19 +107,20 @@ export default function MapRoute(): JSX.Element {
 
   /**
    * Handle the mouse down or touch event on the pull bar
-   * Toggles the pullbar opacity, sets the modal overflow to hidden, and disables user selection
+   * Toggles the pullbar opacity, sets the document overflow to hidden, and disables user selection
    * @param event - The mouse down or touch event
    * @returns void
    */
   const handleMouseDown = useCallback((event: React.MouseEvent | React.TouchEvent) => {
     mouseRef.current = true;
     set(pullBarRef.current, { opacity: '0.6' });
-    set(modalRef.current, { 'overflow-y': 'hidden', 'user-select': 'none' });
+    set(modalRef.current, { 'user-select': 'none' });
+    set(document.body, { 'overflow-y': 'hidden' });
   }, []);
 
   /**
    * Handle the mouse up or touch event on the pull bar
-   * Toggles the pullbar opacity, sets the modal overflow to hidden, and disables user selection
+   * Toggles the pullbar opacity, sets the document overflow to hidden, and disables user selection
    * Snap the modal to the top, bottom, or middle of the window based on the new height
    * @param event - The mouse up or touch event
    * @returns void
@@ -142,7 +143,6 @@ export default function MapRoute(): JSX.Element {
     const newProperties: Record<string, string> = {
       height: '45vh',
       'user-select': 'auto',
-      'overflow-y': 'auto',
     };
     if (newHeight > window.innerHeight * 0.65) {
       newProperties.height = '95vh';
@@ -154,6 +154,7 @@ export default function MapRoute(): JSX.Element {
       navigate('/map');
     }
     set(modalRef.current, newProperties);
+    unset(document.body, 'overflow-y');
   }, []);
 
   useEffect(() => {

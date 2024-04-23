@@ -143,25 +143,9 @@ export default class UserController {
     @Info() info: GraphQLResolveInfo,
     @Ctx() ctx: Context,
   ): Promise<UserRelationshipDto | null> {
-    const populateFields: string[] = [];
-    if (info.fieldNodes[0]?.selectionSet?.selections) {
-      for (const selection of info.fieldNodes[0].selectionSet.selections) {
-        if (selection.kind === 'Field') {
-          if (selection.selectionSet) {
-            selection.selectionSet.selections.forEach((s) => {
-              if (s.kind === 'Field') {
-                populateFields.push(s.name.value);
-              }
-            });
-          }
-        }
-      }
-    }
-
     const userRelationshipEntity: UserRelationshipDto | null = await this.userService.followUser(
       ctx.jwt.id,
       id,
-      populateFields,
     );
     return userRelationshipEntity;
   }
@@ -173,25 +157,9 @@ export default class UserController {
     @Info() info: GraphQLResolveInfo,
     @Ctx() ctx: Context,
   ): Promise<UserRelationshipDto | null> {
-    const populateFields: string[] = [];
-    if (info.fieldNodes[0]?.selectionSet?.selections) {
-      for (const selection of info.fieldNodes[0].selectionSet.selections) {
-        if (selection.kind === 'Field') {
-          if (selection.selectionSet) {
-            selection.selectionSet.selections.forEach((s) => {
-              if (s.kind === 'Field') {
-                populateFields.push(s.name.value);
-              }
-            });
-          }
-        }
-      }
-    }
-
     const userRelationshipEntity: UserRelationshipDto | null = await this.userService.blockUser(
       ctx.jwt.id,
       id,
-      populateFields,
     );
     return userRelationshipEntity;
   }
