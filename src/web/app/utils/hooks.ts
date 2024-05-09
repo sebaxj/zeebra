@@ -18,6 +18,7 @@ function useGetFeaturesFromAddress(): [
   {
     features: Feature[];
     error: string | null;
+    setFeatures: typeof setFeatures;
   },
 ] {
   const [features, setFeatures] = useState<Feature[]>([]);
@@ -34,7 +35,7 @@ function useGetFeaturesFromAddress(): [
         )}&bounded=0`;
       }
       axios
-        .get<FeatureCollection>(query)
+        .get<FeatureCollection>(query, { cancelToken })
         .then((response: AxiosResponse<FeatureCollection, any>) => {
           setFeatures(response.data.features);
         })
@@ -45,7 +46,56 @@ function useGetFeaturesFromAddress(): [
     [],
   );
 
-  return [getFeaturesFromAddress, { features, error }];
+  return [getFeaturesFromAddress, { features, error, setFeatures }];
+}
+
+function useGetFeaturesFromCoords(): [
+  getFeaturesFromCoords: (
+    latitude: number,
+    longitude: number,
+    cancelToken: CancelToken,
+    boundingBox?: [[number, number], [number, number]],
+  ) => void,
+  {
+    features: Feature[];
+    error: string | null;
+  },
+] {
+  const [features, setFeatures] = useState<Feature[]>([]);
+  const [error, setError] = useState<string | null>(null);
+
+  const getFeaturesFromCoords = useCallback(
+    (
+      latitude: number,
+      longitude: number,
+      cancelToken: CancelToken,
+      boundingBox?: [[number, number], [number, number]],
+    ) => {
+      let query = `https://nominatim.openstreetmap.org/reverse?lat=${encodeURIComponent(
+        latitude,
+      )}&lon=${encodeURIComponent(
+        longitude,
+      )}&format=geojson&limit=8&namedetails=1&addressdetails=1`;
+      if (boundingBox) {
+        query += `&viewbox=${encodeURIComponent(boundingBox[0][0])},${encodeURIComponent(
+          boundingBox[0][1],
+        )},${encodeURIComponent(boundingBox[1][0])},${encodeURIComponent(
+          boundingBox[1][1],
+        )}&bounded=0`;
+      }
+      axios
+        .get<FeatureCollection>(query, { cancelToken })
+        .then((response: AxiosResponse<FeatureCollection, any>) => {
+          setFeatures(response.data.features);
+        })
+        .catch((err: AxiosError) => {
+          setError(err.message);
+        });
+    },
+    [],
+  );
+
+  return [getFeaturesFromCoords, { features, error }];
 }
 
 const useIsomorphicLayoutEffect: (
@@ -91,4 +141,9 @@ function useMediaQuery(
   return matches;
 }
 
-export { useGetFeaturesFromAddress, useMediaQuery, useIsomorphicLayoutEffect };
+export {
+  useGetFeaturesFromAddress,
+  useMediaQuery,
+  useIsomorphicLayoutEffect,
+  useGetFeaturesFromCoords,
+};

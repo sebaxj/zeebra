@@ -1,9 +1,10 @@
-import { Links, LiveReload, Meta, Outlet, Scripts } from '@remix-run/react';
+import { Links, LiveReload, Meta, Outlet, Scripts, useRouteError } from '@remix-run/react';
 import { cssBundleHref } from '@remix-run/css-bundle';
 import type { LinksFunction } from '@remix-run/node';
 import '~/styles/root.css';
+import { getErrorMessage } from './utils/util';
 
-export const links: LinksFunction = () => [
+const links: LinksFunction = () => [
   ...(cssBundleHref ? [{ rel: 'stylesheet', href: cssBundleHref }] : []),
 ];
 
@@ -29,3 +30,29 @@ export default function App(): JSX.Element {
     </html>
   );
 }
+
+/**
+ * Error Boundry
+ * This component will catch any error that is thrown in the child components
+ * and display a fallback UI.
+ */
+function ErrorBoundry(): JSX.Element {
+  const error: unknown = useRouteError();
+  return (
+    <html>
+      <head>
+        <title>Oh no!</title>
+        <link rel="icon" href="data:image/x-icon;base64,AA" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <Meta />
+        <Links />
+      </head>
+      <body>
+        {getErrorMessage(error)}
+        <Scripts />
+      </body>
+    </html>
+  );
+}
+
+export { ErrorBoundry, links };

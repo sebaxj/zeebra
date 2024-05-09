@@ -17,7 +17,7 @@ async function loader({ request }: LoaderFunctionArgs): ReturnType<typeof getFla
 }
 
 export default function LoginRoute(): JSX.Element {
-  const { error: loaderError } = useLoaderData<typeof loader>();
+  const { error: actionError } = useLoaderData<typeof loader>();
   const [phoneNumber, setPhoneNumber] = React.useState<string>('');
   const [stage, setStage] = React.useState<'phone' | 'code'>('phone');
   const [error, setError] = React.useState<string>('');
@@ -32,8 +32,8 @@ export default function LoginRoute(): JSX.Element {
 
   // track the laoder error with the component state error object
   useEffect(() => {
-    if (loaderError) setError(loaderError);
-  }, [loaderError]);
+    if (actionError) setError(actionError);
+  }, [actionError]);
 
   return (
     <div className={indexStyles.container}>
@@ -128,9 +128,7 @@ interface LoginUser {
   };
 }
 
-async function action({
-  request,
-}: ActionFunctionArgs): Promise<TypedResponse<{ message: string }>> {
+async function action({ request }: ActionFunctionArgs): Promise<TypedResponse<never>> {
   const formData = await request.formData();
   const phoneNumber: FormDataEntryValue | null = formData.get('phoneNumber');
   const code: FormDataEntryValue | null = formData.get('code');

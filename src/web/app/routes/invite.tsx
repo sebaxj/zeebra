@@ -5,14 +5,20 @@ import {
   json,
   redirect,
 } from '@remix-run/node';
-import { flashError, getToken } from '~/utils/session.server';
+import { flashError, getFlashError, getToken } from '~/utils/session.server';
 import styles from '~/styles/invite.module.css';
 import { AddInverted, Back, Exit, Location, Search } from '~/icons';
-import { Form, useLoaderData, useNavigate } from '@remix-run/react';
+import { Form, useLoaderData, useLocation, useNavigate } from '@remix-run/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { preventSubmit, set } from '~/utils/dom';
 import LocationList from '~/components/LocationList';
-import { debounce, deleteNullUndefinedValues, getErrorMessage } from '~/utils/util';
+import {
+  debounce,
+  deleteNullUndefinedValues,
+  formatFeatureLocationName,
+  getBoundingBox,
+  getErrorMessage,
+} from '~/utils/util';
 import { Event, Jwt, GeoJSON } from '~/types';
 import Notification from '~/components/Notification';
 import { jwtDecode } from 'jwt-decode';
@@ -20,12 +26,57 @@ import Dialog from '~/components/Dialog';
 import Picker, { PickerValue } from 'react-mobile-picker';
 import Button from '~/components/Button';
 import { gql, request as gRequest } from 'graphql-request';
+import { useGetFeaturesFromCoords } from '~/utils/hooks';
+import axios from 'axios';
 
-async function loader({ request }: LoaderFunctionArgs): Promise<TypedResponse<{ token: Jwt }>> {
+interface IUserLocation {
+  location: {
+    latitude: string;
+    longitude: string;
+  };
+}
+
+function isUserLocation(state: unknown): state is IUserLocation {
+  if (
+    state &&
+    typeof state === 'object' &&
+    'location' in state &&
+    state.location &&
+    typeof state.location === 'object' &&
+    'latitude' in state.location &&
+    'longitude' in state.location &&
+    state.location.latitude &&
+    typeof state.location.latitude === 'string' &&
+    state.location.longitude &&
+    typeof state.location.longitude === 'string'
+  ) {
+    return true;
+  }
+
+  return false;
+}
+
+/**
+ * Returns user location in the format [longitude, latitude] or undefined
+ */
+function getUserLocation(state: unknown): [number, number] | undefined {
+  if (isUserLocation(state)) {
+    return [Number(state.location.longitude), Number(state.location.latitude)];
+  }
+
+  return undefined;
+}
+
+async function loader({
+  request,
+}: LoaderFunctionArgs): Promise<TypedResponse<{ token: Jwt; error: string | undefined }>> {
   const token: string | undefined = await getToken(request);
   if (!token) return redirect('/login');
 
-  return json({ token: jwtDecode<Jwt>(token) });
+  const error: TypedResponse<{ error: string | undefined }> = await getFlashError(request);
+  const errorJson = await error.json();
+
+  return json({ token: jwtDecode<Jwt>(token), error: errorJson.error }, { headers: error.headers });
 }
 
 /**
@@ -97,10 +148,12 @@ function getPickerTimes(date: Date): [string[], string[], string[]] {
 }
 
 export default function Invite(): JSX.Element {
-  const { token } = useLoaderData<typeof loader>();
+  const { token, error: actionError } = useLoaderData<typeof loader>();
   const navigate = useNavigate();
+  const location = useLocation();
+  const [error, setError] = useState<string | undefined>();
   const [locationInput, setLocationInput] = useState<string>('');
-  const [location, setLocation] = useState<string>('');
+  const [dLocation, setDLocation] = useState<string>('');
   const [event, setEvent] = useState<Partial<Event>>({ public: true });
   const [timeOpen, setTimeOpen] = useState<boolean>(false);
   const [date, setDate] = useState<Date>(new Date());
@@ -111,6 +164,7 @@ export default function Invite(): JSX.Element {
   const publicVisibilityRef = useRef<HTMLDivElement>(null);
   const anonymousVisibilityRef = useRef<HTMLDivElement>(null);
   const descriptionRef = useRef<HTMLInputElement>(null);
+  const [getFeaturesFromCoords, { features }] = useGetFeaturesFromCoords();
   const pickerTimes: ReturnType<typeof getPickerTimes> = useMemo(
     () => getPickerTimes(date),
     [date],
@@ -122,6 +176,41 @@ export default function Invite(): JSX.Element {
     time1: pickerTimes[1][0],
     time2: pickerTimes[2][0],
   });
+
+  /**
+   * Try to reverse geocode the location state from the map and set the address.
+   * If we can get the features from the coordinates, set the address to the first feature.
+   */
+  useEffect(() => {
+    if (features.length > 0) {
+      setEvent((prev) => ({
+        ...prev,
+        location: {
+          type: 'Point',
+          coordinates: [features[0].geometry.coordinates[0], features[0].geometry.coordinates[1]],
+        },
+        address: formatFeatureLocationName(features[0]),
+      }));
+    } else if (isUserLocation(location.state)) {
+      const latitude: number = Number(location.state.location.latitude);
+      const longitude: number = Number(location.state.location.longitude);
+      const source = axios.CancelToken.source();
+      getFeaturesFromCoords(
+        latitude,
+        longitude,
+        source.token,
+        getBoundingBox([longitude, latitude]),
+      );
+      return () => source.cancel();
+    }
+  }, [location.state, features]);
+
+  /**
+   * If an error occurs, set the error state to the error message.
+   */
+  useEffect(() => {
+    if (actionError) setError(actionError);
+  }, [actionError]);
 
   /**
    * When the picker value is changed, save the new value. If the date has changed, recalculate
@@ -235,7 +324,7 @@ export default function Invite(): JSX.Element {
   // debounce location autocomplete handler
   const handleAutocomplete = useCallback(
     debounce(async (searchString): Promise<void> => {
-      setLocation(searchString);
+      setDLocation(searchString);
     }, 600),
     [],
   );
@@ -262,7 +351,7 @@ export default function Invite(): JSX.Element {
   useEffect(() => {
     if (event.address) {
       setLocationInput(event.address);
-      setLocation('');
+      setDLocation('');
     }
   }, [event.address]);
 
@@ -322,7 +411,11 @@ export default function Invite(): JSX.Element {
           Cancel
         </div>
       </div>
-      <LocationList location={location} onSelect={setEvent} />
+      <LocationList
+        location={dLocation}
+        onSelect={setEvent}
+        userLocation={getUserLocation(location.state)}
+      />
       {event.address && (
         <>
           <input type="hidden" name="public" value={Number(event.public)} />
@@ -409,9 +502,26 @@ export default function Invite(): JSX.Element {
             onSubmit={handleDescriptionEnter}
             onKeyDown={preventSubmit}
           />
+          {event.description && (
+            <div className={styles.subHeaderText}>
+              {40 - event.description.length} characters remaining
+            </div>
+          )}
         </>
       )}
-      <Dialog className={styles.dialog} open={timeOpen} onClose={() => setTimeOpen(false)}>
+      <Dialog
+        className={styles.dialog}
+        open={error !== undefined}
+        onClose={() => setError(undefined)}
+      >
+        <div className={styles.error}>{error}</div>
+      </Dialog>
+      <Dialog
+        className={styles.dialog}
+        style={{ width: '90%' }}
+        open={timeOpen}
+        onClose={() => setTimeOpen(false)}
+      >
         <h3 style={{ textAlign: 'center' }}>Set Date and Time</h3>
         <Picker value={pickerValue} onChange={handlePickerChange} wheelMode="natural">
           <Picker.Column name="date">

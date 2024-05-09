@@ -1,17 +1,20 @@
 import axios from 'axios';
-import { memo, useEffect } from 'react';
+import { memo, useEffect, useMemo } from 'react';
 import { Feature, Event } from '~/types';
 import { useGetFeaturesFromAddress } from '~/utils/hooks';
 import styles from '~/styles/locationList.module.css';
+import { formatFeatureLocationName, getBoundingBox } from '~/utils/util';
 
 interface LocationListProps {
   location: string;
+  userLocation?: [number, number];
   onSelect: React.Dispatch<React.SetStateAction<Partial<Event>>>;
 }
 
 interface RenderLocationProps {
   item: Feature;
   onSelect: React.Dispatch<React.SetStateAction<Partial<Event>>>;
+  onClear: () => void;
 }
 
 /**
@@ -39,17 +42,9 @@ function componentPropsIsEqual(
 const RenderLocation = memo(function RenderLocation({
   item,
   onSelect,
+  onClear,
 }: RenderLocationProps): JSX.Element {
-  // return place item
-  let displayName: string;
-  if (item.properties.type === 'administrative') {
-    // place is a city, state, or country
-    const dataArr: string[] = [item.properties.namedetails.name, item.properties.address.state];
-    displayName = dataArr.join(', ');
-  } else {
-    // else, return display_name
-    displayName = item.properties.display_name;
-  }
+  const displayName: string = formatFeatureLocationName(item);
 
   return (
     <div
@@ -63,6 +58,7 @@ const RenderLocation = memo(function RenderLocation({
           },
           address: displayName,
         }));
+        onClear();
       }}
     >
       {displayName}
@@ -71,18 +67,28 @@ const RenderLocation = memo(function RenderLocation({
 }, componentPropsIsEqual);
 
 function LocationList(props: LocationListProps): JSX.Element {
-  const { location, onSelect } = props;
-  const [getFeaturesFromAddress, { features, error }] = useGetFeaturesFromAddress();
+  const { location, onSelect, userLocation } = props;
+  const boundingBox: [[number, number], [number, number]] | undefined = useMemo(() => {
+    if (userLocation) {
+      return getBoundingBox(userLocation);
+    }
+    return undefined;
+  }, [userLocation]);
+  const [getFeaturesFromAddress, { features, error, setFeatures }] = useGetFeaturesFromAddress();
 
   useEffect(() => {
+    // if location is less than 3 characters, return
+    if (location.length < 3) return;
+
     const source = axios.CancelToken.source();
-    getFeaturesFromAddress(location, source.token);
+
+    getFeaturesFromAddress(location, source.token, boundingBox);
 
     return () => {
       // cancel in-flight request
       source.cancel();
     };
-  }, [location]);
+  }, [location, boundingBox]);
 
   useEffect(() => {
     if (error) {
@@ -93,7 +99,12 @@ function LocationList(props: LocationListProps): JSX.Element {
   return (
     <div>
       {features.map((feature: Feature) => (
-        <RenderLocation key={feature.properties.osm_id} item={feature} onSelect={onSelect} />
+        <RenderLocation
+          key={feature.properties.osm_id + feature.properties.place_id}
+          item={feature}
+          onSelect={onSelect}
+          onClear={() => setFeatures([])}
+        />
       ))}
     </div>
   );

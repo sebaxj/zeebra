@@ -15,9 +15,16 @@ interface DialogProps {
   onClose: () => void;
   children: React.ReactNode;
   className?: string;
+  style?: React.CSSProperties;
 }
 
-export default function Dialog({ open, children, onClose, className }: DialogProps): JSX.Element {
+export default function Dialog({
+  open,
+  children,
+  onClose,
+  className,
+  style,
+}: DialogProps): JSX.Element {
   const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -33,6 +40,7 @@ export default function Dialog({ open, children, onClose, className }: DialogPro
   return (
     <dialog
       className={className}
+      style={style}
       ref={ref}
       onClick={(e) => ref.current && !isClickInsideRectangle(e, ref.current) && onClose()}
     >

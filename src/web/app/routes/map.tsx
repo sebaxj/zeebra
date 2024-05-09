@@ -1,10 +1,17 @@
 import { Outlet, useLoaderData, useLocation, useNavigate } from '@remix-run/react';
-import { GeolocateControl, Map, MapProvider, MapRef, Marker } from 'react-map-gl';
+import {
+  GeolocateControl,
+  GeolocateResultEvent,
+  Map,
+  MapProvider,
+  MapRef,
+  Marker,
+} from 'react-map-gl';
 import styles from '~/styles/map.module.css';
 import userListItemStyles from '~/styles/userListItem.module.css';
 import { LoaderFunctionArgs, TypedResponse, json, redirect } from '@remix-run/node';
 import { getToken } from '~/utils/session.server';
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { request as gRequest, gql } from 'graphql-request';
 import type { Event } from '~/types';
 import { Invite } from '~/icons';
@@ -76,6 +83,7 @@ export default function MapRoute(): JSX.Element {
   const navigate = useNavigate();
   const location = useLocation();
   const mouseRef = useRef<boolean>(false);
+  const [userLocation, setUserLocation] = useState<GeolocationPosition | null>(null);
 
   /**
    * Handle the mouse move or touch event on the pull bar
@@ -174,6 +182,13 @@ export default function MapRoute(): JSX.Element {
     set(modalRef.current, { height: `45vh` });
   }, [location.pathname]);
 
+  /**
+   * Store the user's location in state
+   */
+  const onGeolocate = useCallback((e: GeolocateResultEvent) => {
+    setUserLocation(e);
+  }, []);
+
   return (
     <MapProvider>
       <Map
@@ -203,7 +218,7 @@ export default function MapRoute(): JSX.Element {
           }
         }}
       >
-        <GeolocateControl ref={geolocateRef} />
+        <GeolocateControl ref={geolocateRef} onGeolocate={onGeolocate} />
         {events.map((event) => {
           return (
             <Marker
@@ -222,7 +237,23 @@ export default function MapRoute(): JSX.Element {
           );
         })}
       </Map>
-      <div className={styles.inviteButton} onClick={() => navigate('/invite')}>
+      <div
+        className={styles.inviteButton}
+        onClick={() => {
+          if (userLocation) {
+            navigate('/invite', {
+              state: {
+                location: {
+                  latitude: userLocation.coords.latitude,
+                  longitude: userLocation.coords.longitude,
+                },
+              },
+            });
+          } else {
+            navigate('/invite');
+          }
+        }}
+      >
         <Invite size={32} color="#FFFFFF" />
       </div>
       <div id="map-outlet-wrapper" className={styles.outletContainer} ref={modalRef}>

@@ -8,6 +8,11 @@ interface User {
   lastName: string;
 }
 
+/**
+ * GeoJSON interface
+ * @type {string} type
+ * @type {[number, number]} coordinates in the form [longitude, latitude]
+ */
 interface GeoJSON {
   type: string;
   coordinates: number[];
@@ -49,8 +54,11 @@ interface Feature {
       amenity: string;
       house_number: string;
       road: string;
-      village: string;
+      village?: string;
       county: string;
+      city?: string;
+      town?: string;
+      municipality?: string;
       state: string;
       'ISO3166-2-lvl4': string;
       postcode: string;
@@ -62,7 +70,7 @@ interface Feature {
       'name:en': string;
       alt_name: string;
       old_name: string;
-    };
+    } | null;
   };
   bbox: number[];
   geometry: {
