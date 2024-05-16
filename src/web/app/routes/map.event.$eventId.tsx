@@ -12,7 +12,7 @@ import { getToken } from '~/utils/session.server';
 import styles from '~/styles/event.module.css';
 import { useEffect, useMemo } from 'react';
 import UserList from '~/components/UserList';
-import type { Event, Jwt, User } from '~/types';
+import type { Event, Jwt } from '~/types';
 import ResponseButtons from '~/components/ResponseButtons';
 import { useMap } from 'react-map-gl';
 
@@ -40,10 +40,8 @@ interface IGetEvent {
 async function loader({
   params,
   request,
-}: LoaderFunctionArgs): Promise<TypedResponse<{ event: Event; token: string }>> {
+}: LoaderFunctionArgs): Promise<TypedResponse<{ event: Event; token: string | undefined }>> {
   const token: string | undefined = await getToken(request);
-
-  if (!token) return redirect('/login');
 
   const query: string = gql`
     query GetEvent($id: ID!) {
@@ -101,7 +99,10 @@ export default function EventRoute(): JSX.Element {
     });
   }, [event.location.coordinates, map]);
 
-  const userId: string = useMemo(() => jwtDecode<Jwt>(token).id, [token]);
+  const userId: string | undefined = useMemo(
+    () => (token ? jwtDecode<Jwt>(token).id : undefined),
+    [token],
+  );
   const header: string = useMemo(() => {
     if (event.hostId.id === userId) {
       return `You ${event.public ? 'publicly' : 'privately'} invited people to`;
@@ -117,7 +118,7 @@ export default function EventRoute(): JSX.Element {
     <div className={styles.container}>
       <div className={styles.content}>
         <p className={styles.headerSm}>{header}</p>
-        <p className={styles.headerLg}>
+        <p className={`${styles.headerLg} ${styles.textCenter}`}>
           {event.description ? `${event.description} at` : ''} {event.address}
         </p>
         <p className={styles.headerSm}>{formatDate(event.time)}</p>
@@ -187,4 +188,3 @@ async function action({
 }
 
 export { action, loader };
-export type { User };

@@ -1,4 +1,4 @@
-import axios, { AxiosError, AxiosResponse, CancelToken } from 'axios';
+import axios, { AxiosError, AxiosResponse } from 'axios';
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { Feature, FeatureCollection } from '~/types';
 
@@ -12,7 +12,7 @@ const IS_SERVER = typeof window === 'undefined';
 function useGetFeaturesFromAddress(): [
   getFeaturesFromAddress: (
     arg: string,
-    cancelToken: CancelToken,
+    controller: AbortController,
     boundingBox?: [[number, number], [number, number]],
   ) => void,
   {
@@ -25,7 +25,11 @@ function useGetFeaturesFromAddress(): [
   const [error, setError] = useState<string | null>(null);
 
   const getFeaturesFromAddress = useCallback(
-    (arg: string, cancelToken: CancelToken, boundingBox?: [[number, number], [number, number]]) => {
+    (
+      arg: string,
+      controller: AbortController,
+      boundingBox?: [[number, number], [number, number]],
+    ) => {
       let query = `https://nominatim.openstreetmap.org/search?q=${arg}&format=geojson&limit=8&namedetails=1&addressdetails=1`;
       if (boundingBox) {
         query += `&viewbox=${encodeURIComponent(boundingBox[0][0])},${encodeURIComponent(
@@ -35,12 +39,14 @@ function useGetFeaturesFromAddress(): [
         )}&bounded=0`;
       }
       axios
-        .get<FeatureCollection>(query, { cancelToken })
+        .get<FeatureCollection>(query, { signal: controller.signal })
         .then((response: AxiosResponse<FeatureCollection, any>) => {
           setFeatures(response.data.features);
         })
         .catch((err: AxiosError) => {
-          setError(err.message);
+          if (err.code !== 'ERR_CANCELLED') {
+            setError(err.message);
+          }
         });
     },
     [],
@@ -53,7 +59,7 @@ function useGetFeaturesFromCoords(): [
   getFeaturesFromCoords: (
     latitude: number,
     longitude: number,
-    cancelToken: CancelToken,
+    controller: AbortController,
     boundingBox?: [[number, number], [number, number]],
   ) => void,
   {
@@ -68,7 +74,7 @@ function useGetFeaturesFromCoords(): [
     (
       latitude: number,
       longitude: number,
-      cancelToken: CancelToken,
+      controller: AbortController,
       boundingBox?: [[number, number], [number, number]],
     ) => {
       let query = `https://nominatim.openstreetmap.org/reverse?lat=${encodeURIComponent(
@@ -84,12 +90,14 @@ function useGetFeaturesFromCoords(): [
         )}&bounded=0`;
       }
       axios
-        .get<FeatureCollection>(query, { cancelToken })
+        .get<FeatureCollection>(query, { signal: controller.signal })
         .then((response: AxiosResponse<FeatureCollection, any>) => {
           setFeatures(response.data.features);
         })
         .catch((err: AxiosError) => {
-          setError(err.message);
+          if (err.code !== 'ERR_CANCELLED') {
+            setError(err.message);
+          }
         });
     },
     [],

@@ -1,4 +1,3 @@
-import axios from 'axios';
 import { memo, useEffect, useMemo } from 'react';
 import { Feature, Event } from '~/types';
 import { useGetFeaturesFromAddress } from '~/utils/hooks';
@@ -80,13 +79,13 @@ function LocationList(props: LocationListProps): JSX.Element {
     // if location is less than 3 characters, return
     if (location.length < 3) return;
 
-    const source = axios.CancelToken.source();
+    const controller: AbortController = new AbortController();
 
-    getFeaturesFromAddress(location, source.token, boundingBox);
+    getFeaturesFromAddress(location, controller, boundingBox);
 
     return () => {
       // cancel in-flight request
-      source.cancel();
+      controller.abort();
     };
   }, [location, boundingBox]);
 

@@ -9,7 +9,7 @@ export default function ResponseButtons({
   userId,
   eventId,
 }: {
-  responses: Event['getEvent']['responses'];
+  responses: Event['responses'];
   userId: string;
   eventId: string;
 }): JSX.Element {

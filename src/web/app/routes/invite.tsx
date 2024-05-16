@@ -27,7 +27,6 @@ import Picker, { PickerValue } from 'react-mobile-picker';
 import Button from '~/components/Button';
 import { gql, request as gRequest } from 'graphql-request';
 import { useGetFeaturesFromCoords } from '~/utils/hooks';
-import axios from 'axios';
 
 interface IUserLocation {
   location: {
@@ -46,9 +45,9 @@ function isUserLocation(state: unknown): state is IUserLocation {
     'latitude' in state.location &&
     'longitude' in state.location &&
     state.location.latitude &&
-    typeof state.location.latitude === 'string' &&
+    typeof state.location.latitude === 'number' &&
     state.location.longitude &&
-    typeof state.location.longitude === 'string'
+    typeof state.location.longitude === 'number'
   ) {
     return true;
   }
@@ -194,14 +193,9 @@ export default function Invite(): JSX.Element {
     } else if (isUserLocation(location.state)) {
       const latitude: number = Number(location.state.location.latitude);
       const longitude: number = Number(location.state.location.longitude);
-      const source = axios.CancelToken.source();
-      getFeaturesFromCoords(
-        latitude,
-        longitude,
-        source.token,
-        getBoundingBox([longitude, latitude]),
-      );
-      return () => source.cancel();
+      const controller: AbortController = new AbortController();
+      getFeaturesFromCoords(latitude, longitude, controller, getBoundingBox([longitude, latitude]));
+      return () => controller.abort();
     }
   }, [location.state, features]);
 
@@ -507,6 +501,15 @@ export default function Invite(): JSX.Element {
               {40 - event.description.length} characters remaining
             </div>
           )}
+          <div
+            className={styles.subHeaderText}
+            style={{
+              textAlign: 'center',
+              flexGrow: 1,
+            }}
+          >
+            After creating the event, an shareable link will be generated to invite friends
+          </div>
         </>
       )}
       <Dialog

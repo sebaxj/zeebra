@@ -14,10 +14,15 @@
   margin-bottom: 2em;
 }
 
+.textCenter {
+  text-align: center;
+}
+
 .headerSm {
   font-size: 1em;
 }
 
 .headerLg {
+  margin: 0.375em 0;
   font-size: 1.25em;
 }

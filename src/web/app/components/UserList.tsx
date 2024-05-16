@@ -4,7 +4,7 @@ import UserListItem from '~/components/UserListItem';
 import type { Event, User } from '~/types';
 
 interface UserListProps {
-  responses: Event['getEvent']['responses'];
+  responses: Event['responses'];
   isHost: boolean;
   userId: string;
 }
