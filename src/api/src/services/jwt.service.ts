@@ -30,6 +30,10 @@ export default class JwtService {
   }
 
   public decodeJWT(encodedToken: string): Jwt {
-    return jwt.verify(encodedToken, process.env.JWT_SECRET!) as unknown as Jwt;
+    const token: string | jwt.JwtPayload = jwt.verify(encodedToken, process.env.JWT_SECRET!);
+    if (typeof token === 'string') {
+      throw new Error('Error: JWT token is a string.');
+    }
+    return token as Jwt;
   }
 }

@@ -20,7 +20,11 @@ export default class AuthService {
     return token[1];
   }
 
-  public static middlewareAuthChecker(req: Request, res: Response, next: NextFunction) {
+  public static middlewareAuthChecker(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): void | Response<any, Record<string, any>> {
     // get authorization header from "Authorization" or "authorization"
     const authorizationHeader: string | string[] | undefined =
       req.headers.Authorization ?? req.headers.authorization;

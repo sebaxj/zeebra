@@ -23,10 +23,16 @@ interface ISearchEvents {
 
 export async function loader({
   request,
-}: LoaderFunctionArgs): Promise<TypedResponse<{ events: Event[]; mapboxAccessToken: string }>> {
+}: LoaderFunctionArgs): Promise<
+  TypedResponse<{ events: Event[]; token: string | undefined; mapboxAccessToken: string }>
+> {
   const token: string | undefined = await getToken(request);
-  if (!token) return redirect('/login');
   if (process.env.MAPBOX_ACCESS_TOKEN === undefined) return redirect('/');
+
+  if (!token && !request.url.includes('/event/')) {
+    // if the user is not logged in and not trying to view an event, redirect to the login page
+    return redirect('/login');
+  }
 
   const query: string = gql`
     query searchEvents($query: String) {
@@ -55,10 +61,11 @@ export async function loader({
 
     return json({
       events: data.searchEvents,
+      token,
       mapboxAccessToken: process.env.MAPBOX_ACCESS_TOKEN,
     });
   } catch (err: unknown) {
-    return json({ events: [], mapboxAccessToken: process.env.MAPBOX_ACCESS_TOKEN });
+    return json({ events: [], token, mapboxAccessToken: process.env.MAPBOX_ACCESS_TOKEN });
   }
 }
 
@@ -75,7 +82,7 @@ function isTouchEvent(
 }
 
 export default function MapRoute(): JSX.Element {
-  const { events, mapboxAccessToken } = useLoaderData<typeof loader>();
+  const { events, token, mapboxAccessToken } = useLoaderData<typeof loader>();
   const modalRef = useRef<HTMLDivElement>(null);
   const pullBarRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapRef>(null);
@@ -159,7 +166,11 @@ export default function MapRoute(): JSX.Element {
       Math.abs(newHeight - window.innerHeight * 0.4)
     ) {
       newProperties.height = '0vh';
-      navigate('/map');
+      if (token) {
+        navigate('/map');
+      } else {
+        navigate('/login');
+      }
     }
     set(modalRef.current, newProperties);
     unset(document.body, 'overflow-y');

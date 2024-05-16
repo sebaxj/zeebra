@@ -51,7 +51,11 @@ export default class EventController implements ResolverInterface<EventDto> {
         (ctx as unknown as UnautheticatedContext).headers.Authorization,
     );
 
-    if (token) token = this.jwtService.decodeJWT(token).id;
+    try {
+      if (token) token = this.jwtService.decodeJWT(token).id;
+    } catch {
+      token = undefined;
+    }
 
     const event: EventDto = await this.eventService.getEvent(id, token);
     return event;
@@ -67,7 +71,11 @@ export default class EventController implements ResolverInterface<EventDto> {
         (ctx as unknown as UnautheticatedContext).headers.Authorization,
     );
 
-    if (token) token = this.jwtService.decodeJWT(token).id;
+    try {
+      if (token) token = this.jwtService.decodeJWT(token).id;
+    } catch {
+      token = undefined;
+    }
 
     const events: EventDto[] = await this.eventService.searchEvents(query ?? '', token);
     return events;
