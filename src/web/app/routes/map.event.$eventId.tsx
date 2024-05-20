@@ -137,9 +137,23 @@ async function action({
   request,
 }: ActionFunctionArgs): Promise<TypedResponse<{ event: Event }> | null> {
   const formData = await request.formData();
-  const rsvp: FormDataEntryValue | null = formData.get('yes') ?? formData.get('no');
-  const id: FormDataEntryValue | null = formData.get('eventId');
+  const rsvp: string | undefined =
+    formData.get('yes')?.toString() ?? formData.get('no')?.toString();
+  const id: string | undefined = formData.get('eventId')?.toString();
   const token: string | undefined = await getToken(request);
+
+  if (!id) {
+    return null;
+  }
+
+  if (!rsvp) {
+    return null;
+  }
+
+  if (!token) {
+    // require the user to be logged in to RSVP to an event
+    return redirect(`/login?eventid=${id}&rsvp=${rsvp}`);
+  }
 
   const mutation: string = gql`
     mutation UpdateEventRSVP($rsvp: String!, $id: ID!) {

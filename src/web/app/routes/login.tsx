@@ -1,13 +1,14 @@
 import { ActionFunctionArgs, LoaderFunctionArgs, TypedResponse, redirect } from '@remix-run/node';
 import { Form, useLoaderData } from '@remix-run/react';
 import { gql, request as gRequest } from 'graphql-request';
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Button from '~/components/Button';
 import Loading from '~/components/Loading';
 import loginStyles from '~/styles/login.module.css';
 import indexStyles from '~/styles/index.module.css';
 import { createUserSession, flashError, getFlashError, getToken } from '~/utils/session.server';
 import { getErrorMessage } from '~/utils/util';
+import { useReqeustVerificationCode } from '~/utils/hooks';
 
 async function loader({ request }: LoaderFunctionArgs): ReturnType<typeof getFlashError> {
   const token: string | undefined = await getToken(request);
@@ -18,32 +19,29 @@ async function loader({ request }: LoaderFunctionArgs): ReturnType<typeof getFla
 
 export default function LoginRoute(): JSX.Element {
   const { error: actionError } = useLoaderData<typeof loader>();
-  const [phoneNumber, setPhoneNumber] = React.useState<string>('');
-  const [stage, setStage] = React.useState<'phone' | 'code'>('phone');
-  const [error, setError] = React.useState<string>('');
-  const [loading, setLoading] = React.useState<boolean>(false);
-  const buttonRef = React.useRef<HTMLButtonElement>(null);
-  const inputRef = React.useRef<HTMLInputElement>(null);
+  const [phoneNumber, setPhoneNumber] = useState<string>('');
+  const [stage, setStage] = useState<'phone' | 'code'>('phone');
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [requestVerificationCode, { error: verificationRequestError, isLoading }] =
+    useReqeustVerificationCode();
 
   // focus on the input when the page loads/refreshes
   useEffect(() => {
     inputRef.current?.focus();
-  }, [loading, stage]);
-
-  // track the laoder error with the component state error object
-  useEffect(() => {
-    if (actionError) setError(actionError);
-  }, [actionError]);
+  }, [isLoading, stage]);
 
   return (
     <div className={indexStyles.container}>
       <h1 className={loginStyles.header}>Login</h1>
 
-      {error && <div className={loginStyles.error}>{error}</div>}
+      {(actionError ?? verificationRequestError) && (
+        <div className={loginStyles.error}>{actionError ?? verificationRequestError}</div>
+      )}
 
-      {loading && <Loading />}
+      {isLoading && <Loading />}
 
-      {stage === 'phone' && !loading && (
+      {stage === 'phone' && !isLoading && (
         <div className={loginStyles.content}>
           <input
             ref={inputRef}
@@ -63,41 +61,16 @@ export default function LoginRoute(): JSX.Element {
 
           <Button
             ref={buttonRef}
-            onClick={async () => {
-              setLoading(true);
-
-              const mutation: string = gql`
-                mutation VerificationRequest($phoneCountryCode: String!, $phoneNumber: String!) {
-                  requestVerificationCode(
-                    data: { phoneCountryCode: $phoneCountryCode, phoneNumber: $phoneNumber }
-                  ) {
-                    id
-                  }
-                }
-              `;
-
-              await gRequest('http://localhost:8080/graphql', mutation, {
-                phoneCountryCode: '+1',
-                phoneNumber,
-              })
-                .then(() => {
-                  if (error) setError('');
-                  setStage('code');
-                })
-                .catch((err: unknown) => {
-                  setError(getErrorMessage(err) ?? 'An unknown error occurred');
-                })
-                .finally(() => {
-                  setLoading(false);
-                });
-            }}
+            onClick={() =>
+              requestVerificationCode('+1', phoneNumber, { callback: () => setStage('code') })
+            }
           >
             SEND CODE
           </Button>
         </div>
       )}
 
-      {stage === 'code' && !loading && (
+      {stage === 'code' && !isLoading && (
         <Form method="post" className={loginStyles.content}>
           <input
             ref={inputRef}

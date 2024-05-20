@@ -4,15 +4,17 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Exit } from '~/icons';
 import type { Event } from '~/types';
 
+interface ResponseButtonsProps {
+  responses: Event['responses'];
+  userId?: string;
+  eventId: string;
+}
+
 export default function ResponseButtons({
   responses,
   userId,
   eventId,
-}: {
-  responses: Event['responses'];
-  userId: string;
-  eventId: string;
-}): JSX.Element {
+}: ResponseButtonsProps): JSX.Element {
   const [choicesOpen, setChoicesOpen] = useState<boolean>(false);
   const [scrollOffset, setScrollOffset] = useState<number>(1);
   const fetcher = useFetcher();
@@ -32,10 +34,11 @@ export default function ResponseButtons({
 
   useEffect(() => {
     // callback function to handle the scroll event in the map outlet container
-    const handleScroll = (event: any) => {
+    const handleScroll = (event: unknown): void => {
       // we want to scale the scroll distance between 0 and 30. At 0, the buttons are fully visible and
       // at 30, the buttons are fully hidden
-      const newScrollOffset: number = event.target.scrollTop ?? 0;
+      if (!event || typeof event !== 'object' || !('target' in event)) return;
+      const newScrollOffset: number = (event.target as HTMLElement | undefined)?.scrollTop ?? 0;
       if (newScrollOffset >= 30) {
         return setScrollOffset(0);
       }

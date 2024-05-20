@@ -30,7 +30,7 @@ interface Event {
     id: string;
     userId: User;
     response: string;
-  };
+  }[];
 }
 
 interface Jwt extends JwtHeader {

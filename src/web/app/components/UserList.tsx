@@ -6,7 +6,7 @@ import type { Event, User } from '~/types';
 interface UserListProps {
   responses: Event['responses'];
   isHost: boolean;
-  userId: string;
+  userId?: string;
 }
 
 export default function UserList(props: UserListProps): JSX.Element {
