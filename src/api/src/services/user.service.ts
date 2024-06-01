@@ -18,15 +18,13 @@ import {
 } from '../types/user.types';
 import { UserEntity } from '../models/user.model';
 import {
-  CheckVerificationCodeDto,
   CreateVerificationCodeDto,
   VerificationResponseDto,
 } from '../types/verificationCode.types';
 import { UserRelationshipEntity } from '../models/userRelationship.model';
 import { ReportedUserEntity } from '../models/reportedUser.model';
 import S3Service from './s3.service';
-import { VerificationCodeEntity } from '../models/verificationCode.model';
-import VerificationMapper from '../mappers/verification.mapper';
+import VerificationService from './verification.service';
 
 @Service()
 export default class UserService {
@@ -34,6 +32,7 @@ export default class UserService {
     private readonly cloudfrontService: CloudfrontService,
     private readonly userRepository: UserRepository,
     private readonly s3Service: S3Service,
+    private readonly verificationService: VerificationService,
   ) {}
 
   public async getUserById(requestingUserId: string, _id: string): Promise<typeof UserDto> {
@@ -106,72 +105,28 @@ export default class UserService {
     });
   }
 
-  public async findPhoneNumber(
+  public async findByPhoneNumber(
     createVerificationCodeDto: CreateVerificationCodeDto,
-  ): Promise<boolean> {
-    return new Promise((resolve, reject) => {
+  ): Promise<typeof UserDto | null> {
+    return new Promise((resolve) => {
       this.userRepository
         .getUser(createVerificationCodeDto)
-        .then(() => {
-          return reject(new Error('Phone Number already exists'));
+        .then((user: UserEntity) => {
+          return resolve(UserMapper.userEntityToRestrictedDto(user));
         })
         .catch(() => {
-          return resolve(true);
-        });
-    });
-  }
-
-  public async createVerificationCode(
-    createVerificationCodeDto: CreateVerificationCodeDto,
-  ): Promise<VerificationCodeEntity> {
-    return new Promise((resolve, reject) => {
-      this.userRepository
-        .createVerificationCode(createVerificationCodeDto)
-        .then((verificationCodeEntity: VerificationCodeEntity) => {
-          return resolve(verificationCodeEntity);
-        })
-        .catch((err: MongooseError) => {
-          Logger.error(
-            createLog(
-              ErrorCode.MONGOOSE_ERROR,
-              `Couldn't create verification code for Phone Number: ${createVerificationCodeDto.phoneNumber} Phone Country Code: ${createVerificationCodeDto.phoneCountryCode}.`,
-              err.message,
-            ),
-          );
-          return reject(err);
-        });
-    });
-  }
-
-  public async verifyCode(
-    createVerificationCodeDto: CheckVerificationCodeDto,
-  ): Promise<VerificationResponseDto> {
-    return new Promise((resolve, reject) => {
-      this.userRepository
-        .findAndUpdateVerificationCode(createVerificationCodeDto, { verified: true })
-        .then((verificationCodeEntity: VerificationCodeEntity) => {
-          return resolve(VerificationMapper.verificationCodeEntityToDto(verificationCodeEntity));
-        })
-        .catch((err: MongooseError) => {
-          Logger.error(
-            createLog(
-              ErrorCode.MONGOOSE_ERROR,
-              `Couldn't verify phone number: +${createVerificationCodeDto.phoneCountryCode} ${createVerificationCodeDto.phoneNumber} with code ${createVerificationCodeDto.code}.`,
-              err,
-            ),
-          );
-          return reject(err);
+          return resolve(null);
         });
     });
   }
 
   public async creatUser(createNewUserDto: CreateNewUserDto): Promise<UserFullDto> {
     return new Promise((resolve, reject) => {
-      this.userRepository
-        .findVerificationCode({
+      this.verificationService
+        .verifyCode({
           phoneNumber: createNewUserDto.phoneNumber,
           phoneCountryCode: createNewUserDto.phoneCountryCode,
-          verified: true,
+          code: createNewUserDto.code,
         })
         .then(() => {
           // create new user if phone number is valid
@@ -308,7 +263,7 @@ export default class UserService {
   ): Promise<UserRestrictedDto[]> {
     return new Promise((resolve, reject) => {
       // aggregation pipeline to search for users using the autocomplete search index
-      // for username or firstName or lastName, and then excluding the results which have
+      // for firstName or lastName, and then excluding the results which have
       // blocked the requesting user or the requesting user has blocked and limit the result to 8
       this.userRepository
         .getUserAggregation([
@@ -317,12 +272,6 @@ export default class UserService {
               index: 'autocomplete',
               compound: {
                 should: [
-                  {
-                    autocomplete: {
-                      query: queryString,
-                      path: 'username',
-                    },
-                  },
                   {
                     autocomplete: {
                       query: queryString,
@@ -390,7 +339,7 @@ export default class UserService {
   public async getAllUsers(requestingUserId: string): Promise<UserRestrictedDto[]> {
     return new Promise((resolve, reject) => {
       // aggregation pipeline to search for users using the autocomplete search index
-      // for username or firstName or lastName, and then excluding the results which have
+      // for firstName or lastName, and then excluding the results which have
       // blocked the requesting user or the requesting user has blocked and limit the result to 8
       this.userRepository
         .getUserAggregation([

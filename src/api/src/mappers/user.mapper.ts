@@ -13,13 +13,11 @@ export default class UserMapper {
   public static userEntityToFullDto(userEntity: UserEntity): UserFullDto {
     const userFullDto: UserFullDto = new UserFullDto();
     userFullDto.id = userEntity._id;
-    userFullDto.username = userEntity.username;
     userFullDto.firstName = userEntity.firstName;
     userFullDto.lastName = userEntity.lastName;
     userFullDto.phoneCountryCode = userEntity.phoneCountryCode;
     userFullDto.phoneNumber = userEntity.phoneNumber;
     userFullDto.profilePicture = userEntity.profilePicture;
-    userFullDto.onesignalId = userEntity.onesignalId;
     userFullDto.private = userEntity.private;
 
     return userFullDto;
@@ -28,7 +26,6 @@ export default class UserMapper {
   public static userEntityToRestrictedDto(userEntity: UserEntity): UserRestrictedDto {
     const userRestrictedDto: UserRestrictedDto = new UserRestrictedDto();
     userRestrictedDto.id = userEntity._id;
-    userRestrictedDto.username = userEntity.username;
     userRestrictedDto.firstName = userEntity.firstName;
     userRestrictedDto.lastName = userEntity.lastName;
     userRestrictedDto.profilePicture = userEntity.profilePicture;

@@ -22,6 +22,7 @@ import CloudfrontService from '../services/cloudfront.service';
 import { createLog, Logger } from '../utils/logger';
 import { GraphQLResolveInfo } from 'graphql';
 import { CheckVerificationCodeDto, VerificationResponseDto } from '../types/verificationCode.types';
+import VerificationService from '../services/verification.service';
 
 @Service()
 @Resolver()
@@ -31,6 +32,7 @@ export default class UserController {
     private readonly userService: UserService,
     private readonly s3Service: S3Service,
     private readonly cloudfrontService: CloudfrontService,
+    private readonly verificationService: VerificationService,
   ) {}
 
   private isTokenRequested(info: GraphQLResolveInfo): boolean {
@@ -64,7 +66,7 @@ export default class UserController {
     @Arg('data') checkVerificationCodeDto: CheckVerificationCodeDto,
   ): Promise<UserFullDto> {
     const verificationResponseDto: VerificationResponseDto =
-      await this.userService.verifyCode(checkVerificationCodeDto);
+      await this.verificationService.verifyCode(checkVerificationCodeDto);
     const userFullDto: UserFullDto = await this.userService.loginUser(verificationResponseDto);
 
     userFullDto.token = this.jwtService.signJWT(userFullDto);
@@ -182,7 +184,7 @@ export default class UserController {
     @Ctx() ctx: Context,
   ): Promise<UserFullDto | null> {
     const verificationResponseDto: VerificationResponseDto =
-      await this.userService.verifyCode(checkVerificationCodeDto);
+      await this.verificationService.verifyCode(checkVerificationCodeDto);
 
     // delete the user
     const userResponseFullDto: UserFullDto = await this.userService.deleteUser(

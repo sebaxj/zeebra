@@ -18,7 +18,6 @@ export default class JwtService {
     return jwt.sign(
       {
         id: user.id,
-        username: user.username,
         firstName: user.firstName,
         lastName: user.lastName,
       },

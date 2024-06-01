@@ -2,7 +2,6 @@ import { JwtHeader } from 'jwt-decode';
 
 interface User {
   id: string;
-  username: string;
   profilePicture: string;
   firstName: string;
   lastName: string;
@@ -85,4 +84,32 @@ interface FeatureCollection {
   features: Feature[];
 }
 
-export type { User, Event, Jwt, Feature, FeatureCollection, GeoJSON };
+interface VerificationCodeResponse {
+  id?: string;
+  phoneNumber?: string;
+  phoneCountryCode?: string;
+  firstName?: string;
+}
+
+interface IRequestVerificationCode {
+  requestVerificationCode: VerificationCodeResponse;
+}
+
+interface IUpdateEventRSVP {
+  updateEventRSVP: Event;
+}
+
+type AtLeastOne<T, Keys extends keyof T = keyof T> = Pick<T, Keys> & Partial<Omit<T, Keys>>;
+
+export type {
+  User,
+  Event,
+  Jwt,
+  Feature,
+  FeatureCollection,
+  GeoJSON,
+  VerificationCodeResponse,
+  IRequestVerificationCode,
+  AtLeastOne,
+  IUpdateEventRSVP,
+};

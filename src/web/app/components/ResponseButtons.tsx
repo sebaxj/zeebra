@@ -1,6 +1,6 @@
 import { useFetcher } from '@remix-run/react';
 import styles from '~/styles/responseButtons.module.css';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Exit } from '~/icons';
 import type { Event } from '~/types';
 
@@ -8,6 +8,24 @@ interface ResponseButtonsProps {
   responses: Event['responses'];
   userId?: string;
   eventId: string;
+}
+
+/**
+ * Helper function to format the response text for the RSVP button depending on the user's response.
+ * @param {string} response - The user's response to the event.
+ * @returns {string} The formatted response text.
+ */
+function formatResponseText(
+  responseText: 'yes' | 'no' | 'none',
+  formData: FormData | undefined,
+): string {
+  if (formData) {
+    if (formData.get('yes')) return '\uD83D\uDC4D';
+    if (formData.get('no')) return '\uD83D\uDC4D';
+  }
+  if (responseText === 'yes') return '\uD83D\uDC4D';
+  if (responseText === 'no') return '\uD83D\uDC4E';
+  return 'RSVP';
 }
 
 export default function ResponseButtons({
@@ -24,6 +42,10 @@ export default function ResponseButtons({
     if (userResponse?.response === 'no') return 'no';
     return 'none';
   }, [responses, userId]);
+  const text: string = useMemo(
+    () => formatResponseText(response, fetcher.formData),
+    [response, fetcher.formData],
+  );
 
   // close the response choices if the user has responded
   useEffect(() => {
@@ -54,24 +76,6 @@ export default function ResponseButtons({
       document.querySelector('#map-outlet-wrapper')?.removeEventListener('scroll', handleScroll);
     };
   }, []);
-
-  /**
-   * Helper function to format the response text for the RSVP button depending on the user's response.
-   * @param {string} response - The user's response to the event.
-   * @returns {string} The formatted response text.
-   */
-  const formatResponseText = useCallback(
-    (responseText: 'yes' | 'no' | 'none', formData: FormData | undefined): string => {
-      if (formData) {
-        if (formData.get('yes')) return '\uD83D\uDC4D';
-        if (formData.get('no')) return '\uD83D\uDC4D';
-      }
-      if (responseText === 'yes') return '\uD83D\uDC4D';
-      if (responseText === 'no') return '\uD83D\uDC4E';
-      return 'RSVP';
-    },
-    [],
-  );
 
   if (choicesOpen) {
     // display the yes and no options
@@ -113,7 +117,7 @@ export default function ResponseButtons({
   return (
     <div style={{ transform: `scale(${scrollOffset})` }} className={styles.rsvpButtonContainer}>
       <button onClick={() => setChoicesOpen(true)} className={styles.rsvpButton}>
-        {formatResponseText(response, fetcher.formData)}
+        {text}
       </button>
     </div>
   );

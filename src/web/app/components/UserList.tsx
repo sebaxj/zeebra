@@ -31,66 +31,40 @@ export default function UserList(props: UserListProps): JSX.Element {
       .map((response) => response.userId);
   }, [responses]);
 
-  // guests who were invited but have not responded yet
-  const undecidedGuests: User[] = useMemo(() => {
-    return responses
-      .filter((response) => response.response === 'undecided')
-      .map((response) => response.userId);
-  }, [responses]);
-
-  // host view displays all guests and their RSVP status
-  if (isHost) {
-    return (
-      <div className={styles.responseListContainer}>
-        <div>
-          <p className={styles.subHeader}>Going:</p>
-          <div className={styles.responseListContent}>
-            {yesGuests.length > 0 ? (
-              yesGuests.map((user) => <UserListItem key={user.id} user={user} />)
-            ) : (
-              <p className={`${styles.subHeader} ${styles.centerText}`}>No one yet!</p>
-            )}
-          </div>
-        </div>
-
-        <div>
-          <p className={styles.subHeader}>Not Going:</p>
-          <div className={styles.responseListContent}>
-            {noGuests.length > 0 ? (
-              noGuests.map((user) => <UserListItem key={user.id} user={user} />)
-            ) : (
-              <p className={`${styles.subHeader} ${styles.centerText}`}>No one yet!</p>
-            )}
-          </div>
-        </div>
-
-        {undecidedGuests.length > 0 && (
-          <div className={`${styles.subHeader} ${styles.centerText}`}>
-            and {undecidedGuests.length} others who haven&apos;t responded yet...
-          </div>
-        )}
-      </div>
-    );
-  }
-
   return (
     <div className={styles.responseListContainer}>
       <div>
-        <p className={styles.subHeader}>Going:</p>
+        <span className={styles.subHeader}>Going:</span>
         <div
           className={
-            hasResponded
+            hasResponded || isHost
               ? styles.responseListContent
               : `${styles.blur} ${styles.responseListContent}`
           }
         >
-          {responses.length > 0 ? (
-            responses.map((response) => <UserListItem key={response.id} user={response.userId} />)
+          {yesGuests.length > 0 ? (
+            yesGuests.map((user) => <UserListItem key={user.id} user={user} />)
           ) : (
             <p className={`${styles.subHeader} ${styles.centerText}`}>No one yet!</p>
           )}
         </div>
-        {!hasResponded && <div className={styles.blurOverlay}>RSVP to see who is going</div>}
+      </div>
+
+      <div>
+        <span className={styles.subHeader}>Not Going:</span>
+        <div
+          className={
+            hasResponded || isHost
+              ? styles.responseListContent
+              : `${styles.blur} ${styles.responseListContent}`
+          }
+        >
+          {noGuests.length > 0 ? (
+            noGuests.map((user) => <UserListItem key={user.id} user={user} />)
+          ) : (
+            <p className={`${styles.subHeader} ${styles.centerText}`}>No one yet!</p>
+          )}
+        </div>
       </div>
     </div>
   );

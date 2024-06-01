@@ -28,7 +28,7 @@ const eventResponseSchema: Schema<EventRSVPEntity> = new Schema<EventRSVPEntity>
       ref: 'users',
       default: null,
     },
-    response: { type: String, enum: ['yes', 'no', 'undecided'], required: true },
+    response: { type: String, enum: ['yes', 'no'], required: true },
   },
   { timestamps: true },
 );

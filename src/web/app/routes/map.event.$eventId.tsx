@@ -12,9 +12,13 @@ import { getToken } from '~/utils/session.server';
 import styles from '~/styles/event.module.css';
 import { useEffect, useMemo } from 'react';
 import UserList from '~/components/UserList';
-import type { Event, Jwt } from '~/types';
+import type { Event, IUpdateEventRSVP, Jwt } from '~/types';
 import ResponseButtons from '~/components/ResponseButtons';
 import { useMap } from 'react-map-gl';
+
+interface IGetEvent {
+  getEvent: Event;
+}
 
 /**
  * Helper function to format the date and time of the event.
@@ -31,10 +35,6 @@ function formatDate(time: string): string {
   ];
 
   return `${isToday ? 'Today' : dateString}, ${localeTime}`;
-}
-
-interface IGetEvent {
-  getEvent: Event;
 }
 
 async function loader({
@@ -62,7 +62,6 @@ async function loader({
           id
           userId {
             id
-            username
             profilePicture
             firstName
             lastName
@@ -159,22 +158,10 @@ async function action({
     mutation UpdateEventRSVP($rsvp: String!, $id: ID!) {
       updateEventRSVP(rsvp: $rsvp, id: $id) {
         id
-        description
-        address
-        time
-        public
-        location {
-          coordinates
-        }
-        hostId {
-          id
-          firstName
-        }
         responses {
           id
           userId {
             id
-            username
             profilePicture
             firstName
             lastName
@@ -186,7 +173,7 @@ async function action({
   `;
 
   try {
-    const data: IGetEvent = await gRequest<IGetEvent>(
+    const data: IUpdateEventRSVP = await gRequest<IUpdateEventRSVP>(
       'http://localhost:8080/graphql',
       mutation,
       {
@@ -195,7 +182,7 @@ async function action({
       },
       { authorization: `Bearer ${token}` },
     );
-    return json({ event: data.getEvent });
+    return json({ event: data.updateEventRSVP });
   } catch (err: unknown) {
     return null;
   }

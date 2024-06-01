@@ -3,7 +3,7 @@
   flex-direction: row;
   justify-content: space-between;
   align-items: center;
-  margin: 1em 0;
+  margin: 0 0 1em;
 }
 
 .avatar {
@@ -18,10 +18,4 @@
   flex-direction: column;
   justify-content: space-between;
   align-items: flex-start;
-}
-
-.username {
-  font-family: 'SpaceGroteskBold';
-  color: #acacac;
-  font-weight: 600;
 }

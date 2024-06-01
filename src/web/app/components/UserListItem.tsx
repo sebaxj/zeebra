@@ -1,5 +1,5 @@
-import type { User } from '~/routes/map.event.$eventId';
 import styles from '~/styles/userListItem.module.css';
+import { User } from '~/types';
 
 interface Props {
   user: User;
@@ -14,7 +14,6 @@ export default function UserListItem(props: Props): JSX.Element {
         <span>
           {user.firstName} {user.lastName}
         </span>
-        <span className={styles.username}>{user.username}</span>
       </div>
       <img
         className={styles.avatar}

@@ -40,13 +40,15 @@ async function getSession(request: Request): Promise<Session<SessionData, Sessio
 async function createUserSession({
   request,
   token,
+  url = '/map',
 }: {
   request: Request;
   token: string;
+  url?: string;
 }): Promise<TypedResponse<never>> {
   const session: Session<SessionData, SessionFlashData> = await getSession(request);
   session.set(TOKEN_SESSION_KEY, token);
-  return redirect('/map', {
+  return redirect(url, {
     headers: {
       'Set-Cookie': await sessionStorage.commitSession(session, {
         maxAge: 60 * 60 * 24 * 30, // 30 days,

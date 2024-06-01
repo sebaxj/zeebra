@@ -27,6 +27,11 @@ input:focus {
   letter-spacing: 0.08rem;
 }
 
+.subHeader {
+  font-family: 'SpaceGroteskMedium';
+  color: #909090;
+}
+
 .error {
   color: #f8f8ff;
   background-color: #ec555e;

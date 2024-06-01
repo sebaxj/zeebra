@@ -1,7 +1,12 @@
 import axios, { AxiosError, AxiosResponse } from 'axios';
 import request, { GraphQLClient, gql } from 'graphql-request';
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
-import { Feature, FeatureCollection } from '~/types';
+import {
+  Feature,
+  FeatureCollection,
+  IRequestVerificationCode,
+  VerificationCodeResponse,
+} from '~/types';
 import { getErrorMessage } from './util';
 
 interface UseMediaQueryOptions {
@@ -152,72 +157,9 @@ function useMediaQuery(
   return matches;
 }
 
-function useReqeustVerificationCode(): [
-  requestVerificationCode: (
-    phoneCountryCode: string,
-    phoneNumber: string,
-    options?: {
-      controller?: AbortController;
-      callback?: () => void;
-    },
-  ) => void,
-  {
-    error: string | null;
-    isLoading: boolean;
-  },
-] {
-  const [error, setError] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState<boolean>(false);
-
-  const requestVerificationCode = useCallback(
-    (
-      phoneCountryCode: string,
-      phoneNumber: string,
-      options?: {
-        controller?: AbortController;
-        callback?: () => void;
-      },
-    ) => {
-      const document: string = gql`
-        mutation VerificationRequest($phoneCountryCode: String!, $phoneNumber: String!) {
-          requestVerificationCode(
-            data: { phoneCountryCode: $phoneCountryCode, phoneNumber: $phoneNumber }
-          ) {
-            id
-          }
-        }
-      `;
-
-      setIsLoading(true);
-      client
-        .request({
-          document,
-          variables: { phoneCountryCode, phoneNumber },
-          signal: options?.controller?.signal,
-        })
-        .then(() => {
-          setError(null);
-          if (options?.callback) {
-            options.callback();
-          }
-        })
-        .catch((err: unknown) => {
-          if ((err as Error).name !== 'AbortError') {
-            setError(getErrorMessage(err) ?? 'An unknown error occurred');
-          }
-        })
-        .finally(() => setIsLoading(false));
-    },
-    [],
-  );
-
-  return [requestVerificationCode, { error, isLoading }];
-}
-
 export {
   useGetFeaturesFromAddress,
   useMediaQuery,
   useIsomorphicLayoutEffect,
   useGetFeaturesFromCoords,
-  useReqeustVerificationCode,
 };

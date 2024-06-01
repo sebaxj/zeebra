@@ -15,6 +15,8 @@ import AuthService, { Context } from '../services/auth.service';
 import EventService from '../services/event.service';
 import JwtService from '../services/jwt.service';
 import { CreateEventDto, EventDto, EventRSVPDto } from '../types/event.types';
+import { CheckVerificationCodeDto, VerificationResponseDto } from '../types/verificationCode.types';
+import VerificationService from '../services/verification.service';
 
 interface UnautheticatedContext {
   headers: {
@@ -29,6 +31,7 @@ export default class EventController implements ResolverInterface<EventDto> {
   constructor(
     private readonly eventService: EventService,
     private readonly jwtService: JwtService,
+    private readonly verificationService: VerificationService,
   ) {}
 
   @Authorized()
@@ -87,15 +90,37 @@ export default class EventController implements ResolverInterface<EventDto> {
     return eventResponses;
   }
 
-  @Authorized()
   @Mutation((returns) => EventDto)
   public async updateEventRSVP(
     @Arg('id', (type) => ID) id: string,
     @Arg('rsvp') rsvp: string,
     @Ctx() ctx: Context,
+    @Arg('verify', { nullable: true }) checkVerificationCodeDto?: CheckVerificationCodeDto,
   ): Promise<EventDto> {
-    const event: EventDto = await this.eventService.updateEventRSVP(id, rsvp, ctx.jwt.id);
+    let token: string | undefined = AuthService.extractTokenFromHeader(
+      (ctx as unknown as UnautheticatedContext).headers.authorization ??
+        (ctx as unknown as UnautheticatedContext).headers.Authorization,
+    );
+    let verificationResponseDto: VerificationResponseDto | undefined;
 
+    if (token) {
+      try {
+        token = this.jwtService.decodeJWT(token).id;
+      } catch {
+        throw new Error('Unauthorized');
+      }
+    } else if (checkVerificationCodeDto) {
+      verificationResponseDto = await this.verificationService.verifyCode(checkVerificationCodeDto);
+      token = verificationResponseDto.id;
+    } else {
+      throw new Error('Unauthorized');
+    }
+
+    if (!token) {
+      throw new Error('Unauthorized');
+    }
+
+    const event: EventDto = await this.eventService.updateEventRSVP(id, rsvp, token);
     return event;
   }
 }

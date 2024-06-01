@@ -87,10 +87,6 @@ export default class EventService {
         .then(async (invitedUsers: UserEntity[]) => {
           // extract OneSignal IDs
           const oneSignalUserIds: string[] = [];
-          invitedUsers.forEach((user: UserEntity) => {
-            if (user.onesignalId) oneSignalUserIds.push(user.onesignalId);
-          });
-
           if (oneSignalUserIds.length !== 0) {
             // build notification
             const notification = new OneSignal.Notification();
