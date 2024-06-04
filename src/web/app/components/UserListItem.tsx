@@ -1,25 +1,19 @@
-import styles from '~/styles/userListItem.module.css';
 import { User } from '~/types';
+import Avatar from './Avatar';
 
-interface Props {
+interface IProps {
   user: User;
 }
 
-export default function UserListItem(props: Props): JSX.Element {
+export default function UserListItem(props: IProps): JSX.Element {
   const { user } = props;
 
   return (
-    <div className={styles.container}>
-      <div className={styles.leftContent}>
-        <span>
-          {user.firstName} {user.lastName}
-        </span>
-      </div>
-      <img
-        className={styles.avatar}
-        src={`https://cdn.zeebra.app/profile-pictures/${'02ec60cc-a617-4ca6-840f-4ad3d419dc4d'}-250`}
-        alt="avatar"
-      />
+    <div className="flex flex-row items-center gap-2 mb-4">
+      <Avatar firstName={user.firstName} lastName={user.lastName} />
+      <span>
+        {user.firstName} {user.lastName}
+      </span>
     </div>
   );
 }

@@ -269,6 +269,27 @@ export default class EventService {
             },
           },
           {
+            $lookup: {
+              from: 'users',
+              localField: 'hostId',
+              foreignField: '_id',
+              pipeline: [
+                {
+                  $project: {
+                    _id: 1,
+                    firstName: 1,
+                    lastName: 1,
+                    profilePicture: 1,
+                  },
+                },
+              ],
+              as: 'hostId',
+            },
+          },
+          {
+            $unwind: '$hostId',
+          },
+          {
             $limit: 20,
           },
         ])

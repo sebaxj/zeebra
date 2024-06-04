@@ -116,7 +116,7 @@ export default function ResponseButtons({
   // show current RSVP status or 'RSVP' if none
   return (
     <div style={{ transform: `scale(${scrollOffset})` }} className={styles.rsvpButtonContainer}>
-      <button onClick={() => setChoicesOpen(true)} className={styles.rsvpButton}>
+      <button onClick={() => setChoicesOpen(true)} className={styles.buttonText}>
         {text}
       </button>
     </div>

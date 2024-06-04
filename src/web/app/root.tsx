@@ -2,9 +2,11 @@ import { Links, LiveReload, Meta, Outlet, Scripts, useRouteError } from '@remix-
 import { cssBundleHref } from '@remix-run/css-bundle';
 import type { LinksFunction } from '@remix-run/node';
 import '~/styles/root.css';
+import tailwind from '~/styles/tailwind.css';
 import { getErrorMessage } from './utils/util';
 
 const links: LinksFunction = () => [
+  { rel: 'stylesheet', href: tailwind },
   ...(cssBundleHref ? [{ rel: 'stylesheet', href: cssBundleHref }] : []),
 ];
 

@@ -8,7 +8,6 @@ import {
   Marker,
 } from 'react-map-gl';
 import styles from '~/styles/map.module.css';
-import userListItemStyles from '~/styles/userListItem.module.css';
 import { LoaderFunctionArgs, TypedResponse, json, redirect } from '@remix-run/node';
 import { getToken } from '~/utils/session.server';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -16,6 +15,7 @@ import { request as gRequest, gql } from 'graphql-request';
 import type { Event } from '~/types';
 import { Invite } from '~/icons';
 import { set, unset } from '~/utils/dom';
+import Avatar from '~/components/Avatar';
 
 interface ISearchEvents {
   searchEvents: Event[];
@@ -45,6 +45,7 @@ export async function loader({
         hostId {
           id
           firstName
+          lastName
           profilePicture
         }
       }
@@ -239,11 +240,7 @@ export default function MapRoute(): JSX.Element {
               anchor="bottom"
               onClick={() => navigate(`/map/event/${event.id}`)}
             >
-              <img
-                className={userListItemStyles.avatar}
-                src={`https://cdn.zeebra.app/profile-pictures/${'02ec60cc-a617-4ca6-840f-4ad3d419dc4d'}-50`}
-                alt="avatar"
-              />
+              <Avatar firstName={event.hostId.firstName} lastName={event.hostId.lastName} />
             </Marker>
           );
         })}
@@ -265,7 +262,7 @@ export default function MapRoute(): JSX.Element {
           }
         }}
       >
-        <Invite size={32} color="#FFFFFF" />
+        <Invite size={32} color="#F8F8FF" />
       </div>
       <div id="map-outlet-wrapper" className={styles.outletContainer} ref={modalRef}>
         <div

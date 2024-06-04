@@ -16,6 +16,8 @@ import indexStyles from '~/styles/index.module.css';
 import { createUserSession, flashError, getFlashError, getToken } from '~/utils/session.server';
 import { getErrorMessage } from '~/utils/util';
 import { AtLeastOne, IUpdateEventRSVP, VerificationCodeResponse } from '~/types';
+import { InputOTP, InputOTPGroup, InputOTPSlot } from '~/components/ui/input-otp';
+import { REGEXP_ONLY_DIGITS } from 'input-otp';
 
 async function loader({ request }: LoaderFunctionArgs): ReturnType<typeof getFlashError> {
   const token: string | undefined = await getToken(request);
@@ -27,9 +29,9 @@ async function loader({ request }: LoaderFunctionArgs): ReturnType<typeof getFla
 export default function LoginRoute(): JSX.Element {
   const { error } = useLoaderData<typeof loader>();
   const phoneNumberFetcher: FetcherWithComponents<VerificationCodeResponse> = useFetcher();
-  const codeFetcher: FetcherWithComponents<unknown> = useFetcher();
   const [searchParams] = useSearchParams();
   const navigation = useNavigation();
+  const [code, setCode] = React.useState<string>('');
   const inputRef = useRef<HTMLInputElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const firstNameRef = useRef<HTMLInputElement>(null);
@@ -54,7 +56,7 @@ export default function LoginRoute(): JSX.Element {
   // focus on the input when the page loads/refreshes
   useEffect(() => {
     inputRef.current?.focus();
-  }, [codeFetcher, phoneNumberFetcher]);
+  }, [navigation.state]);
 
   if (navigation.state !== 'idle') {
     return <Loading />;
@@ -95,24 +97,33 @@ export default function LoginRoute(): JSX.Element {
         </phoneNumberFetcher.Form>
       ) : (
         <Form method="post" className={loginStyles.content}>
-          <input
-            ref={inputRef}
-            id="code"
-            required
-            name="code"
-            type="text"
-            autoComplete="code"
-            placeholder="Code"
-            onKeyDown={(event: React.KeyboardEvent<HTMLInputElement>) => {
-              if (event.key === 'Enter') {
+          <div className={loginStyles.otp}>
+            <InputOTP
+              maxLength={6}
+              pattern={REGEXP_ONLY_DIGITS}
+              autoFocus
+              value={code}
+              onChange={setCode}
+              onComplete={() => {
                 if (!phoneNumberFetcher.data?.firstName) {
-                  firstNameRef.current?.click();
+                  firstNameRef.current?.focus();
                 } else {
                   buttonRef.current?.click();
                 }
-              }
-            }}
-          />
+              }}
+            >
+              <InputOTPGroup>
+                <InputOTPSlot index={0} />
+                <InputOTPSlot index={1} />
+                <InputOTPSlot index={2} />
+                <InputOTPSlot index={3} />
+                <InputOTPSlot index={4} />
+                <InputOTPSlot index={5} />
+              </InputOTPGroup>
+            </InputOTP>
+          </div>
+          <input type="hidden" name="code" value={code} />
+
           {!phoneNumberFetcher.data.firstName && (
             <>
               <input
@@ -165,6 +176,7 @@ type User = AtLeastOne<LoginUser & CreateUser, 'loginUser' | 'createUser'>;
 
 async function action({ request }: ActionFunctionArgs): Promise<TypedResponse<never>> {
   const formData: FormData = await request.formData();
+  console.log(formData);
   const { phoneNumber, code, firstName, lastName }: Record<string, FormDataEntryValue> =
     Object.fromEntries(formData);
   const referrer: string = request.headers.get('referer') ?? '/login';

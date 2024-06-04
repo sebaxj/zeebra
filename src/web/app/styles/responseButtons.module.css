@@ -37,3 +37,10 @@
   justify-content: center;
   background-color: #f8f8ff;
 }
+
+.buttonText {
+  composes: rsvpButton;
+  width: 3em;
+  height: 3em;
+  font-size: 1.5em;
+}
