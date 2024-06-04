@@ -65,9 +65,13 @@ function formatFeatureLocationName(feature: Feature): string {
   } else if (feature.properties.namedetails?.name) {
     // place has a distinct name
     name += `${feature.properties.namedetails.name}, `;
-  } else {
+  } else if (feature.properties.address.house_number) {
     // else, try to return the house number, road, city, and state/country
-    name += `${feature.properties.address.house_number} ${feature.properties.address.road}, `;
+    name += `${feature.properties.address.house_number} `;
+  }
+
+  if (feature.properties.address.road) {
+    name += `${feature.properties.address.road}, `;
   }
 
   // append city and state/country
@@ -88,7 +92,7 @@ function formatFeatureLocationName(feature: Feature): string {
     name += `, ${feature.properties.address.country}`;
   }
 
-  return name;
+  return name.trim();
 }
 
 /**
