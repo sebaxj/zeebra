@@ -9,9 +9,10 @@ import { createLog, Logger } from './utils/logger';
 import helment from 'helmet';
 import hpp from 'hpp';
 import tooBusy from 'toobusy-js';
+import { createRequestHandler } from '@remix-run/express';
 import { ErrorCode, HttpStatus, MONGO_CONN_TIMEOUT } from './utils/constants';
 import response from './utils/response';
-import indexRoutes from './routes/index.routes';
+// import indexRoutes from './routes/index.routes';
 import userRoutes from './routes/users.routes';
 import Container from 'typedi';
 import { graphqlHTTP } from 'express-graphql';
@@ -20,6 +21,7 @@ import UserController from './controllers/user.controller';
 import EventController from './controllers/event.controller';
 import VerificationController from './controllers/verification.controller';
 import AuthService from './services/auth.service';
+import * as build from './frontend/index.js';
 
 dotenv.config();
 
@@ -84,7 +86,7 @@ async function bootstrap(app: ReturnType<typeof express>): Promise<void> {
   });
 
   // send fetch requests to the router
-  app.use('/', indexRoutes);
+  // app.use('/', indexRoutes);
   app.use('/users', userRoutes);
   app.use(
     '/graphql',
@@ -93,6 +95,12 @@ async function bootstrap(app: ReturnType<typeof express>): Promise<void> {
       graphiql: process.env.NODE_ENV === 'development',
     }),
   );
+
+  // serve static files from the Remix build
+  app.use(express.static('build/client'));
+
+  // catch-all route to serve Remix app
+  app.all('*', createRequestHandler({ build }));
 
   const MONGO_URL: string =
     process.env.NODE_ENV === 'development'

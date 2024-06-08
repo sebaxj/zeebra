@@ -5,10 +5,10 @@ FROM node:18-alpine3.18 as builder
 WORKDIR /usr/app
 
 # Copy dependencies for build
-COPY package.json .
+COPY package.json package-lock.json .
 COPY ./src ./src
 COPY ./tsconfig.json .
-RUN npm cache clean --force && npm install
+RUN npm ci
 
 # Build the app
 RUN npm run build
@@ -20,8 +20,8 @@ FROM node:18-alpine3.18
 WORKDIR /usr/app
 COPY ./keys ./keys
 COPY ./package.json .
-COPY --from=builder /usr/app/package-lock.json .
-RUN npm cache clean --force && npm ci --omit=dev
+COPY package.json package-lock.json .
+RUN npm ci --omit=dev
 
 # Copy build directory from builder stage
 COPY --from=builder /usr/app/build ./build
