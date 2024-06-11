@@ -176,7 +176,6 @@ type User = AtLeastOne<LoginUser & CreateUser, 'loginUser' | 'createUser'>;
 
 async function action({ request }: ActionFunctionArgs): Promise<TypedResponse<never>> {
   const formData: FormData = await request.formData();
-  console.log(formData);
   const { phoneNumber, code, firstName, lastName }: Record<string, FormDataEntryValue> =
     Object.fromEntries(formData);
   const referrer: string = request.headers.get('referer') ?? '/login';

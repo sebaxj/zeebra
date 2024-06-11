@@ -1,7 +1,7 @@
-import * as React from "react";
-import type { SVGProps } from "react";
-import PropTypes from "prop-types";
-function SvgSearch(props: SVGProps<SVGSVGElement>) {
+import PropTypes from 'prop-types';
+import type { IconProps } from '~/types';
+
+function SvgSearch(props: IconProps) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"

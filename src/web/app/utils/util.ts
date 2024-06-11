@@ -60,39 +60,42 @@ function formatFeatureLocationName(feature: Feature): string {
   if (feature.properties.type === 'administrative') {
     // place is a city, state, or country
     if (feature.properties.namedetails?.name) {
-      name += `${feature.properties.namedetails.name}, `;
+      name += `${feature.properties.namedetails.name}`;
     }
   } else if (feature.properties.namedetails?.name) {
     // place has a distinct name
-    name += `${feature.properties.namedetails.name}, `;
+    name += `${feature.properties.namedetails.name}`;
   } else if (feature.properties.address.house_number) {
     // else, try to return the house number, road, city, and state/country
-    name += `${feature.properties.address.house_number} `;
+    name += `${feature.properties.address.house_number}`;
   }
 
   if (feature.properties.address.road) {
-    name += `${feature.properties.address.road}, `;
+    name += `, ${feature.properties.address.road}`;
   }
 
   // append city and state/country
   if (feature.properties.address.city) {
-    name += `${feature.properties.address.city}`;
+    name += `, ${feature.properties.address.city}`;
   } else if (feature.properties.address.town) {
-    name += `${feature.properties.address.town}`;
+    name += `, ${feature.properties.address.town}`;
   } else if (feature.properties.address.village) {
-    name += `${feature.properties.address.village}`;
+    name += `, ${feature.properties.address.village}`;
   } else if (feature.properties.address.municipality) {
-    name += `${feature.properties.address.municipality}`;
-  } else {
-    name += `${feature.properties.address.county}`;
+    name += `, ${feature.properties.address.municipality}`;
+  } else if (feature.properties.address.county) {
+    name += `, ${feature.properties.address.county}`;
   }
   if (feature.properties.address.country_code === 'us') {
     name += `, ${feature.properties.address.state}`;
-  } else {
+  } else if (feature.properties.address.country) {
     name += `, ${feature.properties.address.country}`;
   }
 
-  return name.trim();
+  name = name.trim();
+  if (name.endsWith(',')) name = name.slice(0, -1);
+  if (name.startsWith(',')) name = name.slice(2);
+  return name;
 }
 
 /**

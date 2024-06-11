@@ -1,6 +1,6 @@
 import { ActionFunctionArgs, TypedResponse, json } from '@remix-run/node';
 import { gql, request as gRequest } from 'graphql-request';
-import { IRequestVerificationCode, VerificationCodeResponse } from '~/types';
+import type { IRequestVerificationCode, VerificationCodeResponse } from '~/types';
 import { flashError } from '~/utils/session.server';
 import { getErrorMessage } from '~/utils/util';
 

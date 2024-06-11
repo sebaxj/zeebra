@@ -26,10 +26,7 @@ export default class VerificationController {
     @Arg('data') createVerificationCodeDto: CreateVerificationCodeDto,
   ): Promise<VerificationResponseDto> {
     const verificationCodeEntity: VerificationCodeEntity =
-      await this.verificationService.createVerificationCode({
-        phoneCountryCode: createVerificationCodeDto.phoneCountryCode,
-        phoneNumber: createVerificationCodeDto.phoneNumber,
-      });
+      await this.verificationService.createVerificationCode(createVerificationCodeDto);
 
     await this.smsService.sendVerificationCode(
       createVerificationCodeDto.phoneCountryCode + createVerificationCodeDto.phoneNumber,

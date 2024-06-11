@@ -1,4 +1,5 @@
 import { JwtHeader } from 'jwt-decode';
+import { SVGProps } from 'react';
 
 interface User {
   id: string;
@@ -101,6 +102,10 @@ interface IUpdateEventRSVP {
 
 type AtLeastOne<T, Keys extends keyof T = keyof T> = Pick<T, Keys> & Partial<Omit<T, Keys>>;
 
+interface IconProps extends SVGProps<SVGSVGElement> {
+  size?: number;
+}
+
 export type {
   User,
   Event,
@@ -112,4 +117,5 @@ export type {
   IRequestVerificationCode,
   AtLeastOne,
   IUpdateEventRSVP,
+  IconProps,
 };

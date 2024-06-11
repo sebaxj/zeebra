@@ -1,8 +1,10 @@
-import * as jwt from 'jsonwebtoken';
+import jwt, { JwtPayload } from 'jsonwebtoken';
 import { Service } from 'typedi';
 import Jwt from '../types/jwt.types';
 import { UserFullDto } from '../types/user.types';
 import { MAX_TOKEN_AGE } from '../utils/constants';
+
+const { sign, verify } = jwt;
 
 @Service()
 export default class JwtService {
@@ -15,7 +17,7 @@ export default class JwtService {
     if (!process.env.JWT_SECRET) {
       throw new Error('Error: JWT secret environment variable not set.');
     }
-    return jwt.sign(
+    return sign(
       {
         id: user.id,
         firstName: user.firstName,
@@ -29,7 +31,7 @@ export default class JwtService {
   }
 
   public decodeJWT(encodedToken: string): Jwt {
-    const token: string | jwt.JwtPayload = jwt.verify(encodedToken, process.env.JWT_SECRET!);
+    const token: string | JwtPayload = verify(encodedToken, process.env.JWT_SECRET!);
     if (typeof token === 'string') {
       throw new Error('Error: JWT token is a string.');
     }

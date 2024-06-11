@@ -1,4 +1,4 @@
-import CloudFront from 'aws-sdk/clients/cloudfront';
+import CloudFront from 'aws-sdk/clients/cloudfront.js';
 import AWS from 'aws-sdk';
 import { Signer } from 'aws-sdk/lib/cloudfront/signer';
 import * as fs from 'fs';
