@@ -2,24 +2,23 @@ import 'reflect-metadata';
 import dotenv from 'dotenv';
 import express, { Request, Response } from 'express';
 import mongoose, { MongooseError } from 'mongoose';
-import cors from 'cors';
-import morganMiddleware from './middleware/morgan.middleware';
-import { createLog, Logger } from './utils/logger';
-import helment from 'helmet';
+import helmet from 'helmet';
 import hpp from 'hpp';
 import tooBusy from 'toobusy-js';
 import { createRequestHandler } from '@remix-run/express';
-import { ErrorCode, HttpStatus, MONGO_CONN_TIMEOUT } from './utils/constants';
-import response from './utils/response';
-import userRoutes from './routes/users.routes';
+import cors from 'cors';
 import { Container } from 'typedi';
 import { graphqlHTTP } from 'express-graphql';
 import { buildSchema } from 'type-graphql';
-import UserController from './controllers/user.controller';
-import EventController from './controllers/event.controller';
-import VerificationController from './controllers/verification.controller';
-import AuthService from './services/auth.service';
-import * as build from './frontend/index.js';
+import morganMiddleware from './middleware/morgan.middleware.js';
+import { createLog, Logger } from './utils/logger.js';
+import { ErrorCode, HttpStatus, MONGO_CONN_TIMEOUT } from './utils/constants.js';
+import response from './utils/response.js';
+import userRoutes from './routes/users.routes.js';
+import UserController from './controllers/user.controller.js';
+import EventController from './controllers/event.controller.js';
+import VerificationController from './controllers/verification.controller.js';
+import AuthService from './services/auth.service.js';
 
 dotenv.config();
 
@@ -29,10 +28,10 @@ async function bootstrap(app: ReturnType<typeof express>): Promise<void> {
 
   // secure HTTP headers
   app.use(
-    helment({
+    helmet({
       contentSecurityPolicy: {
         directives: {
-          ...helment.contentSecurityPolicy.getDefaultDirectives(),
+          ...helmet.contentSecurityPolicy.getDefaultDirectives(),
           'default-src': ["'self'"],
           'script-src': ["'self'", "'unsafe-inline'", "'unsafe-eval'", 'https://api.mapbox.com'],
           'style-src': ["'self'", "'unsafe-inline'", 'https://api.tiles.mapbox.com'],
@@ -100,12 +99,16 @@ async function bootstrap(app: ReturnType<typeof express>): Promise<void> {
   );
   /* eslint-enable @typescript-eslint/no-misused-promises */
 
-  // serve static files from the Remix build
-  app.use('/build', express.static('public/build'));
+  if (process.env.NODE_ENV !== 'development') {
+    const { default: build } = await import('./frontend/index.js');
 
-  // catch-all route to serve Remix app
-  // eslint-disable-next-line @typescript-eslint/no-misused-promises
-  app.all('*', createRequestHandler({ build }));
+    // serve static files from the Remix build
+    app.use('/build', express.static('public/build'));
+
+    // catch-all route to serve Remix app
+    // eslint-disable-next-line @typescript-eslint/no-misused-promises
+    app.all('*', createRequestHandler({ build }));
+  }
 
   const MONGO_URL: string =
     process.env.NODE_ENV === 'development'
@@ -126,5 +129,7 @@ async function bootstrap(app: ReturnType<typeof express>): Promise<void> {
     });
 }
 
-export const app: ReturnType<typeof express> = express();
+const app: ReturnType<typeof express> = express();
 bootstrap(app).catch(Logger.error);
+
+export default app;

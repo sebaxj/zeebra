@@ -10,7 +10,6 @@
     "dev": "nodemon",
     "lint": "eslint './**/*.{js,ts}'",
     "lint:fix": "eslint --fix './**/*.{js,ts}'",
-    "debug": "ts-node src/start.ts",
     "format": "prettier --write './**/*.{js,jsx,ts,tsx,css,scss,md}'",
     "test": "jest",
     "test:watch": "jest --watch"
@@ -79,6 +78,6 @@
   },
   "engines": {
     "npm": ">=8.0.0",
-    "node": ">=16.0.0"
+    "node": ">=18.0.0"
   }
 }

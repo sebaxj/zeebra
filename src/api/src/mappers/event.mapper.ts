@@ -1,7 +1,7 @@
 import { Types } from 'mongoose';
-import { UserEntity } from '../models/user.model';
-import { EventDto, EventRSVPDto, IEvent, IEventRSVP } from '../types/event.types';
-import UserMapper from './user.mapper';
+import { UserEntity } from '../models/user.model.js';
+import { EventDto, EventRSVPDto, IEvent, IEventRSVP } from '../types/event.types.js';
+import UserMapper from './user.mapper.js';
 
 export default class EventMapper {
   public static eventEntityToDto(eventEntity: IEvent): EventDto {

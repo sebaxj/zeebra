@@ -1,24 +1,29 @@
-import * as OneSignal from '@onesignal/node-onesignal';
 import { Service } from 'typedi';
-import { EventEntity } from '../models/event.model';
 import { FilterQuery, MongooseError, PipelineStage, Types } from 'mongoose';
-import EventRepository from '../repository/event.repository';
-import UserRepository from '../repository/user.repository';
-import { CreateEventDto, EventDto, EventRSVPDto, IEvent, IEventRSVP } from '../types/event.types';
-import Jwt from '../types/jwt.types';
-import { UserEntity } from '../models/user.model';
-import { createLog, Logger } from '../utils/logger';
-import EventMapper from '../mappers/event.mapper';
+import { EventEntity } from '../models/event.model.js';
+import EventRepository from '../repository/event.repository.js';
+import UserRepository from '../repository/user.repository.js';
+import {
+  CreateEventDto,
+  EventDto,
+  EventRSVPDto,
+  IEvent,
+  IEventRSVP,
+} from '../types/event.types.js';
+import Jwt from '../types/jwt.types.js';
+import { UserEntity } from '../models/user.model.js';
+import { createLog, Logger } from '../utils/logger.js';
+import EventMapper from '../mappers/event.mapper.js';
 
 @Service()
 export default class EventService {
-  private readonly onesignalClient: OneSignal.DefaultApi;
+  // private readonly onesignalClient: OneSignal.DefaultApi;
 
   constructor(
     private readonly userRepository: UserRepository,
     private readonly eventRepository: EventRepository,
   ) {
-    this.onesignalClient = new OneSignal.DefaultApi(
+    /* this.onesignalClient = new OneSignal.DefaultApi(
       OneSignal.createConfiguration({
         authMethods: {
           app_key: {
@@ -26,7 +31,7 @@ export default class EventService {
           },
         },
       }),
-    );
+    ); */
   }
 
   public async createEvent(createEventDto: CreateEventDto, jwt: Jwt): Promise<EventDto> {
@@ -85,6 +90,7 @@ export default class EventService {
           },
         ])
         .then(async (invitedUsers: UserEntity[]) => {
+          /*
           // extract OneSignal IDs
           const oneSignalUserIds: string[] = [];
           if (oneSignalUserIds.length !== 0) {
@@ -138,8 +144,10 @@ export default class EventService {
                   response.errors,
                 ),
               );
-            return resolve(EventMapper.eventEntityToDto(eventEntity as IEvent));
+
+            return resolve(EventMapper.eventEntityToDto(eventEntity));
           }
+          */
 
           // create event domain in the database
           const eventEntity: EventEntity = await this.eventRepository.createEvent({
@@ -208,7 +216,7 @@ export default class EventService {
           { $limit: 1 },
         ])
         .then((event: IEvent[]) => {
-          if (event[0]) {
+          if (event.length === 1 && event[0]) {
             return resolve(EventMapper.eventEntityToDto(event[0]));
           }
           return reject(new Error('Event not found'));
@@ -222,17 +230,12 @@ export default class EventService {
     });
   }
 
-  public async searchEvents(query: string, requestingUserId?: string): Promise<EventDto[]> {
+  public async searchEvents(query?: string, requestingUserId?: string): Promise<EventDto[]> {
     return new Promise((resolve, reject) => {
       // create an event aggergation pipeline where if a reequestingUserId is provided, the pipeline will search for
-      // events that the user is invited to, public events, and events that the user is hosting. If the user is not
-      // provided, the pipeline will only search for public events.
+      // events that the user is invited to and events that the user is hosting.
       const lookupPipeline: PipelineStage.Match[] = [];
-      const matchOrPipeline: FilterQuery<EventEntity>[] = [
-        {
-          public: true,
-        },
-      ];
+      const matchOrPipeline: FilterQuery<EventEntity>[] = [];
       if (requestingUserId) {
         lookupPipeline.push({
           $match: {
@@ -242,9 +245,6 @@ export default class EventService {
         matchOrPipeline.push(
           {
             hostId: new Types.ObjectId(requestingUserId),
-          },
-          {
-            public: true,
           },
           {
             'rsvps.userId': new Types.ObjectId(requestingUserId),

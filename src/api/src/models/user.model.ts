@@ -1,7 +1,7 @@
 import { Schema, model, Model } from 'mongoose';
-import { DEFAULT_PROFILE_PICTURE_URL } from '../utils/constants';
 import { Field, ID, ObjectType } from 'type-graphql';
-import { IUser } from '../types/user.types';
+import { DEFAULT_PROFILE_PICTURE_URL } from '../utils/constants.js';
+import { IUser } from '../types/user.types.js';
 
 @ObjectType()
 export class UserEntity implements Partial<IUser> {

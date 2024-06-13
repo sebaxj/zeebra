@@ -1,7 +1,7 @@
 import { Types } from 'mongoose';
 import { Field, GraphQLISODateTime, InputType, ObjectType } from 'type-graphql';
-import { UserRestrictedDto } from './user.types';
-import type { IUser } from './user.types';
+import { UserRestrictedDto } from './user.types.js';
+import type { IUser } from './user.types.js';
 
 /**
  * GeoJSON interface

@@ -1,9 +1,9 @@
 import { Schema, model, Model, Types } from 'mongoose';
 import { Field, GraphQLISODateTime, ID, ObjectType } from 'type-graphql';
-import { GeoJSON } from '../types/event.types';
-import type { IEvent } from '../types/event.types';
-import { ObjectIdScalar } from '../types/typegraphql.types';
-import Users, { UserEntity } from './user.model';
+import { GeoJSON } from '../types/event.types.js';
+import type { IEvent } from '../types/event.types.js';
+import { ObjectIdScalar } from '../types/typegraphql.types.js';
+import Users, { UserEntity } from './user.model.js';
 
 @ObjectType()
 export class EventEntity implements Partial<IEvent> {

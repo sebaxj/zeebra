@@ -54,7 +54,7 @@ export async function loader({
 
   try {
     const data: ISearchEvents = await gRequest<ISearchEvents>(
-      'http://localhost:8080/graphql',
+      `${process.env.API_URL}/graphql`,
       query,
       {},
       { Authorization: `Bearer ${token}` },
@@ -208,11 +208,6 @@ export default function MapRoute(): JSX.Element {
         mapboxAccessToken={mapboxAccessToken}
         style={{ width: '100vw', height: '100vh' }}
         mapStyle="mapbox://styles/mapbox/light-v11"
-        initialViewState={{
-          zoom: 14,
-          latitude: 37.8,
-          longitude: -122.4,
-        }}
         attributionControl={false}
         logoPosition="bottom-right"
         ref={mapRef}
@@ -225,8 +220,13 @@ export default function MapRoute(): JSX.Element {
               center: [events[0].location.coordinates[0], events[0].location.coordinates[1]],
               zoom: 14,
             });
+          } else if (geolocateRef.current) {
+            geolocateRef.current.trigger();
           } else {
-            geolocateRef.current?.trigger();
+            mapRef.current?.flyTo({
+              center: [-122.4, 37.8],
+              zoom: 14,
+            });
           }
         }}
       >

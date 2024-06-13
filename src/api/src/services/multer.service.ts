@@ -4,11 +4,11 @@ import multer from 'multer';
 import { randomUUID } from 'crypto';
 import { Response } from 'express';
 import { AWSError } from 'aws-sdk';
-import { AWS_S3_BUCKET, ErrorCode, HttpStatus } from '../utils/constants';
-import S3Service from './s3.service';
-import { createLog, Logger } from '../utils/logger';
-import response from '../utils/response';
 import { Service } from 'typedi';
+import { AWS_S3_BUCKET, ErrorCode, HttpStatus } from '../utils/constants.js';
+import S3Service from './s3.service.js';
+import { createLog, Logger } from '../utils/logger.js';
+import response from '../utils/response.js';
 
 dotenv.config();
 
@@ -106,13 +106,29 @@ export default class MulterService {
       const baseKey: string = randomUUID().toString();
 
       // synchronously process and upload each image size
-      Promise.all([
-        this.processAndUpload(req.file.buffer, MulterService.imageSizes[0]!, bucket, baseKey),
-        this.processAndUpload(req.file.buffer, MulterService.imageSizes[1]!, bucket, baseKey),
-        this.processAndUpload(req.file.buffer, MulterService.imageSizes[2]!, bucket, baseKey),
-        this.processAndUpload(req.file.buffer, MulterService.imageSizes[3]!, bucket, baseKey),
+      Promise.allSettled([
+        this.processAndUpload(req.file.buffer, MulterService.imageSizes[0], bucket, baseKey),
+        this.processAndUpload(req.file.buffer, MulterService.imageSizes[1], bucket, baseKey),
+        this.processAndUpload(req.file.buffer, MulterService.imageSizes[2], bucket, baseKey),
+        this.processAndUpload(req.file.buffer, MulterService.imageSizes[3], bucket, baseKey),
       ])
-        .then(() => {
+        .then((results: PromiseSettledResult<void>[]) => {
+          // check for any errors
+          results.forEach((result: PromiseSettledResult<void>, i: number) => {
+            if (result.status === 'rejected') {
+              Logger.error(
+                createLog(
+                  `Error processing and uploading the image size ${MulterService.imageSizes[i]}`,
+                  result.reason,
+                  null,
+                ),
+              );
+              return res
+                .status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .json(response(null, 'Error processing and uploading the image.', null));
+            }
+          });
+
           // set the key to the request object
           req.file.location = baseKey;
           next();

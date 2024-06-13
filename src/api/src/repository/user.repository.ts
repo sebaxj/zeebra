@@ -1,16 +1,7 @@
-import {
-  FilterQuery,
-  HydratedDocument,
-  LeanDocument,
-  MongooseError,
-  PipelineStage,
-  UpdateQuery,
-} from 'mongoose';
+import { FilterQuery, HydratedDocument, MongooseError, PipelineStage, UpdateQuery } from 'mongoose';
 import { Service } from 'typedi';
-import ReportedUsers, { ReportedUserEntity } from '../models/reportedUser.model';
-import Users, { UserEntity } from '../models/user.model';
-import UserRelationships, { UserRelationshipEntity } from '../models/userRelationship.model';
-import { CreateNewUserDto, IUserRelationship, UserQuery } from '../types/user.types';
+import Users, { UserEntity } from '../models/user.model.js';
+import { CreateNewUserDto, UserQuery } from '../types/user.types.js';
 
 @Service()
 export default class UserRepository {
@@ -69,82 +60,6 @@ export default class UserRepository {
         .then((updatedUser: UserEntity | null) => {
           if (updatedUser === null) return reject(new Error('User not found'));
           return resolve(updatedUser);
-        })
-        .catch((err: MongooseError) => {
-          return reject(err);
-        });
-    });
-  }
-
-  public async getUserRelationship(
-    query: FilterQuery<UserRelationshipEntity>,
-  ): Promise<UserRelationshipEntity[]> {
-    return new Promise((resolve, reject) => {
-      UserRelationships.find(query)
-        .limit(2)
-        .lean()
-        .exec()
-        .then((userRelationship: UserRelationshipEntity[]) => {
-          return resolve(userRelationship);
-        })
-        .catch((err: MongooseError) => {
-          return reject(err);
-        });
-    });
-  }
-
-  public async updateUserRelationship(
-    query: FilterQuery<UserRelationshipEntity>,
-    updates: UpdateQuery<UserRelationshipEntity>,
-  ): Promise<IUserRelationship> {
-    return new Promise((resolve, reject) => {
-      UserRelationships.findOneAndUpdate(query, updates, {
-        new: true,
-        upsert: true,
-        runValidators: true,
-      })
-        .populate('primaryUserId')
-        .populate('secondaryUserId')
-        .lean()
-        .exec()
-        .then((userRelationship: LeanDocument<UserRelationshipEntity>) => {
-          return resolve(userRelationship as IUserRelationship);
-        })
-        .catch((err: MongooseError) => {
-          return reject(err);
-        });
-    });
-  }
-
-  public async deleteUserRelationships(
-    query: FilterQuery<UserRelationshipEntity>,
-  ): Promise<number> {
-    return new Promise((resolve, reject) => {
-      UserRelationships.deleteMany(query)
-        .lean()
-        .exec()
-        .then((userRelationship) => {
-          if (!userRelationship.acknowledged)
-            return reject(new Error('Error deleting user relationship'));
-          resolve(userRelationship.deletedCount);
-        })
-        .catch((err: MongooseError) => {
-          return reject(err);
-        });
-    });
-  }
-
-  public async reportUser(requestingUserId: string, userId: string): Promise<ReportedUserEntity> {
-    return new Promise((resolve, reject) => {
-      const reportedUser: HydratedDocument<ReportedUserEntity> = new ReportedUsers({
-        userId,
-        reportedByUserId: requestingUserId,
-      });
-
-      reportedUser
-        .save()
-        .then((reportedUserEntity: ReportedUserEntity) => {
-          return resolve(reportedUserEntity);
         })
         .catch((err: MongooseError) => {
           return reject(err);

@@ -11,12 +11,14 @@ import {
   Root,
 } from 'type-graphql';
 import { Service } from 'typedi';
-import AuthService, { Context } from '../services/auth.service';
-import EventService from '../services/event.service';
-import JwtService from '../services/jwt.service';
-import { CreateEventDto, EventDto, EventRSVPDto } from '../types/event.types';
-import { CheckVerificationCodeDto, VerificationResponseDto } from '../types/verificationCode.types';
-import VerificationService from '../services/verification.service';
+import AuthService, { Context } from '../services/auth.service.js';
+import EventService from '../services/event.service.js';
+import JwtService from '../services/jwt.service.js';
+import { CreateEventDto, EventDto, EventRSVPDto } from '../types/event.types.js';
+import { CheckVerificationCodeDto } from '../types/verificationCode.types.js';
+import VerificationService from '../services/verification.service.js';
+import UserService from '../services/user.service.js';
+import { UserEntity } from '../models/user.model.js';
 
 interface UnautheticatedContext {
   headers: {
@@ -32,6 +34,7 @@ export default class EventController implements ResolverInterface<EventDto> {
     private readonly eventService: EventService,
     private readonly jwtService: JwtService,
     private readonly verificationService: VerificationService,
+    private readonly userService: UserService,
   ) {}
 
   @Authorized()
@@ -80,7 +83,7 @@ export default class EventController implements ResolverInterface<EventDto> {
       token = undefined;
     }
 
-    const events: EventDto[] = await this.eventService.searchEvents(query ?? '', token);
+    const events: EventDto[] = await this.eventService.searchEvents(query, token);
     return events;
   }
 
@@ -101,8 +104,6 @@ export default class EventController implements ResolverInterface<EventDto> {
       (ctx as unknown as UnautheticatedContext).headers.authorization ??
         (ctx as unknown as UnautheticatedContext).headers.Authorization,
     );
-    let verificationResponseDto: VerificationResponseDto | undefined;
-
     if (token) {
       try {
         token = this.jwtService.decodeJWT(token).id;
@@ -110,10 +111,13 @@ export default class EventController implements ResolverInterface<EventDto> {
         throw new Error('Unauthorized');
       }
     } else if (checkVerificationCodeDto) {
-      verificationResponseDto = await this.verificationService.verifyCode(checkVerificationCodeDto);
-      token = verificationResponseDto.id;
-    } else {
-      throw new Error('Unauthorized');
+      try {
+        await this.verificationService.verifyCode(checkVerificationCodeDto);
+        const user: UserEntity = await this.userService.findByPhoneNumber(checkVerificationCodeDto);
+        token = user._id;
+      } catch {
+        throw new Error('Unauthorized');
+      }
     }
 
     if (!token) {

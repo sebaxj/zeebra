@@ -1,10 +1,8 @@
 import { Field, InputType, ObjectType } from 'type-graphql';
 
 interface IVerificationCode {
-  _id: string;
-  id: string;
-  phoneNumber: string;
   phoneCountryCode: string;
+  phoneNumber: string;
   code: string;
 }
 
@@ -32,9 +30,6 @@ class CheckVerificationCodeDto implements Partial<IVerificationCode> {
 @ObjectType()
 class VerificationResponseDto implements Partial<IVerificationCode> {
   @Field({ nullable: true })
-  public id?: string;
-
-  @Field({ nullable: true })
   public phoneNumber?: string;
 
   @Field({ nullable: true })
@@ -45,4 +40,3 @@ class VerificationResponseDto implements Partial<IVerificationCode> {
 }
 
 export { CreateVerificationCodeDto, CheckVerificationCodeDto, VerificationResponseDto };
-export type { IVerificationCode };

@@ -6,13 +6,13 @@
  * Maximum age for JSON Web Tokens in seconds
  * Age is 60 days
  */
-const MAX_TOKEN_AGE: string = '60 days';
+const MAX_TOKEN_AGE = '60 days' as const;
 
 /**
  * Maximum age for CSRF tokens in seconds
  * Age is 1 hour
  */
-const MAX_CSURF_AGE: number = 60 * 60;
+const MAX_CSURF_AGE = 3600 as const;
 
 /**
  * HTTP status codes
@@ -61,25 +61,25 @@ enum ErrorCode {
 /**
  * AWS S3 region
  */
-const AWS_REGION: string = 'us-east-1';
+const AWS_REGION = 'us-east-1' as const;
 
 /**
  * AWS S3 bucket name
  * @type {string}
  */
-const AWS_S3_BUCKET: string = 'zeebra-production';
+const AWS_S3_BUCKET = 'zeebra-production' as const;
 
 /**
  * Default profile picture URL
  * @type {string}
  */
-const DEFAULT_PROFILE_PICTURE_URL: string = 'default';
+const DEFAULT_PROFILE_PICTURE_URL = 'default' as const;
 
 /**
  * MongoDB conntection timeout in milliseconds
  * @type {number}
  */
-const MONGO_CONN_TIMEOUT: number = 3000;
+const MONGO_CONN_TIMEOUT = 3000 as const;
 
 export {
   MAX_TOKEN_AGE,

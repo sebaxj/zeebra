@@ -6,11 +6,11 @@ import {
   UpdateQuery,
 } from 'mongoose';
 import { Service } from 'typedi';
-import Events, { EventEntity } from '../models/event.model';
-import EventRSVPs, { EventRSVPEntity } from '../models/eventRsvp.model';
-import { CreateEventDomain, IEvent, IEventRSVP } from '../types/event.types';
-import { ErrorCode } from '../utils/constants';
-import { createLog, Logger } from '../utils/logger';
+import Events, { EventEntity } from '../models/event.model.js';
+import EventRSVPs, { EventRSVPEntity } from '../models/eventRsvp.model.js';
+import { CreateEventDomain, IEvent, IEventRSVP } from '../types/event.types.js';
+import { ErrorCode } from '../utils/constants.js';
+import { createLog, Logger } from '../utils/logger.js';
 
 @Service()
 export default class EventRepository {

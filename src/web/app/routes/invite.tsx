@@ -614,7 +614,7 @@ async function action({ request }: ActionFunctionArgs): Promise<TypedResponse<ne
       }
     `;
     const response: CreateEvent = await gRequest<CreateEvent>(
-      'http://localhost:8080/graphql',
+      `${process.env.API_URL}/graphql`,
       mutation,
       event,
       { Authorization: `Bearer ${token}` },

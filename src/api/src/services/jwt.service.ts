@@ -1,8 +1,8 @@
 import jwt, { JwtPayload } from 'jsonwebtoken';
 import { Service } from 'typedi';
-import Jwt from '../types/jwt.types';
-import { UserFullDto } from '../types/user.types';
-import { MAX_TOKEN_AGE } from '../utils/constants';
+import Jwt from '../types/jwt.types.js';
+import { UserFullDto } from '../types/user.types.js';
+import { MAX_TOKEN_AGE } from '../utils/constants.js';
 
 const { sign, verify } = jwt;
 

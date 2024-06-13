@@ -219,9 +219,9 @@ async function action({ request }: ActionFunctionArgs): Promise<TypedResponse<ne
           }
         }
       `;
-      response = await gRequest<User>('http://localhost:8080/graphql', mutation, {
-        firstName: formData.get('firstName'),
-        lastName: formData.get('lastName'),
+      response = await gRequest<User>(`${process.env.API_URL}/graphql`, mutation, {
+        firstName,
+        lastName,
         phoneCountryCode: '+1',
         phoneNumber,
         code,
@@ -237,7 +237,7 @@ async function action({ request }: ActionFunctionArgs): Promise<TypedResponse<ne
           }
         }
       `;
-      response = await gRequest<User>('http://localhost:8080/graphql', mutation, {
+      response = await gRequest<User>(`${process.env.API_URL}/graphql`, mutation, {
         phoneCountryCode: '+1',
         phoneNumber,
         code,
@@ -273,7 +273,7 @@ async function action({ request }: ActionFunctionArgs): Promise<TypedResponse<ne
         `;
 
         await gRequest<IUpdateEventRSVP>(
-          'http://localhost:8080/graphql',
+          `${process.env.API_URL}/graphql`,
           mutation,
           {
             id: eventid,

@@ -16,7 +16,7 @@ export async function action({
   }
 
   const mutation: string = gql`
-    mutation VerificationRequest($phoneCountryCode: String!, $phoneNumber: String!) {
+    query VerificationRequest($phoneCountryCode: String!, $phoneNumber: String!) {
       requestVerificationCode(
         data: { phoneCountryCode: $phoneCountryCode, phoneNumber: $phoneNumber }
       ) {
@@ -28,7 +28,7 @@ export async function action({
   `;
   try {
     const response: IRequestVerificationCode = await gRequest<IRequestVerificationCode>(
-      'http://localhost:8080/graphql',
+      `${process.env.API_URL}/graphql`,
       mutation,
       { phoneCountryCode: '+1', phoneNumber },
     );

@@ -1,8 +1,8 @@
 import { memo, useEffect, useMemo } from 'react';
 import { Feature, Event } from '~/types';
 import { useGetFeaturesFromAddress } from '~/utils/hooks';
-import styles from '~/styles/locationList.module.css';
 import { formatFeatureLocationName, getBoundingBox } from '~/utils/util';
+import { Location } from '~/icons';
 
 interface LocationListProps {
   location: string;
@@ -47,7 +47,7 @@ const RenderLocation = memo(function RenderLocation({
 
   return (
     <div
-      className={styles.locationItem}
+      className="my-2 flex flex-row items-center gap-2"
       onClick={() => {
         onSelect((prev) => ({
           ...prev,
@@ -60,6 +60,7 @@ const RenderLocation = memo(function RenderLocation({
         onClear();
       }}
     >
+      <Location size={18} color="#7A7A7A" />
       {displayName}
     </div>
   );

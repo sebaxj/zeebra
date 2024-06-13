@@ -15,12 +15,12 @@ export default function App(): JSX.Element {
     <html>
       <head>
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>Zeebra</title>
-        <link rel="icon" href="data:image/x-icon;base64,AA" />
+        <link rel="icon" href="/zeebra.webp" />
         <link
           href="https://api.tiles.mapbox.com/mapbox-gl-js/v1.13.3/mapbox-gl.css"
           rel="stylesheet"
         />
+        <title>Zeebra</title>
         <Meta />
         <Links />
       </head>
@@ -43,13 +43,14 @@ function ErrorBoundry(): JSX.Element {
   return (
     <html>
       <head>
-        <title>Oh no!</title>
-        <link rel="icon" href="data:image/x-icon;base64,AA" />
+        <link rel="icon" href="/zeebra.webp" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Zeebra</title>
         <Meta />
         <Links />
       </head>
       <body>
+        <h1>Oh no!</h1>
         {getErrorMessage(error)}
         <Scripts />
       </body>

@@ -1,56 +1,36 @@
-import UserService from '../services/user.service';
-import SmsService from '../services/sms.service';
-import { Arg, Mutation, Resolver, FieldResolver, Root } from 'type-graphql';
+import { Arg, Resolver, FieldResolver, Root, Query } from 'type-graphql';
 import { Service } from 'typedi';
+import UserService from '../services/user.service.js';
 import {
-  CheckVerificationCodeDto,
   CreateVerificationCodeDto,
   VerificationResponseDto,
-} from '../types/verificationCode.types';
-import { VerificationCodeEntity } from '../models/verificationCode.model';
-import VerificationMapper from '../mappers/verification.mapper';
-import { UserDto } from '../types/user.types';
-import VerificationService from '../services/verification.service';
+} from '../types/verificationCode.types.js';
+import VerificationService from '../services/verification.service.js';
+import { UserEntity } from 'models/user.model.js';
 
 @Service()
 @Resolver((of) => VerificationResponseDto)
 export default class VerificationController {
   constructor(
-    private readonly smsService: SmsService,
     private readonly userService: UserService,
     private readonly verificationService: VerificationService,
   ) {}
 
-  @Mutation((returns) => VerificationResponseDto, { nullable: true })
+  @Query((returns) => VerificationResponseDto, { nullable: true })
   public async requestVerificationCode(
     @Arg('data') createVerificationCodeDto: CreateVerificationCodeDto,
   ): Promise<VerificationResponseDto> {
-    const verificationCodeEntity: VerificationCodeEntity =
-      await this.verificationService.createVerificationCode(createVerificationCodeDto);
-
-    await this.smsService.sendVerificationCode(
-      createVerificationCodeDto.phoneCountryCode + createVerificationCodeDto.phoneNumber,
-      verificationCodeEntity.code,
-    );
-
-    return VerificationMapper.verificationCodeEntityToDto(verificationCodeEntity);
+    await this.verificationService.sendVerificationCode(createVerificationCodeDto);
+    return createVerificationCodeDto;
   }
 
   @FieldResolver((returns) => String, { nullable: true })
   public async firstName(@Root() root: CreateVerificationCodeDto): Promise<string | null> {
-    const user: typeof UserDto | null = await this.userService.findByPhoneNumber(root);
-    if (user?.firstName) {
+    try {
+      const user: UserEntity = await this.userService.findByPhoneNumber(root);
       return user.firstName;
+    } catch {
+      return null;
     }
-    return null;
-  }
-
-  @Mutation((returns) => VerificationResponseDto, { nullable: true })
-  public async verifyCode(
-    @Arg('data') checkVerificationCodeDto: CheckVerificationCodeDto,
-  ): Promise<VerificationResponseDto> {
-    const verificationResponseDto: VerificationResponseDto =
-      await this.verificationService.verifyCode(checkVerificationCodeDto);
-    return verificationResponseDto;
   }
 }

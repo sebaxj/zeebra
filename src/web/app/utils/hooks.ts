@@ -1,13 +1,6 @@
 import axios, { AxiosError, AxiosResponse } from 'axios';
-import request, { GraphQLClient, gql } from 'graphql-request';
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
-import {
-  Feature,
-  FeatureCollection,
-  IRequestVerificationCode,
-  VerificationCodeResponse,
-} from '~/types';
-import { getErrorMessage } from './util';
+import { Feature, FeatureCollection } from '~/types';
 
 interface UseMediaQueryOptions {
   defaultValue?: boolean;
@@ -15,7 +8,6 @@ interface UseMediaQueryOptions {
 }
 
 const IS_SERVER = typeof window === 'undefined';
-const client: GraphQLClient = new GraphQLClient('http://localhost:8080/graphql');
 
 function useGetFeaturesFromAddress(): [
   getFeaturesFromAddress: (
@@ -52,7 +44,7 @@ function useGetFeaturesFromAddress(): [
           setFeatures(response.data.features);
         })
         .catch((err: AxiosError) => {
-          if (err.code !== 'ERR_CANCELLED') {
+          if (err.code !== 'ERR_CANCELED') {
             setError(err.message);
           }
         });
@@ -103,7 +95,7 @@ function useGetFeaturesFromCoords(): [
           setFeatures(response.data.features);
         })
         .catch((err: AxiosError) => {
-          if (err.code !== 'ERR_CANCELLED') {
+          if (err.code !== 'ERR_CANCELED') {
             setError(err.message);
           }
         });

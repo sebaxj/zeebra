@@ -1,35 +1,34 @@
 import { Service } from 'typedi';
-import VerificationRepository from '../repository/verification.repository';
 import {
   CheckVerificationCodeDto,
   CreateVerificationCodeDto,
-  VerificationResponseDto,
-} from '../types/verificationCode.types';
-import { VerificationCodeEntity } from '../models/verificationCode.model';
-import { MongooseError } from 'mongoose';
-import { Logger, createLog } from '../utils/logger';
-import { ErrorCode } from '../utils/constants';
-import VerificationMapper from '../mappers/verification.mapper';
+} from '../types/verificationCode.types.js';
+import { Logger, createLog } from '../utils/logger.js';
+import { ErrorCode } from '../utils/constants.js';
+import SmsService from './sms.service.js';
 
 @Service()
 export default class VerificationService {
-  constructor(private readonly verificationRepository: VerificationRepository) {}
+  constructor(private readonly smsService: SmsService) {}
 
-  public async createVerificationCode(
+  public async sendVerificationCode(
     createVerificationCodeDto: CreateVerificationCodeDto,
-  ): Promise<VerificationCodeEntity> {
+  ): Promise<void> {
     return new Promise((resolve, reject) => {
-      this.verificationRepository
-        .createVerificationCode(createVerificationCodeDto)
-        .then((verificationCodeEntity: VerificationCodeEntity) => {
-          return resolve(verificationCodeEntity);
+      this.smsService
+        .sendVerificationCode(
+          `${createVerificationCodeDto.phoneCountryCode}${createVerificationCodeDto.phoneNumber}`,
+        )
+        .then(() => {
+          return resolve();
         })
-        .catch((err: MongooseError) => {
+        .catch((err: unknown) => {
+          console.log(err);
           Logger.error(
             createLog(
-              ErrorCode.MONGOOSE_ERROR,
+              ErrorCode.TWILIO_ERROR,
               `Couldn't create verification code for Phone Number: ${createVerificationCodeDto.phoneNumber} Phone Country Code: ${createVerificationCodeDto.phoneCountryCode}.`,
-              err.message,
+              err,
             ),
           );
           return reject(err);
@@ -37,20 +36,18 @@ export default class VerificationService {
     });
   }
 
-  public async verifyCode(
-    createVerificationCodeDto: CheckVerificationCodeDto,
-  ): Promise<VerificationResponseDto> {
+  public async verifyCode(checkVerificationCodeDto: CheckVerificationCodeDto): Promise<void> {
     return new Promise((resolve, reject) => {
-      this.verificationRepository
-        .updateVerificationCode(createVerificationCodeDto, { verified: true })
-        .then((verificationCodeEntity: VerificationCodeEntity) => {
-          return resolve(VerificationMapper.verificationCodeEntityToDto(verificationCodeEntity));
+      this.smsService
+        .verifyCode(checkVerificationCodeDto)
+        .then(() => {
+          return resolve();
         })
-        .catch((err: MongooseError) => {
+        .catch((err: Error) => {
           Logger.error(
             createLog(
-              ErrorCode.MONGOOSE_ERROR,
-              `Couldn't verify phone number: +${createVerificationCodeDto.phoneCountryCode} ${createVerificationCodeDto.phoneNumber} with code ${createVerificationCodeDto.code}.`,
+              ErrorCode.TWILIO_ERROR,
+              `Couldn't verify phone number: +${checkVerificationCodeDto.phoneCountryCode} ${checkVerificationCodeDto.phoneNumber} with code ${checkVerificationCodeDto.code}.`,
               err,
             ),
           );

@@ -1,9 +1,9 @@
 import { NextFunction, Router, Request, Response } from 'express';
 import { Container } from 'typedi';
 import bodyParser from 'body-parser';
-import UserController from '../controllers/user.controller';
-import AuthService from '../services/auth.service';
-import MulterService from '../services/multer.service';
+import UserController from '../controllers/user.controller.js';
+import AuthService from '../services/auth.service.js';
+import MulterService from '../services/multer.service.js';
 
 const router = Router();
 const userController: UserController = Container.get(UserController);

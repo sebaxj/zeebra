@@ -74,7 +74,7 @@ async function loader({
 
   try {
     const data: IGetEvent = await gRequest<IGetEvent>(
-      'http://localhost:8080/graphql',
+      `${process.env.API_URL}/graphql`,
       query,
       { id: params.eventId },
       { authorization: `Bearer ${token}` },
@@ -174,7 +174,7 @@ async function action({
 
   try {
     const data: IUpdateEventRSVP = await gRequest<IUpdateEventRSVP>(
-      'http://localhost:8080/graphql',
+      `${process.env.API_URL}/graphql`,
       mutation,
       {
         rsvp,
