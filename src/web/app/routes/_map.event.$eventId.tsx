@@ -1,6 +1,7 @@
 import {
   ActionFunctionArgs,
   LoaderFunctionArgs,
+  MetaFunction,
   TypedResponse,
   json,
   redirect,
@@ -9,12 +10,13 @@ import { useLoaderData } from '@remix-run/react';
 import { request as gRequest, gql } from 'graphql-request';
 import { jwtDecode } from 'jwt-decode';
 import { getToken } from '~/utils/session.server';
-import styles from '~/styles/event.module.css';
-import { useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import UserList from '~/components/UserList';
 import type { Event, IUpdateEventRSVP, Jwt } from '~/types';
 import ResponseButtons from '~/components/ResponseButtons';
 import { useMap } from 'react-map-gl';
+import { Invite } from '~/icons';
+import { set } from '~/utils/dom';
 
 interface IGetEvent {
   getEvent: Event;
@@ -35,6 +37,14 @@ function formatDate(time: string): string {
   ];
 
   return `${isToday ? 'Today' : dateString}, ${localeTime}`;
+}
+
+async function copyToClipboard(text: string): Promise<void> {
+  if (!navigator?.clipboard) {
+    throw new Error('Clipboard API not available');
+  }
+
+  await navigator.clipboard.writeText(text);
 }
 
 async function loader({
@@ -89,6 +99,9 @@ async function loader({
 export default function EventRoute(): JSX.Element {
   const { event, token } = useLoaderData<typeof loader>();
   const { map } = useMap();
+  const sendInviteRef: React.RefObject<HTMLDivElement> =
+    useRef<HTMLDivElement>(null);
+  const [copyTextState, setCopyTextState] = useState<string | undefined>();
 
   // Fly to the event location when the component mounts.
   useEffect(() => {
@@ -113,16 +126,50 @@ export default function EventRoute(): JSX.Element {
     return 'Someone invited you to';
   }, [event.hostId.id, userId, event.public, event.hostId.firstName]);
 
+  /**
+   * Add a touchable effect on click
+   */
+  const handleClickDown = useCallback(() => {
+    set(sendInviteRef.current, { opacity: '0.6', 'user-select': 'none' });
+  }, []);
+
+  const handleClickUp = useCallback(() => {
+    set(sendInviteRef.current, { opacity: '1', 'user-select': 'auto' });
+  }, []);
+
   return (
-    <div className={styles.container}>
-      <div className={styles.content}>
-        <p className={styles.headerSm}>{header}</p>
-        <p className={`${styles.headerLg} ${styles.textCenter}`}>
+    <div className="flex flex-col justify-center my-8 mx-auto">
+      <div className="flex flex-col items-center justify-center mb-8">
+        <p className="text-base">{header}</p>
+        <p className="text-center my-1.5 text-xl">
           {event.description ? `${event.description} at` : ''} {event.address}
         </p>
-        <p className={styles.headerSm}>{formatDate(event.time)}</p>
+        <p className="text-base">{formatDate(event.time)}</p>
       </div>
-      <div className={styles.content}>
+      <div
+        ref={sendInviteRef}
+        className="inline-flex gap-2 items-center ml-2 mb-4"
+        onMouseDown={handleClickDown}
+        onTouchStart={handleClickDown}
+        onMouseUp={handleClickUp}
+        onTouchEnd={handleClickUp}
+        onClick={() => {
+          copyToClipboard(`${window.location.origin}/event/${event.id}`)
+            .then(() => setCopyTextState('success'))
+            .catch(() => setCopyTextState('failure'))
+            .finally(() => {
+              setTimeout(() => setCopyTextState(undefined), 10000);
+            });
+        }}
+      >
+        <Invite color={copyTextState === 'success' ? '#5FC999' : '#909090'} size={16} />
+        {!copyTextState && <span className="text-dark-gray ">Click to Copy the Invite Link</span>}
+        {copyTextState === 'failure' && (
+          <span className="text-dark-gray ">https://zeebra.app/event/{event.id}</span>
+        )}
+        {copyTextState === 'success' && <span className="text-green">Copied!</span>}
+      </div>
+      <div className="mb-8 mx-2">
         <UserList responses={event.responses} isHost={userId === event.hostId.id} userId={userId} />
       </div>
       {event.hostId.id !== userId && (
@@ -188,4 +235,30 @@ async function action({
   }
 }
 
-export { action, loader };
+const meta: MetaFunction<typeof loader> = ({ data }) => {
+  let title: string = '';
+
+  if (data?.event.public) {
+    title += data.event.hostId.firstName;
+  } else {
+    title += 'Someone'
+  }
+  title += ' invited you to ';
+  if(data?.event.description) {
+    title += `${data.event.description} at `;
+  }
+  title += data?.event.address;
+
+  return [
+    {
+      property: 'og:title',
+      content: title,
+    },
+    {
+      property: 'og:image',
+      content: `https://api.mapbox.com/styles/v1/mapbox/dark-v11/static/pin-s+555555(${data?.event.location.coordinates[0]},${data?.event.location.coordinates[1]})/${data?.event.location.coordinates[0]},${data?.event.location.coordinates[1]},14,0/300x200?access_token=pk.eyJ1Ijoic2ViYXhqIiwiYSI6ImNsZDFjb2NnZTM0eWgzbm4yanh3cDVjZXcifQ.jbAH6KBbV_xNKzm-QK2dCA`,
+    },
+  ];
+}
+
+export { action, loader, meta };

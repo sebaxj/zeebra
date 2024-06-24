@@ -29,6 +29,7 @@ async function loader({ request }: LoaderFunctionArgs): ReturnType<typeof getFla
 export default function LoginRoute(): JSX.Element {
   const { error } = useLoaderData<typeof loader>();
   const phoneNumberFetcher: FetcherWithComponents<VerificationCodeResponse> = useFetcher();
+  const loginFetcher: FetcherWithComponents<void> = useFetcher();
   const [searchParams] = useSearchParams();
   const navigation = useNavigation();
   const [code, setCode] = React.useState<string>('');
@@ -91,12 +92,12 @@ export default function LoginRoute(): JSX.Element {
             }}
           />
 
-          <Button ref={buttonRef} type="submit">
+          <Button ref={buttonRef} type="submit" disabled={phoneNumberFetcher.state !== 'idle'}>
             SEND CODE
           </Button>
         </phoneNumberFetcher.Form>
       ) : (
-        <Form method="post" className={loginStyles.content}>
+        <loginFetcher.Form method="post" className={loginStyles.content}>
           <div className={loginStyles.otp}>
             <InputOTP
               maxLength={6}
@@ -153,10 +154,10 @@ export default function LoginRoute(): JSX.Element {
             </>
           )}
           <input type="hidden" name="phoneNumber" value={phoneNumberFetcher.data.phoneNumber} />
-          <Button ref={buttonRef} type="submit">
+          <Button ref={buttonRef} type="submit" disabled={loginFetcher.state !== 'idle'}>
             {submitText}
           </Button>
-        </Form>
+        </loginFetcher.Form>
       )}
     </div>
   );
@@ -192,8 +193,6 @@ async function action({ request }: ActionFunctionArgs): Promise<TypedResponse<ne
 
   let mutation: string;
   let response: User;
-  let eventid: string | undefined;
-  let rsvp: string | undefined;
 
   try {
     if (firstName && lastName) {
@@ -248,16 +247,9 @@ async function action({ request }: ActionFunctionArgs): Promise<TypedResponse<ne
      * If the request URL contains query parameters, it is assumed that the user is
      * submitting a verification code along with additional data.
      */
-    const params: string[] | undefined = request.url.split('?')[1]?.split('&') as
-      | string[]
-      | undefined;
-    if (params) {
-      for (const param of params) {
-        const [key, value] = param.split('=');
-        if (key === 'eventid') eventid = value;
-        if (key === 'rsvp') rsvp = value;
-      }
-    }
+    const params = new URLSearchParams(new URL(request.url).search);
+    const eventid: string | null = params.get('eventid');
+    const rsvp: string | null = params.get('rsvp');
     const token: string = response.createUser?.token ?? response.loginUser?.token ?? '';
 
     // if there are eventid and rsvp query parameters, RSVP to the event
@@ -282,7 +274,7 @@ async function action({ request }: ActionFunctionArgs): Promise<TypedResponse<ne
           { authorization: `Bearer ${token}` },
         );
       } finally {
-        commitResponse = await createUserSession({ request, token, url: `/map/event/${eventid}` });
+        commitResponse = await createUserSession({ request, token, url: `/event/${eventid}` });
       }
       return commitResponse;
     }

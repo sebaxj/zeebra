@@ -17,6 +17,9 @@ interface SessionFlashData {
 
 const TOKEN_SESSION_KEY = 'token' as const;
 
+/**
+ * Session storage instance is created when this module is imported.
+ */
 const sessionStorage: SessionStorage<SessionData, SessionFlashData> = createCookieSessionStorage<
   SessionData,
   SessionFlashData
@@ -32,15 +35,21 @@ const sessionStorage: SessionStorage<SessionData, SessionFlashData> = createCook
   },
 });
 
+/**
+ * Get the session from the request
+ */
 async function getSession(request: Request): Promise<Session<SessionData, SessionFlashData>> {
   const cookie = request.headers.get('Cookie');
   return sessionStorage.getSession(cookie);
 }
 
+/**
+ * Create a user session using the users JWT token.
+ */
 async function createUserSession({
   request,
   token,
-  url = '/map',
+  url = '/',
 }: {
   request: Request;
   token: string;
@@ -57,6 +66,9 @@ async function createUserSession({
   });
 }
 
+/**
+ * Get the JWT token from the session
+ */
 async function getToken(request: Request): Promise<string | undefined> {
   const session: Session<SessionData, SessionFlashData> = await getSession(request);
   const token: string | undefined = session.get(TOKEN_SESSION_KEY);
@@ -72,6 +84,9 @@ async function logout(request: Request): Promise<TypedResponse<never>> {
   });
 }
 
+/**
+ * Flash an error message to the session which can be retrieved on the next request.
+ */
 async function flashError(
   request: Request,
   error: string,
@@ -86,6 +101,9 @@ async function flashError(
   });
 }
 
+/**
+ * Get the flash error message from the session and clear it.
+ */
 async function getFlashError(request: Request): Promise<
   TypedResponse<{
     error: string | undefined;

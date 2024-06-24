@@ -18,6 +18,9 @@ function debounce(
   };
 }
 
+/**
+ * Delete null and undefined values from an object
+ */
 function deleteNullUndefinedValues<T extends Record<string, any>>(obj: T): T {
   Object.keys(obj).forEach((key: string) => {
     // eslint-disable-next-line
@@ -26,6 +29,9 @@ function deleteNullUndefinedValues<T extends Record<string, any>>(obj: T): T {
   return obj;
 }
 
+/**
+ * Get the error message from an error object
+ */
 function getErrorMessage(err: unknown): string | null {
   if (
     typeof err === 'object' &&

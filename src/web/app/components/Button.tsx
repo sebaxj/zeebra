@@ -1,7 +1,7 @@
 import { ForwardedRef, forwardRef, useImperativeHandle, useRef } from 'react';
 import styles from '~/styles/button.module.css';
 
-interface ButtonProps {
+interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   onClick?: () => Promise<void> | void;
   children: React.ReactNode;
   type?: 'button' | 'submit' | 'reset';

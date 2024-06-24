@@ -60,7 +60,9 @@ const RenderLocation = memo(function RenderLocation({
         onClear();
       }}
     >
-      <Location size={18} color="#7A7A7A" />
+      <div>
+        <Location size={18} color="#7A7A7A" />
+      </div>
       {displayName}
     </div>
   );

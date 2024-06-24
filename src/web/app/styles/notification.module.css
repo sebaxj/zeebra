@@ -13,26 +13,8 @@
   gap: 0.67em;
 }
 
-.title {
-  font-weight: bold;
-}
-
 .message {
   font-size: 0.8125em;
-}
-
-.textContainer {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  flex-grow: 1;
-}
-
-.titleContainer {
-  display: flex;
-  flex-direction: row;
-  justify-content: space-between;
-  align-items: center;
 }
 
 .time {

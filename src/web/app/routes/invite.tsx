@@ -369,7 +369,7 @@ export default function Invite(): JSX.Element {
       <div className={styles.header}>
         <Back
           size={24}
-          onClick={() => navigate('/map')}
+          onClick={() => navigate('/')}
           color="#AAAABB"
           className={styles.backButton}
         />
@@ -399,7 +399,7 @@ export default function Invite(): JSX.Element {
           onTouchStart={handleClickDown}
           onMouseUp={handleClickUp}
           onTouchEnd={handleClickUp}
-          onClick={() => navigate('/map')}
+          onClick={() => navigate('/')}
           ref={cancelRef}
         >
           Cancel
@@ -521,7 +521,7 @@ export default function Invite(): JSX.Element {
       </Dialog>
       <Dialog
         className={styles.dialog}
-        style={{ width: '90%' }}
+        style={{ width: '95%' }}
         open={timeOpen}
         onClose={() => setTimeOpen(false)}
       >
@@ -619,7 +619,7 @@ async function action({ request }: ActionFunctionArgs): Promise<TypedResponse<ne
       event,
       { Authorization: `Bearer ${token}` },
     );
-    return redirect(`/map/event/${response.createEvent.id}`);
+    return redirect(`/event/${response.createEvent.id}`);
   } catch (err: unknown) {
     return await flashError(request, getErrorMessage(err) ?? 'An unknown error occured', '/invite');
   }

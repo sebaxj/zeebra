@@ -9,6 +9,9 @@ interface UseMediaQueryOptions {
 
 const IS_SERVER = typeof window === 'undefined';
 
+/**
+ * Get GeoJSON features from an address
+ */
 function useGetFeaturesFromAddress(): [
   getFeaturesFromAddress: (
     arg: string,
@@ -55,6 +58,9 @@ function useGetFeaturesFromAddress(): [
   return [getFeaturesFromAddress, { features, error, setFeatures }];
 }
 
+/**
+ * Get GeoJSON features from coordinates
+ */
 function useGetFeaturesFromCoords(): [
   getFeaturesFromCoords: (
     latitude: number,
@@ -106,11 +112,17 @@ function useGetFeaturesFromCoords(): [
   return [getFeaturesFromCoords, { features, error }];
 }
 
+/**
+ * Use isomorphic layout effect for SSR
+ */
 const useIsomorphicLayoutEffect: (
   effect: React.EffectCallback,
   deps?: React.DependencyList | undefined,
 ) => void = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
+/**
+ * Hook to get the value of a media query
+ */
 function useMediaQuery(
   query: string,
   { defaultValue = false, initializeWithValue = true }: UseMediaQueryOptions = {},

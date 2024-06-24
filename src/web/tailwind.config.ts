@@ -14,6 +14,8 @@ export default {
     },
     extend: {
       colors: {
+        'dark-gray': '#909090',
+        green: '#5FC999',
         border: 'hsl(var(--border))',
         input: 'hsl(var(--input))',
         ring: 'hsl(var(--ring))',
@@ -74,7 +76,7 @@ export default {
         'caret-blink': 'caret-blink 1.25s ease-out infinite',
       },
       borderColor: {
-        gray: '#DEDEDE',
+        'light-gray': '#DEDEDE',
       },
       backgroundImage: {
         'avatar-gradient': 'linear-gradient(135deg, #a0a0a0, #909090)',
