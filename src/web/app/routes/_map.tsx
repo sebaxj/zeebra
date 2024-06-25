@@ -25,7 +25,6 @@ export async function loader({
   request,
 }: LoaderFunctionArgs): Promise<TypedResponse<{ events: Event[]; mapboxAccessToken: string }>> {
   const token: string | undefined = await getToken(request);
-  if (process.env.MAPBOX_ACCESS_TOKEN === undefined) return redirect('/');
 
   if (!token && !request.url.includes('/event/')) {
     // if the user is not logged in and not trying to view an event, redirect to the login page
@@ -60,10 +59,10 @@ export async function loader({
 
     return json({
       events: data.searchEvents,
-      mapboxAccessToken: process.env.MAPBOX_ACCESS_TOKEN,
+      mapboxAccessToken: process.env.MAPBOX_ACCESS_TOKEN ?? '',
     });
   } catch (err: unknown) {
-    return json({ events: [], mapboxAccessToken: process.env.MAPBOX_ACCESS_TOKEN });
+    return json({ events: [], mapboxAccessToken: process.env.MAPBOX_ACCESS_TOKEN ?? '' });
   }
 }
 

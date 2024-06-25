@@ -99,8 +99,7 @@ async function loader({
 export default function EventRoute(): JSX.Element {
   const { event, token } = useLoaderData<typeof loader>();
   const { map } = useMap();
-  const sendInviteRef: React.RefObject<HTMLDivElement> =
-    useRef<HTMLDivElement>(null);
+  const sendInviteRef: React.RefObject<HTMLDivElement> = useRef<HTMLDivElement>(null);
   const [copyTextState, setCopyTextState] = useState<string | undefined>();
 
   // Fly to the event location when the component mounts.
@@ -236,18 +235,22 @@ async function action({
 }
 
 const meta: MetaFunction<typeof loader> = ({ data }) => {
+  if (!data?.event) {
+    return [];
+  }
+
   let title: string = '';
 
-  if (data?.event.public) {
+  if (data.event.public) {
     title += data.event.hostId.firstName;
   } else {
-    title += 'Someone'
+    title += 'Someone';
   }
   title += ' invited you to ';
-  if(data?.event.description) {
+  if (data.event.description) {
     title += `${data.event.description} at `;
   }
-  title += data?.event.address;
+  title += data.event.address;
 
   return [
     {
@@ -259,6 +262,6 @@ const meta: MetaFunction<typeof loader> = ({ data }) => {
       content: `https://api.mapbox.com/styles/v1/mapbox/dark-v11/static/pin-s+555555(${data?.event.location.coordinates[0]},${data?.event.location.coordinates[1]})/${data?.event.location.coordinates[0]},${data?.event.location.coordinates[1]},14,0/300x200?access_token=pk.eyJ1Ijoic2ViYXhqIiwiYSI6ImNsZDFjb2NnZTM0eWgzbm4yanh3cDVjZXcifQ.jbAH6KBbV_xNKzm-QK2dCA`,
     },
   ];
-}
+};
 
 export { action, loader, meta };
