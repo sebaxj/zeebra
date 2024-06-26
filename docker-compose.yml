@@ -14,8 +14,6 @@ services:
       - $MONGODB_LOCAL_PORT:$MONGODB_DOCKER_PORT
 
   app:
-    depends_on:
-      - mongodb
     build:
       context: .
       dockerfile: Dockerfile

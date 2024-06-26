@@ -171,7 +171,7 @@ export default class EventService {
 
   public async getEvent(eventId: string, requestingUserId?: string): Promise<EventDto> {
     return new Promise((resolve, reject) => {
-      const matchOrPipeline: FilterQuery<EventEntity>[] = [{ public: true }];
+      const matchOrPipeline: FilterQuery<EventEntity>[] = [];
       if (requestingUserId) {
         matchOrPipeline.push(
           {
@@ -181,7 +181,10 @@ export default class EventService {
             'responses.userId': new Types.ObjectId(requestingUserId),
           },
         );
+      } else {
+        matchOrPipeline.push({});
       }
+
       this.eventRepository
         .getEventAggregation([
           {
@@ -219,6 +222,10 @@ export default class EventService {
           if (event.length === 1 && event[0]) {
             return resolve(EventMapper.eventEntityToDto(event[0]));
           }
+
+          Logger.error(
+            createLog('EventService.getEvent: Event not found', `Event ID: ${eventId}`, null),
+          );
           return reject(new Error('Event not found'));
         })
         .catch((err: MongooseError) => {
@@ -250,6 +257,8 @@ export default class EventService {
             'rsvps.userId': new Types.ObjectId(requestingUserId),
           },
         );
+      } else {
+        matchOrPipeline.push({});
       }
 
       this.eventRepository

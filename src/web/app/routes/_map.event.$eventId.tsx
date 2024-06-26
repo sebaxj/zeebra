@@ -17,26 +17,10 @@ import ResponseButtons from '~/components/ResponseButtons';
 import { useMap } from 'react-map-gl';
 import { Invite } from '~/icons';
 import { set } from '~/utils/dom';
+import { formatDate, formatEventNotification } from '~/utils/util';
 
 interface IGetEvent {
   getEvent: Event;
-}
-
-/**
- * Helper function to format the date and time of the event.
- * @param {string} time - The time of the event in ISO 8601 format.
- * @returns {string} The formatted date and time.
- */
-function formatDate(time: string): string {
-  const date = new Date(time);
-  const isToday = date.toDateString() === new Date().toDateString();
-  const options: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: 'numeric' };
-  const [dateString, localeTime] = [
-    date.toDateString().split(' ').slice(0, 3).join(' '),
-    date.toLocaleTimeString([], options),
-  ];
-
-  return `${isToday ? 'Today' : dateString}, ${localeTime}`;
 }
 
 async function copyToClipboard(text: string): Promise<void> {
@@ -50,7 +34,9 @@ async function copyToClipboard(text: string): Promise<void> {
 async function loader({
   params,
   request,
-}: LoaderFunctionArgs): Promise<TypedResponse<{ event: Event; token: string | undefined }>> {
+}: LoaderFunctionArgs): Promise<
+  TypedResponse<{ event: Event; token: string | undefined; mapboxToken: string | undefined }>
+> {
   const token: string | undefined = await getToken(request);
 
   const query: string = gql`
@@ -90,9 +76,9 @@ async function loader({
       { authorization: `Bearer ${token}` },
     );
 
-    return json({ event: data.getEvent, token });
+    return json({ event: data.getEvent, token, mapboxToken: process.env.MAPBOX_ACCESS_TOKEN });
   } catch (err: unknown) {
-    return redirect('/map');
+    return redirect('/');
   }
 }
 
@@ -239,27 +225,14 @@ const meta: MetaFunction<typeof loader> = ({ data }) => {
     return [];
   }
 
-  let title: string = '';
-
-  if (data.event.public) {
-    title += data.event.hostId.firstName;
-  } else {
-    title += 'Someone';
-  }
-  title += ' invited you to ';
-  if (data.event.description) {
-    title += `${data.event.description} at `;
-  }
-  title += data.event.address;
-
   return [
     {
       property: 'og:title',
-      content: title,
+      content: formatEventNotification(data.event),
     },
     {
       property: 'og:image',
-      content: `https://api.mapbox.com/styles/v1/mapbox/dark-v11/static/pin-s+555555(${data?.event.location.coordinates[0]},${data?.event.location.coordinates[1]})/${data?.event.location.coordinates[0]},${data?.event.location.coordinates[1]},14,0/300x200?access_token=pk.eyJ1Ijoic2ViYXhqIiwiYSI6ImNsZDFjb2NnZTM0eWgzbm4yanh3cDVjZXcifQ.jbAH6KBbV_xNKzm-QK2dCA`,
+      content: `https://api.mapbox.com/styles/v1/mapbox/dark-v11/static/pin-l+555555(${data.event.location.coordinates[0]},${data.event.location.coordinates[1]})/${data.event.location.coordinates[0]},${data.event.location.coordinates[1]},17,0/600x400?access_token=${data.mapboxToken}`,
     },
   ];
 };

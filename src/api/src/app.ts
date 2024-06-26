@@ -19,6 +19,7 @@ import UserController from './controllers/user.controller.js';
 import EventController from './controllers/event.controller.js';
 import VerificationController from './controllers/verification.controller.js';
 import AuthService from './services/auth.service.js';
+import * as build from './frontend/index.js';
 
 dotenv.config();
 
@@ -100,10 +101,12 @@ async function bootstrap(app: ReturnType<typeof express>): Promise<void> {
   /* eslint-enable @typescript-eslint/no-misused-promises */
 
   if (process.env.NODE_ENV !== 'development') {
-    const { default: build } = await import('./frontend/index.js');
-
     // serve static files from the Remix build
     app.use('/build', express.static('public/build'));
+    app.use('/zeebra.webp', express.static('public/zeebra.webp'));
+    app.use('/apple-touch-icon-precomposed.png', express.static('public/zeebra.webp'));
+    app.use('/apple-touch-icon.png', express.static('public/zeebra.webp'));
+    app.use('/favicon.ico', express.static('public/zeebra.webp'));
 
     // catch-all route to serve Remix app
     // eslint-disable-next-line @typescript-eslint/no-misused-promises

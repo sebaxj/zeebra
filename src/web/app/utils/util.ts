@@ -1,4 +1,4 @@
-import { Feature } from '~/types';
+import { Event, Feature, Jwt } from '~/types';
 
 /**
  * Debouncing function
@@ -130,10 +130,56 @@ function getBoundingBox(center: [number, number]): [[number, number], [number, n
   ];
 }
 
+/**
+ * Helper function to format the date and time of the event.
+ * @param {string} time - The time of the event in ISO 8601 format.
+ * @returns {string} The formatted date and time.
+ */
+function formatDate(time: string | Date): string {
+  const date: Date = typeof time === 'string' ? new Date(time) : time;
+  const isToday: boolean = date.toDateString() === new Date().toDateString();
+  const options: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: 'numeric' };
+  const dateString = date.toDateString().split(' ').slice(0, 3).join(' ');
+  const localeTime = date.toLocaleTimeString([], options);
+
+  // remove seconds from the time string
+  // localeTime = localeTime.slice(0, localeTime.lastIndexOf(':')) + localeTime.slice(-3);
+
+  return `${isToday ? 'Today' : dateString}, ${localeTime}`;
+}
+
+/**
+ * Format a Event invite one-liner
+ */
+function formatEventNotification(
+  event: Omit<Partial<Event>, 'time'> & { time?: Date | string },
+  token?: Jwt,
+): string {
+  let notification: string = '';
+
+  if (event.public && (token ?? event.hostId?.firstName)) {
+    if (token) {
+      notification += token.firstName;
+    } else if (event.hostId?.firstName) {
+      notification += event.hostId.firstName;
+    }
+  } else {
+    notification += 'Someone';
+  }
+
+  notification += ` invited you to ${
+    event.description ? `${event.description} at ${event.address}` : event.address
+  }${event.time ? ` on ${formatDate(event.time)}` : ''}${event.public ? '!' : ' \uD83D\uDC40'}`;
+
+  return notification;
+}
+
 export {
   debounce,
   deleteNullUndefinedValues,
   getErrorMessage,
   formatFeatureLocationName,
   getBoundingBox,
+  formatDate,
+  formatEventNotification,
 };

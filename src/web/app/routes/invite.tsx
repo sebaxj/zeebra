@@ -15,6 +15,8 @@ import LocationList from '~/components/LocationList';
 import {
   debounce,
   deleteNullUndefinedValues,
+  formatDate,
+  formatEventNotification,
   formatFeatureLocationName,
   getBoundingBox,
   getErrorMessage,
@@ -76,20 +78,6 @@ async function loader({
   const errorJson = await error.json();
 
   return json({ token: jwtDecode<Jwt>(token), error: errorJson.error }, { headers: error.headers });
-}
-
-/**
- * Format the event date for the Notification component.
- */
-function formatDate(date: Date): string {
-  const isToday = date.toDateString() === new Date().toDateString();
-  const dateString: string = date.toDateString().split(' ').slice(0, 3).join(' ');
-  let localeTime = date.toLocaleTimeString();
-
-  // remove seconds from the time string
-  localeTime = localeTime.slice(0, localeTime.lastIndexOf(':')) + localeTime.slice(-3);
-
-  return `${isToday ? 'Today' : dateString}, ${localeTime}`;
 }
 
 /**
@@ -440,13 +428,7 @@ export default function Invite(): JSX.Element {
             </div>
           </div>
           <div className={styles.subHeaderText}>Preview:</div>
-          <Notification
-            message={`${event.public ? token.firstName : 'Someone'} invited you to ${
-              event.description ? `${event.description} at ${event.address}` : event.address
-            }${event.time ? ` on ${formatDate(event.time)}` : ''}${
-              event.public ? '!' : ' \uD83D\uDC40'
-            }`}
-          />
+          <Notification message={formatEventNotification(event, token)} />
           {event.time ? (
             <div className={styles.subHeaderText}>
               Time: {formatDate(event.time)}
