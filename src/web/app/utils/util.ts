@@ -138,7 +138,12 @@ function getBoundingBox(center: [number, number]): [[number, number], [number, n
 function formatDate(time: string | Date): string {
   const date: Date = typeof time === 'string' ? new Date(time) : time;
   const isToday: boolean = date.toDateString() === new Date().toDateString();
-  const options: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: 'numeric' };
+  const options: Intl.DateTimeFormatOptions = {
+    hour: 'numeric',
+    minute: 'numeric',
+    timeZone: 'America/New_York',
+    timeZoneName: 'short',
+  };
   const dateString = date.toDateString().split(' ').slice(0, 3).join(' ');
   const localeTime = date.toLocaleTimeString([], options);
 
