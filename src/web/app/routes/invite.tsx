@@ -103,6 +103,7 @@ function getPickerDates(): string[] {
  * The generated hours and minutes will start at the hour and minute of the current date
  * and extend through 12 and 59, respectively.
  *
+    pickerTimes[1].push(i < 10 ? `0${i}` : String(i));
  * The first index of the returned array contains the array of hours.
  * The second index of the returned array contains the array of minutes.
  * The last index of the returned array contains "AM" and "PM" if the starting hour is before 12, otherwise only "PM"
@@ -116,8 +117,8 @@ function getPickerTimes(date: Date): [string[], string[], string[]] {
     pickerTimes[0].push(String(i % 12 || 12));
   }
 
-  for (let i = currentMinute; i < 60; i++) {
-    pickerTimes[1].push(i < 10 ? `0${i}` : String(i));
+  for (let i = 1; i < 60; i++) {
+    pickerTimes[1].push(String(i).padStart(2, '0'));
   }
 
   pickerTimes[2] = currentHour < 12 ? ['AM', 'PM'] : ['PM'];
@@ -255,6 +256,7 @@ export default function Invite(): JSX.Element {
     if (newValue.date === 'Tomorrow') {
       const tomorrow = new Date();
       tomorrow.setDate(tomorrow.getDate() + 1);
+      tomorrow.setHours(0, 0, 0, 0);
       setDate(tomorrow);
     } else {
       setDate(createDate(newValue.date));
