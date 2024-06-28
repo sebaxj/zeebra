@@ -142,10 +142,7 @@ function formatDate(time: string | Date): string {
   const dateString = date.toDateString().split(' ').slice(0, 3).join(' ');
   const localeTime = date.toLocaleTimeString([], options);
 
-  // remove seconds from the time string
-  // localeTime = localeTime.slice(0, localeTime.lastIndexOf(':')) + localeTime.slice(-3);
-
-  return `${isToday ? 'Today' : dateString}, ${localeTime}`;
+  return `${isToday ? 'Today' : dateString} at ${localeTime}`;
 }
 
 /**

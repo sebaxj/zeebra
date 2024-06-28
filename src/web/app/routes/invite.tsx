@@ -68,22 +68,10 @@ function getUserLocation(state: unknown): [number, number] | undefined {
   return undefined;
 }
 
-async function loader({
-  request,
-}: LoaderFunctionArgs): Promise<TypedResponse<{ token: Jwt; error: string | undefined }>> {
-  const token: string | undefined = await getToken(request);
-  if (!token) return redirect('/login');
-
-  const error: TypedResponse<{ error: string | undefined }> = await getFlashError(request);
-  const errorJson = await error.json();
-
-  return json({ token: jwtDecode<Jwt>(token), error: errorJson.error }, { headers: error.headers });
-}
-
 /**
  * Picker.Item component.
  */
-function pickerItem(value: string, key: number): JSX.Element {
+function PickerItem(value: string, key: number): JSX.Element {
   return (
     <Picker.Item key={value + key} value={value}>
       <div>{value}</div>
@@ -97,10 +85,13 @@ function pickerItem(value: string, key: number): JSX.Element {
 function getPickerDates(): string[] {
   const dates: ReturnType<typeof getPickerDates> = ['Today', 'Tomorrow'];
   const date = new Date();
-  const now = date.getDate();
 
-  for (let i = 2; i < 19; i++) {
-    date.setDate(now + i);
+  // hack: the only reliable day to increment the date is by 1
+  date.setDate(date.getDate() + 1);
+  date.setDate(date.getDate() + 1);
+
+  for (let i = 0; i < 30; i++) {
+    date.setDate(date.getDate() + 1);
     dates.push(date.toDateString().split(' ').slice(0, 3).join(' '));
   }
 
@@ -134,29 +125,76 @@ function getPickerTimes(date: Date): [string[], string[], string[]] {
   return pickerTimes;
 }
 
+/**
+ * Create a Date object from a string with the format "Day Month Date MM:HH AM/PM"
+ */
+function createDate(str: string): Date {
+  const initialDate: Date = new Date();
+
+  // initialize the date assuming the year is the current year
+  const date = new Date(`${str} ${initialDate.getFullYear()}`);
+
+  // calculate the difference in days between the current date and the given date
+  const diffDays = Math.round((date.getDate() - initialDate.getDate()) / (1000 * 60 * 60 * 24));
+
+  // if the difference is negative, it means the given date is in the next year
+  if (diffDays < 0) {
+    date.setFullYear(date.getFullYear() + 1);
+  }
+
+  return date;
+}
+
+async function loader({
+  request,
+}: LoaderFunctionArgs): Promise<TypedResponse<{ token: Jwt; error: string | undefined }>> {
+  const token: string | undefined = await getToken(request);
+  if (!token) return redirect('/login');
+
+  const error: TypedResponse<{ error: string | undefined }> = await getFlashError(request);
+  const errorJson = await error.json();
+
+  return json({ token: jwtDecode<Jwt>(token), error: errorJson.error }, { headers: error.headers });
+}
+
 export default function Invite(): JSX.Element {
   const { token, error: actionError } = useLoaderData<typeof loader>();
   const navigate = useNavigate();
-  const location = useLocation();
+  const remixLocation = useLocation();
   const [error, setError] = useState<string | undefined>();
   const [locationInput, setLocationInput] = useState<string>('');
-  const [dLocation, setDLocation] = useState<string>('');
+  const [location, setLocation] = useState<string>('');
   const [event, setEvent] = useState<Partial<Event>>({ public: true });
   const [timeOpen, setTimeOpen] = useState<boolean>(false);
-  const [date, setDate] = useState<Date>(new Date());
-  const [descriptionFocused, setDescriptionFocused] = useState<boolean>(false);
+  const [date, setDate] = useState<Date>(new Date()); // selected day, month, and year
   const cancelRef = useRef<HTMLDivElement>(null);
   const exitRef = useRef<HTMLDivElement>(null);
   const locationInputRef = useRef<HTMLInputElement>(null);
   const publicVisibilityRef = useRef<HTMLDivElement>(null);
   const anonymousVisibilityRef = useRef<HTMLDivElement>(null);
   const descriptionRef = useRef<HTMLInputElement>(null);
+
+  /**
+   * Get features from the users coordinates
+   */
   const [getFeaturesFromCoords, { features }] = useGetFeaturesFromCoords();
+
+  /**
+   * Generate the picker times from a starting date.
+   */
   const pickerTimes: ReturnType<typeof getPickerTimes> = useMemo(
     () => getPickerTimes(date),
     [date],
   );
+
+  /**
+   * Generate the picker dates from "Today" through 4 weeks.
+   */
   const pickerDates: ReturnType<typeof getPickerDates> = useMemo(getPickerDates, []);
+
+  /**
+   * The date picker value state.
+   */
   const [pickerValue, setPickerValue] = useState<PickerValue>({
     date: pickerDates[0],
     time0: pickerTimes[0][0],
@@ -178,14 +216,14 @@ export default function Invite(): JSX.Element {
         },
         address: formatFeatureLocationName(features[0]),
       }));
-    } else if (isUserLocation(location.state)) {
-      const latitude: number = Number(location.state.location.latitude);
-      const longitude: number = Number(location.state.location.longitude);
+    } else if (isUserLocation(remixLocation.state)) {
+      const latitude: number = Number(remixLocation.state.location.latitude);
+      const longitude: number = Number(remixLocation.state.location.longitude);
       const controller: AbortController = new AbortController();
       getFeaturesFromCoords(latitude, longitude, controller, getBoundingBox([longitude, latitude]));
       return () => controller.abort();
     }
-  }, [location.state, features]);
+  }, [remixLocation.state, features]);
 
   /**
    * If an error occurs, set the error state to the error message.
@@ -217,18 +255,15 @@ export default function Invite(): JSX.Element {
     if (newValue.date === 'Tomorrow') {
       const tomorrow = new Date();
       tomorrow.setDate(tomorrow.getDate() + 1);
-      tomorrow.setHours(0, 0, 0, 0);
       setDate(tomorrow);
     } else {
-      setDate(new Date(newValue.date));
+      setDate(createDate(newValue.date));
     }
 
-    setPickerValue({
+    setPickerValue((prev) => ({
+      ...prev,
       date: newValue.date,
-      time0: '12',
-      time1: '00',
-      time2: 'AM',
-    });
+    }));
   }, []);
 
   /**
@@ -236,36 +271,20 @@ export default function Invite(): JSX.Element {
    * to save as the event time and close the dialog.
    */
   const handleSavePickerTime = useCallback(() => {
-    let dateStr: string;
-    const initialDate: Date = new Date();
-
-    // create the date string based on the selected date
-    if (pickerValue.date === 'Today') {
-      dateStr = initialDate.toDateString().split(' ').slice(0, 4).join(' ');
-    } else if (pickerValue.date === 'Tomorrow') {
-      initialDate.setDate(initialDate.getDate() + 1);
-      dateStr = initialDate.toDateString().split(' ').slice(0, 4).join(' ');
-    } else {
-      // initialize the date assuming the year is the current year
-      const givenDate = new Date(`${pickerValue.date} ${initialDate.getFullYear()}`);
-
-      // calculate the difference in days between the current date and the given date
-      const diffDays = Math.round(
-        (givenDate.getDate() - initialDate.getDate()) / (1000 * 60 * 60 * 24),
-      );
-
-      // if the difference is negative, it means the given date is in the next year
-      if (diffDays < 0) {
-        givenDate.setFullYear(givenDate.getFullYear() + 1);
-      }
-
-      dateStr = givenDate.toDateString().split(' ').slice(0, 4).join(' ');
+    const time: Date = date;
+    let hours: number = Number(pickerValue.time0);
+    if (pickerValue.time2 === 'PM' && hours < 12) {
+      hours += 12;
+    } else if (pickerValue.time2 === 'AM' && hours === 12) {
+      hours = 0;
     }
+    time.setHours(hours);
+    time.setMinutes(Number(pickerValue.time1));
 
     // update the event time
     setEvent((prev) => ({
       ...prev,
-      time: new Date(`${dateStr} ${pickerValue.time0}:${pickerValue.time1} ${pickerValue.time2}`),
+      time,
     }));
 
     // close the dialog
@@ -297,7 +316,6 @@ export default function Invite(): JSX.Element {
    * When the Description input looses focus or is submitted, hide the input if it is empty.
    */
   const handleDescriptionEnter = useCallback(() => {
-    setDescriptionFocused(false);
     if (!event.description) {
       set(descriptionRef.current, { display: 'none' });
     }
@@ -306,7 +324,7 @@ export default function Invite(): JSX.Element {
   // debounce location autocomplete handler
   const handleAutocomplete = useCallback(
     debounce(async (searchString): Promise<void> => {
-      setDLocation(searchString);
+      setLocation(searchString);
     }, 600),
     [],
   );
@@ -333,7 +351,7 @@ export default function Invite(): JSX.Element {
   useEffect(() => {
     if (event.address) {
       setLocationInput(event.address);
-      setDLocation('');
+      setLocation('');
     }
   }, [event.address]);
 
@@ -394,9 +412,9 @@ export default function Invite(): JSX.Element {
         </div>
       </div>
       <LocationList
-        location={dLocation}
+        location={location}
         onSelect={setEvent}
-        userLocation={getUserLocation(location.state)}
+        userLocation={getUserLocation(remixLocation.state)}
       />
       {event.address && (
         <>
@@ -437,7 +455,7 @@ export default function Invite(): JSX.Element {
                 color="#909090"
                 onClick={() => setEvent((prev) => ({ ...prev, time: undefined }))}
               />
-              <input type="hidden" name="time" value={event.time.toDateString()} />
+              <input type="hidden" name="time" value={event.time.toString()} />
             </div>
           ) : (
             <div className={styles.subHeaderText} onClick={() => setTimeOpen(true)}>
@@ -445,7 +463,7 @@ export default function Invite(): JSX.Element {
               Add Time
             </div>
           )}
-          {event.description || descriptionFocused ? (
+          {event.description ? (
             <div
               className={styles.subHeaderText}
               style={{ flexDirection: 'column', alignItems: 'flex-start' }}
@@ -456,7 +474,6 @@ export default function Invite(): JSX.Element {
             <div
               className={styles.subHeaderText}
               onClick={() => {
-                setDescriptionFocused(true);
                 set(descriptionRef.current, { display: 'block' });
                 descriptionRef.current?.focus();
               }}
@@ -510,11 +527,11 @@ export default function Invite(): JSX.Element {
         <h3 style={{ textAlign: 'center' }}>Set Date and Time</h3>
         <Picker value={pickerValue} onChange={handlePickerChange} wheelMode="natural">
           <Picker.Column name="date">
-            {pickerDates.map((d: string, index: number) => pickerItem(d, index))}
+            {pickerDates.map((d: string, index: number) => PickerItem(d, index))}
           </Picker.Column>
           {pickerTimes.map((times: string[], matrixIndex: number) => (
             <Picker.Column key={times[matrixIndex] + matrixIndex} name={`time${matrixIndex}`}>
-              {times.map((time: string, index: number) => pickerItem(time, index))}
+              {times.map((time: string, index: number) => PickerItem(time, index))}
             </Picker.Column>
           ))}
         </Picker>
