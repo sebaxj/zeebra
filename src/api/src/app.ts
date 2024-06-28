@@ -70,7 +70,7 @@ async function bootstrap(app: ReturnType<typeof express>): Promise<void> {
   if (process.env.NODE_ENV !== 'development') {
     app.use((req: Request, res: Response, next) => {
       if (tooBusy()) {
-        Logger.error(createLog(ErrorCode.SERVER_UNAVAILABLE, JSON.stringify(req), null));
+        Logger.error(createLog(ErrorCode.SERVER_UNAVAILABLE, `IP: ${req.ip}`, null));
         return res
           .status(HttpStatus.SERVER_UNAVAILABLE)
           .json(response(null, ErrorCode.SERVER_UNAVAILABLE, null));
