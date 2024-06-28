@@ -2,47 +2,52 @@ import 'reflect-metadata';
 import dotenv from 'dotenv';
 import express, { Request, Response } from 'express';
 import mongoose, { MongooseError } from 'mongoose';
-import bodyParser from 'body-parser';
-import cors from 'cors';
-import morganMiddleware from './middleware/morgan.middleware';
-import { createLog, Logger } from './utils/logger';
-import helment from 'helmet';
+import helmet from 'helmet';
 import hpp from 'hpp';
 import tooBusy from 'toobusy-js';
-import { ErrorCode, HttpStatus, MONGO_CONN_TIMEOUT } from './utils/constants';
-import response from './utils/response';
-import indexRoutes from './routes/index.routes';
-import userRoutes from './routes/users.routes';
-import Container from 'typedi';
+import { createRequestHandler } from '@remix-run/express';
+import cors from 'cors';
+import { Container } from 'typedi';
 import { graphqlHTTP } from 'express-graphql';
 import { buildSchema } from 'type-graphql';
-import UserController from './controllers/user.controller';
-import EventController from './controllers/event.controller';
-import VerificationController from './controllers/verification.controller';
-import AuthService from './services/auth.service';
+import morganMiddleware from './middleware/morgan.middleware.js';
+import { createLog, Logger } from './utils/logger.js';
+import { ErrorCode, HttpStatus, MONGO_CONN_TIMEOUT } from './utils/constants.js';
+import response from './utils/response.js';
+import userRoutes from './routes/users.routes.js';
+import UserController from './controllers/user.controller.js';
+import EventController from './controllers/event.controller.js';
+import VerificationController from './controllers/verification.controller.js';
+import AuthService from './services/auth.service.js';
+import * as build from './frontend/index.js';
 
 dotenv.config();
 
 async function bootstrap(app: ReturnType<typeof express>): Promise<void> {
-  // body parser to parse requests and responses
-  // parse requests of content-type - application/x-www-form-urlencoded
-  app.use(bodyParser.urlencoded({ extended: true, limit: '18mb' }));
   // parse requests of content-type - application/json
   app.use(express.json({ limit: '2kb' }));
 
   // secure HTTP headers
   app.use(
-    process.env.NODE_ENV === 'development'
-      ? helment({
-          contentSecurityPolicy: {
-            directives: {
-              ...helment.contentSecurityPolicy.getDefaultDirectives(),
-              'default-src': ["'self'", "'unsafe-inline'"],
-              'script-src': ["'self'", "'unsafe-inline'", "'unsafe-eval'"],
-            },
-          },
-        })
-      : helment(),
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          ...helmet.contentSecurityPolicy.getDefaultDirectives(),
+          'default-src': ["'self'"],
+          'script-src': ["'self'", "'unsafe-inline'", "'unsafe-eval'", 'https://api.mapbox.com'],
+          'style-src': ["'self'", "'unsafe-inline'", 'https://api.tiles.mapbox.com'],
+          'img-src': ["'self'", 'data:'],
+          'connect-src': [
+            "'self'",
+            'https://api.mapbox.com',
+            'https://events.mapbox.com',
+            'https://nominatim.openstreetmap.org',
+          ],
+          'worker-src': ["'self'", 'blob:'],
+        },
+      },
+      crossOriginEmbedderPolicy: false,
+    }),
   );
 
   // prevent HTTP parameter pollution
@@ -83,9 +88,9 @@ async function bootstrap(app: ReturnType<typeof express>): Promise<void> {
     container: Container,
   });
 
-  // send fetch requests to the router
-  app.use('/', indexRoutes);
+  // send API requests to the router
   app.use('/users', userRoutes);
+  /* eslint-disable @typescript-eslint/no-misused-promises */
   app.use(
     '/graphql',
     graphqlHTTP({
@@ -93,6 +98,20 @@ async function bootstrap(app: ReturnType<typeof express>): Promise<void> {
       graphiql: process.env.NODE_ENV === 'development',
     }),
   );
+  /* eslint-enable @typescript-eslint/no-misused-promises */
+
+  if (process.env.NODE_ENV !== 'development') {
+    // serve static files from the Remix build
+    app.use('/build', express.static('public/build'));
+    app.use('/zeebra.webp', express.static('public/zeebra.webp'));
+    app.use('/apple-touch-icon-precomposed.png', express.static('public/zeebra.webp'));
+    app.use('/apple-touch-icon.png', express.static('public/zeebra.webp'));
+    app.use('/favicon.ico', express.static('public/zeebra.webp'));
+
+    // catch-all route to serve Remix app
+    // eslint-disable-next-line @typescript-eslint/no-misused-promises
+    app.all('*', createRequestHandler({ build }));
+  }
 
   const MONGO_URL: string =
     process.env.NODE_ENV === 'development'
@@ -113,5 +132,7 @@ async function bootstrap(app: ReturnType<typeof express>): Promise<void> {
     });
 }
 
-export const app: ReturnType<typeof express> = express();
-bootstrap(app).catch(console.error);
+const app: ReturnType<typeof express> = express();
+bootstrap(app).catch(Logger.error);
+
+export default app;

@@ -5,15 +5,15 @@ import {
   DeleteObjectsCommandInput,
   DeleteObjectsCommandOutput,
 } from '@aws-sdk/client-s3';
-import { AWS_REGION } from '../utils/constants';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
-import { createLog, Logger } from '../utils/logger';
 import axios, { AxiosError, AxiosResponse } from 'axios';
 import { AWSError } from 'aws-sdk';
 import { Service } from 'typedi';
+import { AWS_REGION } from '../utils/constants.js';
+import { createLog, Logger } from '../utils/logger.js';
 
 // signed url expiration time in seconds
-const LINK_EXPIRATION_TIME = 60;
+const LINK_EXPIRATION_TIME = 60 as const;
 
 @Service()
 export default class S3Service {

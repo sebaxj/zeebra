@@ -1,0 +1,46 @@
+.rsvpButtonContainer {
+  position: absolute;
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
+  bottom: 1em;
+  width: 100%;
+  gap: 2em;
+  transform-origin: center;
+}
+
+.button {
+  cursor: pointer;
+  border: none;
+  outline: none;
+  box-shadow: 0px 0px 16px 6px rgba(0, 0, 0, 0.3);
+}
+
+.rsvpButton {
+  composes: button;
+  width: 5em;
+  height: 5em;
+  border-radius: 50%;
+  background-color: #7a7a7a;
+  color: #ffffff;
+  justify-content: center;
+  align-items: center;
+  transform-origin: center;
+}
+
+.exitButton {
+  composes: button;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #f8f8ff;
+}
+
+.buttonText {
+  composes: rsvpButton;
+  width: 3em;
+  height: 3em;
+  font-size: 1.5em;
+}

@@ -1,9 +1,9 @@
 import { Schema, model, Model, Types } from 'mongoose';
 import { Field, GraphQLISODateTime, ID, ObjectType } from 'type-graphql';
-import { GeoJSON } from '../types/event.types';
-import type { IEvent } from '../types/event.types';
-import { ObjectIdScalar } from '../types/typegraphql.types';
-import Users, { UserEntity } from './user.model';
+import { GeoJSON } from '../types/event.types.js';
+import type { IEvent } from '../types/event.types.js';
+import { ObjectIdScalar } from '../types/typegraphql.types.js';
+import Users, { UserEntity } from './user.model.js';
 
 @ObjectType()
 export class EventEntity implements Partial<IEvent> {
@@ -12,9 +12,6 @@ export class EventEntity implements Partial<IEvent> {
 
   @Field((type) => ObjectIdScalar)
   public hostId: Types.ObjectId;
-
-  @Field((type) => [ObjectIdScalar])
-  public inviteUsers: Types.ObjectId[];
 
   @Field((type) => GeoJSON)
   public location: GeoJSON;
@@ -35,7 +32,6 @@ export class EventEntity implements Partial<IEvent> {
 const eventSchema: Schema<EventEntity> = new Schema<EventEntity>(
   {
     hostId: { type: Schema.Types.ObjectId, ref: 'users', required: true },
-    inviteUsers: { type: [Schema.Types.ObjectId], ref: 'users' },
     location: {
       type: { type: String, enum: ['Point'], required: true },
       coordinates: { type: [Number, Number], required: true },
@@ -56,12 +52,6 @@ eventSchema.path('hostId').validate(async (hostId: Schema.Types.ObjectId) => {
   const user: UserEntity | null = await Users.findById(hostId);
   return user !== null;
 }, 'hostId does not exist.');
-
-// validate that the inviteUsers exist
-eventSchema.path('inviteUsers').validate(async (inviteUsers: Schema.Types.ObjectId[]) => {
-  const users: UserEntity[] = await Users.find({ _id: { $in: inviteUsers } });
-  return users.length === inviteUsers.length;
-}, 'One or more inviteUsers do not exist.');
 
 const Events: Model<EventEntity> = model<EventEntity>('events', eventSchema);
 export default Events;

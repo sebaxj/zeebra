@@ -1,8 +1,8 @@
 import { Schema, model, Model, Types } from 'mongoose';
 import { Field, ID, ObjectType } from 'type-graphql';
-import { ObjectIdScalar } from '../types/typegraphql.types';
-import { IReportedUser } from '../types/user.types';
-import Users, { UserEntity } from './user.model';
+import { ObjectIdScalar } from '../types/typegraphql.types.js';
+import { IReportedUser } from '../types/user.types.js';
+import Users, { UserEntity } from './user.model.js';
 
 @ObjectType()
 export class ReportedUserEntity implements Partial<IReportedUser> {

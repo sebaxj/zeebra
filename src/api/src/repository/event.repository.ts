@@ -1,10 +1,16 @@
-import { HydratedDocument, LeanDocument, MongooseError, UpdateQuery } from 'mongoose';
+import {
+  HydratedDocument,
+  LeanDocument,
+  MongooseError,
+  PipelineStage,
+  UpdateQuery,
+} from 'mongoose';
 import { Service } from 'typedi';
-import Events, { EventEntity } from '../models/event.model';
-import EventRSVPs, { EventRSVPEntity } from '../models/eventRsvp.model';
-import { CreateEventDomain, IEvent, IEventRSVP } from '../types/event.types';
-import { ErrorCode } from '../utils/constants';
-import { createLog, Logger } from '../utils/logger';
+import Events, { EventEntity } from '../models/event.model.js';
+import EventRSVPs, { EventRSVPEntity } from '../models/eventRsvp.model.js';
+import { CreateEventDomain, IEvent, IEventRSVP } from '../types/event.types.js';
+import { ErrorCode } from '../utils/constants.js';
+import { createLog, Logger } from '../utils/logger.js';
 
 @Service()
 export default class EventRepository {
@@ -23,85 +29,23 @@ export default class EventRepository {
     });
   }
 
-  public async getEventUnauthenticated(
-    eventId: string,
-    populateFields: string[] = [],
-  ): Promise<IEvent> {
+  public async getEventAggregation(aggregate: PipelineStage[]): Promise<IEvent[]> {
     return new Promise((resolve, reject) => {
-      Events.findOne({
-        _id: eventId,
-        public: true,
-      })
-        .populate('hostId', populateFields.join(' '))
-        .lean()
+      Events.aggregate(aggregate)
         .exec()
-        .then((event: LeanDocument<EventEntity> | null) => {
-          if (!event) {
-            // event not found
-            Logger.error(
-              createLog(
-                ErrorCode.EVENT_NOT_FOUND,
-                `Event ID: ${eventId}, User is not authenticated`,
-                'Event not found',
-              ),
-            );
-            return reject(new Error(ErrorCode.EVENT_NOT_FOUND));
-          }
-          return resolve(event as IEvent);
+        .then((events: IEvent[]) => {
+          return resolve(events);
         })
         .catch((err: MongooseError) => {
-          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, err.name, err.message));
-          return reject(err.message);
+          return reject(err);
         });
     });
   }
 
-  public async getEventAuthenticated(
-    eventId: string,
-    requestingUserId: string,
-    populateFields: string[] = [],
-  ): Promise<IEvent> {
-    return new Promise((resolve, reject) => {
-      Events.findOne({
-        _id: eventId,
-        $or: [
-          { hostId: requestingUserId },
-          { inviteUsers: { $in: [requestingUserId] } },
-          { public: true },
-        ],
-      })
-        .populate('hostId', populateFields.join(' '))
-        .populate('inviteUsers', populateFields.join(' '))
-        .lean()
-        .exec()
-        .then((event: LeanDocument<EventEntity> | null) => {
-          if (!event) {
-            // event not found
-            Logger.error(
-              createLog(
-                ErrorCode.EVENT_NOT_FOUND,
-                `Event ID: ${eventId}, User ID: ${requestingUserId}`,
-                'Event not found',
-              ),
-            );
-            return reject(new Error(ErrorCode.EVENT_NOT_FOUND));
-          }
-          return resolve(event as IEvent);
-        })
-        .catch((err: MongooseError) => {
-          Logger.error(createLog(ErrorCode.MONGOOSE_ERROR, err.name, err.message));
-          return reject(err.message);
-        });
-    });
-  }
-
-  public async getEventRSVPs(
-    eventId: string,
-    populateFields: string[] = [],
-  ): Promise<IEventRSVP[]> {
+  public async getEventRSVPs(eventId: string): Promise<IEventRSVP[]> {
     return new Promise((resolve, reject) => {
       EventRSVPs.find({ eventId })
-        .populate('userId', populateFields.join(' '))
+        .populate('userId')
         .lean()
         .exec()
         .then((eventRSVPs: LeanDocument<EventRSVPEntity[]>) => {
@@ -135,19 +79,14 @@ export default class EventRepository {
     });
   }
 
-  public async updateEvent(
-    eventId: string,
-    updates: UpdateQuery<EventEntity>,
-    populateFields: string[] = [],
-  ): Promise<IEvent> {
+  public async updateEvent(eventId: string, updates: UpdateQuery<EventEntity>): Promise<IEvent> {
     return new Promise((resolve, reject) => {
       Events.findOneAndUpdate({ _id: eventId }, updates, {
         new: true,
         runValidators: true,
         upsert: false,
       })
-        .populate('hostId', populateFields.join(' '))
-        .populate('inviteUsers', populateFields.join(' '))
+        .populate('hostId')
         .lean()
         .exec()
         .then((event: EventEntity | null) => {

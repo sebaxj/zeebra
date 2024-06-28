@@ -1,0 +1,109 @@
+.container {
+  padding: 0 1em;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.header {
+  margin: 1em 0 1.5em;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  letter-spacing: 1.5;
+  font-size: 1em;
+  font-family: 'SpaceGroteskBold';
+}
+
+.backButton {
+  position: absolute;
+  left: 1em;
+}
+
+.searchBarContainer {
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5em;
+}
+
+.searchBar {
+  flex-grow: 1;
+  background-color: #dddde4;
+  display: flex;
+  position: relative;
+  flex-direction: row;
+  align-items: center;
+  border-radius: 0.75em;
+  padding: 0 0.5em;
+  gap: 0.25em;
+}
+
+.cancelText {
+  color: #5e5ce6;
+  cursor: pointer;
+}
+
+.exitBtn {
+  position: absolute;
+  right: 0.5em;
+  display: none;
+  padding: 0.25em 0 0 0;
+}
+
+.subHeaderText {
+  font-family: 'SpaceGroteskMedium';
+  color: #909090;
+  margin: 1em 0 0.5em;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5em;
+}
+
+.eventLocation {
+  margin: 1em 0;
+  font-family: 'SpaceGroteskMedium';
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5em;
+}
+
+.visibilityContainer {
+  width: 100%;
+  display: flex;
+  flex-direction: row;
+  background-color: #e1e1eb;
+  border-radius: 0.375em;
+  margin: 1em 0;
+}
+
+.visibilitySegment {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  margin: 0.1875em;
+  border-radius: 0.25em;
+  padding: 0.5em;
+}
+
+.dialog {
+  border: none;
+  border-radius: 0.5em;
+  box-shadow: 0px 0px 10px rgba(0, 0, 0, 0.1);
+}
+
+.submitBtn {
+  position: absolute;
+  bottom: 2em;
+  left: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+}

@@ -1,8 +1,13 @@
 import { Types } from 'mongoose';
 import { Field, GraphQLISODateTime, InputType, ObjectType } from 'type-graphql';
-import { UserRestrictedDto } from './user.types';
-import type { IUser } from './user.types';
+import { UserRestrictedDto } from './user.types.js';
+import type { IUser } from './user.types.js';
 
+/**
+ * GeoJSON interface
+ * @type {string} type
+ * @type {[number, number]} coordinates in the form [longitude, latitude]
+ */
 interface IGeoJSON {
   type: string;
   coordinates: [number, number];
@@ -26,24 +31,24 @@ class GeoJSONInput implements IGeoJSON {
   public coordinates: [number, number];
 }
 
-interface IEvent {
-  _id: string;
-  id: string;
-  hostId: Types.ObjectId | string | Partial<IUser>;
-  inviteUsers: Types.ObjectId[] | string[] | Partial<IUser>[];
-  location: GeoJSON;
-  time: Date;
-  description: string;
-  address: string;
-  public: boolean;
-}
-
 interface IEventRSVP {
   _id: string;
   id: string;
   eventId: Types.ObjectId | string;
   userId: Types.ObjectId | string | Partial<IUser>;
   response: string;
+}
+
+interface IEvent {
+  _id: string;
+  id: string;
+  hostId: Types.ObjectId | string | Partial<IUser>;
+  location: GeoJSON;
+  time: Date;
+  description: string;
+  address: string;
+  public: boolean;
+  responses: Partial<IEventRSVP>[];
 }
 
 @InputType()
@@ -56,9 +61,6 @@ class CreateEventDto implements Partial<IEvent> {
 
   @Field({ nullable: true })
   public description?: string;
-
-  @Field((type) => [String], { nullable: true })
-  public inviteUsers?: string[];
 
   @Field()
   public address: string;
@@ -89,9 +91,6 @@ class EventDto implements Partial<IEvent> {
 
   @Field((type) => UserRestrictedDto, { nullable: true })
   public hostId?: UserRestrictedDto;
-
-  @Field((type) => [UserRestrictedDto], { nullable: true })
-  public inviteUsers?: UserRestrictedDto[];
 
   @Field((type) => GeoJSON, { nullable: true })
   public location?: GeoJSON;

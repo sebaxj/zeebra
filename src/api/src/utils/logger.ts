@@ -16,8 +16,7 @@ const levels = {
 // if the server was run in development mode; otherwise,
 // if it was run in production, show only warn and error messages.
 function level(): string {
-  const env = process.env.NODE_ENV ?? 'development';
-  const isDevelopment = env === 'development';
+  const isDevelopment = process.env.NODE_ENV === 'development';
   return isDevelopment ? 'debug' : 'http';
 }
 

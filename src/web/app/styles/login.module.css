@@ -1,0 +1,48 @@
+.content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+input {
+  font-size: 1rem;
+  border: 1px solid #dedede;
+  background: none;
+  width: 100%;
+  padding: 0.5rem 0.25rem;
+  border-radius: 0.25rem;
+}
+
+input:focus {
+  border: none;
+  background-color: #dedede;
+  transition: 0.2s ease;
+}
+
+.header {
+  font-family: 'RighteousRegular';
+  font-size: 3rem;
+  letter-spacing: 0.08rem;
+}
+
+.subHeader {
+  font-family: 'SpaceGroteskMedium';
+  color: #909090;
+}
+
+.error {
+  color: #f8f8ff;
+  background-color: #ec555e;
+  padding: 0.5rem 0.5rem;
+  border-radius: 0.25rem;
+  margin: 0 1rem;
+  font-size: 1rem;
+  font-family: 'SpaceGroteskRegular';
+  text-align: center;
+}
+
+.otp {
+  box-shadow: 0px 0px 4px 3px rgba(0, 0, 0, 0.1);
+}

@@ -1,8 +1,8 @@
 import { Schema, model, Model, CallbackError, Types } from 'mongoose';
 import { Field, ID, ObjectType } from 'type-graphql';
-import { ObjectIdScalar } from '../types/typegraphql.types';
-import { IUserRelationship } from '../types/user.types';
-import Users from './user.model';
+import { ObjectIdScalar } from '../types/typegraphql.types.js';
+import { IUserRelationship } from '../types/user.types.js';
+import Users from './user.model.js';
 
 @ObjectType()
 export class UserRelationshipEntity implements Partial<IUserRelationship> {

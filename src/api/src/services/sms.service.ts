@@ -1,7 +1,10 @@
 import twilio from 'twilio';
 import { Service } from 'typedi';
-import { ErrorCode } from '../utils/constants';
-import { createLog, Logger } from '../utils/logger';
+import { ErrorCode } from '../utils/constants.js';
+import { Logger, createLog } from '../utils/logger.js';
+import { VerificationInstance } from 'twilio/lib/rest/verify/v2/service/verification.js';
+import { VerificationCheckInstance } from 'twilio/lib/rest/verify/v2/service/verificationCheck.js';
+import { CheckVerificationCodeDto } from 'types/verificationCode.types.js';
 
 @Service()
 export default class SmsService {
@@ -14,22 +17,65 @@ export default class SmsService {
   /**
    * Send an SMS to a user
    * @param {string} phoneNumber - User phone number
-   * @param {string} code - verification code
    * @returns {Promise<void>} promise that resolves when SMS is sent
    */
-  public async sendVerificationCode(phoneNumber: string, code: string): Promise<void> {
+  public async sendVerificationCode(phoneNumber: string): Promise<void> {
     return new Promise((resolve, reject) => {
-      this.smsClient.messages
-        .create({
-          body: `From Zeebra: Your verification code is ${code}`,
-          from: process.env.TWILIO_PHONE_NUMBER!,
-          to: phoneNumber,
-        })
-        .then(() => {
+      if (!process.env.TWILIO_SERVICE_SID) {
+        Logger.error(
+          createLog(ErrorCode.TWILIO_ERROR, 'No Service SID found', 'No Service SID found'),
+        );
+        return reject('Service SID not set');
+      }
+
+      this.smsClient.verify.v2
+        .services(process.env.TWILIO_SERVICE_SID)
+        .verifications.create({ to: phoneNumber, channel: 'sms' })
+        .then((verification: VerificationInstance) => {
           return resolve();
         })
         .catch((err: unknown) => {
-          Logger.error(createLog(ErrorCode.TWILIO_ERROR, `Phone Number: ${phoneNumber}`, err));
+          Logger.error(
+            createLog(
+              ErrorCode.TWILIO_ERROR,
+              `Service SID: ${process.env.TWILIO_SERVICE_SID}`,
+              err,
+            ),
+          );
+          return reject(err);
+        });
+    });
+  }
+
+  public async verifyCode(checkVerificationCodeDto: CheckVerificationCodeDto): Promise<void> {
+    return new Promise((resolve, reject) => {
+      if (!process.env.TWILIO_SERVICE_SID) {
+        Logger.error(
+          createLog(ErrorCode.TWILIO_ERROR, 'No Service SID found', 'No Service SID found'),
+        );
+        return reject('Service SID not set');
+      }
+
+      this.smsClient.verify.v2
+        .services(process.env.TWILIO_SERVICE_SID)
+        .verificationChecks.create({
+          to: `${checkVerificationCodeDto.phoneCountryCode}${checkVerificationCodeDto.phoneNumber}`,
+          code: checkVerificationCodeDto.code,
+        })
+        .then((verification: VerificationCheckInstance) => {
+          if (verification.status === 'approved') {
+            return resolve();
+          }
+          return reject('Verification failed: invalid code');
+        })
+        .catch((err: unknown) => {
+          Logger.error(
+            createLog(
+              ErrorCode.TWILIO_ERROR,
+              `Service SID: ${process.env.TWILIO_SERVICE_SID}`,
+              err,
+            ),
+          );
           return reject(err);
         });
     });

@@ -1,15 +1,12 @@
 import { Schema, model, Model } from 'mongoose';
-import { DEFAULT_PROFILE_PICTURE_URL } from '../utils/constants';
 import { Field, ID, ObjectType } from 'type-graphql';
-import { IUser } from '../types/user.types';
+import { DEFAULT_PROFILE_PICTURE_URL } from '../utils/constants.js';
+import { IUser } from '../types/user.types.js';
 
 @ObjectType()
 export class UserEntity implements Partial<IUser> {
   @Field((type) => ID)
   public readonly _id: string;
-
-  @Field()
-  public username: string;
 
   @Field()
   public profilePicture: string;
@@ -28,40 +25,22 @@ export class UserEntity implements Partial<IUser> {
 
   @Field()
   public phoneNumber: string;
-
-  @Field()
-  public onesignalId: string;
 }
 
 const userSchema: Schema<UserEntity> = new Schema<UserEntity>(
   {
     profilePicture: { type: String, default: DEFAULT_PROFILE_PICTURE_URL },
-    username: {
-      type: String,
-      lowercase: true,
-      minlength: 3,
-      required: true,
-      index: { unique: true },
-    },
     firstName: { type: String, required: true },
     lastName: { type: String, required: true },
     private: { type: Boolean, default: false },
     phoneCountryCode: { type: String, required: true },
     phoneNumber: { type: String, required: false, unique: true },
-    onesignalId: { type: String, default: '' },
   },
   { timestamps: true },
 );
 
-/*
- * username validators
- * username must contain at least 3 characters and less than 20 characters
- * where valid characters are letters, ., and _
- */
-userSchema.path('username').validate(async (username: string): Promise<boolean> => {
-  const usernameRegex = /^[a-zA-Z._]{3,20}$/;
-  return usernameRegex.test(username);
-}, 'Username must contains atleast 3 characters which are letters, ., and _.');
+// compound index for phone number and phone country code
+userSchema.index({ phoneNumber: 1, phoneCountryCode: 1 }, { unique: true });
 
 /*
  * first name validators

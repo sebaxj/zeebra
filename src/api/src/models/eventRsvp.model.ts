@@ -1,9 +1,9 @@
 import { Schema, model, Model, CallbackError, Types } from 'mongoose';
-import Users from './user.model';
-import Events from './event.model';
 import { Field, ID, ObjectType } from 'type-graphql';
-import { ObjectIdScalar } from '../types/typegraphql.types';
-import type { IEventRSVP } from '../types/event.types';
+import Users from './user.model.js';
+import Events from './event.model.js';
+import { ObjectIdScalar } from '../types/typegraphql.types.js';
+import type { IEventRSVP } from '../types/event.types.js';
 
 @ObjectType()
 export class EventRSVPEntity implements Partial<IEventRSVP> {
@@ -28,7 +28,7 @@ const eventResponseSchema: Schema<EventRSVPEntity> = new Schema<EventRSVPEntity>
       ref: 'users',
       default: null,
     },
-    response: { type: String, enum: ['yes', 'no', 'undecided'], required: true },
+    response: { type: String, enum: ['yes', 'no'], required: true },
   },
   { timestamps: true },
 );

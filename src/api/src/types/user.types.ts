@@ -4,14 +4,12 @@ import { createUnionType, Field, InputType, ObjectType } from 'type-graphql';
 interface IUser {
   _id: string;
   id: string;
-  username: string;
   firstName: string;
   lastName: string;
   private: boolean;
   phoneCountryCode: string;
   profilePicture: string;
   phoneNumber: string;
-  onesignalId: string;
   token: string;
 }
 
@@ -32,10 +30,7 @@ interface IUserRelationship {
 }
 
 @InputType()
-class CreateNewUserDto implements Partial<IUser> {
-  @Field()
-  public username: string;
-
+class CreateNewUserDto implements Partial<IUser & { code: string }> {
   @Field()
   public firstName: string;
 
@@ -47,13 +42,13 @@ class CreateNewUserDto implements Partial<IUser> {
 
   @Field()
   public phoneNumber: string;
+
+  @Field()
+  public code: string;
 }
 
 @InputType()
 class UpdateUserRequestDto implements Partial<IUser> {
-  @Field({ nullable: true })
-  public username?: string;
-
   @Field({ nullable: true })
   public firstName?: string;
 
@@ -65,9 +60,6 @@ class UpdateUserRequestDto implements Partial<IUser> {
 class UserFullDto implements Partial<IUser> {
   @Field()
   public id: string;
-
-  @Field({ nullable: true })
-  public username?: string;
 
   @Field({ nullable: true })
   public profilePicture?: string;
@@ -88,9 +80,6 @@ class UserFullDto implements Partial<IUser> {
   public phoneNumber?: string;
 
   @Field({ nullable: true })
-  public onesignalId?: string;
-
-  @Field({ nullable: true })
   public token?: string;
 }
 
@@ -98,9 +87,6 @@ class UserFullDto implements Partial<IUser> {
 class UserRestrictedDto implements Partial<IUser> {
   @Field()
   public id: string;
-
-  @Field({ nullable: true })
-  public username?: string;
 
   @Field({ nullable: true })
   public profilePicture?: string;

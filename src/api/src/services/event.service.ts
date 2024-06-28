@@ -1,24 +1,29 @@
-import * as OneSignal from '@onesignal/node-onesignal';
 import { Service } from 'typedi';
-import { EventEntity } from '../models/event.model';
-import { MongooseError, Types } from 'mongoose';
-import EventRepository from '../repository/event.repository';
-import UserRepository from '../repository/user.repository';
-import { CreateEventDto, EventDto, EventRSVPDto, IEvent, IEventRSVP } from '../types/event.types';
-import Jwt from '../types/jwt.types';
-import { UserEntity } from '../models/user.model';
-import { createLog, Logger } from '../utils/logger';
-import EventMapper from '../mappers/event.mapper';
+import { FilterQuery, MongooseError, PipelineStage, Types } from 'mongoose';
+import { EventEntity } from '../models/event.model.js';
+import EventRepository from '../repository/event.repository.js';
+import UserRepository from '../repository/user.repository.js';
+import {
+  CreateEventDto,
+  EventDto,
+  EventRSVPDto,
+  IEvent,
+  IEventRSVP,
+} from '../types/event.types.js';
+import Jwt from '../types/jwt.types.js';
+import { UserEntity } from '../models/user.model.js';
+import { createLog, Logger } from '../utils/logger.js';
+import EventMapper from '../mappers/event.mapper.js';
 
 @Service()
 export default class EventService {
-  private readonly onesignalClient: OneSignal.DefaultApi;
+  // private readonly onesignalClient: OneSignal.DefaultApi;
 
   constructor(
     private readonly userRepository: UserRepository,
     private readonly eventRepository: EventRepository,
   ) {
-    this.onesignalClient = new OneSignal.DefaultApi(
+    /* this.onesignalClient = new OneSignal.DefaultApi(
       OneSignal.createConfiguration({
         authMethods: {
           app_key: {
@@ -26,7 +31,7 @@ export default class EventService {
           },
         },
       }),
-    );
+    ); */
   }
 
   public async createEvent(createEventDto: CreateEventDto, jwt: Jwt): Promise<EventDto> {
@@ -37,9 +42,7 @@ export default class EventService {
           {
             $match: {
               _id: {
-                $in: createEventDto.inviteUsers
-                  ? createEventDto.inviteUsers.map((inviteUser) => new Types.ObjectId(inviteUser))
-                  : [],
+                $in: [],
               },
             },
           },
@@ -87,12 +90,9 @@ export default class EventService {
           },
         ])
         .then(async (invitedUsers: UserEntity[]) => {
+          /*
           // extract OneSignal IDs
           const oneSignalUserIds: string[] = [];
-          invitedUsers.forEach((user: UserEntity) => {
-            if (user.onesignalId) oneSignalUserIds.push(user.onesignalId);
-          });
-
           if (oneSignalUserIds.length !== 0) {
             // build notification
             const notification = new OneSignal.Notification();
@@ -144,8 +144,10 @@ export default class EventService {
                   response.errors,
                 ),
               );
-            return resolve(EventMapper.eventEntityToDto(eventEntity as IEvent));
+
+            return resolve(EventMapper.eventEntityToDto(eventEntity));
           }
+          */
 
           // create event domain in the database
           const eventEntity: EventEntity = await this.eventRepository.createEvent({
@@ -167,44 +169,155 @@ export default class EventService {
     });
   }
 
-  public async getEvent(
-    eventId: string,
-    populateFields: string[],
-    requestingUserId?: string,
-  ): Promise<EventDto> {
+  public async getEvent(eventId: string, requestingUserId?: string): Promise<EventDto> {
     return new Promise((resolve, reject) => {
-      if (!requestingUserId) {
-        this.eventRepository
-          .getEventUnauthenticated(eventId, populateFields)
-          .then((event: IEvent) => {
-            return resolve(EventMapper.eventEntityToDto(event));
-          })
-          .catch((err: MongooseError) => {
-            Logger.error(
-              createLog('EventService.getEvent: Error getting event', `Event ID: ${eventId}`, err),
-            );
-            return reject(err);
-          });
+      const matchOrPipeline: FilterQuery<EventEntity>[] = [];
+      if (requestingUserId) {
+        matchOrPipeline.push(
+          {
+            'hostId._id': new Types.ObjectId(requestingUserId),
+          },
+          {
+            'responses.userId': new Types.ObjectId(requestingUserId),
+          },
+        );
       } else {
-        this.eventRepository
-          .getEventAuthenticated(eventId, requestingUserId, populateFields)
-          .then((event: IEvent) => {
-            return resolve(EventMapper.eventEntityToDto(event));
-          })
-          .catch((err: MongooseError) => {
-            Logger.error(
-              createLog('EventService.getEvent: Error getting event', `Event ID: ${eventId}`, err),
-            );
-            return reject(err);
-          });
+        matchOrPipeline.push({});
       }
+
+      this.eventRepository
+        .getEventAggregation([
+          {
+            $match: {
+              _id: new Types.ObjectId(eventId),
+            },
+          },
+          {
+            $lookup: {
+              from: 'users',
+              localField: 'hostId',
+              foreignField: '_id',
+              as: 'hostId',
+            },
+          },
+          {
+            $unwind: '$hostId',
+          },
+          {
+            $lookup: {
+              from: 'event-rsvps',
+              localField: '_id',
+              foreignField: 'eventId',
+              as: 'responses',
+            },
+          },
+          {
+            $match: {
+              $or: matchOrPipeline,
+            },
+          },
+          { $limit: 1 },
+        ])
+        .then((event: IEvent[]) => {
+          if (event.length === 1 && event[0]) {
+            return resolve(EventMapper.eventEntityToDto(event[0]));
+          }
+
+          Logger.error(
+            createLog('EventService.getEvent: Event not found', `Event ID: ${eventId}`, null),
+          );
+          return reject(new Error('Event not found'));
+        })
+        .catch((err: MongooseError) => {
+          Logger.error(
+            createLog('EventService.getEvent: Error getting event', `Event ID: ${eventId}`, err),
+          );
+          return reject(err);
+        });
     });
   }
 
-  public async getEventRSVPs(eventId: string, populateFields: string[]): Promise<EventRSVPDto[]> {
+  public async searchEvents(query?: string, requestingUserId?: string): Promise<EventDto[]> {
+    return new Promise((resolve, reject) => {
+      // create an event aggergation pipeline where if a reequestingUserId is provided, the pipeline will search for
+      // events that the user is invited to and events that the user is hosting.
+      const lookupPipeline: PipelineStage.Match[] = [];
+      const matchOrPipeline: FilterQuery<EventEntity>[] = [];
+      if (requestingUserId) {
+        lookupPipeline.push({
+          $match: {
+            userId: new Types.ObjectId(requestingUserId),
+          },
+        });
+        matchOrPipeline.push(
+          {
+            hostId: new Types.ObjectId(requestingUserId),
+          },
+          {
+            'rsvps.userId': new Types.ObjectId(requestingUserId),
+          },
+        );
+      } else {
+        matchOrPipeline.push({});
+      }
+
+      this.eventRepository
+        .getEventAggregation([
+          {
+            $lookup: {
+              from: 'event-rsvps',
+              localField: '_id',
+              foreignField: 'eventId',
+              pipeline: lookupPipeline,
+              as: 'rsvps',
+            },
+          },
+          {
+            $match: {
+              $or: matchOrPipeline,
+            },
+          },
+          {
+            $lookup: {
+              from: 'users',
+              localField: 'hostId',
+              foreignField: '_id',
+              pipeline: [
+                {
+                  $project: {
+                    _id: 1,
+                    firstName: 1,
+                    lastName: 1,
+                    profilePicture: 1,
+                  },
+                },
+              ],
+              as: 'hostId',
+            },
+          },
+          {
+            $unwind: '$hostId',
+          },
+          {
+            $limit: 20,
+          },
+        ])
+        .then((events: IEvent[]) => {
+          return resolve(events.map((e: IEvent) => EventMapper.eventEntityToDto(e)));
+        })
+        .catch((err: MongooseError) => {
+          Logger.error(
+            createLog('EventService.searchEvents: Error searching events', `Query: ${query}`, err),
+          );
+          return reject(err);
+        });
+    });
+  }
+
+  public async getEventRSVPs(eventId: string): Promise<EventRSVPDto[]> {
     return new Promise((resolve, reject) => {
       this.eventRepository
-        .getEventRSVPs(eventId, populateFields)
+        .getEventRSVPs(eventId)
         .then((eventRsvps: IEventRSVP[]) => {
           return resolve(eventRsvps.map((e: IEventRSVP) => EventMapper.eventRSVPEntityToDto(e)));
         })
@@ -225,38 +338,19 @@ export default class EventService {
     eventId: string,
     response: string,
     userId: string,
-    populateFields: string[] = [],
   ): Promise<EventDto> {
     return new Promise((resolve, reject) => {
       // update event response
       this.eventRepository
         .updateEventResponse(eventId, response, userId)
         .then(() => {
-          if (response === 'yes') {
-            this.eventRepository
-              .updateEvent(eventId, { $addToSet: { inviteUsers: userId } }, populateFields)
-              .then((event: IEvent) => {
-                return resolve(EventMapper.eventEntityToDto(event));
-              })
-              .catch((err: Error) => {
-                Logger.error(
-                  createLog(
-                    'EventService.updateEventRSVP: Error updating event',
-                    `Event ID: ${eventId}`,
-                    err,
-                  ),
-                );
-                return reject(err);
-              });
-          } else {
-            this.getEvent(eventId, populateFields, userId)
-              .then((event: EventDto) => {
-                return resolve(event);
-              })
-              .catch((err: Error) => {
-                return reject(err);
-              });
-          }
+          this.getEvent(eventId, userId)
+            .then((event: EventDto) => {
+              return resolve(event);
+            })
+            .catch((err: Error) => {
+              return reject(err);
+            });
         })
         .catch((err: MongooseError) => {
           Logger.error(

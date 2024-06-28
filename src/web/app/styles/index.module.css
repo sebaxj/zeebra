@@ -1,0 +1,20 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100vh;
+  gap: 1rem;
+
+  /* background image */
+  background-image: url('../../public/background-light.svg');
+  background-position: center center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+
+.header {
+  font-family: 'RighteousRegular';
+  font-size: 6rem;
+  letter-spacing: 0.08rem;
+}
