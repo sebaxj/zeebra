@@ -87,7 +87,7 @@ function getPickerDates(): string[] {
   const date = new Date();
 
   // hack: the only reliable day to increment the date is by 1
-  date.setDate(date.getDate() + 1);
+  // set date to tomorrow
   date.setDate(date.getDate() + 1);
 
   for (let i = 0; i < 30; i++) {
