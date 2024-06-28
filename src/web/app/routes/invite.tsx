@@ -117,7 +117,7 @@ function getPickerTimes(date: Date): [string[], string[], string[]] {
     pickerTimes[0].push(String(i % 12 || 12));
   }
 
-  for (let i = 1; i < 60; i++) {
+  for (let i = 0; i < 60; i++) {
     pickerTimes[1].push(String(i).padStart(2, '0'));
   }
 
