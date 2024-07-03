@@ -126,7 +126,7 @@ export default function MapLayout(): JSX.Element {
   const handleMouseDown = useCallback((event: React.MouseEvent | React.TouchEvent) => {
     mouseRef.current = true;
     set(pullBarRef.current, { opacity: '0.6' });
-    set(modalRef.current, { 'user-select': 'none' });
+    set(modalRef.current, { overflow: 'hidden' });
     set(document.body, { 'overflow-y': 'hidden' });
   }, []);
 
@@ -154,7 +154,6 @@ export default function MapLayout(): JSX.Element {
     // else, set the modal height to 45% of the window height.
     const newProperties: Record<string, string> = {
       height: '45vh',
-      'user-select': 'auto',
     };
     if (newHeight > window.innerHeight * 0.65) {
       newProperties.height = '95vh';
@@ -166,6 +165,7 @@ export default function MapLayout(): JSX.Element {
       navigate('/');
     }
     set(modalRef.current, newProperties);
+    unset(modalRef.current, 'overflow');
     unset(document.body, 'overflow-y');
   }, []);
 
@@ -173,10 +173,15 @@ export default function MapLayout(): JSX.Element {
     // add an event listener to handle mouse up and move events for mouse users
     document.addEventListener('mouseup', handleMouseUp);
     document.addEventListener('mousemove', handlePullBarMove);
+    set(document.documentElement, { 'overscroll-behavior': 'none' });
+    set(document.body, { 'overscroll-behavior': 'none' });
+    set(modalRef.current, { 'overscroll-behavior': 'none' });
 
     return () => {
       document.removeEventListener('mouseup', handleMouseUp);
       document.addEventListener('mousemove', handlePullBarMove);
+      unset(document.documentElement, 'overscroll-behavior');
+      unset(document.body, 'overscroll-behavior');
     };
   }, []);
 

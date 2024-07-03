@@ -18,6 +18,7 @@ import { useMap } from 'react-map-gl';
 import { Invite } from '~/icons';
 import { set } from '~/utils/dom';
 import { formatDate, formatEventNotification } from '~/utils/util';
+import { usePreventSwipeBack } from '~/utils/hooks';
 
 interface IGetEvent {
   getEvent: Event;
@@ -83,6 +84,7 @@ async function loader({
 }
 
 export default function EventRoute(): JSX.Element {
+  usePreventSwipeBack();
   const { event, token } = useLoaderData<typeof loader>();
   const { map } = useMap();
   const sendInviteRef: React.RefObject<HTMLDivElement> = useRef<HTMLDivElement>(null);
@@ -115,11 +117,11 @@ export default function EventRoute(): JSX.Element {
    * Add a touchable effect on click
    */
   const handleClickDown = useCallback(() => {
-    set(sendInviteRef.current, { opacity: '0.6', 'user-select': 'none' });
+    set(sendInviteRef.current, { opacity: '0.6' });
   }, []);
 
   const handleClickUp = useCallback(() => {
-    set(sendInviteRef.current, { opacity: '1', 'user-select': 'auto' });
+    set(sendInviteRef.current, { opacity: '1' });
   }, []);
 
   return (

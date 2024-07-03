@@ -1,5 +1,5 @@
 import { Service } from 'typedi';
-import { FilterQuery, MongooseError, PipelineStage, Types } from 'mongoose';
+import { FilterQuery, MongooseError, Types } from 'mongoose';
 import { EventEntity } from '../models/event.model.js';
 import EventRepository from '../repository/event.repository.js';
 import UserRepository from '../repository/user.repository.js';
@@ -237,30 +237,10 @@ export default class EventService {
     });
   }
 
-  public async searchEvents(query?: string, requestingUserId?: string): Promise<EventDto[]> {
+  public async searchEvents(requestingUserId: string, query?: string): Promise<EventDto[]> {
     return new Promise((resolve, reject) => {
       // create an event aggergation pipeline where if a reequestingUserId is provided, the pipeline will search for
       // events that the user is invited to and events that the user is hosting.
-      const lookupPipeline: PipelineStage.Match[] = [];
-      const matchOrPipeline: FilterQuery<EventEntity>[] = [];
-      if (requestingUserId) {
-        lookupPipeline.push({
-          $match: {
-            userId: new Types.ObjectId(requestingUserId),
-          },
-        });
-        matchOrPipeline.push(
-          {
-            hostId: new Types.ObjectId(requestingUserId),
-          },
-          {
-            'rsvps.userId': new Types.ObjectId(requestingUserId),
-          },
-        );
-      } else {
-        matchOrPipeline.push({});
-      }
-
       this.eventRepository
         .getEventAggregation([
           {
@@ -268,13 +248,26 @@ export default class EventService {
               from: 'event-rsvps',
               localField: '_id',
               foreignField: 'eventId',
-              pipeline: lookupPipeline,
+              pipeline: [
+                {
+                  $match: {
+                    userId: new Types.ObjectId(requestingUserId),
+                  },
+                },
+              ],
               as: 'rsvps',
             },
           },
           {
             $match: {
-              $or: matchOrPipeline,
+              $or: [
+                {
+                  hostId: new Types.ObjectId(requestingUserId),
+                },
+                {
+                  'rsvps.userId': new Types.ObjectId(requestingUserId),
+                },
+              ],
             },
           },
           {

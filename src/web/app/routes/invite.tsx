@@ -300,7 +300,6 @@ export default function Invite(): JSX.Element {
     if (!cancelRef.current) return;
     set(cancelRef.current, {
       opacity: '0.5',
-      'user-select': 'none',
     });
   }, []);
 
@@ -310,7 +309,6 @@ export default function Invite(): JSX.Element {
   const handleClickUp = useCallback((e: React.MouseEvent | React.TouchEvent) => {
     set(cancelRef.current, {
       opacity: '1',
-      'user-select': 'auto',
     });
   }, []);
 

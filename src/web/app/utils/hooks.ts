@@ -161,9 +161,30 @@ function useMediaQuery(
   return matches;
 }
 
+function usePreventSwipeBack(): void {
+  useEffect(() => {
+    function onTouchStart(event: TouchEvent): void {
+      if (event.touches.length === 1) {
+        const touch = event.touches[0];
+
+        if (touch.clientX < window.innerWidth * 0.1 || touch.clientX > window.innerWidth * 0.9) {
+          event.preventDefault();
+        }
+      }
+    }
+
+    window.addEventListener('touchstart', onTouchStart, { passive: false });
+
+    return () => {
+      window.removeEventListener('touchstart', onTouchStart);
+    };
+  }, []);
+}
+
 export {
   useGetFeaturesFromAddress,
   useMediaQuery,
   useIsomorphicLayoutEffect,
   useGetFeaturesFromCoords,
+  usePreventSwipeBack,
 };

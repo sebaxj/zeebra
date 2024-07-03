@@ -12,8 +12,16 @@ li {
 }
 
 dialog:focus,
-input:focus, button:focus {
+input:focus,
+button:focus {
   outline: none;
+}
+
+* {
+  user-select: none; /* Standard syntax */
+  -webkit-user-select: none; /* Chrome, Safari, Opera */
+  -moz-user-select: none; /* Firefox */
+  -ms-user-select: none; /* Internet Explorer/Edge */
 }
 
 @font-face {
