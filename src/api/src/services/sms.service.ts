@@ -2,7 +2,6 @@ import twilio from 'twilio';
 import { Service } from 'typedi';
 import { ErrorCode } from '../utils/constants.js';
 import { Logger, createLog } from '../utils/logger.js';
-import { VerificationInstance } from 'twilio/lib/rest/verify/v2/service/verification.js';
 import { VerificationCheckInstance } from 'twilio/lib/rest/verify/v2/service/verificationCheck.js';
 import { CheckVerificationCodeDto } from 'types/verificationCode.types.js';
 
@@ -21,17 +20,22 @@ export default class SmsService {
    */
   public async sendVerificationCode(phoneNumber: string): Promise<void> {
     return new Promise((resolve, reject) => {
+      if (process.env.NODE_ENV === 'development') {
+        resolve();
+        return;
+      }
       if (!process.env.TWILIO_SERVICE_SID) {
         Logger.error(
           createLog(ErrorCode.TWILIO_ERROR, 'No Service SID found', 'No Service SID found'),
         );
-        return reject('Service SID not set');
+        reject(new Error('Service SID not set'));
+        return;
       }
 
       this.smsClient.verify.v2
         .services(process.env.TWILIO_SERVICE_SID)
         .verifications.create({ to: phoneNumber, channel: 'sms' })
-        .then((verification: VerificationInstance) => {
+        .then(() => {
           return resolve();
         })
         .catch((err: unknown) => {
@@ -49,11 +53,16 @@ export default class SmsService {
 
   public async verifyCode(checkVerificationCodeDto: CheckVerificationCodeDto): Promise<void> {
     return new Promise((resolve, reject) => {
+      if (process.env.NODE_ENV === 'development') {
+        resolve();
+        return;
+      }
       if (!process.env.TWILIO_SERVICE_SID) {
         Logger.error(
           createLog(ErrorCode.TWILIO_ERROR, 'No Service SID found', 'No Service SID found'),
         );
-        return reject('Service SID not set');
+        reject(new Error('Service SID not set'));
+        return;
       }
 
       this.smsClient.verify.v2
@@ -66,7 +75,7 @@ export default class SmsService {
           if (verification.status === 'approved') {
             return resolve();
           }
-          return reject('Verification failed: invalid code');
+          return reject(new Error('Verification failed: invalid code'));
         })
         .catch((err: unknown) => {
           Logger.error(

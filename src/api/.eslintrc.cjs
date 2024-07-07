@@ -37,7 +37,7 @@ module.exports = {
     'no-constant-binary-expression': 'error',
     'no-constructor-return': 'error',
     'no-new-native-nonconstructor': 'error',
-    'no-promise-executor-return': 'warn',
+    'no-promise-executor-return': ['error', { allowVoid: true }],
     'no-self-compare': 'error',
     'no-template-curly-in-string': 'warn',
     'no-unmodified-loop-condition': 'warn',

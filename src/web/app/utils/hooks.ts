@@ -51,6 +51,45 @@ function useGetFeaturesFromAddress(): [
             setError(err.message);
           }
         });
+      /*
+      setFeatures([{
+        type: 'place',
+        properties: {
+          place_id: 1,
+          osm_id: 1,
+          osm_type: 'place',
+          display_name: 'Another Place, Place',
+          place_rank: 1,
+          category: 'place',
+          type: 'place',
+          importance: 1,
+          icon: '',
+          address: {
+            amenity: '',
+            house_number: '123',
+            road: 'Little Lane',
+            village: 'Town',
+            county: '',
+            state: 'VT',
+            'ISO3166-2-lvl4': '',
+            postcode: '12345',
+            country: 'US',
+            country_code: 'US',
+          },
+          namedetails: {
+            name: 'Another Place, Place',
+            'name:en': '',
+            alt_name: '',
+            old_name: '',
+        },
+        },
+        bbox: [1, 1],
+        geometry: {
+          type: 'Point',
+          coordinates: [1, 1],
+        }
+      }])
+      */
     },
     [],
   );
@@ -161,9 +200,33 @@ function useMediaQuery(
   return matches;
 }
 
+/**
+ * Prevent swipe-back gestures on mobile devices.
+ */
+function usePreventSwipeBack(): void {
+  useEffect(() => {
+    function onTouchStart(event: TouchEvent): void {
+      if (event.touches.length === 1) {
+        const touch = event.touches[0];
+
+        if (touch.clientX < window.innerWidth * 0.1 || touch.clientX > window.innerWidth * 0.9) {
+          event.preventDefault();
+        }
+      }
+    }
+
+    window.addEventListener('touchstart', onTouchStart, { passive: false });
+
+    return () => {
+      window.removeEventListener('touchstart', onTouchStart);
+    };
+  }, []);
+}
+
 export {
   useGetFeaturesFromAddress,
   useMediaQuery,
   useIsomorphicLayoutEffect,
   useGetFeaturesFromCoords,
+  usePreventSwipeBack,
 };

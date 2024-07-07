@@ -30,7 +30,7 @@ const sessionStorage: SessionStorage<SessionData, SessionFlashData> = createCook
     httpOnly: true,
     path: '/',
     sameSite: 'lax',
-    secrets: [process.env.SESSION_SECRET ?? 'secret'],
+    secrets: [process.env.JWT_SECRET ?? 'secret'],
     secure: process.env.NODE_ENV === 'production',
   },
 });

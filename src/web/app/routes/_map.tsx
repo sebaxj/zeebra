@@ -126,7 +126,7 @@ export default function MapLayout(): JSX.Element {
   const handleMouseDown = useCallback((event: React.MouseEvent | React.TouchEvent) => {
     mouseRef.current = true;
     set(pullBarRef.current, { opacity: '0.6' });
-    set(modalRef.current, { 'user-select': 'none' });
+    set(modalRef.current, { overflow: 'hidden' });
     set(document.body, { 'overflow-y': 'hidden' });
   }, []);
 
@@ -146,7 +146,7 @@ export default function MapLayout(): JSX.Element {
 
     if (!modalRef.current) return;
     const newHeight: number = Number(
-      modalRef.current?.style.getPropertyValue('height').slice(0, -2),
+      modalRef.current.style.getPropertyValue('height').slice(0, -2),
     );
 
     // if the new modal height is greater than 65% of the window height, maximize the modal window.
@@ -154,7 +154,6 @@ export default function MapLayout(): JSX.Element {
     // else, set the modal height to 45% of the window height.
     const newProperties: Record<string, string> = {
       height: '45vh',
-      'user-select': 'auto',
     };
     if (newHeight > window.innerHeight * 0.65) {
       newProperties.height = '95vh';
@@ -166,6 +165,7 @@ export default function MapLayout(): JSX.Element {
       navigate('/');
     }
     set(modalRef.current, newProperties);
+    unset(modalRef.current, 'overflow');
     unset(document.body, 'overflow-y');
   }, []);
 
@@ -173,10 +173,15 @@ export default function MapLayout(): JSX.Element {
     // add an event listener to handle mouse up and move events for mouse users
     document.addEventListener('mouseup', handleMouseUp);
     document.addEventListener('mousemove', handlePullBarMove);
+    set(document.documentElement, { 'overscroll-behavior': 'none' });
+    set(document.body, { 'overscroll-behavior': 'none' });
+    set(modalRef.current, { 'overscroll-behavior': 'none' });
 
     return () => {
       document.removeEventListener('mouseup', handleMouseUp);
       document.addEventListener('mousemove', handlePullBarMove);
+      unset(document.documentElement, 'overscroll-behavior');
+      unset(document.body, 'overscroll-behavior');
     };
   }, []);
 
@@ -193,6 +198,18 @@ export default function MapLayout(): JSX.Element {
     setUserLocation(e);
   }, []);
 
+  /**
+   * Fly to the users location when the geolocation control loads.
+   */
+  useEffect(() => {
+    if (location.pathname.includes('event')) {
+      return;
+    }
+    if (events.length === 0) {
+      geolocateRef.current?.trigger();
+    }
+  }, [geolocateRef.current]);
+
   return (
     <MapProvider>
       <Map
@@ -206,17 +223,12 @@ export default function MapLayout(): JSX.Element {
         onLoad={() => {
           // when the map loads, fly to the first event if there are any, otherwise fly to the user's location
           // unless the user is already on an event page
-          if (location.pathname.includes('event')) return;
+          if (location.pathname.includes('event')) {
+            return;
+          }
           if (events.length > 0) {
             mapRef.current?.flyTo({
               center: [events[0].location.coordinates[0], events[0].location.coordinates[1]],
-              zoom: 14,
-            });
-          } else if (geolocateRef.current) {
-            geolocateRef.current.trigger();
-          } else {
-            mapRef.current?.flyTo({
-              center: [-122.4, 37.8],
               zoom: 14,
             });
           }
@@ -240,7 +252,22 @@ export default function MapLayout(): JSX.Element {
       <div
         className={styles.inviteButton}
         onClick={() => {
-          if (userLocation) {
+          if (!userLocation) {
+            geolocateRef.current?.once('geolocate', (e) => {
+              navigate('/invite', {
+                state: {
+                  location: {
+                    latitude: (e as GeolocateResultEvent).coords.latitude,
+                    longitude: (e as GeolocateResultEvent).coords.longitude,
+                  },
+                },
+              });
+            });
+            geolocateRef.current?.once('error', () => {
+              navigate('/invite');
+            });
+            geolocateRef.current?.trigger();
+          } else {
             navigate('/invite', {
               state: {
                 location: {
@@ -249,8 +276,6 @@ export default function MapLayout(): JSX.Element {
                 },
               },
             });
-          } else {
-            navigate('/invite');
           }
         }}
       >
@@ -263,10 +288,10 @@ export default function MapLayout(): JSX.Element {
           onTouchCancel={handleMouseUp}
           onTouchMove={handlePullBarMove}
           onMouseDown={handleMouseDown}
-          className={styles.pullBarContainer}
+          className="absolute top-0 w-full flex justify-center py-3"
           ref={pullBarRef}
         >
-          <div className={styles.pullBar} />
+          <div className="h-1.5 w-10 rounded bg-light-gray" />
         </div>
         <Outlet />
       </div>

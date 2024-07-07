@@ -23,7 +23,6 @@ export default class VerificationService {
           return resolve();
         })
         .catch((err: unknown) => {
-          console.log(err);
           Logger.error(
             createLog(
               ErrorCode.TWILIO_ERROR,

@@ -67,23 +67,13 @@ export default class EventController implements ResolverInterface<EventDto> {
     return event;
   }
 
+  @Authorized()
   @Query((returns) => [EventDto])
   public async searchEvents(
     @Ctx() ctx: Context,
     @Arg('query', { nullable: true }) query?: string,
   ): Promise<EventDto[]> {
-    let token: string | undefined = AuthService.extractTokenFromHeader(
-      (ctx as unknown as UnautheticatedContext).headers.authorization ??
-        (ctx as unknown as UnautheticatedContext).headers.Authorization,
-    );
-
-    try {
-      if (token) token = this.jwtService.decodeJWT(token).id;
-    } catch {
-      token = undefined;
-    }
-
-    const events: EventDto[] = await this.eventService.searchEvents(query, token);
+    const events: EventDto[] = await this.eventService.searchEvents(ctx.jwt.id, query);
     return events;
   }
 
