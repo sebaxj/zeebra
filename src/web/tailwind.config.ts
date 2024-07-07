@@ -15,6 +15,7 @@ export default {
     extend: {
       colors: {
         'dark-gray': '#909090',
+        'light-gray': '#ACACAC',
         green: '#5FC999',
         border: 'hsl(var(--border))',
         input: 'hsl(var(--input))',

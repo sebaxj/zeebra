@@ -71,9 +71,9 @@ function getUserLocation(state: unknown): [number, number] | undefined {
 /**
  * Picker.Item component.
  */
-function PickerItem(value: string, key: number): JSX.Element {
+function PickerItem({value}: {value: string}): JSX.Element {
   return (
-    <Picker.Item key={value + key} value={value}>
+    <Picker.Item key={value} value={value}>
       <div>{value}</div>
     </Picker.Item>
   );
@@ -110,7 +110,6 @@ function getPickerDates(): string[] {
  */
 function getPickerTimes(date: Date): [string[], string[], string[]] {
   const currentHour: number = date.getHours();
-  const currentMinute: number = date.getMinutes();
   const pickerTimes: ReturnType<typeof getPickerTimes> = [[], [], []];
 
   for (let i = currentHour; i < 24; i++) {
@@ -291,7 +290,7 @@ export default function Invite(): JSX.Element {
 
     // close the dialog
     setTimeOpen(false);
-  }, [pickerValue.date, pickerValue.time0, pickerValue.time1, pickerValue.time2]);
+  }, [pickerValue.date, pickerValue.time0, pickerValue.time1, pickerValue.time2, date]);
 
   /**
    * Create a "pressed" effect on the "Cancel" text when clicked.
@@ -313,7 +312,7 @@ export default function Invite(): JSX.Element {
   }, []);
 
   /**
-   * When the Description input looses focus or is submitted, hide the input if it is empty.
+   * When the Description input loses focus or is submitted, hide the input if it is empty.
    */
   const handleDescriptionEnter = useCallback(() => {
     if (!event.description) {
@@ -527,11 +526,11 @@ export default function Invite(): JSX.Element {
         <h3 style={{ textAlign: 'center' }}>Set Date and Time</h3>
         <Picker value={pickerValue} onChange={handlePickerChange} wheelMode="natural">
           <Picker.Column name="date">
-            {pickerDates.map((d: string, index: number) => PickerItem(d, index))}
+            {pickerDates.map((d: string, index: number) => <PickerItem value={d} key={index} />)}
           </Picker.Column>
           {pickerTimes.map((times: string[], matrixIndex: number) => (
             <Picker.Column key={times[matrixIndex] + matrixIndex} name={`time${matrixIndex}`}>
-              {times.map((time: string, index: number) => PickerItem(time, index))}
+              {times.map((time: string, index: number) => <PickerItem value={time} key={index} />)}
             </Picker.Column>
           ))}
         </Picker>

@@ -10,21 +10,32 @@ interface ResponseButtonsProps {
   eventId: string;
 }
 
+const YES_UNICODE = '\uD83D\uDC4D' as const;
+const NO_UNICODE = '\uD83D\uDC4E' as const;
+
 /**
  * Helper function to format the response text for the RSVP button depending on the user's response.
  * @param {string} response - The user's response to the event.
  * @returns {string} The formatted response text.
  */
 function formatResponseText(
-  responseText: 'yes' | 'no' | 'none',
+  response: 'yes' | 'no' | 'none',
   formData: FormData | undefined,
 ): string {
   if (formData) {
-    if (formData.get('yes')) return '\uD83D\uDC4D';
-    if (formData.get('no')) return '\uD83D\uDC4D';
+    if (formData.get('yes')) {
+      return YES_UNICODE;
+    }
+    if (formData.get('no')) {
+      return NO_UNICODE;
+    }
   }
-  if (responseText === 'yes') return '\uD83D\uDC4D';
-  if (responseText === 'no') return '\uD83D\uDC4E';
+  if (response === 'yes') {
+    return YES_UNICODE;
+  }
+  if (response === 'no') {
+    return NO_UNICODE;
+  }
   return 'RSVP';
 }
 
@@ -89,7 +100,7 @@ export default function ResponseButtons({
             value="no"
             className={styles.rsvpButton}
           >
-            NO {'\uD83D\uDC4E'}
+            NO {NO_UNICODE}
           </button>
           <div
             style={{ transform: `scale(${scrollOffset})` }}
@@ -105,7 +116,7 @@ export default function ResponseButtons({
             value="yes"
             className={styles.rsvpButton}
           >
-            YES {'\uD83D\uDC4D'}
+            YES {YES_UNICODE}
           </button>
         </div>
         <input type="hidden" name="eventId" value={eventId} />
