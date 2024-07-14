@@ -291,7 +291,7 @@ export default function MapLayout(): JSX.Element {
           className="absolute top-0 w-full flex justify-center py-3"
           ref={pullBarRef}
         >
-          <div className="h-1.5 w-10 rounded bg-light-gray" />
+          <div className="h-1.5 w-10 rounded bg-gray-2" />
         </div>
         <Outlet />
       </div>
