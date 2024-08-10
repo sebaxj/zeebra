@@ -17,6 +17,7 @@ export default {
         'gray-1': '#909090',
         'gray-2': '#ACACAC',
         'gray-3': '#DDDDE4',
+        'blue-1': '#715AFF',
         green: '#5FC999',
         border: 'hsl(var(--border))',
         input: 'hsl(var(--input))',

@@ -29,6 +29,7 @@ import Picker, { PickerValue } from 'react-mobile-picker';
 import Button from '~/components/Button';
 import { gql, request as gRequest } from 'graphql-request';
 import { useGetFeaturesFromCoords } from '~/utils/hooks';
+import Touchable from '~/components/Touchable';
 
 interface IUserLocation {
   location: {
@@ -167,7 +168,6 @@ export default function Invite(): JSX.Element {
   const [event, setEvent] = useState<Partial<Event>>({ public: true });
   const [timeOpen, setTimeOpen] = useState<boolean>(false);
   const [date, setDate] = useState<Date>(new Date()); // selected day, month, and year
-  const cancelRef = useRef<HTMLDivElement>(null);
   const exitRef = useRef<HTMLDivElement>(null);
   const locationInputRef = useRef<HTMLInputElement>(null);
   const publicVisibilityRef = useRef<HTMLDivElement>(null);
@@ -293,25 +293,6 @@ export default function Invite(): JSX.Element {
   }, [pickerValue.date, pickerValue.time0, pickerValue.time1, pickerValue.time2, date]);
 
   /**
-   * Create a "pressed" effect on the "Cancel" text when clicked.
-   */
-  const handleClickDown = useCallback((e: React.MouseEvent | React.TouchEvent) => {
-    if (!cancelRef.current) return;
-    set(cancelRef.current, {
-      opacity: '0.5',
-    });
-  }, []);
-
-  /**
-   * Create a "pressed" effect on the "Cancel" text when released.
-   */
-  const handleClickUp = useCallback((e: React.MouseEvent | React.TouchEvent) => {
-    set(cancelRef.current, {
-      opacity: '1',
-    });
-  }, []);
-
-  /**
    * When the Description input loses focus or is submitted, hide the input if it is empty.
    */
   const handleDescriptionEnter = useCallback(() => {
@@ -393,17 +374,11 @@ export default function Invite(): JSX.Element {
             <Exit size={16} color="#7C7C83" />
           </div>
         </div>
-        <div
-          className={styles.cancelText}
-          onMouseDown={handleClickDown}
-          onTouchStart={handleClickDown}
-          onMouseUp={handleClickUp}
-          onTouchEnd={handleClickUp}
-          onClick={() => navigate('/')}
-          ref={cancelRef}
-        >
-          Cancel
-        </div>
+        <Touchable>
+          <div className={styles.cancelText} onClick={() => navigate('/')}>
+            Cancel
+          </div>
+        </Touchable>
       </div>
       <LocationList
         location={location}

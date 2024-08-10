@@ -1,8 +1,13 @@
-import { ActionFunctionArgs, LoaderFunctionArgs, TypedResponse, redirect } from '@remix-run/node';
+import {
+  ActionFunctionArgs,
+  LoaderFunctionArgs,
+  TypedResponse,
+  json,
+  redirect,
+} from '@remix-run/node';
 import {
   FetcherWithComponents,
   useFetcher,
-  useLoaderData,
   useNavigation,
   useSearchParams,
 } from '@remix-run/react';
@@ -12,23 +17,23 @@ import Button from '~/components/Button';
 import Loading from '~/components/Loading';
 import loginStyles from '~/styles/login.module.css';
 import indexStyles from '~/styles/index.module.css';
-import { createUserSession, flashError, getFlashError, getToken } from '~/utils/session.server';
+import { createUserSession, getToken } from '~/utils/session.server';
 import { getErrorMessage } from '~/utils/util';
-import { AtLeastOne, IUpdateEventRSVP, VerificationCodeResponse } from '~/types';
+import { ActionError, AtLeastOne, IUpdateEventRSVP, VerificationCodeResponse } from '~/types';
 import { InputOTP, InputOTPGroup, InputOTPSlot } from '~/components/ui/input-otp';
 import { REGEXP_ONLY_DIGITS } from 'input-otp';
+import SMSResendCode from '~/components/SMSResendCode';
 
-async function loader({ request }: LoaderFunctionArgs): ReturnType<typeof getFlashError> {
+async function loader({ request }: LoaderFunctionArgs): Promise<TypedResponse<never> | null> {
   const token: string | undefined = await getToken(request);
   if (token) return redirect('/map');
-
-  return getFlashError(request);
+  return null;
 }
 
 export default function LoginRoute(): JSX.Element {
-  const { error } = useLoaderData<typeof loader>();
-  const phoneNumberFetcher: FetcherWithComponents<VerificationCodeResponse> = useFetcher();
-  const loginFetcher: FetcherWithComponents<void> = useFetcher();
+  const phoneNumberFetcher: FetcherWithComponents<VerificationCodeResponse & ActionError> =
+    useFetcher();
+  const loginFetcher: FetcherWithComponents<ActionError> = useFetcher();
   const [searchParams] = useSearchParams();
   const navigation = useNavigation();
   const [code, setCode] = React.useState<string>('');
@@ -70,9 +75,14 @@ export default function LoginRoute(): JSX.Element {
         <h3 className={loginStyles.subHeader}>{headerText}</h3>
       )}
 
-      {error && <div className={loginStyles.error}>{error}</div>}
+      {phoneNumberFetcher.data?.error ??
+        (loginFetcher.data?.error && (
+          <div className={loginStyles.error}>
+            {phoneNumberFetcher.data?.error ?? loginFetcher.data.error}
+          </div>
+        ))}
 
-      {!phoneNumberFetcher.data ? (
+      {!phoneNumberFetcher.data && (
         <phoneNumberFetcher.Form
           className={loginStyles.content}
           method="post"
@@ -87,7 +97,9 @@ export default function LoginRoute(): JSX.Element {
             autoComplete="tel"
             placeholder="Phone Number"
             onKeyDown={(event: React.KeyboardEvent<HTMLInputElement>) => {
-              if (event.key === 'Enter') buttonRef.current?.click();
+              if (event.key === 'Enter') {
+                buttonRef.current?.click();
+              }
             }}
           />
 
@@ -95,7 +107,8 @@ export default function LoginRoute(): JSX.Element {
             SEND CODE
           </Button>
         </phoneNumberFetcher.Form>
-      ) : (
+      )}
+      {phoneNumberFetcher.data?.phoneCountryCode && phoneNumberFetcher.data.phoneNumber && (
         <loginFetcher.Form method="post" className={loginStyles.content}>
           <div className={loginStyles.otp}>
             <InputOTP
@@ -123,6 +136,10 @@ export default function LoginRoute(): JSX.Element {
             </InputOTP>
           </div>
           <input type="hidden" name="code" value={code} />
+          <SMSResendCode
+            phoneCountryCode={phoneNumberFetcher.data.phoneCountryCode}
+            phoneNumber={phoneNumberFetcher.data.phoneNumber}
+          />
 
           {!phoneNumberFetcher.data.firstName && (
             <>
@@ -152,6 +169,11 @@ export default function LoginRoute(): JSX.Element {
               />
             </>
           )}
+          <input
+            type="hidden"
+            name="phoneCountryCode"
+            value={phoneNumberFetcher.data.phoneCountryCode}
+          />
           <input type="hidden" name="phoneNumber" value={phoneNumberFetcher.data.phoneNumber} />
           <Button ref={buttonRef} type="submit" disabled={loginFetcher.state !== 'idle'}>
             {submitText}
@@ -174,20 +196,32 @@ interface CreateUser {
 }
 type User = AtLeastOne<LoginUser & CreateUser, 'loginUser' | 'createUser'>;
 
-async function action({ request }: ActionFunctionArgs): Promise<TypedResponse<never>> {
+async function action({ request }: ActionFunctionArgs): Promise<TypedResponse<ActionError>> {
   const formData: FormData = await request.formData();
-  const { phoneNumber, code, firstName, lastName }: Record<string, FormDataEntryValue> =
-    Object.fromEntries(formData);
-  const referrer: string = request.headers.get('referer') ?? '/login';
+  const {
+    phoneCountryCode,
+    phoneNumber,
+    code,
+    firstName,
+    lastName,
+  }: Record<string, FormDataEntryValue> = Object.fromEntries(formData);
 
   if (!phoneNumber) {
-    const response = await flashError(request, 'Phone number is required', referrer);
-    return response;
+    return json({ error: 'Phone Number is required' });
   }
 
   if (!code) {
-    const response = await flashError(request, 'Verification code is required', referrer);
-    return response;
+    return json({ error: 'Verification code is required' });
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-base-to-string
+  if (firstName && !/^[a-zA-Z]+$/.test(firstName.toString())) {
+    return json({ error: 'First Name must contain all letters' });
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-base-to-string
+  if (lastName && !/^[a-zA-Z]+$/.test(lastName.toString())) {
+    return json({ error: 'Last Name must contain all letters' });
   }
 
   let mutation: string;
@@ -220,7 +254,7 @@ async function action({ request }: ActionFunctionArgs): Promise<TypedResponse<ne
       response = await gRequest<User>(`${process.env.API_URL}/graphql`, mutation, {
         firstName,
         lastName,
-        phoneCountryCode: '+1',
+        phoneCountryCode,
         phoneNumber,
         code,
       });
@@ -283,7 +317,7 @@ async function action({ request }: ActionFunctionArgs): Promise<TypedResponse<ne
       token,
     });
   } catch (err: unknown) {
-    return await flashError(request, getErrorMessage(err) ?? 'An unknown error occurred', referrer);
+    return json({ error: getErrorMessage(err) ?? 'An unknown error occurred' });
   }
 }
 

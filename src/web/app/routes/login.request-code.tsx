@@ -1,25 +1,22 @@
 import { ActionFunctionArgs, TypedResponse, json } from '@remix-run/node';
 import { gql, request as gRequest } from 'graphql-request';
 import { PhoneNumber, parsePhoneNumber } from 'libphonenumber-js/min';
-import type { IRequestVerificationCode, VerificationCodeResponse } from '~/types';
-import { flashError } from '~/utils/session.server';
+import type { ActionError, IRequestVerificationCode, VerificationCodeResponse } from '~/types';
 import { getErrorMessage } from '~/utils/util';
 
 export async function action({
   request,
-}: ActionFunctionArgs): Promise<TypedResponse<VerificationCodeResponse>> {
+}: ActionFunctionArgs): Promise<TypedResponse<VerificationCodeResponse | ActionError>> {
   const formData: FormData = await request.formData();
   const phoneNumber: FormDataEntryValue | undefined = formData.get('phoneNumber')?.toString();
 
   if (!phoneNumber) {
-    const response = await flashError(request, 'Phone number is required', request.url);
-    return response;
+    return json({ error: 'Phone number is required' });
   }
 
   const parsedPhoneNumber: PhoneNumber = parsePhoneNumber(phoneNumber, 'US');
   if (!parsedPhoneNumber.isValid()) {
-    const response = await flashError(request, 'Invalid phone number', request.url);
-    return response;
+    return json({ error: 'Invalid phone number' });
   }
 
   const mutation: string = gql`
@@ -44,10 +41,6 @@ export async function action({
     );
     return json(response.requestVerificationCode);
   } catch (err: unknown) {
-    return await flashError(
-      request,
-      getErrorMessage(err) ?? 'An unknown error occurred',
-      request.headers.get('referer') ?? '/login',
-    );
+    return json({ error: getErrorMessage(err) ?? 'An unknown error occurred' });
   }
 }
