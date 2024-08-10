@@ -1,10 +1,20 @@
 import axios, { AxiosError, AxiosResponse } from 'axios';
+import request, { gql } from 'graphql-request';
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
-import { Feature, FeatureCollection } from '~/types';
+import { Feature, FeatureCollection, IRequestVerificationCode } from '~/types';
+import { getErrorMessage } from './util';
 
 interface UseMediaQueryOptions {
   defaultValue?: boolean;
   initializeWithValue?: boolean;
+}
+
+// window.ENV holds server environment variables we place into the browser
+// in the root component
+declare global {
+  interface Window {
+    ENV: Record<string, string | undefined>;
+  }
 }
 
 const IS_SERVER = typeof window === 'undefined';
@@ -152,6 +162,45 @@ function useGetFeaturesFromCoords(): [
 }
 
 /**
+ * Resend SMS verification code
+ */
+function useResendSmsCode(): [
+  resendSmsCode: (phoneCountryCode: string, phoneNumber: string) => Promise<void>,
+  {
+    error: string | null;
+  },
+] {
+  const [error, setError] = useState<string | null>(null);
+
+  async function resendSmsCode(phoneCountryCode: string, phoneNumber: string): Promise<void> {
+    const document: string = gql`
+      query VerificationRequest($phoneCountryCode: String!, $phoneNumber: String!) {
+        requestVerificationCode(
+          data: { phoneCountryCode: $phoneCountryCode, phoneNumber: $phoneNumber }
+        ) {
+          phoneCountryCode
+          phoneNumber
+        }
+      }
+    `;
+    try {
+      await request<IRequestVerificationCode>({
+        url: `${window.ENV.API_URL}/graphql`,
+        document,
+        variables: {
+          phoneCountryCode: `+${phoneCountryCode}`,
+          phoneNumber,
+        },
+      });
+    } catch (err: unknown) {
+      setError(getErrorMessage(err) ?? 'An unknown error occurred');
+    }
+  }
+
+  return [resendSmsCode, { error }];
+}
+
+/**
  * Use isomorphic layout effect for SSR
  */
 const useIsomorphicLayoutEffect: (
@@ -225,8 +274,9 @@ function usePreventSwipeBack(): void {
 
 export {
   useGetFeaturesFromAddress,
+  useGetFeaturesFromCoords,
+  useResendSmsCode,
   useMediaQuery,
   useIsomorphicLayoutEffect,
-  useGetFeaturesFromCoords,
   usePreventSwipeBack,
 };

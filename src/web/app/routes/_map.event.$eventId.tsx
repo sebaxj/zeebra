@@ -150,9 +150,9 @@ export default function EventRoute(): JSX.Element {
         }}
       >
         <Invite color={copyTextState === 'success' ? '#5FC999' : '#909090'} size={16} />
-        {!copyTextState && <span className="text-dark-gray ">Click to Copy the Invite Link</span>}
+        {!copyTextState && <span className="text-gray-1 ">Click to Copy the Invite Link</span>}
         {copyTextState === 'failure' && (
-          <span className="text-dark-gray ">https://zeebra.app/event/{event.id}</span>
+          <span className="text-gray-1 ">https://zeebra.app/event/{event.id}</span>
         )}
         {copyTextState === 'success' && <span className="text-green">Copied!</span>}
       </div>

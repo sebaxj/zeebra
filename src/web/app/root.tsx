@@ -1,5 +1,14 @@
-import { Links, LiveReload, Meta, Outlet, Scripts, useRouteError } from '@remix-run/react';
+import {
+  Links,
+  LiveReload,
+  Meta,
+  Outlet,
+  Scripts,
+  useLoaderData,
+  useRouteError,
+} from '@remix-run/react';
 import { cssBundleHref } from '@remix-run/css-bundle';
+import { json, TypedResponse } from '@remix-run/node';
 import type { LinksFunction } from '@remix-run/node';
 import '~/styles/root.css';
 import tailwind from '~/styles/tailwind.css';
@@ -10,7 +19,23 @@ const links: LinksFunction = () => [
   ...(cssBundleHref ? [{ rel: 'stylesheet', href: cssBundleHref }] : []),
 ];
 
+async function loader(): Promise<
+  TypedResponse<{
+    ENV: {
+      API_URL: string | undefined;
+    };
+  }>
+> {
+  return json({
+    ENV: {
+      API_URL: process.env.API_URL,
+    },
+  });
+}
+
 export default function App(): JSX.Element {
+  const data = useLoaderData<typeof loader>();
+
   return (
     <html>
       <head>
@@ -27,6 +52,11 @@ export default function App(): JSX.Element {
       <body>
         <LiveReload />
         <Outlet />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `window.ENV = ${JSON.stringify(data.ENV)}`,
+          }}
+        />
         <Scripts />
       </body>
     </html>
@@ -58,4 +88,4 @@ function ErrorBoundry(): JSX.Element {
   );
 }
 
-export { ErrorBoundry, links };
+export { ErrorBoundry, links, loader };

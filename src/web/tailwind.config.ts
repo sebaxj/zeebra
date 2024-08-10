@@ -14,8 +14,10 @@ export default {
     },
     extend: {
       colors: {
-        'dark-gray': '#909090',
-        'light-gray': '#ACACAC',
+        'gray-1': '#909090',
+        'gray-2': '#ACACAC',
+        'gray-3': '#DDDDE4',
+        'blue-1': '#715AFF',
         green: '#5FC999',
         border: 'hsl(var(--border))',
         input: 'hsl(var(--input))',
@@ -77,10 +79,13 @@ export default {
         'caret-blink': 'caret-blink 1.25s ease-out infinite',
       },
       borderColor: {
-        'light-gray': '#DEDEDE',
+        'gray-3': '#DEDEDE',
       },
       backgroundImage: {
         'avatar-gradient': 'linear-gradient(135deg, #a0a0a0, #909090)',
+      },
+      fontFamily: {
+        'space-grotesk-bold': ['SpaceGroteskBold', 'sans-serif'],
       },
     },
   },

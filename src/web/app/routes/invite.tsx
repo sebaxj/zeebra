@@ -29,6 +29,7 @@ import Picker, { PickerValue } from 'react-mobile-picker';
 import Button from '~/components/Button';
 import { gql, request as gRequest } from 'graphql-request';
 import { useGetFeaturesFromCoords } from '~/utils/hooks';
+import Touchable from '~/components/Touchable';
 
 interface IUserLocation {
   location: {
@@ -71,7 +72,7 @@ function getUserLocation(state: unknown): [number, number] | undefined {
 /**
  * Picker.Item component.
  */
-function PickerItem({value}: {value: string}): JSX.Element {
+function PickerItem({ value }: { value: string }): JSX.Element {
   return (
     <Picker.Item key={value} value={value}>
       <div>{value}</div>
@@ -167,7 +168,6 @@ export default function Invite(): JSX.Element {
   const [event, setEvent] = useState<Partial<Event>>({ public: true });
   const [timeOpen, setTimeOpen] = useState<boolean>(false);
   const [date, setDate] = useState<Date>(new Date()); // selected day, month, and year
-  const cancelRef = useRef<HTMLDivElement>(null);
   const exitRef = useRef<HTMLDivElement>(null);
   const locationInputRef = useRef<HTMLInputElement>(null);
   const publicVisibilityRef = useRef<HTMLDivElement>(null);
@@ -293,25 +293,6 @@ export default function Invite(): JSX.Element {
   }, [pickerValue.date, pickerValue.time0, pickerValue.time1, pickerValue.time2, date]);
 
   /**
-   * Create a "pressed" effect on the "Cancel" text when clicked.
-   */
-  const handleClickDown = useCallback((e: React.MouseEvent | React.TouchEvent) => {
-    if (!cancelRef.current) return;
-    set(cancelRef.current, {
-      opacity: '0.5',
-    });
-  }, []);
-
-  /**
-   * Create a "pressed" effect on the "Cancel" text when released.
-   */
-  const handleClickUp = useCallback((e: React.MouseEvent | React.TouchEvent) => {
-    set(cancelRef.current, {
-      opacity: '1',
-    });
-  }, []);
-
-  /**
    * When the Description input loses focus or is submitted, hide the input if it is empty.
    */
   const handleDescriptionEnter = useCallback(() => {
@@ -370,18 +351,13 @@ export default function Invite(): JSX.Element {
   }, [event.public]);
 
   return (
-    <Form className={styles.container} method="post">
-      <div className={styles.header}>
-        <Back
-          size={24}
-          onClick={() => navigate('/')}
-          color="#AAAABB"
-          className={styles.backButton}
-        />
+    <Form className="flex flex-col px-4" method="post">
+      <div className="flex flex-row items-center justify-center tracking-wide text-base my-4 mb-6 font-space-grotesk-bold">
+        <Back size={24} onClick={() => navigate('/')} color="#AAAABB" className="absolute left-4" />
         <div>INVITE</div>
       </div>
-      <div className={styles.searchBarContainer}>
-        <div className={styles.searchBar}>
+      <div className="flex flex-row justify-center items-center gap-2">
+        <div className="flex flex-grow flex-row relative items-center border-radius rounded-xl px-2 gap-1 bg-gray-3">
           <Search size={20} color="#7C7C83" />
           <input
             name="address"
@@ -398,17 +374,11 @@ export default function Invite(): JSX.Element {
             <Exit size={16} color="#7C7C83" />
           </div>
         </div>
-        <div
-          className={styles.cancelText}
-          onMouseDown={handleClickDown}
-          onTouchStart={handleClickDown}
-          onMouseUp={handleClickUp}
-          onTouchEnd={handleClickUp}
-          onClick={() => navigate('/')}
-          ref={cancelRef}
-        >
-          Cancel
-        </div>
+        <Touchable>
+          <div className={styles.cancelText} onClick={() => navigate('/')}>
+            Cancel
+          </div>
+        </Touchable>
       </div>
       <LocationList
         location={location}
@@ -526,11 +496,15 @@ export default function Invite(): JSX.Element {
         <h3 style={{ textAlign: 'center' }}>Set Date and Time</h3>
         <Picker value={pickerValue} onChange={handlePickerChange} wheelMode="natural">
           <Picker.Column name="date">
-            {pickerDates.map((d: string, index: number) => <PickerItem value={d} key={index} />)}
+            {pickerDates.map((d: string, index: number) => (
+              <PickerItem value={d} key={index} />
+            ))}
           </Picker.Column>
           {pickerTimes.map((times: string[], matrixIndex: number) => (
             <Picker.Column key={times[matrixIndex] + matrixIndex} name={`time${matrixIndex}`}>
-              {times.map((time: string, index: number) => <PickerItem value={time} key={index} />)}
+              {times.map((time: string, index: number) => (
+                <PickerItem value={time} key={index} />
+              ))}
             </Picker.Column>
           ))}
         </Picker>

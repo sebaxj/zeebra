@@ -106,6 +106,10 @@ interface IconProps extends SVGProps<SVGSVGElement> {
   size?: number;
 }
 
+interface ActionError {
+  error?: string;
+}
+
 export type {
   User,
   Event,
@@ -118,4 +122,5 @@ export type {
   AtLeastOne,
   IUpdateEventRSVP,
   IconProps,
+  ActionError,
 };

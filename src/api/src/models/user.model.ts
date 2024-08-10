@@ -47,9 +47,9 @@ userSchema.index({ phoneNumber: 1, phoneCountryCode: 1 }, { unique: true });
  * first name must contain all letters or spaces or . or -
  */
 userSchema.path('firstName').validate(async (firstName: string): Promise<boolean> => {
-  const firstNameRegex = /^[a-zA-Z]{3,}$/;
+  const firstNameRegex = /^[a-zA-Z]+$/;
   return firstNameRegex.test(firstName);
-}, 'First name must contain all letters and atleast 3 characters.');
+}, 'First Name must contain all letters.');
 
 /*
  * last name validators
@@ -58,7 +58,7 @@ userSchema.path('firstName').validate(async (firstName: string): Promise<boolean
 userSchema.path('lastName').validate(async (lastName: string): Promise<boolean> => {
   const lastNameRegex = /^[a-zA-Z]+$/;
   return lastNameRegex.test(lastName);
-}, 'Last name must contain all letters and atleast 1 character.');
+}, 'Last name must contain all letters.');
 
 const Users: Model<UserEntity> = model<UserEntity>('users', userSchema);
 export default Users;
