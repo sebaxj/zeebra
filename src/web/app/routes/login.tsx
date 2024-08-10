@@ -110,31 +110,29 @@ export default function LoginRoute(): JSX.Element {
       )}
       {phoneNumberFetcher.data?.phoneCountryCode && phoneNumberFetcher.data.phoneNumber && (
         <loginFetcher.Form method="post" className={loginStyles.content}>
-          <div className={loginStyles.otp}>
-            <InputOTP
-              maxLength={6}
-              pattern={REGEXP_ONLY_DIGITS}
-              autoFocus
-              value={code}
-              onChange={setCode}
-              onComplete={() => {
-                if (!phoneNumberFetcher.data?.firstName) {
-                  firstNameRef.current?.focus();
-                } else {
-                  buttonRef.current?.click();
-                }
-              }}
-            >
-              <InputOTPGroup>
-                <InputOTPSlot index={0} />
-                <InputOTPSlot index={1} />
-                <InputOTPSlot index={2} />
-                <InputOTPSlot index={3} />
-                <InputOTPSlot index={4} />
-                <InputOTPSlot index={5} />
-              </InputOTPGroup>
-            </InputOTP>
-          </div>
+          <InputOTP
+            maxLength={6}
+            pattern={REGEXP_ONLY_DIGITS}
+            autoFocus
+            value={code}
+            onChange={setCode}
+            onComplete={() => {
+              if (!phoneNumberFetcher.data?.firstName) {
+                firstNameRef.current?.focus();
+              } else {
+                buttonRef.current?.click();
+              }
+            }}
+          >
+            <InputOTPGroup>
+              <InputOTPSlot index={0} />
+              <InputOTPSlot index={1} />
+              <InputOTPSlot index={2} />
+              <InputOTPSlot index={3} />
+              <InputOTPSlot index={4} />
+              <InputOTPSlot index={5} />
+            </InputOTPGroup>
+          </InputOTP>
           <input type="hidden" name="code" value={code} />
           <SMSResendCode
             phoneCountryCode={phoneNumberFetcher.data.phoneCountryCode}
