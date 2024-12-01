@@ -1,5 +1,5 @@
 # Building...
-FROM node:18-alpine3.18 as builder
+FROM node:22-alpine3.18 as builder
 
 # Set working directory
 WORKDIR /usr/app
@@ -14,7 +14,7 @@ RUN npm ci
 RUN npm run build
 
 # Running...
-FROM node:18-alpine3.18
+FROM node:22-alpine3.18
 
 # Set working directory
 WORKDIR /usr/app
