@@ -119,7 +119,7 @@ async function bootstrap(app: ReturnType<typeof express>): Promise<void> {
       : `mongodb+srv://${process.env.MONGODB_USERNAME}:${process.env.MONGODB_PASSWORD}@${process.env.MONGODB_HOST}/${process.env.MONGODB_DATABASE}?retryWrites=true&w=majority`;
 
   // create mongoose connection to MongoDB
-  Logger.info(`Connecting to MongoDB at: ${MONGO_URL}`);
+  Logger.info(`Connecting to MongoDB...`);
   mongoose
     .connect(MONGO_URL, { connectTimeoutMS: MONGO_CONN_TIMEOUT })
     .then(() => {
